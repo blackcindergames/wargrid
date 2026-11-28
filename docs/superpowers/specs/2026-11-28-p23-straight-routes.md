@@ -16,10 +16,13 @@ Existing data first: today's routes are cell centres from `GridNavigation.route`
 
 ## Rule (test-first)
 
-- `_assign_route` (`game/scripts/simulation/simulation.gd`) straightens the grid route with the unit kind's `radius` (definitions).
-- Greedy from the unit's position: keep extending the current straight segment to the next waypoint while the body-safe test passes; at the first failure, the last passing waypoint becomes the next anchor. The destination point stays the last waypoint.
-- Body-safe test: the segment swept by the radius (a capsule) overlaps no blocked cell and stays inside the map. Decided at build: strict or non-strict at exactly `r`, recorded in the verification note.
-- Unreachable, same-cell and blocked results stay as today. `Locomotion.step` is unchanged.
+Units are cells throughout.
+
+- `GridNavigation.route(from, to)` stays unchanged (test doubles override it). A separate straightening step in `_assign_route` (`game/scripts/simulation/simulation.gd`) runs after the existing `_behind` pop, from the unit's float64 `unit.position`, with the unit kind's body radius `CombatDefinitions.radius(kind)` (not `horde.radius`).
+- The path-budget charge stays the A* point count (`points.size()` before straightening), so the queue order per tick does not change.
+- Greedy from the unit's position: the next grid waypoint is always accepted; straightening only skips waypoints. From the anchor, the segment extends to later waypoints while the body-safe test passes; at the first failure the last passing waypoint becomes the next anchor. The destination point stays the last waypoint.
+- Body-safe test: the segment swept by the radius (a capsule) overlaps no blocked cell and stays inside the map, checked against the cells near the segment only (never a scan of all blocked cells). Decided at build: strict or non-strict at exactly `r`, and a segment-length cap if the cost needs one; both recorded in the verification note.
+- Unreachable, same-cell and blocked results stay as today. `Locomotion.step` is unchanged. Re-routes after terrain changes go through the same step. Air units never reach `_assign_route` (`simulation.gd` group move) and are out of scope.
 - Determinism rules apply ([determinism rules](../../reference/determinism-rules.md)): float64 scalars in the line test, no new `Vector2` maths, `sqrt` only.
 
 ## First playable slice
