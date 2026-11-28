@@ -30,3 +30,5 @@
   title: 'P20 Lobby look: remove control, invite code box, Join game'
 - id: faction-guide
   title: 'P21 Faction guide: layout, counter wording, F44'
+- id: p15-heavies
+  title: 'P15 Heavy tanks: one silhouette per faction'

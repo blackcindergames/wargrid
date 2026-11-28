@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: How does the FRC Scrap Tank show its salvage tier?
+look: In the group at zoom 1 (tiers 0, 1, 2 from left to right), can you tell the three tiers apart?
+why: >-
+  A Scrap Tank gains a weapon tier per salvage crate. Today a tier shows nowhere: both Light Tank guns
+  play the same `frc_cannon` sound (`sound_cues.gd:37`; corrects 15-13, which says the sound shows it).
+  Zero Hour swaps the whole turret per tier and gives tier 2 two barrels (`glavehicle.ini:5581-5656`,
+  GLATankMarauder). Both options share tier 0: FRC's rule (a short tank with a set-back, lopsided turret)
+  on a hull about a fifth longer and wider than the Light Tank's, with a bigger turret; this step only
+  asks how the tiers grow from it. The rows show tiers 0, 1 and 2 above the Light Tank. Which gun each
+  tier fires is not asked here (see This round).
+rec: B
+recWhy: >-
+  The tier sits where the power changed: each crate gives a bigger turret and a longer gun, and tier 2's
+  two barrels read at zoom 1, as in Zero Hour. Scrap says "salvage" better and its tiers also differ at
+  zoom 1, but by grey plates and a junk block that read as armour, not as a stronger gun.
+neutral: None of these
+ref:
+  label: 'Today: the line tanks, picked map-art look'
+  img: docs/images/map-art/tanks-picked-z2.webp
+options:
+  A:
+    name: Scrap piles on
+    notes: Same gun at every tier; side plates, a front ram and a junk block on the turret grow.
+    render: {state: frc-scrap}
+  B:
+    name: Turret grows
+    notes: Each tier a larger turret and a longer gun; tier 2 has two barrels, as in Zero Hour.
+    render: {state: frc-swap}
