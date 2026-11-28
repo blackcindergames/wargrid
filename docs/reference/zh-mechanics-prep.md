@@ -385,6 +385,113 @@ Not proposed:
 - a test-matrix generator for new commands.
 - a generated coverage ledger. The tables above are the map; package state stays in [STATUS](../STATUS.md).
 
+## Per-unit findings
+
+Written 2026-11-28 from `python3 tools/zh_generals.py port <Object>` for the 17 batch A signature units (sheets in `build/zh_mechanics/`, never committed). Helix is an aircraft and not batch A. Values come from the INI dump and are cited as `file:line` of the retail INI (`americavehicle.ini`, `chinavehicle.ini`, `glavehicle.ini`, `weapon.ini`, `system.ini`, `weaponobjects.ini`); no INI blocks are pasted. Class citations are `GeneralsGameCode` at **`967a361d7`**, the revision checked out on 2026-11-28 (the sections above cite `afc2a103f`; D3 re-checks those), under `GeneralsMD/Code/GameEngine/Source/GameLogic/Object/`. Object names: Ambulance is `AmericaVehicleMedic`, Toxin Tractor is `GLAVehicleToxinTruck`, Combat Cycle is `GLAVehicleCombatBike`.
+
+**Checked by hand against the dump or the source** (not only the generator): the Overlord upgrade, command-set and conflict lines (`chinavehicle.ini:347-381`) and its weapon and armour sets; the Crusader drone modules (`americavehicle.ini:1487-1499`) and the drone's `UpgradeDie` (`:938-939`); the Battle Bus second-life keys (`glavehicle.ini:6291-6320`) against the module's field table in `Behavior/SlowDeathBehavior.cpp:129-130` and `Contain/TransportContain.cpp:110`.
+
+**Dump and sheet limits found while doing this** (the sheets do not show them):
+- Weapon-side object creation lists are not followed: `ProjectileDetonationOCL` (Dragon fire wall `weapon.ini:2944`, Nuke Cannon radiation `:3799`) and `FireOCL` (Inferno fire field `:3770`) create the field objects, and a sheet lists none of them. Projectile objects are not resolved either (the Inferno shell's `FireWeaponWhenDeadBehavior`, `weaponobjects.ini:5055`).
+- `PayloadTemplateName` is not an OCL, so the Avenger's laser turret object (`americavehicle.ini:2281`, weapons `:2325-2326`) is missing from its sheet.
+- A module that moves an object into a later weapon set is only visible through the weapon sets: Dragon, Inferno and Humvee upgrades act through `WeaponSetUpgrade`, with no key naming the weapon.
+- Fields that matter and live in one place: the field objects `FireWallSegment` (`system.ini:1604`), `FireFieldSmall` (`:1694`) and `RadiationFieldMedium` (`:2255`).
+
+### America
+
+**Crusader** (`americavehicle.ini:1371-1591`)
+- Three drone upgrades sit in one `ObjectCreationUpgrade` each, listing the other two in `ConflictsWith` (`:1487-1499`); one drone per vehicle. Costs: Scout 100, Battle 300, Hellfire 500 (`upgrade.ini:198,207,216`). The command card has exactly those three buttons (`commandbutton.ini:2926,2936,2946`).
+- The drone is a separate object slaved to its master (`SlavedUpdate`, ranges 35 guard, 75 attack, 8 repair; `americavehicle.ini:898-904`). Its `UpgradeDie` removes the upgrade from the master (`:938-939`), so a killed drone can be bought again.
+- Pilot ejection on death (`EjectPilotDie`, `:1565-1568`) for veteran and above; `CompositeArmor` adds 100 health to the tank (`:1510-1512`).
+- The drone armour upgrade `Upgrade_AmericaDroneArmor` (`:892`) adds health to the drone, not to the tank.
+
+**Paladin** (`americavehicle.ini:1812-2053`)
+- `PointDefenseLaserUpdate` (`:1971-1976`): targets ballistic and small missiles first and infantry second, scan every 500 ms over 120 range, laser 100 damage at range 65 (`weapon.ini:377`). Class: `Update/PointDefenseLaserUpdate.cpp:123-154` scans only every `ScanRate` frames and tracks the chosen target in between.
+- Same three drone upgrades as the Crusader (`:1980-1992`); the Paladin's own gun is `PaladinTankGun` 60 damage, range 150 (`weapon.ini:349`), the same shape as the Crusader's.
+- Wargrid hook: a laser that intercepts is a second weapon on a timer that targets projectiles, not units; it needs S3 (projectiles) first.
+
+**Avenger** (`americavehicle.ini:2375-2621`)
+- Two lasers: `ModuleTag_Laser_One` scans every frame (`ScanRate = 0`, `:2531`), `_Two` every 100 ms (`:2539`), both range 200 and missiles only (`:2530,2538`). Class cites the same scan loop (`PointDefenseLaserUpdate.cpp:123-154`).
+- The anti-ground guns are not on the tank: `OverlordContain` with one `PORTABLE_STRUCTURE` slot and `PayloadTemplateName = AmericaTankAvengerLaserTurret` (`:2545-2549`) put a turret object inside it. The tank itself has a target designator (`AvengerTargetDesignator`, `weapon.ini:485`, status damage `FAERIE_FIRE`) and a dummy air weapon.
+- Armour `AvengerArmor`, health 300; cost 2000 (`:2375` header).
+
+**Humvee** (`americavehicle.ini:3-270`)
+- `TransportContain`: 5 infantry slots, `PassengersAllowedToFire`, `GoAggressiveOnExit` (`:172-180`). Passenger fire is a contain setting, not a weapon of the Humvee.
+- The TOW upgrade (`Upgrade_AmericaTOWMissile`, cost 800, `upgrade.ini:90`) flips the weapon set to `PLAYER_UPGRADE` (`:90`), which swaps the dummy secondary for a ground missile and adds an air missile (`:85-90`; `weapon.ini:619,648`). One upgrade, two weapon slots.
+- Drone upgrades as above (`:184-196`).
+
+**Ambulance** (`americavehicle.ini:502-755`)
+- Healing is two `AutoHealBehavior` modules: 4 per second to infantry in 100 radius and 5 per second to vehicles in 100 radius, skipping itself and aircraft (`:732-745`). Inside, passengers regenerate 25 percent per second (`TransportContain`, `:649`).
+- The cleanup power `CleanupAreaPower` is a special power button (`commandbutton.ini:2201`) that sends the unit up to 300 away (`:630`); `CleanupHazardUpdate` also scans for hazards by itself every second at 100 range (`:622-624`).
+- It has no gun of its own: the weapon is `AmbulanceCleanHazardWeapon`, damage type `HAZARD_CLEANUP` (`weapon.ini:2847`), so hazard cleanup is a weapon aimed at a field object.
+
+**Microwave Tank** (`americavehicle.ini:2637-2841`)
+- Three weapons: a building disabler (`SUBDUAL_BUILDING`, range 200, `weapon.ini:5766`), a garrison clearer (`KILL_GARRISONED`, range 125, `:5787`) and an area emitter that hits only ground enemies (`MICROWAVE`, radius 100, `:5807`; `RadiusDamageAffects = ENEMIES NOT_AIRBORNE`).
+- `FireWeaponUpdate` fires the emitter by itself, with `ExclusiveWeaponDelay = 1000` (`:2826-2827`); the other two are the weapon set (`:2687`).
+- Disable works through subdual damage on the target's body (cap, heal rate and heal amount per body, e.g. the Overlord `chinavehicle.ini:312-314`); Wargrid needs a subdual meter on bodies, not a stun flag.
+
+### China
+
+**Overlord** (`chinavehicle.ini:197-443`)
+- Three add-ons, one `ObjectCreationUpgrade` each, mutually exclusive through `ConflictsWith` (`:347-363`); costs 1200 (Gattling), 500 (Propaganda), 400 (Bunker) (`upgrade.ini:611,621,631`). Each add-on is a separate object placed into the `OverlordContain` slot (`Contain/OverlordContain.cpp`); the card swaps through three `CommandSetUpgrade` modules (`:369-381`).
+- The Gattling add-on is its own turret with its own weapons and a `StealthDetectorUpdate`; the main gun's secondary dummy weapon appears only in the upgraded weapon set (`:258`). The add-on object reacts to `Upgrade_ChinaChainGuns` itself (`WeaponBonusUpgrade`, `chinavehicle.ini:576`), so an upgrade can act on the child as well as the parent.
+- Propaganda tower: `PropagandaTowerBehavior` radius 150, pulse every 2000 ms, heal 1 percent per second, higher with `Upgrade_ChinaSubliminalMessaging` (sheet, `chinavehicle.ini:664-668`). Class: `Behavior/PropagandaTowerBehavior.cpp:176,321-323` picks the plain or upgraded rate per pulse. Bunker: 5 infantry slots that fire from inside (`:758-760`).
+- Nuclear Tanks upgrade (cost 2000) acts on two modules here: a death weapon (`:331`) and a locomotor set (`:334`).
+
+**Dragon Tank** (`chinavehicle.ini:785-1015`)
+- Two weapons in one turret: the flame stream (`DragonTankFlameWeapon`, range 75, 10 damage, `weapon.ini:2904`) and the fire wall (range 25, `:2931`) on a card button that fires the secondary slot (`commandbutton.ini:2060`). The fire wall drops `OCL_FireWallSegment` at the detonation (`:2944`); a segment lives 4000 ms and burns 4 damage per 250 ms in radius 10 (`system.ini:1632-1637`; `weapon.ini:3316`).
+- Black Napalm switches both to upgraded versions through the weapon set (`:847`; damage 12.5, `weapon.ini:2960,2987`).
+- Wargrid hook: S4 ground field with a lifetime and a periodic weapon; the segment is a plain object, not a special structure.
+
+**Inferno Cannon** (`chinavehicle.ini:1225-1401`)
+- A 300 range artillery shell, 30 damage, 4000 ms between shots (`weapon.ini:3709`). The shell carries a `FireWeaponWhenDeadBehavior` that fires `SmallFireFieldCreationWeapon` (`weaponobjects.ini:5055`), whose only job is a `FireOCL` (`weapon.ini:3770`) creating `FireFieldSmall`: 2500 ms, 5 damage per 250 ms, radius 30 (`system.ini:1715-1720`; `weapon.ini:3368`).
+- Black Napalm swaps the shell for an upgraded one (`:1380`; `weaponobjects.ini:5067`).
+- The weapon sets no minimum range; the shell flies an arc (`DumbProjectileBehavior` heights, `weaponobjects.ini:5034-5039`), which is S3.
+
+**Nuke Cannon** (`chinavehicle.ini:1411-1694`)
+- `DeployStyleAIUpdate`: pack and unpack take 3333 ms each, turrets work only when deployed and must centre before packing (`:1629-1633`). Header: `Include/GameLogic/Module/DeployStyleAIUpdate.h:85`.
+- Minimum range 150 (`weapon.ini:3790`), damage 400 with a 60 secondary radius and infantry scatter 30 (`:3784-3788`), and a 10 000 ms reload. The shell leaves a 30 s radiation field (`ProjectileDetonationOCL = OCL_RadiationFieldMedium`, `:3799`; `system.ini:2282-2287`), 15 damage per 750 ms in radius 50 (`weapon.ini:3575`).
+- Neutron shells are a second weapon in the weapon set, picked by `SWITCH_WEAPON` buttons (`commandbutton.ini:1846,1856`) and unlocked by `Upgrade_ChinaNeutronShells` (cost 2500); the neutron shell uses `NeutronBlastBehavior` with radius 70 and no airborne effect (`weaponobjects.ini:4990-4991`).
+
+**ECM Tank** (`chinavehicle.ini:2297-2454`)
+- Two weapons: a vehicle disabler (24 `SUBDUAL_VEHICLE` per 100 ms at range 200, `weapon.ini:5825`; button `commandbutton.ini:990`) and a missile jammer (100 `SUBDUAL_MISSILE` in radius 150, range 15, `:5845`). `FireWeaponUpdate` runs the jammer by itself (`chinavehicle.ini:2441-2442`).
+- The jammer is a subdual-type weapon (`SUBDUAL_MISSILE`), the same damage channel as the vehicle disable. The tank has no deflection module; what a subdued missile does is in the missile's own modules, not read.
+- `AutoAcquireEnemiesWhenIdle = No` (`:2398`): the disabler only fires on a player order.
+
+**Troop Crawler** (`chinavehicle.ini:1022-1217`)
+- `TransportContain` with 8 slots and an initial payload of 8 Red Guards (`:1159-1160`), 10 percent per second regeneration inside (`:1162`); `AssaultTransportAIUpdate` drives the squad (`MembersGetHealedAtLifeRatio = 0.5`, `:1151`; header `Include/GameLogic/Module/AssaultTransportAIUpdate.h:80`; its behaviour was not read).
+- The weapon is a marker (`TroopCrawlerAssault`, damage type `DEPLOY`, 0.00001 damage, `weapon.ini:3676`); presumably the order to attack sends the squad out, not verified. It also detects stealth (`StealthDetectorUpdate`, `:1131`).
+- Wargrid already has transports with passengers firing; the new parts are the pre-filled payload and the assault order.
+
+### GLA
+
+**Toxin Tractor** (`glavehicle.ini:3341-3733`)
+- Stream gun (`POISON`, range 100, `weapon.ini:3016`) and a ground sprayer (range 15, radius 75, `:3066`) on a card button (`commandbutton.ini:1888`). Both come in plain, upgraded and two crate-level variants (`weapon.ini:3041-3291`): twelve weapon entries that differ only in damage (stream 10, 12.5, 15, 20; sprayer 2 to 4).
+- `FireOCLAfterWeaponCooldownUpdate`: after at least 4 shots in the secondary slot it creates a poison field whose life is 10 s per second spent firing, capped at 180 s (`glavehicle.ini:3698-3703`). Class: `Update/FireOCLAfterWeaponCooldownUpdate.cpp:186-200`. The field is `PoisonFieldMedium` (`system.ini:1823`, 2 damage in `weapon.ini:3439`).
+- Anthrax Beta (cost 2500) swaps field, death weapon and weapon set; its `Upgrade_Veterancy_HEROIC` trigger names an upgrade the dump does not define, so heroic rank is a trigger source too. It dies leaving a toxin shell (`:3715-3722`).
+- Junk Repair heals 2 per second (`:3686-3688`).
+
+**Scorpion** (`glavehicle.ini:3-263`)
+- Main gun 20 armour piercing, 1000 ms (`weapon.ini:102`). The Rocket upgrade (cost 1000, `upgrade.ini:485`) fills the empty secondary with a missile of 100 damage, one per 15 s (`weapon.ini:133`, `ClipSize 1`, `ClipReloadTime 15000`).
+- The weapon sets are the crate-level matrix (`CRATEUPGRADE_ONE`, `_TWO` times `PLAYER_UPGRADE`, `:111-136`): six sets for one unit. A level-up branch for salvage tiers has to express this matrix as data.
+- Junk Repair 2 per second (`:205-207`).
+
+**Marauder** (`glavehicle.ini:5564-5816`)
+- The same gun three times by tier: 2000 ms and speed 300, 1500 ms and 400, then 750 ms with a two-shot clip and 500 (`weapon.ini:17,46,74`). Tier is a weapon-set flag, no upgrade involved (`:5694-5703`).
+- Health 500; needs a science and the Arms Dealer (header). Junk Repair as above.
+- This is the clearest example of why salvage tiers should be a weapon-set selector over data, not an upgrade chain.
+
+**Battle Bus** (`glavehicle.ini:6023-6378`)
+- Second life: the body is `UndeadBody` with `SecondLifeMaxHealth = 650` (`:6261`), and `BattleBusSlowDeathBehavior` carries the first-death effects (probability weight 5, plus 20 percent per overkill percent, `:6291-6292`). Class: `Body/UndeadBody.cpp:76-134` turns lethal damage into a full heal to the second-life health and sets the `SECOND_LIFE` armour flag, then rolls `GameLogicRandomValue` over the slow-death modules (a random draw); `Behavior/BattleBusSlowDeathBehavior.cpp:127-149` then runs the start effects and stops the AI.
+- The second life uses its own armour set (`SECOND_LIFE`, structure armour, `:6195-6217`) and passes 50 percent of damage to passengers (`:6300`). The model state is `SECOND_LIFE` (`BattleBusSlowDeathBehavior.cpp:204`).
+- `TransportContain`: 8 infantry slots, passengers fire, `WeaponBonusPassedToPassengers` and `ArmedRidersUpgradeMyWeaponSet` (`:6311-6320`); the bus has only dummy weapons (`weapon.ini:8417,6595`).
+
+**Combat Cycle** (`glavehicle.ini:501-1416`; the sheet's range also spans the cycle's variant objects)
+- `RiderChangeContain` with one slot and seven rider kinds, each mapping to a model state, weapon-set flag, status and command set (`:1348-1354`). Class: `Contain/RiderChangeContain.cpp:211-234` applies those four on entry. The weapon set follows the rider (`:1146-1166`).
+- The Terrorist rider adds a suicide death weapon on `STATUS_RIDER5` (`:1377-1380`, `weapon.ini:2288`) and a slower locomotor set (`:1352`); stealth comes from the rider (`StealthUpdate UseRiderStealth`, `:1384`); Jarmen Kell gets a pilot-kill secondary (`weapon.ini:918`).
+- `CLIFF_JUMPER` (header) is the traversal flag the catalogue lines list as not mapped.
+- Wargrid hook: rider change is one object swapping weapon set, command set and locomotor on a contain event; a rider is not a second unit.
+
 ## Risks
 
 - **Performance.** Combat stress, horde plumbing and 3v3 rows already exceed budget ([performance ledger](performance.md)), and projectiles and fields are per-tick objects. Mitigations:
