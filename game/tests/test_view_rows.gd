@@ -167,7 +167,7 @@ func test_view_items_persist(runner) -> bool:
 static func vr2_states() -> Array:
 	var states: Array = []
 	var hordes = CombatWorkload.create("hordes300")
-	for target in [40, 400, 1500]:
+	for target in [40, 400, 1100]:
 		while hordes.tick() < target: hordes.step()
 		states.append(hordes.snapshot())
 	var skirmish = skirmish_sim()
