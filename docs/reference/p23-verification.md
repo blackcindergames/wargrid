@@ -1,0 +1,60 @@
+# P23 straight routes verification
+
+Re-pin record for the route straightening on branch `p23-straight-routes` (code at `2a94c49a`). Package state lives in [STATUS](../STATUS.md); the determinism rules in [determinism rules](determinism-rules.md); the earlier re-pin format in [flatter worst ticks verification](flatter-worst-ticks-verification.md).
+
+## What changed
+
+`_assign_route` in `game/scripts/simulation/simulation.gd` now straightens each A* route (`route_straightener.gd`), so a unit follows long straight segments instead of grid lines (mean segment about 1 cell before, about 6.8 cells after on the 2v2 match). The only simulation change; every moved value below moved because routes straightened. The view-rows test samples the hordes scene at tick 1100 instead of 1500.
+
+## Owner rulings
+
+- VR2 `vr2_states` hordes sample tick 1500 -> 1100 (user, 2026-11-28).
+- 2v2 team match (TT1) winner 2 @28061 -> 1 @27109 accepted (user, 2026-11-28).
+- 3v3 team match winner 2 @40182 -> 1 @29150 accepted (user, 2026-11-28), without a separate diagnosis; the 2v2 diagnosis's mechanism (earlier openings, then a snowball) is assumed, not tested.
+
+## Pinned values
+
+| Pin | File | Old | New |
+|---|---|---|---|
+| `FINAL_DIGEST` (TB3) | `game/tests/test_team_match.gd` | `c9bdc710874637a5` | `93dd98337780f9e4` |
+| `TEAM_CORE_SERIES` (TB4) | `game/tests/test_team_match.gd` | `1689024008192241881` | `8147557950903801954` |
+| `DUO_TERMINAL_TICK` / `DUO_WINNER` (TT1) | `game/tests/test_team_match.gd` | `28061` / `2` | `27109` / `1` |
+| `DUO_CORE_SERIES` (TT1) | `game/tests/test_team_match.gd` | `1493862968646511655` | `2123563044326788629` |
+| `TERMINAL_TICK` / `WINNER` (S1) | `game/tests/test_skirmish_match.gd` | `9765` / `1` | `8964` / `1` |
+| `S1_CORE_SERIES` | `game/tests/test_skirmish_match.gd` | `8946823222927603917` | `4584527326384753183` |
+| `CHINA_TERMINAL_TICK` / `CHINA_WINNER` (Cs1) | `game/tests/test_skirmish_match.gd` | `29122` / `1` | `15908` / `1` |
+| `FRC_TERMINAL_TICK` / `FRC_WINNER` (Fm1) | `game/tests/test_skirmish_match.gd` | `28171` / `2` | `26904` / `2` |
+| `PINNED` (H1) | `game/tests/test_state_hash.gd` | `8248d9c74bdd4dfb` | `42c086ed4bdd4dfb` |
+| `EXPECTED_DIGEST` (VR1) | `game/tests/test_view_rows.gd` | `0f6f0648eca07d66c16ddcf173c5dd075e978d4fd5c56ecea7209147c18e1370` | `3b1467020997b06903ac30c6aeef48ed627277ccc1a2cc3844c6913cac2ca871` |
+| `HUD_TEXTS` (HUD1) | `game/tests/test_skirmish_scene.gd` | `Rifleman · 146 / 180`, helicopter 2 `TO PILE` | `Rifleman · 142 / 180`, helicopter 2 `LOADING` |
+| C11 heading | `game/tests/test_simulation.gd` | `[-0.7071067690849304, -0.7071067690849304]` | `[0.70689582824707031, 0.70731765031814575]` (float32 heading, full float64 digits; position, `move_after`, `repath_tick`, `rng` unchanged) |
+| netplay terminal tick | `tools/run_netplay.sh` | `9746` | `9904` |
+| `TEAM_PIN` (tick 6000) | `tools/run_netplay.sh` | `3f515e4b795fc678` | `255bc28909643658` |
+| team match line | `tools/run_team_match.sh` | `won tick=40182 winner=2 units_peak=314` | `won tick=29150 winner=1 units_peak=298` |
+
+Not moved: `SS6_PINNED`, `IC1_ROWS`, `IC2_ROWS`, VR2. The S1 core series is the value over the new length (`TERMINAL_TICK + 1` ticks), not the one measured over the old length in the diagnosis run.
+
+## Winners
+
+| Match | Old | New | Status |
+|---|---|---|---|
+| S1 skirmish | 1 @9765 | 1 @8964 | kept (window 7000-17999) |
+| Cs1 China | 1 @29122 | 1 @15908 | kept (cap 45000) |
+| Fm1 FRC | 2 @28171 | 2 @26904 | kept (cap 50000) |
+| TT1 2v2 | 2 @28061 | 1 @27109 | flipped, owner-accepted |
+| 3v3 `run_team_match.sh` | 2 @40182 | 1 @29150 | flipped, owner-accepted |
+| netplay match, rematch, lobby | 1 @9746 | 1 @9904 | kept |
+
+The 2v2 flip: all four opening builders get straighter routes from tick 464, every seat's third to fifth building and first infantry come 100-200 ticks earlier, and one fight near tick 10000-12000 decides a match that was even in the midgame.
+
+## Inline against worker
+
+`sh tools/run_tests.sh` and `WARGRID_SIM_THREAD=1 sh tools/run_tests.sh` both pass with the new pins: inline `CASES 1853 CHECKS 165907 FAILURES 0`, worker `CASES 1853 CHECKS 165900 FAILURES 0`. The check counts differ by wall-clock-driven scene checks (inline varies run to run too). Before the re-pin the 13 red lines were byte-identical in both modes.
+
+## Checks (tree: branch tip `2a94c49a` plus the re-pin edits)
+
+`run_tests.sh` and the worker run exit 0 with `TESTS PASSED`; `run_team_match.sh` exit 0 (`TEAM MATCH won tick=29150 winner=1 units_peak=298`, `TEAM PATHS PASS capped_ticks=1462 max_cells=594 ceiling=804`); `run_netplay.sh` match, team, rematch and lobby `NETPLAY PASSED`; `run_checks.sh` exit 0.
+
+## Benchmark status
+
+The hordes300 p99 pair gate against `2cd94feb` is exceeded: median ratio 1.0664 against the 1.025 limit. A zero-cost straightener still leaves 1.044-1.053, so the excess is behaviour (straighter routes change the crowd's movement), not the straightener's cost. Recorded as exceeded, nothing loosened (user, 2026-11-28); the owner decides after the match, at hardening. The package-gate benchmark row and the `navigation.*` zone costs wait for hardening.
