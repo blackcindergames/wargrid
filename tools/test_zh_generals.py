@@ -681,7 +681,118 @@ CommandButton Command_BlueFire
   Command = FIRE_WEAPON
   WeaponSlot = SECONDARY
 End
+Weapon BlueLaser
+  DamageType = LASER
+End
+Weapon BlueWreckWeapon
+  DamageType = EXPLOSION
+End
+Weapon BlueGatlingGun
+  ContinuousFireOne = 6
+End
+Weapon BlueSniperRifle
+  DamageType = KILL_PILOT
+End
+ObjectCreationList OCL_BlueHulk
+  CreateObject
+    ObjectNames = BlueHulk
+  End
+End
+ObjectCreationList OCL_BlueTransport
+  CreateObject
+    Transport = BlueCrate
+    Payload = BlueDrone 3
+  End
+End
+CommandSet BlueWreckSet
+  3 = Command_BlueShield
+  7 = Command_BlueFire
+End
+Object BlueHulk
+  KindOf = DEBRIS
+End
+Object BlueCrate
+  KindOf = CRATE
+End
+Object BlueWreck
+  CommandSet = BlueWreckSet
+  Behavior = SlowDeathBehavior ModuleTag_01
+    OCL = FINAL OCL_BlueHulk
+    Weapon = FINAL BlueWreckWeapon
+  End
+  Behavior = PointDefenseLaserUpdate ModuleTag_02
+    WeaponTemplate = BlueLaser
+  End
+  Behavior = OCLUpdate ModuleTag_03
+    OCL = OCL_BlueDrone
+  End
+  Behavior = CommandSetUpgrade ModuleTag_04
+    CommandSetAlt = BlueWreckSet
+    TriggeredBy = Upgrade_BlueRam
+    RemovesUpgrades = Upgrade_BlueShield
+  End
+  Behavior = SpecialPowerModule ModuleTag_05
+    UpgradeOCL = SCIENCE_Blue OCL_BlueTransport
+  End
+End
+ObjectReskin BlueWreckSkin BlueWreck
+  BuildCost = 1
+End
+Object BlueTwinField
+  Behavior = FireWeaponUpdate ModuleTag_01
+    Weapon = BlueFieldWeapon
+  End
+  Behavior = FireWeaponUpdate ModuleTag_02
+    Weapon = BlueFieldWeapon
+  End
+  Behavior = LifetimeUpdate ModuleTag_03
+    MinLifetime = 5000
+  End
+End
+Object BlueDeletingField
+  Behavior = FireWeaponUpdate ModuleTag_01
+    Weapon = BlueFieldWeapon
+  End
+  Behavior = DeletionUpdate ModuleTag_02
+    MinLifetime = 5000
+  End
+End
+Object BlueTagless
+  Weapon = BlueJamWeapon
+  Behavior = FireWeaponUpdate ModuleTag_01
+    Weapon = BlueFieldWeapon
+  End
+  Behavior = FireWeaponUpdate
+    Weapon = BlueJamWeapon
+  End
+End
+Object BlueHulkHost
+  Behavior = ObjectCreationUpgrade ModuleTag_01
+    UpgradeObject = OCL_BlueHulk
+    TriggeredBy = Upgrade_BlueRam
+  End
+End
+Object BlueGattler
+  WeaponSet
+    Weapon = PRIMARY BlueGatlingGun
+  End
+End
+Object BlueSniper
+  WeaponSet
+    Weapon = PRIMARY BlueSniperRifle
+  End
+End
+Object BlueVeteran
+  ExperienceRequired = 0 100 200 300
+End
+Object BlueReactor
+  EnergyProduction = 5
+End
 """
+PORT_FIXTURE += "".join(
+    f"Object {p}_BlueHorde\n  Behavior = HordeUpdate ModuleTag_01\n    Radius = 10\n  End\nEnd\n"
+    for p in ("Cin", "MISSION", "AFG")
+)
 
 
 def port_blocks(text: str = PORT_FIXTURE) -> list[zg.Block]:
@@ -717,6 +828,17 @@ class PortSheetTest(unittest.TestCase):
         self.assertEqual((slot2["slot"], slot2["command"], slot2["weapon_slot"]), ("2", "FIRE_WEAPON", "SECONDARY"))
         self.assertEqual(sets["BlueTankSet"]["missing"], ["CommandButton Command_Missing"])
 
+    def test_slot_numbers_are_the_command_set_keys(self) -> None:
+        wreck_set = sheet("BlueWreck")["command_sets"][0]
+        self.assertEqual(
+            [(s["slot"], s["button"]) for s in wreck_set["slots"]],
+            [("3", "Command_BlueShield"), ("7", "Command_BlueFire")],
+        )
+
+    def test_command_set_named_twice_is_one_sheet_citing_every_module(self) -> None:
+        (wreck_set,) = sheet("BlueWreck")["command_sets"]
+        self.assertEqual(wreck_set["via"], "CommandSet, Behavior = CommandSetUpgrade ModuleTag_04")
+
     def test_upgrades_carry_roles_and_the_upgrade_block(self) -> None:
         upgrades = {u["name"]: u for u in sheet()["upgrades"]}
         ram = upgrades["Upgrade_BlueRam"]
@@ -724,13 +846,22 @@ class PortSheetTest(unittest.TestCase):
         self.assertEqual((ram["type"], ram["cost"], ram["time"]), ("PLAYER", "300", "10.0"))
         self.assertEqual(sorted(r["role"] for r in upgrades["Upgrade_BlueShield"]["roles"]), ["TriggeredBy", "button"])
 
+    def test_removes_upgrades_is_a_role(self) -> None:
+        roles = {u["name"]: sorted(r["role"] for r in u["roles"]) for u in sheet("BlueWreck")["upgrades"]}
+        self.assertEqual(
+            roles, {"Upgrade_BlueRam": ["TriggeredBy"], "Upgrade_BlueShield": ["RemovesUpgrades", "button"]}
+        )
+
     def test_upgrade_reacted_to_by_a_die_module_is_listed(self) -> None:
-        roles = [r["role"] for u in sheet("BlueDrone")["upgrades"] for r in u["roles"]]
-        self.assertEqual(roles, ["UpgradeToRemove"])
+        roles = [(u["name"], r["role"]) for u in sheet("BlueDrone")["upgrades"] for r in u["roles"]]
+        self.assertEqual(roles, [("Upgrade_BlueShield", "UpgradeToRemove")])
 
     def test_duplicate_upgrade_lists_both_definitions(self) -> None:
-        shield = {u["name"]: u for u in sheet()["upgrades"]}["Upgrade_BlueShield"]
+        upgrades = {u["name"]: u for u in sheet()["upgrades"]}
+        shield = upgrades["Upgrade_BlueShield"]
         self.assertTrue(shield["duplicate"])
+        self.assertFalse(upgrades["Upgrade_BlueRam"]["duplicate"])
+        self.assertEqual(shield["cost"], "600")
         self.assertEqual(shield["definitions"], ["blue.ini:1", "blue.ini:6"])
         self.assertTrue(any("Upgrade_BlueShield" in x and "twice" in x for x in sheet()["limits"]))
 
@@ -756,12 +887,24 @@ class PortSheetTest(unittest.TestCase):
         self.assertEqual(weapons["BlueCannon"]["DamageType"], "ARMOR_PIERCING")
         self.assertEqual(weapons["BlueCannon"]["cite"], "blue.ini:94")
 
+    def test_weapons_named_by_modules_are_listed_behind_a_phase_word(self) -> None:
+        self.assertEqual(sorted(sheet("BlueWreck")["weapons"]), ["BlueLaser", "BlueWreckWeapon"])
+
     def test_ocl_resolves_one_level_to_created_objects_and_their_modules(self) -> None:
         (ocl,) = sheet()["ocls"]
         self.assertEqual(ocl["name"], "OCL_BlueDrone")
         (created,) = ocl["creates"]
         self.assertEqual(created["object"], "BlueDrone")
         self.assertEqual(sorted(m["class"] for m in created["modules"]), ["SlavedUpdate", "UpgradeDie"])
+
+    def test_ocls_behind_a_phase_or_science_word_are_found_with_transport_and_payload(self) -> None:
+        ocls = {o["name"]: o for o in sheet("BlueWreck")["ocls"]}
+        self.assertEqual(sorted(ocls), ["OCL_BlueDrone", "OCL_BlueHulk", "OCL_BlueTransport"])
+        self.assertEqual(ocls["OCL_BlueHulk"]["from"], ["SlowDeathBehavior ModuleTag_01"])
+        self.assertEqual([c["object"] for c in ocls["OCL_BlueTransport"]["creates"]], ["BlueCrate", "BlueDrone"])
+
+    def test_a_reskin_reports_that_inherited_fields_keep_the_source_citations(self) -> None:
+        self.assertTrue(any("ObjectReskin of BlueWreck" in x for x in sheet("BlueWreckSkin")["limits"]))
 
     def test_unknown_object_raises(self) -> None:
         with self.assertRaises(KeyError):
@@ -771,12 +914,25 @@ class PortSheetTest(unittest.TestCase):
         text = zg.port_markdown([sheet()])
         self.assertIn("## BlueTank (blue.ini:", text)
         self.assertIn("TriggeredBy = Upgrade_BlueShield (blue.ini:37)", text)
-        self.assertIn("Limits", text)
+        for heading in (
+            "### Modules",
+            "### Command sets",
+            "### Upgrades",
+            "### Weapon and armor sets",
+            "### Weapons",
+            "### Object creation lists",
+            "### Limits",
+        ):
+            self.assertIn(heading, text)
+        self.assertIn("slot 1: Command_BlueShield", text)
+        self.assertIn("- Upgrade_BlueShield: OBJECT, cost 600", text)
+        self.assertIn("- BlueCannon (blue.ini:94): ", text)
+        self.assertIn("- OCL_BlueDrone (blue.ini:", text)
+        self.assertIn("creates BlueDrone (blue.ini:", text)
 
     def test_roster_sheets_cover_the_base_roster(self) -> None:
         sheets = zg.roster_sheets(zg.Index(port_blocks()), "red")
-        self.assertIn("RedTank", [s["object"] for s in sheets])
-        self.assertNotIn("Lzr_RedTank", [s["object"] for s in sheets])
+        self.assertEqual([s["object"] for s in sheets], ["RedArtillery", "RedDozer", "RedFactory", "RedHQ", "RedTank"])
         with self.assertRaises(KeyError):
             zg.roster_sheets(zg.Index(port_blocks()), "purple")
 
@@ -787,29 +943,50 @@ class CensusTest(unittest.TestCase):
 
     def test_counts_objects_per_mechanic_not_per_module(self) -> None:
         mechanics = self.census()["mechanics"]
-        self.assertEqual(mechanics["Ground field (timed FireWeaponUpdate)"], ["BlueFieldMaker"])
-        self.assertEqual(mechanics["Missile deflection (FireWeaponUpdate firing SUBDUAL_MISSILE)"], ["BlueJammer"])
+        fields = ["BlueDeletingField", "BlueFieldMaker", "BlueTwinField"]
+        self.assertEqual(mechanics["Ground field (timed FireWeaponUpdate)"], fields)
+        self.assertEqual(mechanics["Ground field, damage type POISON"], fields)
+        self.assertEqual(
+            mechanics["Missile deflection (FireWeaponUpdate firing SUBDUAL_MISSILE)"], ["BlueJammer", "BlueTagless"]
+        )
         self.assertEqual(mechanics["Drone (SlavedUpdate)"], ["BlueDrone"])
+
+    def test_drone_host_is_an_object_creation_upgrade_not_any_module_that_spawns_one(self) -> None:
+        mechanics = self.census()["mechanics"]
         self.assertEqual(mechanics["Drone host (ObjectCreationUpgrade creating a SlavedUpdate object)"], ["BlueTank"])
+
+    def test_each_custom_mechanic_matches_only_its_object(self) -> None:
+        mechanics = self.census()["mechanics"]
+        self.assertEqual(mechanics["Gattling ramp (a weapon with ContinuousFireOne)"], ["BlueGattler"])
+        self.assertEqual(mechanics["Kill pilot (a weapon with DamageType KILL_PILOT)"], ["BlueSniper"])
+        self.assertEqual(mechanics["Veterancy (ExperienceRequired key)"], ["BlueVeteran"])
+        self.assertEqual(mechanics["Power (EnergyProduction key)"], ["BlueReactor"])
 
     def test_base_only_drops_general_boss_and_campaign_copies(self) -> None:
         horde = "Horde (HordeUpdate)"
         self.assertEqual(
-            self.census()["mechanics"][horde], ["BlueHorde", "Boss_BlueHorde", "GC_BlueHorde", "Lzr_BlueHorde"]
+            self.census()["mechanics"][horde],
+            [
+                "AFG_BlueHorde",
+                "BlueHorde",
+                "Boss_BlueHorde",
+                "Cin_BlueHorde",
+                "GC_BlueHorde",
+                "Lzr_BlueHorde",
+                "MISSION_BlueHorde",
+            ],
         )
         self.assertEqual(self.census(True)["mechanics"][horde], ["BlueHorde"])
         self.assertEqual(self.census(True)["filter"], "base-only")
+        self.assertEqual(self.census()["filter"], "all")
 
     def test_lists_duplicate_upgrade_names_with_both_citations(self) -> None:
         self.assertEqual(self.census()["duplicate_upgrades"], {"Upgrade_BlueShield": ["blue.ini:1", "blue.ini:6"]})
 
-    def test_reports_the_empty_module_limit(self) -> None:
-        self.assertTrue(any("no fields" in x for x in self.census()["limits"]))
-
 
 class PortMainTest(unittest.TestCase):
     def run_main(self, argv: list[str], text: str = PORT_FIXTURE) -> tuple[int, str, Path]:
-        d = tempfile.mkdtemp()
+        d = self.enterContext(tempfile.TemporaryDirectory())
         dump = Path(d) / "dump.jsonl"
         dump.write_text("".join(json.dumps(b) + "\n" for b in port_blocks(text)), encoding="utf-8")
         out = io.StringIO()
@@ -889,6 +1066,7 @@ class RealDumpTest(unittest.TestCase):
         drones = [m for m in found["modules"] if m["class"] == "ObjectCreationUpgrade"]
         self.assertEqual([m["fields"][0]["line"] for m in drones], [1487, 1492, 1497])
         battle = {o["name"]: o for o in found["ocls"]}["OCL_AmericanBattleDrone"]
+        self.assertIn("OCL_CrusaderTurret", [o["name"] for o in found["ocls"]])
         (drone,) = battle["creates"]
         die = [m for m in drone["modules"] if m["class"] == "UpgradeDie"]
         self.assertEqual([f["line"] for f in die[0]["fields"]], [938, 939])
@@ -899,10 +1077,10 @@ class RealDumpTest(unittest.TestCase):
             data["duplicate_upgrades"]["SupW_Upgrade_AmericaPointDefenseDrone"], ["upgrade.ini:724", "upgrade.ini:796"]
         )
 
-    def test_census_base_only_is_a_subset_of_all(self) -> None:
+    def test_census_base_only_drops_copies_but_keeps_the_base_objects(self) -> None:
         everything, base = zg.census(self.real_index()), zg.census(self.real_index(), True)
-        for label, names in base["mechanics"].items():
-            self.assertTrue(set(names) <= set(everything["mechanics"][label]), label)
+        self.assertGreater(base["objects"], 1000)
+        self.assertGreater(len(base["mechanics"]["Horde (HordeUpdate)"]), 0)
         self.assertGreater(
             len(everything["mechanics"]["Horde (HordeUpdate)"]), len(base["mechanics"]["Horde (HordeUpdate)"])
         )

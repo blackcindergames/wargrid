@@ -137,13 +137,7 @@ def module_classes(fields: list[dict[str, Any]]) -> list[str]:
 
     A module whose block has no fields leaves no trace in the dump, so the list can miss empty modules.
     """
-    found: set[str] = set()
-    for field in fields:
-        for opener in field["path"][:1]:
-            head, _, rest = opener.partition("=")
-            if rest.strip() and head.strip() in {"Behavior", "Body", "Draw", "ClientUpdate"}:
-                found.add(rest.split()[0])
-    return sorted(found)
+    return sorted({m["class"] for m in _modules(fields)})
 
 
 def prefix_of(name: str) -> str:
@@ -598,12 +592,12 @@ def _upgrade_entry(index: Index, name: str, roles: list[dict[str, Any]]) -> dict
 
 def _command_set_sheets(index: Index, obj: str, fields: list[dict[str, Any]]) -> list[dict[str, Any]]:
     sheets = []
-    for name in command_sets_of(index, obj):
-        field = next(
-            f
+    for name in dict.fromkeys(command_sets_of(index, obj)):
+        via = [
+            f["path"][0] if f["path"] else "CommandSet"
             for f in fields
             if f["value"].replace("=", " ").split()[:1] == [name] and f["key"].startswith("CommandSet")
-        )
+        ]
         roster = Roster()
         slots = []
         for slot, button in _slots(index, name, roster):
@@ -615,7 +609,7 @@ def _command_set_sheets(index: Index, obj: str, fields: list[dict[str, Any]]) ->
         sheets.append(
             {
                 "name": name,
-                "via": field["path"][0] if field["path"] else "CommandSet",
+                "via": ", ".join(via),
                 "slots": slots,
                 "missing": sorted(roster.missing),
             }
@@ -628,9 +622,9 @@ def _referenced(index: Index, kind: str, modules: list[dict[str, Any]]) -> dict[
     found: dict[str, list[str]] = {}
     for module in modules:
         for f in module["fields"]:
-            token = (f["value"].split() or [""])[0]
-            if index.get(kind, token) is not None:
-                found.setdefault(token, []).append(f"{module['class']} {module['tag']}")
+            for token in f["value"].split():
+                if index.get(kind, token) is not None:
+                    found.setdefault(token, []).append(f"{module['class']} {module['tag']}")
     return found
 
 
@@ -704,7 +698,9 @@ def port_sheet(index: Index, obj: str) -> dict[str, Any]:
 def _limits(index: Index, sheet: dict[str, Any], weapon_names: set[str]) -> list[str]:
     limits = [EMPTY_MODULE_LIMIT]
     if sheet["reskin_of"]:
-        limits.append(f"ObjectReskin of {sheet['reskin_of']}: inherited fields keep that object's line numbers.")
+        limits.append(
+            f"ObjectReskin of {sheet['reskin_of']}: inherited fields keep that object's file and line numbers."
+        )
     named = [("Upgrade", u["name"]) for u in sheet["upgrades"]] + [("Weapon", w) for w in sorted(weapon_names)]
     named += [("ObjectCreationList", o["name"]) for o in sheet["ocls"]]
     named += [("Object", c["object"]) for o in sheet["ocls"] for c in o["creates"]]
@@ -799,24 +795,18 @@ def _sub(field: dict[str, Any]) -> str:
     return f"[{' / '.join(field['sub'])}] " if field["sub"] else ""
 
 
-def _classes_of(index: Index, obj: str) -> tuple[list[dict[str, Any]], set[str]]:
-    fields = index.fields("Object", obj)
-    return fields, set(module_classes(fields))
-
-
 def _object_weapons(index: Index, fields: list[dict[str, Any]]) -> list[str]:
     return [w for ws in _weapon_sets(fields) for w in ws["slots"].values() if index.get("Weapon", w)]
 
 
 def _module_weapons(index: Index, fields: list[dict[str, Any]], cls: str) -> list[str]:
-    names = [
+    return [
         f["value"].split()[0]
-        for f in fields
-        if f["key"] == "Weapon"
-        and f["path"][:1] == [f"Behavior = {cls} " + f["path"][0].split()[-1]]
-        and f["value"].split()
+        for m in _modules(fields)
+        if m["class"] == cls
+        for f in m["fields"]
+        if f["key"] == "Weapon" and f["value"].split() and index.get("Weapon", f["value"].split()[0])
     ]
-    return [n for n in names if index.get("Weapon", n)]
 
 
 def _damage_types(index: Index, weapons: list[str]) -> set[str]:
@@ -824,7 +814,8 @@ def _damage_types(index: Index, weapons: list[str]) -> set[str]:
 
 
 def _hosts_slaved(index: Index, fields: list[dict[str, Any]], _classes: set[str]) -> bool:
-    for ocl in _referenced(index, "ObjectCreationList", _modules(fields)):
+    upgrades = [m for m in _modules(fields) if m["class"] == "ObjectCreationUpgrade"]
+    for ocl in _referenced(index, "ObjectCreationList", upgrades):
         for made in _ocl_sheet(index, ocl, [])["creates"]:
             if any(m["class"] == "SlavedUpdate" for m in made["modules"]):
                 return True
@@ -909,7 +900,8 @@ def census(index: Index, base_only: bool = False) -> dict[str, Any]:
         if base_only and prefix_of(obj) in dropped:
             continue
         counted += 1
-        fields, classes = _classes_of(index, obj)
+        fields = index.fields("Object", obj)
+        classes = set(module_classes(fields))
         for label, test in MECHANICS:
             if test(index, fields, classes):
                 mechanics[label].append(obj)
@@ -1024,9 +1016,7 @@ def main(argv: list[str], out: TextIO = sys.stdout) -> int:
         return _run_census(Index(blocks), args, out)
     report = build_report(blocks, args.all)
     target = Path(args.out or DEFAULT_OUT)
-    target.mkdir(parents=True, exist_ok=True)
-    (target / "generals.json").write_text(json.dumps(report, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    (target / "generals.md").write_text(markdown(report), encoding="utf-8")
+    _write(target, "generals", report, markdown(report))
     print(
         f"ZH_GENERALS factions={len(report['factions'])} generals={len(report['generals'])} "
         f"problems={len(report['problems'])} out={target}",
