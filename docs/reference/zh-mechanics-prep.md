@@ -8,7 +8,7 @@ Inputs:
 - the [batch classification](m7-factions.md#batch-classification-config-2026-11-07);
 - the [batch A system answers](design-answers-2026-11-08.md#ground-batch-a-systems-user-2026-11-09);
 - the local INI dump (`build/zh_ini/inizh.jsonl`, from `python3 tools/zh_ini.py dump`);
-- the Zero Hour source in the fork `~/projects/GeneralsGameCode` at `afc2a103f` (the original is `~/projects/CnC_Generals_Zero_Hour` at `0a05454`). Paths are under `GeneralsMD/Code/GameEngine/` unless they start with `Core/`.
+- the Zero Hour source in the fork `~/projects/GeneralsGameCode`, read at `afc2a103f` and re-checked at `967a361d7` on 2026-11-28 (the original is `~/projects/CnC_Generals_Zero_Hour` at `0a05454`). Paths are under `GeneralsMD/Code/GameEngine/` unless they start with `Core/`.
 
 ## Summary
 
@@ -62,7 +62,7 @@ Categories:
 
 | Glue | What it does | Example |
 |---|---|---|
-| Upgrade names | An `Upgrade` block (`Type = PLAYER` or `OBJECT`, cost, build time). Every upgrade module lists the names it fires on (`TriggeredBy`) and the ones that block it (`ConflictsWith`). A module does not fire while any of its conflicting upgrades is already on the object (`UpgradeModule.cpp:123-155`, `Object::affectedByUpgrade` in `Object.cpp:4602-4626`). | Overlord Gattling add-on fires on `Upgrade_ChinaOverlordGattlingCannon` and is blocked by the Propaganda and Bunker upgrades (`chinavehicle.ini:347-349`). |
+| Upgrade names | An `Upgrade` block (`Type = PLAYER` or `OBJECT`, cost, build time). Every upgrade module lists the names it fires on (`TriggeredBy`) and the ones that block it (`ConflictsWith`). A module does not fire while any of its conflicting upgrades is already on the object (`UpgradeModule.cpp:123-155`, `Object::affectedByUpgrade` in `Object.cpp:4603-4628`). | Overlord Gattling add-on fires on `Upgrade_ChinaOverlordGattlingCannon` and is blocked by the Propaganda and Bunker upgrades (`chinavehicle.ini:347-349`). |
 | Flags | Upgrades set weapon-set, armor-set and status flags. `WeaponSet` / `ArmorSet` blocks with `Conditions =` pick the active data. | Dragon Tank's Black Napalm is a `WeaponSetUpgrade` (`chinavehicle.ini:928`). The Overlord's `PLAYER_UPGRADE` set adds only `GattlingBuildingGunAirDummy`, a dummy that lets the hull acquire air targets; the add-on passenger does the real firing (`chinavehicle.ini:258-260`, `:341`). Salvage sets `CRATEUPGRADE_ONE` / `TWO`. |
 | Templates by name | Weapons, object creation lists (OCL), FX lists. | Paladin laser: `WeaponTemplate PaladinPointDefenseLaser` (`americavehicle.ini:1971`). |
 | Command sets | Numbered slots of `CommandButton`s. A button has a `Command` type (about 30 generic types: `OBJECT_UPGRADE`, `PLAYER_UPGRADE`, `SPECIAL_POWER`, `FIRE_WEAPON`, `SWITCH_WEAPON`, `EVACUATE`, `TOGGLE_OVERCHARGE`, …) and names the upgrade, object or power it acts on. Classes: `Core/GameEngine/Include/GameClient/ControlBar.h`. | Crusader slots 1-3 are the three drone buttons (`commandset.ini:485-492`). |
@@ -167,7 +167,7 @@ Serves: TOW Humvee, drones, Overlord modules, Black Napalm, Anthrax, Uranium she
 A per-entity list of `{kind, until_tick, source}`, expired by one `Effects.step`.
 - *Proposed* kinds: `poisoned`, `burning`, `disabled` (EMP, ECM, microwave, hack, power), `weapon_bonus` (propaganda, designator), `revealed`.
 - Readers (combat, movement, production) check a flag; no system reads another system's internals.
-- Refresh versus stacking is a per-effect rule and is not decided. Zero Hour's poisoned unit refreshes its duration on each new dose and keeps its running damage interval (`PoisonedBehavior.cpp:164-173`). The owner's "no stacking" answer is about poison *fields* (S4), not about unit effects.
+- Refresh versus stacking is a per-effect rule and is not decided. Zero Hour's poisoned unit refreshes its duration on each new dose and keeps its running damage interval (`PoisonedBehavior.cpp:167`, `:169-173`). The owner's "no stacking" answer is about poison *fields* (S4), not about unit effects.
 
 Serves: poison and radiation ticks, Microwave and ECM disable, Laser Lock, Avenger designator, propaganda bonus, power-dependent units (Laser General), hacker disable later.
 
@@ -183,8 +183,8 @@ Already decided: all rockets and shells travel, and every combat trace is re-pin
 - **Point defence** is a scan over projectiles in range.
   - Zero Hour's Paladin laser hits small and ballistic missiles but not shells (`weapon.ini:388-389`: `AntiSmallMissile Yes`, `AntiProjectile No`), so the tags must separate missiles from shells.
   - It falls back to infantry when no missile is in range (`SecondaryTargetTypes INFANTRY`, `americavehicle.ini:1973`).
-  - It searches every `ScanRate 500` ms, then tracks and fires every frame until the target dies or leaves range, and re-scans 0 to 3 frames later (`PointDefenseLaserUpdate.cpp:139-152`, `:182`, `:227`, `:259-267`).
-- **ECM** jams missiles only (`MissileAIUpdate`). A jammed missile drops its target and flies to a randomly offset ground point (`ActiveBody.cpp:1316-1323`, `MissileAIUpdate.cpp:811-843`). While the ECM tank fires its vehicle-disable weapon, deflection pauses (`ExclusiveWeaponDelay`, `FireWeaponUpdate.cpp:91-128`).
+  - It searches every `ScanRate 500` ms and tracks its target between scans, firing at the laser weapon's shot delay until the target dies or leaves range, then re-scans 0 to 3 frames later (`PointDefenseLaserUpdate.cpp:140-153`, `:182`, `:199-222`, `:227`).
+- **ECM** jams missiles only (`MissileAIUpdate`). A jammed missile drops its target and flies to a randomly offset ground point (`ActiveBody.cpp:1317-1324`, `MissileAIUpdate.cpp:811-843`). While the ECM tank fires its vehicle-disable weapon, deflection pauses (`ExclusiveWeaponDelay`, `FireWeaponUpdate.cpp:123-125`).
 
 Without S3 the Paladin laser and ECM have nothing to hit. That is why P15 ships the Paladin without its laser, with +10 % HP until the laser lands (packages P15; user, 2026-11-20 and 2026-11-21).
 
@@ -242,34 +242,34 @@ Two new commands cover the whole catalogue except general's powers:
 
 ### Online play: lockstep, wire and relay
 
-Checked against `game/scripts/net/` and `relay/` at `706eccba`.
+Checked against `game/scripts/net/` and `relay/` at `706eccba`; re-checked at `main` `2cd94feb` on 2026-11-28 (details in the [systems note](zh-mechanics-systems.md#online-path)).
 
 **The relay needs no change for new commands.**
-- It reads only the tick envelope: integer `seat` and `tick`, `commands` an array, a frame of at most 64 KiB (`relay/envelope.go:12`, `:106-112`). It never reads what is inside a command.
+- It reads only the tick envelope: integer `seat` and `tick`, `commands` an array, a frame of at most 64 KiB (`relay/envelope.go:12`, `:110-116`). It never reads what is inside a command.
 - New command types need no relay code, no protocol vector and no conformance change.
-- `Wire.PROTOCOL` (`wire.gd:3`) stays at 2, because the envelope shape does not change.
+- `Wire.PROTOCOL` (`wire.gd:3`, now 3) stays as it is, because the envelope shape does not change.
 
-**Version compatibility is not guaranteed today.** The relay refuses clients whose `build` strings differ (`relay/room.go:214`). The client sends only `application/config/version` (`launcher.gd:464`, `headless_client.gd:81`), so two revisions with the same version string can join one match and disagree about which commands exist. The first package that adds a command must make the build string change with it, or add a join check that does.
+**Version compatibility.** The relay refuses clients whose `build` strings differ (`relay/room.go:241-242`). At `706eccba` the client sent only `application/config/version`. Since then test builds (`-dev`) add their commit (`playtest_settings.gd:21-27`, `launcher.gd:1369-1370`, `headless_client.gd:100`), and the release workflow refuses a tag that does not match the version (`tools/release_version.py`). So mixed revisions can no longer share a room, except a local non-`-dev` export from an unreleased tree.
 
 **The Godot wire layer has one trap.**
 - JSON numbers arrive as floats.
-- `Wire._tick_extras` converts back to integers only the fields named in `_COMMAND_INTS` (`wire.gd:15`: tick, player, sequence, builder_id, building_id, production_id, source_id, target_id) and the int arrays `entity_ids` and `origin`.
-- `_validate` rejects any id field that is not an integer (`simulation.gd:256`).
+- `Wire._tick_extras` converts back to integers only the fields named in `_COMMAND_INTS` (`wire.gd:18`: tick, player, sequence, builder_id, building_id, production_id, source_id, target_id) and the int arrays `entity_ids` and `origin`.
+- `_validate` rejects any id field that is not an integer (`simulation.gd:258`).
 - A new integer field, such as a host id, an upgrade slot or an ability target entity, must be added in **both** places. Otherwise the command passes every offline test and is rejected in every online match.
-- The rejection is deterministic, because a seat's own frame also goes through encode and decode (`lockstep.gd:178-183`). Both seats agree, nothing desyncs, and the button simply does nothing online.
+- The rejection is deterministic, because a seat's own frame also goes through encode and decode (`lockstep.gd:196-198`). Both seats agree, nothing desyncs, and the button simply does nothing online.
 - String fields (upgrade or ability ids) and float point targets (like `move.target`) pass through unchanged.
-- `test_wire.gd` already checks payload round trips and integer types, but its command list omits `enter` and `unload` (`test_wire.gd:6`, `:30-47`).
+- `test_wire.gd` already checks payload round trips and integer types, but its command list omits `enter` and `unload` (`test_wire.gd:6`, `:30-48`).
 
 **Lockstep does not care what a command is.**
-- `Lockstep.submit` stamps tick, player and sequence, and refuses a command when the queued frame would exceed 64 KiB minus a 256-byte reserve (`lockstep.gd:8`, `:66-77`).
-- `_apply_orders` sorts by tick, player and sequence (`simulation.gd:412`).
-- Each seat records only its own rejections (`lockstep.gd:142`).
+- `Lockstep.submit` stamps tick, player and sequence, and refuses a command when the queued frame would exceed 64 KiB minus a 256-byte reserve (`lockstep.gd:9`, `:79-92`).
+- `_apply_orders` sorts by tick, player and sequence (`simulation.gd:415`).
+- Each seat records only its own rejections (`lockstep.gd:152-164`).
 - An `upgrade` or `ability` command is a few dozen bytes.
-- Headless clients and replays feed the command log back through `issue_command` (`headless_client.gd:323`).
+- Headless clients and replays feed the command log back through `issue_command` (`headless_client.gd:436`).
 
 **Desync detection has two separate paths:**
-- **Every 30 ticks, lockstep compares a digest of `snapshot()`** (`simulation.gd:806`, `lockstep.gd:40`, `:166-171`); `tools/desync_diff.py` reads the same snapshot. All new state must be in the snapshot: bought upgrades, conflict state, status effects with their end ticks, projectiles, fields, follower links and veterancy XP. State left out drifts apart without any alarm.
-- **The per-tick hash ring** (`_tick_hash`, `simulation.gd:691-726`) hashes only selected live fields: tick, RNG, entity id, owner, HP and position, building work, source boxes and credits. It does not read the snapshot. A new system shows up in the ring only once it changes one of those fields, for example when a projectile hits. Each system's design states whether its own state needs to enter `_tick_hash` for per-tick bisection. Projectiles and fields add ring cost only if they live in `_entities`.
+- **Every 30 ticks, lockstep compares a digest of `snapshot()`** (`simulation.gd:809`, `lockstep.gd:43`, `:185-186`); `tools/desync_diff.py` reads the same snapshot. All new state must be in the snapshot: bought upgrades, conflict state, status effects with their end ticks, projectiles, fields, follower links and veterancy XP. State left out drifts apart without any alarm.
+- **The per-tick hash ring** (`_tick_hash`, `simulation.gd:699-729`) hashes only selected live fields: tick, RNG, entity id, owner, HP and position, building work, source boxes and credits. It does not read the snapshot. A new system shows up in the ring only once it changes one of those fields, for example when a projectile hits. Each system's design states whether its own state needs to enter `_tick_hash` for per-tick bisection. Projectiles and fields add ring cost only if they live in `_entities`.
 
 **Checks per new command:**
 - a `test_wire.gd` round trip, including the float-to-int conversion of every integer field;
@@ -371,6 +371,7 @@ Precedent: `tools/zh_generals.py` turned "nine generals" into a generated, diffa
    - Output goes under `build/` (never committed).
    - *Built* (2026-11-28): `port`, `port --roster` and `census [--base-only]` exist in the tool; usage in the [development notes](../development.md) and the [testing guide](../guide/13-testing-and-tooling.md).
 2. **One design-input note per shared system.** It holds the Zero Hour behaviour from the source with citations, Wargrid's hook points (file, function, tick slot, snapshot and hash fields), randomness draws, performance cost, and recorded departures. It is input for the A1 design, not the design itself.
+   - *Written* (2026-11-28) as one note for all systems: [design input per shared system](zh-mechanics-systems.md).
 3. **A question file** (`docs/questions/`) for design points the blueprint and design answers do not settle, each with the Zero Hour default and a recommendation.
 4. **A War Room seed list:** one planned round per visual family, with the mechanics it serves, blocking or advisory, War Room page or lab, and the tier it must precede.
 5. **Parity scenario specs** for the mechanics with feel-critical timing: point-defence intercept rate against a rocket volley, fire wall damage over time, poison duration, propaganda heal rate, drone station-keeping. Results go to a decision list ([parity harness](zero-hour-parity-harness.md)).
@@ -387,7 +388,7 @@ Not proposed:
 
 ## Per-unit findings
 
-Written 2026-11-28 from `python3 tools/zh_generals.py port <Object>` for the 17 batch A signature units (sheets in `build/zh_mechanics/`, never committed). Helix is an aircraft and not batch A. Values come from the INI dump and are cited as `file:line` of the retail INI (`americavehicle.ini`, `chinavehicle.ini`, `glavehicle.ini`, `weapon.ini`, `system.ini`, `weaponobjects.ini`); no INI blocks are pasted. Class citations are `GeneralsGameCode` at **`967a361d7`**, the revision checked out on 2026-11-28 (the sections above cite `afc2a103f`; D3 re-checks those), under `GeneralsMD/Code/GameEngine/Source/GameLogic/Object/`. Object names: Ambulance is `AmericaVehicleMedic`, Toxin Tractor is `GLAVehicleToxinTruck`, Combat Cycle is `GLAVehicleCombatBike`.
+Written 2026-11-28 from `python3 tools/zh_generals.py port <Object>` for the 17 batch A signature units (sheets in `build/zh_mechanics/`, never committed). Helix is an aircraft and not batch A. Values come from the INI dump and are cited as `file:line` of the retail INI (`americavehicle.ini`, `chinavehicle.ini`, `glavehicle.ini`, `weapon.ini`, `system.ini`, `weaponobjects.ini`); no INI blocks are pasted. Class citations are `GeneralsGameCode` at **`967a361d7`**, the revision checked out on 2026-11-28 (the sections above were re-checked at that revision; see the [systems note](zh-mechanics-systems.md#re-check-record-2026-11-28)), under `GeneralsMD/Code/GameEngine/Source/GameLogic/Object/`. Object names: Ambulance is `AmericaVehicleMedic`, Toxin Tractor is `GLAVehicleToxinTruck`, Combat Cycle is `GLAVehicleCombatBike`.
 
 **Checked by hand against the dump or the source** (not only the generator): the Overlord upgrade, command-set and conflict lines (`chinavehicle.ini:347-381`) and its weapon and armour sets; the Crusader drone modules (`americavehicle.ini:1487-1499`) and the drone's `UpgradeDie` (`:938-939`); the Battle Bus second-life keys (`glavehicle.ini:6291-6320`) against the module's field table in `Behavior/SlowDeathBehavior.cpp:129-130` and `Contain/TransportContain.cpp:110`.
 
@@ -459,8 +460,8 @@ Written 2026-11-28 from `python3 tools/zh_generals.py port <Object>` for the 17 
 - `AutoAcquireEnemiesWhenIdle = No` (`:2398`): the disabler only fires on a player order.
 
 **Troop Crawler** (`chinavehicle.ini:1022-1217`)
-- `TransportContain` with 8 slots and an initial payload of 8 Red Guards (`:1159-1160`), 10 percent per second regeneration inside (`:1162`); `AssaultTransportAIUpdate` drives the squad (`MembersGetHealedAtLifeRatio = 0.5`, `:1151`; header `Include/GameLogic/Module/AssaultTransportAIUpdate.h:80`; its behaviour was not read).
-- The weapon is a marker (`TroopCrawlerAssault`, damage type `DEPLOY`, 0.00001 damage, `weapon.ini:3676`); presumably the order to attack sends the squad out, not verified. It also detects stealth (`StealthDetectorUpdate`, `:1131`).
+- `TransportContain` with 8 slots and an initial payload of 8 Red Guards (`:1159-1160`), 10 percent per second regeneration inside (`:1162`); `AssaultTransportAIUpdate` drives the squad (`MembersGetHealedAtLifeRatio = 0.5`, `:1151`; header `Include/GameLogic/Module/AssaultTransportAIUpdate.h:80`; behaviour in the [systems note](zh-mechanics-systems.md#smaller-additions)).
+- The weapon is a marker (`TroopCrawlerAssault`, damage type `DEPLOY`, 0.00001 damage, `weapon.ini:3676`): its hit starts the assault, which sends healthy passengers out at the target (`Object/Weapon.cpp:2610-2620`). It also detects stealth (`StealthDetectorUpdate`, `:1131`).
 - Wargrid already has transports with passengers firing; the new parts are the pre-filled payload and the assault order.
 
 ### GLA
@@ -500,7 +501,7 @@ Written 2026-11-28 from `python3 tools/zh_generals.py port <Object>` for the 17 
   - gate every system on its benchmark row.
 - **Determinism.** Point-defence re-scan delay, scatter, ECM redirect and salvage chances need simulation randomness in a fixed draw order. Every new draw shifts later ones, so trace re-pins come in planned batches.
 - **Trace churn.** Travelling shots and turret aiming share one re-pin of every combat trace. The overkill-guard spike comes first in batch A and may shift the random stream again. Do both in T1, before any T3 package depends on stable traces.
-- **Online compatibility.** The first new command needs a build check that refuses mixed revisions ([Online play](#online-play-lockstep-wire-and-relay)).
+- **Online compatibility.** Mixed revisions are now refused for test builds and releases; only a local non-`-dev` export can still mix ([Online play](#online-play-lockstep-wire-and-relay)).
 - **HUD space.** A Crusader card has three drone cells plus orders, and an Overlord swaps its card after an add-on. The card layout test must cover the largest card per faction.
 - **Selection panel.** The kind-row cap (the seventh selectable kind, [layout reference](hud-v5-layout.md)) counts drones only if they are selectable. Fields never count.
 - **Scope creep.** The catalogue is a roster several times the size of M7. Hold the blueprint's rule of packages of two or three units, each with its own playable slice and owner match.
