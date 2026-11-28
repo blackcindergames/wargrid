@@ -4,17 +4,17 @@ Input for the ground batch A1 design: for each shared system of the [mechanics p
 
 Sources:
 - Zero Hour: the fork `~/projects/GeneralsGameCode` at **`967a361d7`** (checked out 2026-11-28). Paths are under `GeneralsMD/Code/GameEngine/` unless they start with `Core/`; `Object/` is short for `Source/GameLogic/Object/`. INI values come from the local dump (`python3 tools/zh_ini.py dump`), cited `file:line` of the retail INI.
-- Wargrid: `main` at **`2cd94feb`** (read with `git show`), since the A1 packages start from `main`, not from this branch.
+- Wargrid: `main` at **`38dde7f8`** (read with `git show`), since the A1 packages start from `main`, not from this branch. Line numbers were first read at `2cd94feb`; `game/`, `relay/`, `tools/` and `.github/` are unchanged between the two.
 - Decisions: [batch A systems](design-answers-2026-11-08.md#ground-batch-a-systems-user-2026-11-09), [veterancy](design-answers-2026-11-08.md#veterancy-ground-batch-a) and [turret aiming](design-answers-2026-11-08.md#turret-aiming-user-2026-11-10-impact-note) answers.
 
 ## Rules every system shares
 
-- **Time.** Zero Hour runs 30 logic frames per second; Wargrid runs 30 ticks per second (`skirmish.gd:12`), so one frame is one tick. INI durations become frames as `ceil(ms * 30 / 1000)` (`Core/GameEngine/Source/Common/INI/INI.cpp:1816-1820`). Use the same rounding when converting values.
+- **Time.** Zero Hour runs 30 logic frames per second; Wargrid runs 30 ticks per second (`skirmish.gd:12`), so one frame is one tick. Integer INI durations become frames as `ceil(ms * 30 / 1000)` (`parseDurationUnsignedInt`, `Core/GameEngine/Source/Common/INI/INI.cpp:1816-1820`); `parseDurationReal` (`:1808-1811`) does not round. Use the same rounding when converting values.
 - **Zero Hour's random draws are mostly integer.** `GameLogicRandomValue(lo, hi)` returns an `Int` (`Core/GameEngine/Include/GameLogic/LogicRandomValue.h:33,39`), so a call like `GameLogicRandomValue(0, 2*PI)` picks one of seven headings, and a jam offset of `(-scatter, scatter)` is a square of integer steps. With the fork's non-retail build a degenerate range (`lo >= hi`) consumes no draw (`Core/GameEngine/Source/Common/RandomValue.cpp:274-275`).
 - **Wargrid's draws** go through `next_random()` (`simulation.gd:76`); every extra draw shifts every later one ([determinism rules](determinism-rules.md)). Today's draw sites are horde first checks (`horde.gd:13`), infantry scatter (`combat.gd:504`, `:514`) and salvage crates (`salvage.gd:15`, `:48`). A new draw is a re-pin; a draw Zero Hour spends on something the player cannot see is a candidate departure (listed per section).
 - **No trigonometry.** `sqrt` is the only allowed float function, so directions, arcs, lead and fire-wall lines are built from normalised vectors, not angles.
-- **Snapshot for free, hash ring by choice.** `_snapshot()` (`simulation.gd:863`) copies whole unit dictionaries (`_entity_copy`, `:773-778`) and whole player dictionaries (`_player_snapshots`, `:943-955`), so any new key on a unit or player enters the lockstep digest without extra code. New top-level state follows the `crates` and `chases` pattern: a key added only when non-empty (`:873-874`), which keeps today's pinned digests unchanged until the system is used. The per-tick ring (`_tick_hash`, `:699-729`) reads only tick, RNG, unit id/owner/hp/position, building hp/work/head-of-queue work, source boxes and credits; each system below says whether that is enough.
-- **One death path.** Units die in `Combat.fire` after the volley's damage is summed (`combat.gd:372-387`: killers, salvage crate, death count, death event, `remove_object`). Every new damage source (projectile impact, field pulse, poison tick, death weapon) should add into that same damage pass so deaths keep one order and one set of hooks.
+- **Snapshot for free, hash ring by choice.** `_snapshot()` (`simulation.gd:863`) copies whole unit dictionaries (`_entity_copy`, `:773-778`) and whole player dictionaries (`_player_snapshots`, `:943-955`), so any new key on a unit or player enters the lockstep digest without extra code. New top-level state follows the `crates` and `chases` pattern: a key added only when non-empty (`:873-874`), which keeps today's pinned digests unchanged until the system is used. The per-tick ring (`_tick_hash`, `:699-729`) reads only tick, RNG, unit id/owner/hp/position, building id/hp/work/head-of-queue work, source id/boxes and player id/credits, and is off in offline matches (`:731`); each system below says whether that is enough.
+- **Two damage passes today.** Units fire in `Combat.fire` (`combat.gd:353`; deaths `:372-387`: killers, salvage crate, death count, death event, `remove_object`). Building defences fire right after in `Combat.fire_defences` (`:392-426`, `simulation.gd:686-687`), with their own damage dictionary, retaliation trigger and a death loop without killers or `Salvage.on_death`. A transport's death also removes its riders (`containers.gd:189`, `:215-217`). *Proposed:* one shared **post-pass** after both, between `simulation.gd:687` and `_evaluate_match` (`:690`): projectile impacts, field pulses and effect ticks sum into one damage dictionary and die through one death helper with `Combat.fire`'s hooks. Whether defence kills then gain killers and salvage crates is a [D4](#for-the-question-file) point.
 - **View rows.** `view_rows.gd` packs units into columns; its `flags` byte uses bits 1 to 64 (`view_rows.gd:5-11`), so one bit is left. Status display needs a new column, not more flags.
 
 ## S1 Upgrades
@@ -23,7 +23,7 @@ Sources:
 
 - **Templates.** `UpgradeTemplate` (`Include/Common/Upgrade.h:159`; fields `Source/Common/System/Upgrade.cpp:115-128`): `Type` `PLAYER` or `OBJECT`, `BuildCost`, `BuildTime`. Build frames are `BuildTime * 30` with no power modifier (`Upgrade.cpp:155-166`, a `@todo` at `:164`). Each upgrade is one bit in a mask (`:379-386`).
 - **Veterancy is an upgrade source.** Three hidden object upgrades `Upgrade_Veterancy_VETERAN/ELITE/HEROIC` are created at start (`Upgrade.cpp:258-277`), and a rank change re-runs the upgrade modules (`Object/Object.cpp:3176-3184`). That is why the Toxin Tractor's `Upgrade_Veterancy_HEROIC` trigger has no INI definition.
-- **Modules fire once.** `UpgradeModule::wouldUpgrade` (`Object/Upgrade/UpgradeModule.cpp:124-156`) fires when the combined mask (player upgrades OR object upgrades, `Object.cpp:2520-2549`) holds any trigger (all with `RequiresAllTriggers`) and none of `ConflictsWith`, and the module has not run yet. `RemovesUpgrades` runs before the effect (`:159-166`).
+- **Modules fire once.** `UpgradeMux::wouldUpgrade` (`Object/Upgrade/UpgradeModule.cpp:124-156`) fires when the combined mask (player upgrades OR object upgrades, `Object.cpp:2520-2549`) holds any trigger (all with `RequiresAllTriggers`) and none of `ConflictsWith`, and the module has not run yet. `RemovesUpgrades` runs before the effect (`:159-166`).
 - **Conflicts block activation only.** They never undo an effect that already ran. `Object::affectedByUpgrade` (`Object.cpp:4603-4628`) asks whether any module would still fire; a conflicting upgrade already owned makes it false, which is the "greyed" state of an object-upgrade button.
 - **Removal re-arms, never undoes.** `Object::removeUpgrade` clears the bit and resets the modules; the source says it is "not removing anything in the sense of undoing the effects" (`Object.cpp:4650-4663`). `UpgradeDie` calls it on the drone's producer (`Object/Die/UpgradeDie.cpp:58-87`), so the host can buy the drone again and its `ObjectCreationUpgrade` spawns a new one.
 - **Later objects get player upgrades.** `initObject` runs the modules (`Object.cpp:534`), and a completed player upgrade runs them on every object of the player (`Source/Common/RTS/Player.cpp:3117-3144`).
@@ -52,9 +52,10 @@ Sources:
 ### Wargrid hooks (*proposed*)
 
 - **Data:** an `UPGRADES` table in `definitions/shared.gd` (`scope`, `cost`, `ticks`, `prerequisite`, `conflicts`), and an optional `upgrades` row key of `{on, effect, …}` entries, as in the prep note. The closed effect enum mirrors the modules above. `on` may also name a veterancy rank, which covers Zero Hour's veterancy-as-upgrade trick without a hidden upgrade.
-- **Queue:** reuse `building.queue` with an entry `{id, upgrade, paid_cost, work}` beside unit entries, through `Production.enqueue`, `cancel` and `refund_all` (`production.gd:8-26`). This gives Zero Hour's serial shared queue, charge at queueing, full refund and refund on building death for free. `_tick_hash` already reads the head entry's `work` (`simulation.gd:721-722`).
+- **Queue:** reuse `building.queue` with an entry `{id, upgrade, paid_cost, work}` beside unit entries, through `Production.enqueue`, `cancel` and `refund_all` (`production.gd:8-26`). This keeps Zero Hour's serial shared queue, charge at queueing, full refund and refund on building death, but readers that take `entry.kind` as a unit kind must branch: `production.gd:102-109`, `hud_model.gd:159-168`, `:192`, `:228-229`, `skirmish.gd:189`, `:734`, `orders.gd:653`, `sound_director.gd:272`. `_tick_hash` already reads the head entry's `work` (`simulation.gd:721-722`).
+- **Unit-side queue:** Zero Hour gives every unit with object upgrades its own `ProductionUpdate` (`ControlBarCommand.cpp:1251-1255`). *Proposed:* an optional `queue` key on the unit (it reaches the snapshot through `_entity_copy`), stepped by `Production.step` after the buildings, with its head `work` added to the ring as a building's is.
 - **State:** player upgrades as a sorted `upgrades` array on the player record, object upgrades as an optional `upgrades` key on the unit. Both reach the snapshot through the whole-dictionary copies. The ring sees the credits at queueing and the effects (hp, positions) afterwards, so it needs no new words.
-- **Applying effects:** run the effects once when the upgrade completes and once when a unit spawns (`Simulation.spawn`, `simulation.gd:119`; `Production.spawn_unit`, `production.gd:68`), mirroring `initObject`. Prefer flags read at use (`Combat.weapon_of`, `combat.gd:474`, already picks salvage tiers) over rewriting stored values. Max health is the exception, because `hp` is stored.
+- **Applying effects:** run the effects once when the upgrade completes and once in `Simulation.spawn` (`simulation.gd:119`), mirroring `initObject`. Hook only there: `Production.spawn_unit` and `spawn_air` both call it (`production.gd:55`, `:75`). Prefer flags read at use (`Combat.weapon_of`, `combat.gd:474`, already picks salvage tiers) over rewriting stored values. Max health is the exception, because `hp` is stored.
 - **Removal:** a follower's death removes the upgrade name and re-arms the effect, like `UpgradeDie`; nothing is undone.
 - **Lint:** `upgrades` and the `UPGRADES` table into `KNOWN_KEYS` (`game/tests/test_definitions_lint.gd:7`) and reference checks, with the first package that adds a real upgrade.
 
@@ -72,14 +73,12 @@ Zero Hour has no single effect list. It has one mechanism per kind, and the diff
 
 | Kind | Class | Rule | Cited |
 |---|---|---|---|
-| Poisoned | `PoisonedBehavior` | A dose counts only if health dropped. A new dose resets the end to `now + PoisonDuration`, keeps a running tick timer (it can only move earlier) and overwrites the tick amount with the latest dose's after-armour damage. Ticks are `UNRESISTABLE`, so armour is not applied twice. Any healing cures it. | `Object/Behavior/PoisonedBehavior.cpp:87-91`, `:95-100`, `:122`, `:161`, `:167`, `:169-173` |
+| Poisoned | `PoisonedBehavior` | A dose counts only if health dropped. A new dose resets the end to `now + PoisonDuration`, keeps a running tick timer (it can only move earlier) and overwrites the tick amount with the latest dose's after-armour damage. Ticks are `UNRESISTABLE`, so armour is not applied twice. Any healing cures it. | `Object/Body/ActiveBody.cpp:613-623`; `Object/Behavior/PoisonedBehavior.cpp:87-91`, `:95-100`, `:122`, `:161`, `:167`, `:169-173` |
 | Burning | `FlammableUpdate` | Flame damage counts down `FlameDamageLimit` (default 20, refilled after `FlameDamageExpiration`, default 2 s). At zero the unit is aflame for `AflameDuration` and takes `AflameDamageAmount` every `AflameDamageDelay`. After `BurnedDelay` it is burned for good and never ignites again. | `Object/Update/FlammableUpdate.cpp:51-52`, `:100-129`, `:133-174`, `:198-226`, `:266-272` |
 | Subdued (Microwave, ECM) | `ActiveBody` subdual meter | Subdual damage (`SUBDUAL_VEHICLE`, `_BUILDING`, `_MISSILE`, `_UNRESISTABLE`) fills a meter capped at `SubdualDamageCap`. The unit is subdued while the meter is at or above its **max health**. The meter drains `SubdualDamageHealAmount` every `SubdualDamageHealRate`, and each new hit restarts that wait. A projectile that crosses the line is jammed instead. | `Core/GameEngine/Include/GameLogic/Damage.h:119-151`, `ActiveBody.cpp:497-516`, `:1263-1341`; `Object/Helper/SubdualDamageHelper.cpp:56-86` |
-| Disabled | `Object::setDisabledUntil` | Thirteen independent types, each with its own end frame; re-applying overwrites. Timed types clear in a per-frame sweep. While disabled, update modules do not run unless they opt in, so point-defence lasers, field emitters and propaganda towers stop. A subdued unit cannot attack. | `Include/Common/DisabledTypes.h:42-60`, `Object.cpp:2203-2211`, `:2427-2442`, `:3298-3299`; `Source/GameLogic/System/GameLogic.cpp:3817-3831`, `:3932-3941` |
+| Disabled | `Object::setDisabledUntil` | Thirteen independent types, each with its own end frame; re-applying overwrites. Timed types clear in a per-frame sweep. While disabled, an update module runs only if its mask allows it (the fork's non-retail build makes the mask exclusive), so point-defence lasers and field emitters stop; a propaganda tower keeps updating to remove its bonuses. A subdued unit cannot attack. | `Include/Common/DisabledTypes.h:42-60`, `Object.cpp:2203-2211`, `:2427-2442`, `:3298-3299`; `Source/GameLogic/System/GameLogic.cpp:3870-3879`, `:3932-3941`; `Include/GameLogic/Module/PropagandaTowerBehavior.h:92-95` |
 | Status damage (Avenger designator) | `StatusDamageHelper` | One timed status at a time. The same status resets the timer, and a different one replaces it. The Avenger re-paints every 200 ms with a 200 ms status. The rate-of-fire bonus (+50 %, `gamedata.ini:327`) sits on the *shooter* and is re-checked only when it fires. | `Object/Helper/StatusDamageHelper.cpp:80-93`, `Object/FiringTracker.cpp:85-100`; `weapon.ini:485-500` |
 | Weapon bonus (propaganda, horde, rank, upgrades) | `Object::setWeaponBonusCondition` | Bit flags, so two sources of one condition do not stack and the first to clear wins. Different conditions add (125 % and 150 % make 175 %). Any flag change restarts the running reload from now with the new delay. | `Object.cpp:4848-4871`; `Object/Weapon.cpp:1913-1933`, `:2051-2090`, `:3581-3624` |
-
-None of these draws a random number.
 
 ### Decided constraints
 
@@ -89,16 +88,17 @@ None of these draws a random number.
 
 ### Wargrid hooks (*proposed*)
 
-- **State:** an optional `effects` dictionary on the unit, keyed by kind, each `{until, next, amount, source}`. It reaches the snapshot through `_entity_copy`. Subdual is a meter (`subdual`) beside `hp`, not an effect with an end tick. The Microwave and ECM finding in the prep note's per-unit section depends on that.
-- **Stepping:** keep a sorted set of affected ids (like `_chases`, `simulation.gd:874`) so `Effects.step` never walks every unit. Due ticks add damage into the `Combat.fire` damage pass. Expiry runs after the volley, so an effect applied by this tick's hit is first read next tick.
-- **Readers:** combat reads `disabled` and the bonus flags in `Combat.plan` and `fire`; movement reads `disabled` in the move loop (`simulation.gd:667-670`); production reads `disabled` for buildings. No reader touches another system's state.
+- **State:** an optional `effects` dictionary on the unit or building record, keyed by kind, each `{until, next, amount, source}`. Units reach the snapshot through `_entity_copy`, buildings whole through `_sorted_copies` (`simulation.gd:872`, `:935-941`); the Microwave subdues buildings too. Subdual is a meter (`subdual`) beside `hp`, not an effect with an end tick. The Microwave and ECM finding in the prep note's per-unit section depends on that.
+- **Stepping:** keep a sorted set of affected ids (like `_chases`, `simulation.gd:874`) so `Effects.step` never walks every unit. It runs in the shared post-pass ([Rules](#rules-every-system-shares)), after impacts and field pulses, so an effect applied by this tick's hit is first read next tick.
+- **Readers:** combat reads `disabled` and the bonus flags in `Combat.plan`, `fire` and `fire_defences`; movement reads `disabled` in the move loop (`simulation.gd:667-670`); `Production.step` reads it for buildings. No reader touches another system's state.
+- **Lint:** a weapon's `effect` and `subdual` fields and the kind keys for subdual cap and drain, with S3's weapon-key lint.
 - **Ring:** poison and burning change `hp`, which the ring already reads. A subdual meter that has not reached its threshold yet changes nothing the ring sees; add the meter to `_tick_hash` only if a desync hunt needs it.
 - **View:** one byte column of status bits (poisoned, burning, disabled, bonus, designated) in `view_rows.gd`.
 
 **Randomness:** none. **Cost:** the affected-id set and sleep-to-next-due (Zero Hour's modules sleep to their next deadline, `PoisonedBehavior.cpp:144-151`) keep the cost proportional to affected units.
 
 **Departures worth recording:**
-- *Proposed:* drop the "flag change restarts the reload" rule. It makes a propaganda pulse delay a shot that was about to fire.
+- *Proposed:* drop the "flag change restarts the reload" rule. It makes a propaganda pulse delay a shot that was about to fire. Wargrid ships Zero Hour's rule today: `Combat.restart_wait` (`combat.gd:598-602`) runs on every horde-bonus change (`horde.gd:101`) and ramp-level change (`combat.gd:591`), so dropping it changes shipped horde and ramp timing and re-pins their traces.
 - *Proposed:* keep the shooter-side designator bonus, but clear it when the status expires, not on the shooter's next shot at an unmarked target.
 
 ## S3 Projectiles
@@ -120,14 +120,11 @@ None of these draws a random number.
   - Every shot of a weapon with `ScatterRadius` (plus `ScatterRadiusVsInfantry` against infantry) draws a radius, then an angle (`Weapon.cpp:977-1021`, draws `:1005-1006`). The radius is uniform, so hits are denser near the centre.
   - With scatter, the projectile flies at the ground point, not the unit (`:1152-1156`).
   - `ScatterTarget` patterns draw without replacement and refill on reload (`:2702-2729`, `:1980-1990`).
-- **Target classes:**
-  - `getVictimAntiMask` (`Object/WeaponSet.cpp:426-469`) classifies a target as small missile, then ballistic missile, then projectile, then mine, then airborne, then ground.
-  - A weapon can engage only the classes in its `Anti…` flags (`:706`, `:750`, `:919`).
-  - Small missiles carry `KindOf PROJECTILE SMALL_MISSILE` (`weaponobjects.ini:2922`).
+- **Target classes:** `getVictimAntiMask` (`Object/WeaponSet.cpp:426-469`) classifies a target as small missile, then ballistic missile, then projectile, then mine, then airborne, then ground; a weapon engages only the classes in its `Anti…` flags (`:706`, `:750`, `:919`). Small missiles carry `KindOf PROJECTILE SMALL_MISSILE` (`weaponobjects.ini:2922`).
 - **Point defence** (`PointDefenseLaserUpdate`, `Object/Update/PointDefenseLaserUpdate.cpp`):
   - It runs every frame while the host is not disabled (`:123-155`). It scans every `ScanRate` (`:146-153`) and otherwise only re-checks its tracked target.
   - The scan picks the closest enemy of the primary types in range, then secondary in range, then primary and secondary out of range (`:241-369`).
-  - The laser **fires at its weapon's shot delay** (500 ms for the Avenger lasers, `weapon.ini:397`, `:416`), with no rate-of-fire bonus (`:199-222`). It does not fire every frame.
+  - The laser **fires at its weapon's shot delay** (500 ms for the Avenger lasers, `weapon.ini:404`, `:423`), with no rate-of-fire bonus (`:199-222`). It does not fire every frame.
   - It draws a 0-3 frame re-scan delay when the target leaves range (`:182`) or dies (`:227`).
   - `PredictTargetVelocityFactor` has no effect: the predicted position is computed, then the distance is taken from the unmoved target (`:311-320`).
   - A projectile dies like any object, when the laser's damage empties its body (`RocketBuggyMissile`, 100 health, `weaponobjects.ini:2924`).
@@ -139,7 +136,8 @@ None of these draws a random number.
 
 ### Decided constraints
 
-- "All rockets and shells travel", with one re-pin of every combat trace that also covers turret aiming (blueprint Ground batch A; turret aiming answers).
+- "All rockets and shells travel, the existing ones and the Patriot assist weapon included", with one re-pin of every combat trace that also covers turret aiming (blueprint Ground batch A; turret aiming answers).
+- The USA defence's misses against infantry come from flight time, "no malus or miss chance", built with A1's travelling shots (F47 in `main`'s [STATUS](../STATUS.md), user, 2026-11-24).
 - "A shell flies to where its target stood when it was fired; a fast unit can dodge."
 - "Tank shells hit structures and walls on the way."
 - "Tank shells scatter against infantry by Zero Hour's per-weapon radius (Crusader 10 units), using the simulation's seeded random."
@@ -152,22 +150,23 @@ None of these draws a random number.
   - a `delayed` list of `{tick, attacker, target, weapon}` for bullets, which hits the target wherever it is;
   - a `projectiles` list for rockets and shells, `{id, owner, attacker, weapon, pos, aim, speed, class, until}`.
   - Weapons gain `projectile` (`shell` or `missile`), `speed`, `min_range` and `anti` keys. Weapon keys are not linted today, so lint them with S3.
-- **Tick slot:** inside `Combat.fire` (`combat.gd:353`), before the volley's deaths:
+- **Tick slot:** shots launch where they fire today, in `Combat.fire` and `Combat.fire_defences` through one launch helper, so defence rockets travel too. The shared post-pass ([Rules](#rules-every-system-shares)) then runs:
   1. point defence picks and shoots projectiles;
-  2. surviving projectiles advance and resolve impacts through `_hit` and `_splash` (`:494`, `:500`) into the same `damage` dictionary;
-  3. new shots launch.
-  Impacts and direct hits then share the one death pass. Presentation gets `launch`, `impact` and `intercept` entries in `_combat_events`; it draws a dash today (`world_batch.gd`).
+  2. projectiles advance and resolve impacts through `_hit` and `_splash` (`combat.gd:494`, `:500`) into the post-pass `damage` dictionary;
+  3. field pulses (S4) and effect ticks (S2), then the one death helper.
+  Presentation gets `launch`, `impact` and `intercept` entries in `_combat_events`; it draws a dash today (`world_batch.gd`).
 - **State:** both lists as top-level snapshot keys when non-empty, with their own `next_projectile_id`. They are not entities, so they cost nothing in `_tick_hash`, view rows or `_entities` walks. The ring sees an impact one flight time later through `hp`. A desync inside a flight shows a few ticks late, which is acceptable for bisection.
+- **View:** shots in flight as a separate array in `view_state`, like fields (S4), so presentation draws positions instead of interpolating from `launch` events.
 - **Geometry without trigonometry:** a shell's track is a straight ground segment advanced by `speed` per tick (direction normalised with `sqrt`); the arc height is presentation only. A shell checks the cells it crosses for structures and walls (decided), by walking the grid cells between the last and the next position.
 - **Point defence:** bucket projectiles by grid cell each tick, as `_splash_index` does for victims (`combat.gd:523`), and stagger laser scans by id over `ScanRate` (`(id + tick) % scan == 0`).
 - **Minimum range:** `Combat.plan`'s approach (`_approach`, `combat.gd:208`) gains the back-away goal at `(range + min_range) / 2`.
 
 **Randomness:**
-- infantry scatter already draws two numbers (`combat.gd:504`, `:514`), and its "uniform angle and radius" already matches Zero Hour's density;
+- infantry scatter already draws 2k+1 numbers per shot, at least 3: the `_scatter` rejection loop draws two per try (`combat.gd:512-517`, about 1.27 tries on average) and `:504` draws the radius. Its uniform direction and radius already match Zero Hour's density;
 - an ECM jam draws two;
 - the point-defence re-scan draws one per lost target. *Proposed* departure: replace it with a fixed delay or an id-based offset, since the player cannot see it.
 
-**Cost:** this is the risk row. Combat stress p95 is at 161 % of budget in the [performance ledger](performance.md) at `2cd94feb`, and every rocket becomes an object for about a second. The benchmark layout with many projectiles in flight comes before S3 ships (prep note).
+**Cost:** this is the risk row. Combat stress p95 is at 161 % of budget (row auto 2871d40e in the [performance ledger](performance.md)), and every rocket becomes an object for about a second. The benchmark layout with many projectiles in flight comes before S3 ships (prep note).
 
 **Departures worth recording:**
 - *Proposed:* drop the point-defence prediction factor; it does nothing in Zero Hour.
@@ -183,7 +182,7 @@ None of these draws a random number.
   - `FireWallSegment` is immortal and unattackable, with flame damage 4 every 250 ms over radius 10 for 4 s (`system.ini:1604-1646`; `weapon.ini:3316`).
   - `LifetimeUpdate` kills at the end, so death effects run (`Object/Update/LifetimeUpdate.cpp:42-90`). `DeletionUpdate` removes silently (`Object/Update/DeletionUpdate.cpp:40-107`).
   - Both draw the lifetime between `Min` and `Max`. Every field cited here has `Min = Max`, so no draw happens in the fork's build.
-- **Fields never stack, through data.** Each poison field carries a second emitter that fires `HazardFieldCoreWeapon` once at creation: 200 `HAZARD_CLEANUP` damage in radius 10 (`system.ini:1861`; `weapon.ini:3407`). Only field objects take that damage type (100 % in `HazardousMaterialArmor`, `armor.ini:764-768`; 0 % for tanks and structures, `:124`, `:562`). A new field therefore kills older fields within 10 of its centre. There is no engine rule for it.
+- **Fields never stack, through data.** Each poison field carries a second emitter that fires `HazardFieldCoreWeapon` once at creation: 200 `HAZARD_CLEANUP` damage in radius 10 (`system.ini:1861`; `weapon.ini:3407`). Only field objects take that damage type (100 % in `HazardousMaterialArmor`, `armor.ini:764-768`; 0 % for tanks and structures, `:136`, `:574`). A new field therefore kills older fields within 10 of its centre. There is no engine rule for it.
 - **Fields hurt their owner.** Created objects belong to the creator's player (`Object/ObjectCreationList.cpp:1320-1323`). Radius damage applies `RadiusDamageAffects` by relationship and skips only the source and its producer (`Weapon.cpp:1423-1480`, `:1435-1443`). The poison and fire-wall weapons list `ALLIES ENEMIES NEUTRALS`, and poison adds `NOT_AIRBORNE`. Radius damage has no falloff, only primary and secondary radii (`:1543`).
 - **The fire wall is a stream.** The Dragon's fire-wall weapon fires a flame missile every 40 ms (`weapon.ini:2931-2989`). Each detonation creates one `FireWallSegment` where it lands (`ProjectileDetonationOCL`, `Weapon.cpp:972-974`; `objectcreationlist.ini:23-29`), so the line is the stream's trail. There is no offset list.
 - **The Toxin Tractor's spill grows with firing time.** `FireOCLAfterWeaponCooldownUpdate` counts consecutive shots of its weapon slot. When the weapon could fire again but does not, it creates the field with a life of the seconds fired times `OCLLifetimePerSecond / 1000`, capped (`Object/Update/FireOCLAfterWeaponCooldownUpdate.cpp:97-178`, `:188-203`). The tractor sets 10000, so it gets 10 s of field per second sprayed, capped at 180 s (`glavehicle.ini:3698-3703`).
@@ -201,7 +200,7 @@ None of these draws a random number.
 
 - **State:** a `fields` list, one row per field `{id, owner, kind, center, radius, weapon, period, next, until}`, plus a cell bucket built from it. It is a top-level snapshot key when non-empty, not entities.
 - **Creation:** from a weapon impact (S3), a death effect or an ability. A new field first removes same-kind fields whose centres lie within its clean radius. That is the decided "cleans its spot" rule, done as a rule instead of Zero Hour's cleanup weapon.
-- **Pulses:** a field whose `next` is due runs `Combat.splash_victims` (`combat.gd:545`) with its weapon's `affects` into the `Combat.fire` damage pass, and poisons or ignites through S2. Fields step after projectile impacts, so a shell that creates a field does not pulse in the same tick.
+- **Pulses:** a field whose `next` is due runs `Combat.splash_victims` (`combat.gd:545`) with its weapon's `affects` into the post-pass damage dictionary, and poisons or ignites through S2. All pulses share one index built per tick, as `Combat.fire`'s `splash_box` does; without a passed-in index each call walks every entity and building (`:546`, `:523-538`). Fields step after projectile impacts, so a shell that creates a field does not pulse in the same tick.
 - **Fire wall:** *proposed* as a line of segments laid along the attack direction in one tick (the prep note's wording), not a stream of projectiles. Fewer objects, same footprint. Record it as a departure.
 - **Toxin spill:** a per-unit counter of consecutive secondary shots and the tick they began, both on the unit, so the snapshot holds them.
 - **Ring:** fields change `hp`, which the ring reads. The field list itself stays out of the ring.
@@ -209,9 +208,7 @@ None of these draws a random number.
 
 **Randomness:** none if lifetimes are fixed, as all the cited ones are.
 
-**Cost:** field pulses are splash queries. Periods are 8 to 15 ticks and fields start on different ticks, so 30 fields mean about 2 to 4 queries per tick. The benchmark layout with many overlapping fields comes before S4 ships.
-
-**Departure worth recording:** *proposed:* fire spread waits for a later package; burning in A1 covers only what a flame hit ignites.
+**Cost:** field pulses are splash queries. Periods are 8 to 15 ticks and fields start on different ticks, so 30 fields mean about 2 to 4 queries per tick over one index build. The benchmark layout with many overlapping fields comes before S4 ships.
 
 ## Command card, `upgrade` and `ability`
 
@@ -221,15 +218,15 @@ None of these draws a random number.
   - A `CommandSet` is up to 18 numbered `CommandButton`s, 14 shown (`Core/GameEngine/Include/GameClient/ControlBar.h:413-423`).
   - A button has a `Command` type (about 35 `GUICommandType`s, `:167-224`), the upgrade, object, special power or weapon slot it acts on, and `Options` flags such as `NEED_TARGET_POS`, `NEED_TARGET_ENEMY_OBJECT`, `CHECK_LIKE`, `NOT_QUEUEABLE`, `MUST_BE_STOPPED` and `OK_FOR_MULTI_SELECT` (`:73-103`).
 - **Button states** (`getCommandAvailability`, `Core/GameEngine/Source/GameClient/GUI/ControlBar/ControlBarCommand.cpp:1008-1470`): hidden, restricted (grey), not ready (clock overlay), can't afford (full colour, disabled) and active (checked).
-  - An object upgrade that is owned, queued or blocked by a conflict shows as can't afford. Its tooltip then gives the conflict or "purchased" text (`Core/GameEngine/Source/GameClient/GUI/GUICallbacks/ControlBarPopupDescription.cpp:455-490`).
-  - A disabled unit's buttons are restricted except stop, evacuate, exit, rally and switch weapon (`:1074-1093`).
+  - For upgrades the code swaps the two labels against its own comments: owned, queued or blocked by a conflict returns can't afford, lacking money returns restricted (`:1225-1231`, `:1261-1267`). The tooltip then gives the conflict or "purchased" text (`Core/GameEngine/Source/GameClient/GUI/GUICallbacks/ControlBarPopupDescription.cpp:455-490`).
+  - A disabled unit's buttons are restricted except sell, evacuate, exit, beacon delete, rally, stop and switch weapon (`:1079-1085`).
 - **Messages** (`GameLogicDispatch.cpp`):
   - upgrade: `MSG_QUEUE_UPGRADE` with the upgrade's name key (`:1784-1794`);
   - fire weapon: `MSG_DO_WEAPON*` with slot, shot count and target (`:995-1005`, `:1054-1139`), which locks the weapon slot temporarily;
   - switch weapon: `MSG_SWITCH_WEAPONS` with a slot, a permanent lock (`:1077-1086`);
   - special power: `MSG_DO_SPECIAL_POWER*` with the power id, the options and an optional target object, or a location and angle (`:1156-1288`). Each member re-checks science and readiness (`Source/GameLogic/AI/AIGroup.cpp:2681-2712`).
 - **Special-power timer** (`Object/SpecialPower/SpecialPowerModule.cpp`):
-  - A power is ready when its frame has passed and it is not paused (`:310-316`). It starts on cooldown unless `StartsReady` (`:99-146`, `:393-401`).
+  - A power is ready when its frame has passed and it is not paused (`isReady`, `:292-319`). It starts on cooldown unless `StartsReady` (`:99-146`, `:399-407`), which the retail-compatible build ignores (`:401-403`).
   - Pauses are counted and extend the ready frame (`:847-891`).
   - `SharedSyncedTimer` makes the timer player-wide (`Source/Common/RTS/Player.cpp:3324-3397`).
   - Between `afc2a103f` and `967a361d7` the fork added `canDoSpecialPower()`: no use or "ready" while disabled, paused or under construction.
@@ -237,14 +234,14 @@ None of these draws a random number.
 
 ### Wargrid hooks (*proposed*)
 
-- **Card as data:** a row lists `card` cells (`produce`, `upgrade:<id>`, `ability:<id>`, `order:<id>`). `HudModel.card` (`hud_model.gd:79-93`) reads them instead of growing branches. Hotkeys stay on the role grid (`GRID_KEYS`, `:68`). The five Zero Hour button states map onto the HUD's existing cell states; the "chosen, others blocked" look is a War Room question (prep note Presentation).
-- **`upgrade` command:** `{building_id, upgrade}` for player upgrades, `{entity_ids, upgrade}` for object upgrades (each unit queues its own). Validation follows Zero Hour's refusal list above. Cancelling reuses `cancel_production` with the queue entry's `production_id`.
+- **Card as data:** a row lists `card` cells (`produce`, `upgrade:<id>`, `ability:<id>`, `order:<id>`). `HudModel.card` (`hud_model.gd:79-93`) reads them instead of growing branches. Hotkeys stay on the role grid (`GRID_KEYS`, `:68`). The HUD has four cell looks (`well`, `blocked`, `ready`, `armed`; `hud.gd:766-776`) and no cooldown or "not ready" look, so how Zero Hour's five states map onto them is a D4 point; the "chosen, others blocked" look is a War Room question (prep note Presentation).
+- **`upgrade` command:** `{building_id, upgrade}` for player upgrades, `{entity_ids, upgrade}` for object upgrades (each unit queues its own, in the unit-side queue of S1). Validation follows Zero Hour's refusal list above. Cancelling reuses `cancel_production` with the queue entry's `production_id`.
 - **`ability` command:** `{entity_ids, ability}` plus `target_id` or `target` when the ability needs one. Covers fire wall, Laser Lock, switch weapon (the Nuke Cannon's neutron shells) and toggles. Ability readiness is a per-unit `ready_tick`, paused while disabled, like `SpecialPowerModule`.
 - **The wire trap goes away if the commands reuse existing field names.** `building_id`, `production_id` and `target_id` are already in both integer lists (`_COMMAND_INTS`, `wire.gd:18`; the `_validate` id list, `simulation.gd:258`), and `entity_ids` is already converted as an integer array (`wire.gd:75`). `upgrade` and `ability` are strings, and `target` stays a float pair. So neither command needs a new integer field. Any new integer field still needs both lists, or the shared list the prep note proposes.
 
 ## Online path
 
-Re-checked at `2cd94feb`. The prep note's version of this section was read at `706eccba` and has been updated from this check.
+Re-checked at `2cd94feb`, unchanged at `38dde7f8`. The prep note's version of this section was read at `706eccba` and has been updated from this check.
 
 - **The relay needs no change.**
   - It reads only the tick envelope: integer `seat` and `tick`, a `commands` array and the hash (`relay/envelope.go:110-116`). Messages are at most 64 KiB (`:12`).
@@ -267,7 +264,7 @@ Re-checked at `2cd94feb`. The prep note's version of this section was read at `7
 - The drone's priorities are: repair the master when the master's health is low, then attack the master's target within `AttackRange`, then scout, then idle repair, then guard (`:209-280`).
 - Guarding returns it to a pin offset from the master when it strays past 15 or past twice `GuardMaxRange`. The pin's angle is one of seven integer headings (`:711-716`, `:54-55`).
 - A drone within `DistToTargetToGrantRangeBonus` of the target gives the master `DRONE_SPOTTING` (`:339-344`).
-- Drones are unselectable (`:704-731`). That settles the prep note's selection-panel risk in Zero Hour's favour: drones do not take a kind row.
+- Drones are unselectable (`:704-731`). Whether Wargrid's drones take a selection-panel row (the prep note's risk) is a D4 point.
 - When the master dies, an upgrade-made drone is disabled as unmanned and falls (`:146-161`). Its death removes the master's upgrade (S1).
 - *Proposed:* a unit key `follows`, the station recomputed every 7 ticks staggered by id, and the pin angle taken from the id, not drawn. The Zero Hour draws cost one per drone per state change and are invisible.
 
@@ -292,25 +289,23 @@ Re-checked at `2cd94feb`. The prep note's version of this section was read at `7
 
 The Battle Bus's `UndeadBody` turns the first lethal hit into a full heal to `SecondLifeMaxHealth`. It sets the `SECOND_LIFE` armour and runs the same weighted roll itself (`Object/Body/UndeadBody.cpp:81-148`, draw `:134`). Unresistable damage bypasses the second life.
 
-*Proposed:* an `on_death` key evaluated in `Combat.fire`'s death loop beside `Salvage.on_death` (`combat.gd:384`), and a second life as a unit flag checked before `remove_object`. With one slow-death choice per kind there is nothing to roll, so Wargrid needs no draw.
+*Proposed:* an `on_death` key evaluated in the shared death helper ([Rules](#rules-every-system-shares)) beside `Salvage.on_death` (`combat.gd:384`), and a second life as a unit flag checked before `remove_object`. With one slow-death choice per kind there is nothing to roll, so Wargrid needs no draw.
 
 **Deploy.** `DeployStyleAIUpdate` (`Object/Update/AIUpdate/DeployStyleAIUpdate.cpp`) has **no button**: the unit deploys by itself when it attacks a target in range or idles on guard, and packs when it is given a path (`:106-225`).
-- Unpack and pack take `UnpackTime` and `PackTime` (Nuke Cannon 3333 ms each).
+- Unpack and pack take `UnpackTime` and `PackTime` (Nuke Cannon 3333 ms each, `chinavehicle.ini:1629-1630`).
 - A reversed transition resumes from where it was (`:297-311`).
 - During a transition the unit can neither move nor fire (`:240-271`).
 - The prep note's "card toggle" for deploy is therefore a Wargrid choice, not Zero Hour's behaviour, and goes to D4.
 
 **Rider change.** `RiderChangeContain` (`Object/Contain/RiderChangeContain.cpp`) maps up to eight rider kinds to a model state, weapon-set flag, status, card and locomotor set, applied on entry (`:69-92`, `:185-265`).
-- A new rider evicts the old one.
-- Veterancy passes from the rider to the bike and back (`:306-312`).
+- A new rider evicts the old one. Veterancy passes from the rider to the bike and back (`:306-312`).
 - A rider who leaves scuttles the bike: it is unselectable and dies after `ScuttleDelay` (`:320-379`).
 - A rider dies with the bike (`:273-277`).
 - *Proposed:* the rider table as a row key, the swap done in `Containers` on board and exit.
 
 **Assault transport** (Troop Crawler, `Object/Update/AIUpdate/AssaultTransportAIUpdate.cpp`). An attack order makes the transport fire a dummy `DEPLOY` weapon that marks the target (`Weapon.cpp:2610-2620`).
 - Passengers at full health then leave and attack. Wounded ones, below `MembersGetHealedAtLifeRatio`, return to heal inside (`:269-315`, `:406-431`).
-- On the transport's death the members keep the original order (`:454-475`).
-- It draws nothing.
+- On the transport's death the members keep the original order (`:454-475`). It draws nothing.
 
 ## Randomness and cost at a glance
 
@@ -318,7 +313,7 @@ The Battle Bus's `UndeadBody` turns the first lethal hit into a full heal to `Se
 |---|---|---|---|
 | S1 upgrades | none | none | none (completion walks the player's units once) |
 | S2 effects | none | none | affected-id set only |
-| S3 projectiles | scatter 2 per shot; jam 2; point-defence re-scan 1 per lost target | scatter (exists); jam 2 | projectiles in flight, point-defence scans over buckets |
+| S3 projectiles | scatter 2 per shot; jam 2; point-defence re-scan 1 per lost target | scatter 2k+1 (exists); jam 2 | projectiles in flight, point-defence scans over buckets |
 | S4 fields | lifetimes (none when Min = Max); fire spread delay | none | splash query per due field |
 | S5 followers | pin angle, wander, repair timers | none (id-based) | station recompute every 7 ticks, staggered |
 | Auras | first heal delay (AutoHeal) | none (id stagger) | one radius query per aura per period |
@@ -328,12 +323,17 @@ The Battle Bus's `UndeadBody` turns the first lethal hit into a full heal to `Se
 
 Points this note surfaces that the [batch A answers](design-answers-2026-11-08.md#ground-batch-a-systems-user-2026-11-09), the answered [next-batch-a questions](../questions/next-batch-a.md) and the blueprint do not settle. Each goes to D4 with the Zero Hour default and a recommendation:
 - Does low power slow upgrade research? Zero Hour: no.
-- Does a weapon-bonus change restart a running reload? Zero Hour: yes.
+- Does a weapon-bonus change restart a running reload? Zero Hour: yes; Wargrid today: yes too (horde and ramp).
 - Does a missile whose target died vanish (Zero Hour) or detonate where it was aimed?
 - Is the fire wall a laid line or a projectile stream (Zero Hour)?
 - Does the Nuke Cannon deploy by itself (Zero Hour) or by a card toggle?
 - How long does the designator bonus last after the paint stops?
 - Is poison refresh per kind the Zero Hour table above, or one rule for every effect?
+- Does fire spread ship in A1, or only what a flame hit ignites?
+- Do drones take a selection-panel row? Zero Hour: no, they are unselectable.
+- How do Zero Hour's five button states map onto the four HUD looks, and is a "not ready" look added?
+- Do defence kills gain killers and salvage crates once the death paths merge?
+- Which field does the Toxin Tractor spill, and does its life grow with spray time (Zero Hour: medium field, 10 s per second, cap 180 s, `glavehicle.ini:3700-3703`)?
 
 ## Re-check record (2026-11-28)
 
@@ -345,5 +345,6 @@ Points this note surfaces that the [batch A answers](design-answers-2026-11-08.m
   - the point-defence laser fires at its weapon delay, not every frame;
   - the field-life formula is `FireOCLAfterWeaponCooldownUpdate.cpp:188-203`.
 - The PointDefenseLaser, ECM and PoisonedBehavior claims otherwise hold.
-- Online-play citations moved with `main` and were re-read at `2cd94feb` ([Online path](#online-path)).
+- Online-play citations moved with `main` and were re-read at `2cd94feb` ([Online path](#online-path)). All Wargrid code facts hold on `main` `38dde7f8`, whose `game/`, `relay/`, `tools/` and `.github/` match `2cd94feb`; the worktree's own `game/` is older and was not used.
+- Review fixes (2026-11-28): the disabled-update rule is `GameLogic.cpp:3870-3879` (`:3817-3831` is dead `#ifdef` code); `SpecialPowerModule` ranges are `:292-319` and `:399-407`; the poison "health dropped" rule is `ActiveBody.cpp:613-623`.
 - `AssaultTransportAIUpdate` and `DeployStyleAIUpdate`, marked unverified in the per-unit findings, are read above.
