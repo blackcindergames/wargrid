@@ -109,13 +109,13 @@ func ghost_world(runner, tag: String) -> Dictionary:
 	var building: int = Fixture.add_completed(sim, 2, "usa_barracks", Vector2i(30, 10))
 	var scout: int = sim.spawn(1, Vector2(29.5, 11.5), SCOUT)
 	stepped(sim, 3)
-	var hp: int = Fixture.object(sim, building).hp
+	var recorded: Dictionary = Fixture.object(sim, building)
 	sim.remove_object(scout)
 	stepped(sim, PERSIST)
 	runner.check(visibility(sim, 1, building) == "visible", "%s the building stays visible while the grey timer runs (step S through S+149 after the viewer left)" % tag)
 	sim.step()
 	runner.check(visibility(sim, 1, building) == "ghost", "%s the building is a ghost from step S+150, got %s" % [tag, visibility(sim, 1, building)])
-	return {"sim": sim, "building": building, "hp": hp}
+	return {"sim": sim, "building": building, "hp": recorded.hp, "max_hp": recorded.max_hp, "work": recorded.work}
 
 func test_static_data(runner) -> bool:
 	var sim = world()
@@ -267,7 +267,7 @@ func test_ghost_recorded_with_hp(runner) -> bool:
 	var rows: Array = sim.call("ghosts", TA)
 	runner.check(rows.size() == 1 and rows[0].id == state.building, "FOG5 exactly the seen building is remembered, rows %s" % str(rows))
 	if rows.size() == 1:
-		runner.check(rows[0].kind == "usa_barracks" and rows[0].owner == 2 and cell_of(rows[0].origin) == Vector2i(30, 10) and rows[0].hp == state.hp and rows[0].max_hp == CombatDefinitions.profile("usa_barracks").max_hp and rows[0].completed == true and rows[0].work == 0, "FOG5 the ghost row records kind, owner, origin, hp, max_hp, completed and work as last seen: %s (hp was %d)" % [str(rows[0]), state.hp])
+		runner.check(rows[0].kind == "usa_barracks" and rows[0].owner == 2 and cell_of(rows[0].origin) == Vector2i(30, 10) and rows[0].max_hp == state.max_hp and rows[0].completed == true and rows[0].work == state.work, "FOG5 the ghost row records kind, owner, origin, max_hp, completed and work as the building read when last seen (FOG5b checks hp): %s, building read max_hp %d work %d" % [str(rows[0]), state.max_hp, state.work])
 		runner.check(rows[0].get("seen_tick", -1) > 0 and rows[0].get("seen_tick", -1) <= sim.tick(), "FOG5 the ghost row carries the tick it was last seen, got %s" % str(rows[0].get("seen_tick")))
 	runner.check(visibility(sim, 1, far) == "hidden" and not ghost_ids(sim, TA).has(far), "FOG5 a building never seen is hidden and not remembered")
 	runner.check(sim.call("ghosts", TB).is_empty(), "FOG5 team 12 remembers no enemy building")
@@ -426,7 +426,7 @@ func test_ghost_of_dead_building_becomes_move(runner) -> bool:
 	var unit: Dictionary = Fixture.object(sim, tank)
 	var centre := Vector2(31.0, 11.0)
 	runner.check(not rows.is_empty() and rows.all(func(outcome: Dictionary) -> bool: return outcome.ok), "FOG11 the execute row stays ok, so the refusal does not tell the player the building died, got %s" % str(rows))
-	runner.check(unit.combat.target_id == null and Vector2(unit.position[0], unit.position[1]).distance_to(centre) < Vector2(start[0], start[1]).distance_to(centre) - 1.0, "FOG11 the units move toward the ghost's footprint centre without a target, target %s, from %s to %s" % [str(unit.combat.target_id), str(start), str(unit.position)])
+	runner.check(unit.combat.target_id == null and Vector2(unit.position[0], unit.position[1]).distance_to(centre) < Vector2(start[0], start[1]).distance_to(centre) - 1.0, "FOG11 (Q8 a) the units move toward the ghost's footprint centre without a target, target %s, from %s to %s" % [str(unit.combat.target_id), str(start), str(unit.position)])
 	return true
 
 func test_attack_under_way_keeps_target(runner) -> bool:
@@ -583,7 +583,7 @@ func test_hidden_shooter_not_in_view(runner) -> bool:
 			if event.type != "shot" or event.attacker_id != shooter: continue
 			shots += 1
 			var view: Dictionary = sim.call("view_state", TA)
-			runner.check(visibility(sim, 1, shooter) == "hidden" and not view.units.id.has(shooter) and not view.units.id.has(victim), "FOG21 a shot from a unit hidden to team 11 has its shooter and victim absent from view_state(11).units, so the presentation can skip its flash, line and sound")
+			runner.check(visibility(sim, 1, shooter) == "hidden" and not view.units.id.has(shooter) and not view.units.id.has(victim), "FOG21 the shooter and victim of a hidden shot are absent from view_state(11).units; the presentation's skip of flash, line and sound is not covered here")
 	runner.check(shots > 0, "FOG21 fixture: the tank fires at least once in 120 steps")
 	return true
 
@@ -598,7 +598,7 @@ func first_wave_orders(sim, army: Array) -> Array:
 	return found
 
 func test_first_wave_goes_to_unchecked_start(runner) -> bool:
-	var sim = Skirmish.create(false)
+	var sim = Skirmish.create(false, "human", {1: "usa", 2: "usa"}, Skirmish.MAP_PATH, [] as Array[int], 2, [11, 12] as Array[int])
 	if not has_all(runner, sim, "FOG22", ["visibility"]): return true
 	while sim.tick() < Skirmish.FIRST_WAVE_TICK - 30: sim.step()
 	var army: Array = []
