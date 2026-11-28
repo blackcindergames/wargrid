@@ -296,7 +296,8 @@ What already exists:
 | Upgrade tier marks | FRC salvage tiers I and II, Uranium, Black Napalm, Anthrax | Needed: salvage weapon tiers have no mark | Mark per tier: extra parts, colour band, barrel change |
 | Veterancy rank marks | Every unit | Chevrons decided (user, 2026-11-08) and drawn dormant in `world_view.gd` | Advisory only: placement and heroic glow |
 | Travelling projectiles | All rockets and shells (S3) | In matches: a short dash, travel faked | Rocket versus shell versus artillery arc; trail length at scale |
-| Interception beam and burst | Paladin and Avenger point defence | Needed | Beam colour and duration; a "shot down" burst that differs from a hit |
+| Interception beam and burst | Paladin and Avenger point defence; Microwave beam | Needed | Beam colour and duration; a "shot down" burst that differs from a hit |
+| Death and warhead blasts | Nuclear death, Terrorist suicide, Scud warhead | Needed | Special-weapon effect or small destruction; danger radius |
 | Deflected missile path | ECM tank | Needed | How a jammed missile shows it was jammed |
 | Ground fields with lifetime | Fire wall, firestorm, toxin, radiation, Anthrax Gamma | Needed | Fire, toxin and radiation colours on the sand and dark biomes; fade with remaining lifetime; overlap readability; cost at 30+ fields |
 | Status on a unit | Poisoned, burning, disabled, propaganda bonus, laser lock, designated target | Needed | One icon row or a tint per status; which ones show on enemies |
@@ -323,46 +324,7 @@ What already exists:
 
 ### Look rounds seed list
 
-The planned War Room rounds, one per visual family of [New visual vocabulary](#new-visual-vocabulary); it refines the tier table above (one field round before T1 settles fire, toxin and radiation together). Every round, id and timing is *proposed*; nothing is drawn and no round exists yet. Rules are cited from the [art direction](../art-direction/ART_DIRECTION.md) by section, not restated; round format in [War Room](../../warroom/README.md).
-- **Blocking** rounds ask a look with no default and run before the package; **advisory** rounds confirm the default a package built and run at its end, never blocking (AGENTS.md, War Room rule).
-- **Page:** War Room step pictures (shape, colour, icon, layout). **Lab:** the in-game A/B lab (`game/scenes/art_lab.tscn`) for motion and draw cost, one rendered benchmark row per candidate ([performance ledger](performance.md)); it opens a window, so it waits for an attended session, batched with other visible checks.
-- **Every round** keeps the five [screenshot marks](../art-direction/ART_DIRECTION.md#11-acceptance-gates); shows each candidate on sand and dark ground, at zooms 0.5, 1 and 2 (§9), with two owner colours, and on an enemy as well as an own unit; from the second round on adds one dense-combat frame with every earlier pick drawn (§11, dense combat); gets a player-experience pass before the owner's look.
-- If the owner picks per-faction rounds ([open point 3](#open-points-for-the-owner)), each T3 row splits by gate.
-
-| Id | Mechanics served | Kind | Where | Runs |
-|---|---|---|---|---|
-| `mech-card` | Upgrade, ability and toggle cells; conflicting choices; research progress; "not ready" | Blocking | Page | Before T1, or before the card's own HUD package ([open point 1](#open-points-for-the-owner)) |
-| `mech-status` | Poisoned, burning, disabled, propaganda bonus, laser lock, designated target | Blocking | Page | Before T1 |
-| `mech-fields` | Fire wall, firestorm, toxin, radiation, Anthrax Gamma | Blocking | Page, then lab | Before T1 |
-| `mech-target` | Fire wall direction, Laser Lock, point and area abilities | Blocking | Page | Before the first package with a targeted ability (T1 if A1's `ability` slice has one, else the first T3 gate) |
-| `mech-shots` | Rockets, shells, artillery arcs (S3) | Advisory | Lab | End of T1 |
-| `mech-rank` | Veterancy on every unit | Advisory | Lab | End of T1 |
-| `mech-tiers` | FRC salvage tiers I and II, Uranium, Black Napalm, Anthrax | Blocking | Page | Before T2 |
-| `mech-addons` | Overlord gattling, propaganda and bunker; Humvee TOW; Scorpion rocket | Blocking | Page | Before the first T3 gate |
-| `mech-drones` | Battle and Hellfire drones | Blocking | Page, then lab | Before T3 USA |
-| `mech-intercept` | Paladin and Avenger point defence | Blocking | Lab | Before T3 USA |
-| `mech-jam` | ECM deflection | Blocking | Lab | Before T3 China |
-| `mech-changed` | Battle Bus hulk, Nuke Cannon deployed, Combat Cycle rider | Blocking | Page | Before the first of T3 China and FRC |
-| `mech-aura` | Propaganda, Ambulance heal, Battle Drone repair | Advisory | Lab | End of the first of T3 USA and China |
-| `mech-sound` | New weapons, intercepts, fields, upgrade completion | Advisory | Page (listening) | End of each T1 to T3 package |
-| `mech-stealth` | Stealth, disguise, detection radius, Listening Outpost hidden | Blocking | Lab | Before T4, after fog of war |
-
-Fifteen rounds: eleven blocking, four advisory. What each asks and the rules it keeps:
-- **`mech-card`.** A step per cell state: well, blocked, ready, armed (`game/scripts/match/hud.gd:769-776` at `main` `38dde7f8`), plus researching with progress, owned, "chosen, others blocked" and "not ready" if [Q9](../questions/next-zh-mechanics.md) keeps one. Largest card per faction: Crusader with three drone cells, Overlord before and after an add-on. Rules: [§12](../art-direction/ART_DIRECTION.md#12-interface-mock-ups) in full (Public Sans at game sizes, 2x, source beside, every state); live render from the HUD v5 source (`render` in `round.yaml`); glyph plus word, keys in the player's layout on every state (HUD v4, blueprint); amber only where the player must act, one amber button at most (§11).
-- **`mech-status`.** Icon row or mark per status; which show on enemies; two or three at once; which still show at zoom 0.5; the selection panel line that names a status and its time left, since the map has no text (§5). Every picture draws the health bar and the dormant chevrons. Rules: marks on a unit white with a dark under-stroke, told apart by shape, above the pieces, never red (§7); no hit flash on the hull (§8) and owner colour means ownership only (§6, §7), so no tint over the owner top; amber only for "act here" (§7); never reveals a unit under fog (§8).
-- **`mech-fields`.** Page: colour and edge of fire, toxin and radiation on both biomes; own against enemy field only if the A1 design treats owners differently. Lab: fade with remaining lifetime, two kinds overlapping, 30+ fields on screen. Rules: muted biomes, bright effects, brightness only for an event or state (§1 Q6, Q10); flat fills, no gradients or bloom (§3), so the fade is a step or alpha change; fire and toxin differ by more than hue, since orange against green is the pair the palette bar's deuteranopia and protanopia simulation confuses (§7); a flicker is ongoing work and reduce-motion stills it (§8).
-- **`mech-target`.** Cursor and ground preview for a direction (fire wall), a unit (Laser Lock) and an area; armed, valid, invalid and out of range. Rules: white marks with a dark under-stroke, told apart from the attack X and the move ring (§7); ground shapes at 2:1 (§3); no map text; the armed cell matches its cursor (`mech-card`).
-- **`mech-shots`.** The decided short bright dash (§8) flies at real speed; the lab offers rocket against shell against artillery arc and trail length. Rules: weapon families by geometry and timing, not hue (§8, input, not decided); no screen shake, big effects only for special weapons (§8); arc height is presentation only ([systems note](zh-mechanics-systems.md), S3); the default stays unless a candidate keeps its benchmark row in budget.
-- **`mech-rank`.** Chevrons are decided and drawn dormant (`world_view.gd`; user, 2026-11-08); the lab confirms placement and whether heroic glows. Rules: a mark on a unit (§7); enemies show theirs ([design answers](design-answers-2026-11-08.md), veterancy); glow only as a state signal (§1 Q10).
-- **`mech-tiers`.** Per tier: extra parts or a barrel change; a band only in a neutral or white slot. Rules: boxes and cylinders in colour slots, no wedge (§3); faction never by colour, owner colour ownership only (§6, §7); zoom 0.5 draws the zoom 1 parts and zoom 2 keeps the outline (§9), so a tier reads from the zoom 1 parts; a primary feature, not a tiny accessory (§4, proposal); judged by "which tier is that enemy" at zoom 1 (readable counters). The pick lands in [map art shapes](map-art-shapes.md) and `shapes-picked.json`.
-- **`mech-addons`.** Placement and size per host, the Overlord with each of its three. Rules as `mech-tiers`, plus: machine parts take the neutral sides and a barrel emerges from a turret (§3); true size (§4); paint order at eight headings (§9); the host's faction outline stays readable (§6).
-- **`mech-drones`.** Page: shape and link to the host. Lab: hover height, station offset, orbit. Rules: ground anchor and shadow below the hover height, shadow on High only (§3, §4); parts at least 2 px at zoom 1 (§4); orbiting is ongoing work, so it may loop (§8); [Q10](../questions/next-zh-mechanics.md) decides whether a selection diamond is drawn.
-- **`mech-intercept`.** Beam colour and duration; a "shot down" burst unlike a hit and unlike a missile burning out after its target died ([Q1](../questions/next-zh-mechanics.md)). Rules: no hit flash, decisive impact, quick settle (§1 Q4, §8); one of the four motion durations (§8); small, not a special-weapon effect (§1 Q7).
-- **`mech-jam`.** A jammed missile bending away, unlike an intercept and a burn-out, since each asks for a different counter. Rules as `mech-intercept`.
-- **`mech-changed`.** Deployed and hulk shapes; rider shown or not. Rules: a wreck is charcoal without owner colour (§8), so a living hulk keeps its owner top and must not read as a wreck; shapes as `mech-tiers`.
-- **`mech-aura`.** Default: the horde ring style (§7); the lab offers ring against pulse. Rules: flat ground ring, white mark style (§7); a pulse loops only while the aura works (§8).
-- **`mech-sound`.** New sounds and announcer lines from `tools/audio/`, judged on a War Room listening page like the licensed audio round. Rules: the agent map's [Sound](../agent-map.md#sound) entry; each weapon class identifiable by ear ([player-experience bar](player-experience-bar.md), factor 12).
-- **`mech-stealth`.** Shimmer or outline, own against enemy, disguise, detection radius. Rules: cosmetic effects never reveal hidden units through fog (§8). Not seeded before batch B.
+Moved to the [look rounds seed list](zh-mechanics-look.md): fifteen planned rounds, one per visual family, with blocking or advisory, page or lab, timing and the art-direction rules each keeps.
 
 ## Catalogue mapped to systems and order
 
@@ -417,7 +379,7 @@ Precedent: `tools/zh_generals.py` turned "nine generals" into a generated, diffa
    - *Written* (2026-11-28) as one note for all systems: [design input per shared system](zh-mechanics-systems.md).
 3. **A question file** (`docs/questions/`) for design points the blueprint and design answers do not settle, each with the Zero Hour default and a recommendation.
 4. **A War Room seed list:** one planned round per visual family, with the mechanics it serves, blocking or advisory, War Room page or lab, and the tier it must precede.
-   - *Written* (2026-11-28): [Look rounds seed list](#look-rounds-seed-list).
+   - *Written* (2026-11-28): [look rounds seed list](zh-mechanics-look.md).
 5. **Parity scenario specs** for the mechanics with feel-critical timing: point-defence intercept rate against a rocket volley, fire wall damage over time, poison duration, propaganda heal rate, drone station-keeping. Results go to a decision list ([parity harness](zero-hour-parity-harness.md)).
 
 **With the package that needs it:**

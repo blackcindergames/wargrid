@@ -2,7 +2,7 @@
 
 Sources. **ZH src** = `~/projects/GeneralsGameCode` at `967a361d7`, paths under `GeneralsMD/Code/GameEngine/` unless they start with `Core/`; `Object/` is short for `Source/GameLogic/Object/`. **INI** = retail `INIZH.big` through `python3 tools/zh_ini.py dump`, cited as entry:line. **Wargrid** = `main` at `38dde7f8`. **BAR** = `~/projects/Beyond-All-Reason` at `30315f739d`, **Zero-K** = `~/projects/Zero-K` at `7465c1286`. Input: the [design input per shared system](../reference/zh-mechanics-systems.md) ("For the question file") and the [mechanics preparation](../reference/zh-mechanics-prep.md) ("Catalogue lines not mapped yet").
 
-Two wizard rounds in one file: Q1-Q11 are design points the systems note surfaces, Q12-Q22 place the catalogue lines that are not mapped yet. Each round stays inside the 8 to 15 of [RULES](RULES.md).
+Two wizard rounds in one file: Q1-Q11 and Q23 are design points the systems note and the [look rounds](../reference/zh-mechanics-look.md) surface, Q12-Q22 place the catalogue lines that are not mapped yet. Each round stays inside the 8 to 15 of [RULES](RULES.md).
 
 Already decided, not asked: the [batch A answers](next-batch-a.md) (all Zero Hour defaults, user 2026-11-09) and the other [batch A systems answers](../reference/design-answers-2026-11-08.md#ground-batch-a-systems-user-2026-11-09); veterancy; turret aiming; infantry crushing (unit avoidance answers, placed with the advanced avoidance crusher rules); Patriot target sharing (its assist weapon travels with A1's shots, blueprint Ground batch A); Supply Drop Zone, Internet Center, Hacker money and Black Market in ground batch A (user, 2026-11-09, confirmed 2026-11-18); oil derricks as the first tech building, other capturable buildings not important (user, 2026-11-15); civilian buildings and walls as pathing obstacles after P5 and P6 (user, 2026-11-15); camouflage and capture in batch B (blueprint). The prep note's three open points for the owner stay there and are not repeated here.
 
@@ -62,6 +62,10 @@ Q10. Do drones get their own row in the selection panel when their host is selec
 Q11. When a unit's fire-rate bonus changes in the middle of a reload, does the reload restart at the new rate?
    a) Yes, the pending wait restarts from now at the new rate — ZH default (`Object/Weapon.cpp:3581-3624`), and what Wargrid ships for horde and gattling ramp (`combat.gd:598-602`, `horde.gd:101`, `combat.gd:591`)   b) No, the running reload finishes first and the new rate applies from the next one
    Recommendation: a, because it is shipped and pinned; dropping it re-pins horde and ramp traces for a barely visible gain. Why it matters: propaganda and the designator add more bonus changes, so the rule applies far more often.
+
+Q23. How does the player aim the Dragon Tank's wall of fire?
+   a) One click on a ground point; the wall runs from the tank toward it — ZH default (INI `commandbutton.ini:2061-2063`: `FIRE_WEAPON`, `NEED_TARGET_POS`, `OK_FOR_MULTI_SELECT`)   b) Drag a line; the selected Dragons spread their walls along it, like Zero-K's dragged manual fire, which spreads the selected units' target points along the drawn line (`~/projects/Zero-K` at `7465c1286`, `LuaUI/Widgets/cmd_customformations2.lua:143-149`, with Alt held `:170-173`)   c) Two clicks: where the wall starts, then where it ends
+   Recommendation: a, because the wall starts at the tank (range 25, INI `weapon.ini:2931`), so its direction is the only free choice and one click gives it. Why it matters: A1's `ability` command and the `mech-target` look round both follow the answer; the round draws only the answered gesture.
 
 ## Questions: placement of catalogue lines not mapped yet (round 2)
 
