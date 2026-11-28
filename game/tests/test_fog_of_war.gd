@@ -3,25 +3,34 @@ extends RefCounted
 
 # Red tests for P22 (docs/superpowers/specs/2026-11-29-p22-fog-of-war.md, "Proposed interface"). The new API is reached
 # only through has_method() + call() until it is built, so the suite parses and fails with the name of what is missing.
+# Players 1, 2, 3 sit on teams 11, 12, 13 and player 4 on team 11, so a player id is never mistaken for a team id.
 
 const Fixture = preload("res://tests/economy_fixture.gd")
 const Simulation = preload("res://scripts/simulation/simulation.gd")
 const CombatDefinitions = preload("res://scripts/simulation/combat_definitions.gd")
 const StateHash = preload("res://scripts/simulation/state_hash.gd")
+const Skirmish = preload("res://scripts/simulation/skirmish.gd")
+const MapData = preload("res://scripts/simulation/map_data.gd")
 
 const SIZE := Vector2i(48, 48)
 const PERSIST := 150
+const GRACE := 6
 const SCOUT := "usa_builder"
 const NOT_VISIBLE := "Target not visible"
+const TA := 11
+const TB := 12
+const TC := 13
+const GUARD_SCAN := 13.2
 
 func cases() -> Array[Callable]:
-	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_visibility_three_outcomes, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_hidden_at_execute_refused, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_bot_state_filtered, test_view_state_filtered, test_same_commands_same_fog, test_grey_deadline_is_hashed]
+	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_foundation_lights_nothing, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_unit_visibility_outcomes, test_one_lit_footprint_cell_is_visible, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_order_grace_at_execute, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_auto_target_needs_vision, test_auto_target_skips_ghost, test_bot_state_filtered, test_view_state_filtered, test_hidden_shooter_not_in_view, test_first_wave_goes_to_unchecked_start, test_same_commands_same_fog, test_grey_deadline_is_hashed]
 
 func world() -> RefCounted:
 	var sim = Simulation.new([], SIZE)
-	sim.add_player(1, 0, "human", 1)
-	sim.add_player(2, 0, "human", 2)
-	sim.add_player(3, 0, "ai", 3)
+	sim.add_player(1, 0, "human", TA)
+	sim.add_player(2, 0, "human", TB)
+	sim.add_player(3, 0, "ai", TC)
+	sim.add_player(4, 0, "human", TA)
 	return sim
 
 func has_all(runner, sim, tag: String, names: Array) -> bool:
@@ -51,6 +60,12 @@ func grid(sim, team: int) -> PackedInt32Array:
 func cell_value(sim, team: int, cell: Vector2i) -> int:
 	return grid(sim, team)[cell.y * SIZE.x + cell.x]
 
+func at_least(values: PackedInt32Array, minimum: int) -> int:
+	var found: int = 0
+	for value in values:
+		if value >= minimum: found += 1
+	return found
+
 func disc(center: Vector2i, sight: float) -> Dictionary:
 	var radius: int = ceili(sight)
 	var cells: Dictionary = {}
@@ -79,7 +94,15 @@ func send_at(sim, player: int, payload: Dictionary) -> Dictionary:
 	payload.player = player
 	return Fixture.send(sim, payload)
 
-# A team-1 scout sees a team-2 building, leaves at once, and the cells grey; the building is then a ghost.
+func target_of(sim, unit: int) -> Variant:
+	var combat: Variant = Fixture.object(sim, unit).get("combat", null)
+	return combat.target_id if combat != null else null
+
+func results_for(sim, player: int, rows: Dictionary) -> void:
+	for outcome: Dictionary in sim.command_results():
+		if outcome.player == player: rows[outcome.sequence] = outcome.duplicate()
+
+# A team-11 scout sees a team-12 building, leaves at once, and the cells grey; the building is then a ghost.
 func ghost_world(runner, tag: String) -> Dictionary:
 	var sim = world()
 	if not has_all(runner, sim, tag, ["fog_grid", "visibility", "ghosts"]): return {}
@@ -89,15 +112,17 @@ func ghost_world(runner, tag: String) -> Dictionary:
 	var hp: int = Fixture.object(sim, building).hp
 	sim.remove_object(scout)
 	stepped(sim, PERSIST)
-	runner.check(visibility(sim, 1, building) == "visible", "%s the building stays visible while the grey timer runs (150 steps after the viewer left)" % tag)
+	runner.check(visibility(sim, 1, building) == "visible", "%s the building stays visible while the grey timer runs (step S through S+149 after the viewer left)" % tag)
 	sim.step()
-	runner.check(visibility(sim, 1, building) == "ghost", "%s the building is a ghost on the step the cells grey, got %s" % [tag, visibility(sim, 1, building)])
+	runner.check(visibility(sim, 1, building) == "ghost", "%s the building is a ghost from step S+150, got %s" % [tag, visibility(sim, 1, building)])
 	return {"sim": sim, "building": building, "hp": hp}
 
 func test_static_data(runner) -> bool:
 	var sim = world()
 	var simulation: Variant = Simulation
-	runner.check(simulation.get_script_constant_map().get("FOG_PERSIST_TICKS", -1) == PERSIST, "FOG1 Simulation.FOG_PERSIST_TICKS is 150 (5 s at 30 ticks/s)")
+	var constants: Dictionary = simulation.get_script_constant_map()
+	runner.check(constants.get("FOG_PERSIST_TICKS", -1) == PERSIST, "FOG1 Simulation.FOG_PERSIST_TICKS is 150 (5 s at 30 ticks/s)")
+	runner.check(constants.get("FOG_ORDER_GRACE_TICKS", -1) == GRACE, "FOG1 Simulation.FOG_ORDER_GRACE_TICKS is 6 (Q6 a)")
 	for kind in ["usa_tank", "usa_light_vehicle", "usa_rifle_infantry", SCOUT, "usa_collector", "usa_barracks", "usa_command_center", "usa_defence"]:
 		var sight: float = sight_of(runner, "FOG1", kind)
 		if sight < 0.0: return true
@@ -108,23 +133,27 @@ func test_static_data(runner) -> bool:
 func test_initial_counters_and_team_sharing(runner) -> bool:
 	var sim = world()
 	if not has_all(runner, sim, "FOG2", ["fog_grid"]): return true
-	sim.add_player(4, 0, "human", 1)
 	var first: int = sim.spawn(1, Vector2(10.5, 10.5), SCOUT)
-	var second: int = sim.spawn(4, Vector2(10.5, 10.5), SCOUT)
-	runner.check(first > 0 and second > 0, "FOG2 fixture spawns two scouts for one team")
-	var before: PackedInt32Array = grid(sim, 1)
+	var second: int = sim.spawn(4, Vector2(12.5, 10.5), SCOUT)
+	runner.check(first > 0 and second > 0, "FOG2 fixture spawns two scouts of one team two cells apart")
+	var before: PackedInt32Array = grid(sim, TA)
 	runner.check(before.size() == SIZE.x * SIZE.y and before.count(1) == before.size(), "FOG2 before the first step every cell reads 1 (seen before), size %d count(1)=%d" % [before.size(), before.count(1)])
 	sim.step()
 	var sight: float = sight_of(runner, "FOG2", SCOUT)
 	if sight < 0.0: return true
-	var lit: Dictionary = disc(Vector2i(10, 10), sight)
+	var in_first: Dictionary = disc(Vector2i(10, 10), sight)
+	var in_second: Dictionary = disc(Vector2i(12, 10), sight)
 	var wrong: int = 0
+	var overlap: int = 0
 	for y in range(SIZE.y):
 		for x in range(SIZE.x):
-			var expected: int = 4 if lit.has(Vector2i(x, y)) else 1
-			if cell_value(sim, 1, Vector2i(x, y)) != expected: wrong += 1
-	runner.check(wrong == 0, "FOG2 two viewers of one team read 2 + 2 = 4 in the disc and 1 outside; %d cells differ" % wrong)
-	runner.check(grid(sim, 2).count(1) == SIZE.x * SIZE.y, "FOG2 team 2 has no viewer, so its grid stays all 1 whatever team 1 sees")
+			var cell := Vector2i(x, y)
+			var seen: int = int(in_first.has(cell)) + int(in_second.has(cell))
+			if seen == 2: overlap += 1
+			var expected: int = 2 + seen if seen > 0 else 1
+			if cell_value(sim, TA, cell) != expected: wrong += 1
+	runner.check(overlap > 0 and wrong == 0, "FOG2 two viewers of one team read 2 + (in A) + (in B) and 1 outside both discs, overlap %d cells; %d cells differ" % [overlap, wrong])
+	runner.check(grid(sim, TB).count(1) == SIZE.x * SIZE.y, "FOG2 team 12 has no viewer, so its grid stays all 1 whatever team 11 sees")
 	return true
 
 func test_grey_after_persist_ticks(runner) -> bool:
@@ -137,52 +166,50 @@ func test_grey_after_persist_ticks(runner) -> bool:
 	var lit: Dictionary = disc(Vector2i(10, 10), sight)
 	sim.remove_object(scout)
 	sim.step()
-	var after_leaving: PackedInt32Array = grid(sim, 1)
-	runner.check(lit.keys().all(func(cell: Vector2i) -> bool: return after_leaving[cell.y * SIZE.x + cell.x] == 2), "FOG3 the step after the last viewer leaves, its whole disc reads 2 (lit, no viewer)")
+	var after_leaving: PackedInt32Array = grid(sim, TA)
+	runner.check(lit.keys().all(func(cell: Vector2i) -> bool: return after_leaving[cell.y * SIZE.x + cell.x] == 2), "FOG3 step S (the first vision pass without a viewer): the whole disc reads 2 (lit, no viewer)")
 	stepped(sim, PERSIST - 1)
-	var held: PackedInt32Array = grid(sim, 1)
-	runner.check(lit.keys().all(func(cell: Vector2i) -> bool: return held[cell.y * SIZE.x + cell.x] == 2), "FOG3 the disc still reads 2 on the %dth step after the viewer left" % PERSIST)
+	var held: PackedInt32Array = grid(sim, TA)
+	runner.check(lit.keys().all(func(cell: Vector2i) -> bool: return held[cell.y * SIZE.x + cell.x] == 2), "FOG3 step S+%d: the disc still reads 2" % (PERSIST - 1))
 	sim.step()
-	runner.check(grid(sim, 1).count(1) == SIZE.x * SIZE.y, "FOG3 on the next step (150 steps after the first one without a viewer) every cell reads 1 again, count(1)=%d" % grid(sim, 1).count(1))
+	runner.check(grid(sim, TA).count(1) == SIZE.x * SIZE.y, "FOG3 step S+%d: every cell reads 1 again, count(1)=%d" % [PERSIST, grid(sim, TA).count(1)])
 	return true
 
 func test_returning_viewer_cancels_grey(runner) -> bool:
 	var sim = world()
-	if not has_all(runner, sim, "FOG3", ["fog_grid"]): return true
+	if not has_all(runner, sim, "FOG3b", ["fog_grid"]): return true
 	var scout: int = sim.spawn(1, Vector2(10.5, 10.5), SCOUT)
 	stepped(sim, 2)
 	sim.remove_object(scout)
 	stepped(sim, 100)
 	sim.spawn(1, Vector2(10.5, 10.5), SCOUT)
 	stepped(sim, 100)
-	runner.check(cell_value(sim, 1, Vector2i(10, 10)) == 3, "FOG3 a viewer back before the deadline lights the cell again (2 + 1 = 3) and the old deadline does not grey it, got %d" % cell_value(sim, 1, Vector2i(10, 10)))
+	runner.check(cell_value(sim, TA, Vector2i(10, 10)) == 3, "FOG3b a viewer back before step S+150 lights the cell again (2 + 1 = 3) and the old deadline does not grey it, got %d" % cell_value(sim, TA, Vector2i(10, 10)))
 	return true
 
 func test_disc_edge_update(runner) -> bool:
 	var sim = world()
-	if not has_all(runner, sim, "FOG4", ["fog_grid"]): return true
+	if not has_all(runner, sim, "FOG4", ["fog_grid", "fog_cell_updates"]): return true
 	var sight: float = sight_of(runner, "FOG4", SCOUT)
 	if sight < 0.0: return true
 	var scout: int = sim.spawn(1, Vector2(10.5, 10.5), SCOUT)
 	sim.step()
-	var counter: Variant = sim.get("fog_cell_updates")
-	if not counter is int:
-		runner.check(false, "FOG4 Simulation.fog_cell_updates (counter cells the last step changed) is missing")
-		return true
-	runner.check(counter == disc(Vector2i(10, 10), sight).size(), "FOG4 a viewer that appears changes exactly its disc: %s vs %d" % [str(counter), disc(Vector2i(10, 10), sight).size()])
+	var appeared: int = sim.call("fog_cell_updates")
+	runner.check(appeared == disc(Vector2i(10, 10), sight).size(), "FOG4 a viewer that appears writes exactly its disc: %d vs %d" % [appeared, disc(Vector2i(10, 10), sight).size()])
 	runner.check(send_at(sim, 1, {"type": "move", "entity_ids": [scout], "target": [16.5, 10.5]}).ok, "FOG4 move accepted")
-	var previous: PackedInt32Array = grid(sim, 1)
+	var previous: PackedInt32Array = grid(sim, TA)
 	var old_cell := Vector2i(10, 10)
 	for index in range(300):
 		sim.step()
 		var position: Array = Fixture.object(sim, scout).position
 		var cell := Vector2i(floori(position[0]), floori(position[1]))
-		var now: PackedInt32Array = grid(sim, 1)
+		var now: PackedInt32Array = grid(sim, TA)
 		var changed: int = 0
 		for slot in range(now.size()):
 			if now[slot] != previous[slot]: changed += 1
+		var written: int = sim.call("fog_cell_updates")
 		if cell == old_cell:
-			runner.check(sim.get("fog_cell_updates") == 0 and changed == 0, "FOG4 a step inside one cell changes no fog cell, changed %d updates %s" % [changed, str(sim.get("fog_cell_updates"))])
+			runner.check(written == 0 and changed == 0, "FOG4 a step inside one cell writes no fog cell, changed %d writes %d" % [changed, written])
 		else:
 			var old_disc: Dictionary = disc(old_cell, sight)
 			var new_disc: Dictionary = disc(cell, sight)
@@ -191,10 +218,44 @@ func test_disc_edge_update(runner) -> bool:
 				if not new_disc.has(key): edge += 1
 			for key: Vector2i in new_disc:
 				if not old_disc.has(key): edge += 1
-			runner.check(sim.get("fog_cell_updates") == edge and changed == edge, "FOG4 one cell of movement changes only the two discs' symmetric difference (%d cells): updates %s, changed %d" % [edge, str(sim.get("fog_cell_updates")), changed])
+			runner.check(written == edge and changed == edge, "FOG4 one cell of movement writes only the two discs' symmetric difference (%d cells): writes %d, changed %d" % [edge, written, changed])
 			return true
 		previous = now
 	runner.check(false, "FOG4 the scout never left its cell")
+	return true
+
+func test_foundation_lights_nothing(runner) -> bool:
+	var sim = Simulation.new([], SIZE)
+	sim.add_player(1, 10000, "human", TA)
+	if not has_all(runner, sim, "FOG17", ["fog_grid"]): return true
+	var builder_sight: float = sight_of(runner, "FOG17", SCOUT)
+	var building_sight: float = sight_of(runner, "FOG17", "usa_barracks")
+	if builder_sight < 0.0 or building_sight < 0.0: return true
+	var builder: int = sim.spawn(1, Vector2(4.5, 4.5), SCOUT)
+	runner.check(send_at(sim, 1, {"type": "build", "builder_id": builder, "building_kind": "usa_barracks", "origin": [20, 20]}).ok, "FOG17 fixture: the build order is accepted")
+	var checked: int = 0
+	for index in range(3000):
+		sim.step()
+		var row: Dictionary = {}
+		for building: Dictionary in sim.snapshot().buildings:
+			if building.kind == "usa_barracks": row = building
+		if row.is_empty(): continue
+		var position: Array = Fixture.object(sim, builder).position
+		var builder_disc: Dictionary = disc(Vector2i(floori(position[0]), floori(position[1])), builder_sight)
+		if not row.completed:
+			if index % 20 != 0: continue
+			checked += 1
+			var lit: int = at_least(grid(sim, TA), 3)
+			runner.check(lit == builder_disc.size(), "FOG17 a foundation lights nothing: %d cells read 3 or more, the builder's own disc holds %d" % [lit, builder_disc.size()])
+			continue
+		sim.step()
+		position = Fixture.object(sim, builder).position
+		var union: Dictionary = disc(Vector2i(floori(position[0]), floori(position[1])), builder_sight)
+		union.merge(disc(Vector2i(21, 21), building_sight))
+		var lit_after: int = at_least(grid(sim, TA), 3)
+		runner.check(checked > 0 and lit_after == union.size(), "FOG17 the completed building looks from origin + footprint / 2: %d cells read 3 or more, builder and building discs hold %d (foundation steps checked: %d)" % [lit_after, union.size(), checked])
+		return true
+	runner.check(false, "FOG17 fixture: the barracks never completed")
 	return true
 
 func test_ghost_recorded_with_hp(runner) -> bool:
@@ -203,57 +264,76 @@ func test_ghost_recorded_with_hp(runner) -> bool:
 	var sim = state.sim
 	var far: int = Fixture.add_completed(sim, 2, "usa_barracks", Vector2i(40, 40))
 	sim.step()
-	var rows: Array = state.sim.call("ghosts", 1)
+	var rows: Array = sim.call("ghosts", TA)
 	runner.check(rows.size() == 1 and rows[0].id == state.building, "FOG5 exactly the seen building is remembered, rows %s" % str(rows))
 	if rows.size() == 1:
-		runner.check(rows[0].kind == "usa_barracks" and rows[0].owner == 2 and cell_of(rows[0].origin) == Vector2i(30, 10) and rows[0].hp == state.hp and rows[0].completed == true, "FOG5 the ghost row records kind, owner, origin, hp and completed as last seen: %s (hp was %d)" % [str(rows[0]), state.hp])
-		runner.check(rows[0].get("seen_tick", -1) > 0 and rows[0].get("seen_tick", -1) <= state.sim.tick(), "FOG5 the ghost row carries the tick it was last seen, got %s" % str(rows[0].get("seen_tick")))
-	runner.check(visibility(sim, 1, far) == "hidden" and not ghost_ids(sim, 1).has(far), "FOG5 a building never seen is hidden and not remembered")
-	runner.check(state.sim.call("ghosts", 2).is_empty(), "FOG5 team 2 remembers no enemy building")
+		runner.check(rows[0].kind == "usa_barracks" and rows[0].owner == 2 and cell_of(rows[0].origin) == Vector2i(30, 10) and rows[0].hp == state.hp and rows[0].max_hp == CombatDefinitions.profile("usa_barracks").max_hp and rows[0].completed == true and rows[0].work == 0, "FOG5 the ghost row records kind, owner, origin, hp, max_hp, completed and work as last seen: %s (hp was %d)" % [str(rows[0]), state.hp])
+		runner.check(rows[0].get("seen_tick", -1) > 0 and rows[0].get("seen_tick", -1) <= sim.tick(), "FOG5 the ghost row carries the tick it was last seen, got %s" % str(rows[0].get("seen_tick")))
+	runner.check(visibility(sim, 1, far) == "hidden" and not ghost_ids(sim, TA).has(far), "FOG5 a building never seen is hidden and not remembered")
+	runner.check(sim.call("ghosts", TB).is_empty(), "FOG5 team 12 remembers no enemy building")
 	return true
 
 func test_ghost_survives_death_and_drops_when_lit(runner) -> bool:
-	var state: Dictionary = ghost_world(runner, "FOG5")
+	var state: Dictionary = ghost_world(runner, "FOG5b")
 	if state.is_empty(): return true
 	var sim = state.sim
 	var tank: int = sim.spawn(3, Vector2(34.5, 10.5), "usa_tank")
 	sim.step()
-	runner.check(send_at(sim, 3, {"type": "attack", "entity_ids": [tank], "target_id": state.building}).ok, "FOG5 the attacker next to the building may target it")
+	runner.check(send_at(sim, 3, {"type": "attack", "entity_ids": [tank], "target_id": state.building}).ok, "FOG5b the attacker next to the building may target it")
 	var damaged: bool = false
 	for index in range(600):
 		sim.step()
 		if Fixture.object(sim, state.building).get("hp", state.hp) < state.hp:
 			damaged = true
 			break
-	runner.check(damaged, "FOG5 the fixture damages the building out of team 1's sight")
-	var rows: Array = sim.call("ghosts", 1)
-	runner.check(rows.size() == 1 and rows[0].hp == state.hp, "FOG5 the ghost keeps its recorded hp %d while the real building is damaged, rows %s" % [state.hp, str(rows)])
+	runner.check(damaged, "FOG5b the fixture damages the building out of team 11's sight")
+	var rows: Array = sim.call("ghosts", TA)
+	runner.check(rows.size() == 1 and rows[0].hp == state.hp, "FOG5b the ghost keeps its recorded hp %d while the real building is damaged, rows %s" % [state.hp, str(rows)])
 	sim.remove_object(state.building)
 	sim.step()
-	runner.check(ghost_ids(sim, 1) == [state.building] and visibility(sim, 1, state.building) == "ghost", "FOG5 the ghost outlives the destroyed building")
+	runner.check(ghost_ids(sim, TA) == [state.building] and visibility(sim, 1, state.building) == "ghost", "FOG5b the ghost outlives the destroyed building")
 	sim.spawn(1, Vector2(29.5, 11.5), SCOUT)
 	stepped(sim, 2)
-	runner.check(ghost_ids(sim, 1).is_empty() and visibility(sim, 1, state.building) == "hidden", "FOG5 lighting a footprint cell drops the ghost of a destroyed building; it is hidden afterwards")
+	runner.check(ghost_ids(sim, TA).is_empty() and visibility(sim, 1, state.building) == "hidden", "FOG5b lighting a footprint cell drops the ghost of a destroyed building; it is hidden afterwards")
 	return true
 
-func test_visibility_three_outcomes(runner) -> bool:
+func test_unit_visibility_outcomes(runner) -> bool:
 	var sim = world()
 	if not has_all(runner, sim, "FOG6", ["visibility", "fog_grid"]): return true
-	sim.add_player(4, 0, "human", 1)
 	var own: int = sim.spawn(1, Vector2(10.5, 10.5), SCOUT)
 	var ally: int = sim.spawn(4, Vector2(40.5, 40.5), SCOUT)
 	var near: int = sim.spawn(2, Vector2(11.5, 10.5), SCOUT)
 	var far: int = sim.spawn(2, Vector2(25.5, 25.5), SCOUT)
 	stepped(sim, 2)
-	runner.check(visibility(sim, 1, own) == "visible" and visibility(sim, 1, ally) == "visible", "FOG6 own and allied units are always visible")
-	runner.check(visibility(sim, 1, near) == "visible", "FOG6 an enemy unit in the disc is visible, got %s" % visibility(sim, 1, near))
+	runner.check(visibility(sim, 1, own) == "visible" and visibility(sim, 1, ally) == "visible" and visibility(sim, 4, own) == "visible", "FOG6 own and allied units are always visible")
+	runner.check(visibility(sim, 1, near) == "visible" and visibility(sim, 4, near) == "visible", "FOG6 an enemy unit in the disc is visible to every player of the team, got %s and %s" % [visibility(sim, 1, near), visibility(sim, 4, near)])
 	runner.check(visibility(sim, 1, far) == "hidden", "FOG6 an enemy unit outside every disc is hidden, got %s" % visibility(sim, 1, far))
 	runner.check(visibility(sim, 1, 99999) == "hidden", "FOG6 an id that does not exist is hidden, like a hidden one")
 	sim.remove_object(own)
 	stepped(sim, PERSIST)
-	runner.check(visibility(sim, 1, near) == "visible", "FOG6 an enemy unit in the trail is still visible while the 150 steps run (design Q3 a)")
+	runner.check(visibility(sim, 1, near) == "visible", "FOG6 an enemy that was already in the trail stays visible through step S+149 (holds under Q3 a and b)")
 	sim.step()
-	runner.check(visibility(sim, 1, near) == "hidden", "FOG6 an enemy unit is hidden once the trail cells grey, got %s" % visibility(sim, 1, near))
+	runner.check(visibility(sim, 1, near) == "hidden", "FOG6 an enemy unit is hidden once the trail cells grey at step S+150, got %s" % visibility(sim, 1, near))
+	return true
+
+func test_one_lit_footprint_cell_is_visible(runner) -> bool:
+	var sim = world()
+	if not has_all(runner, sim, "FOG18", ["visibility", "fog_grid"]): return true
+	var sight: float = sight_of(runner, "FOG18", SCOUT)
+	if sight < 0.0: return true
+	var building: int = Fixture.add_completed(sim, 2, "usa_barracks", Vector2i(30, 10))
+	var footprint: Array[Vector2i] = [Vector2i(30, 10), Vector2i(31, 10), Vector2i(30, 11), Vector2i(31, 11)]
+	var viewer := Vector2i(-1, -1)
+	for x in range(30):
+		for y in range(SIZE.y):
+			var lit: Dictionary = disc(Vector2i(x, y), sight)
+			if footprint.filter(func(cell: Vector2i) -> bool: return lit.has(cell)).size() == 1: viewer = Vector2i(x, y)
+	runner.check(viewer.x >= 0, "FOG18 fixture: some scout cell lights exactly one of the four footprint cells")
+	if viewer.x < 0: return true
+	sim.spawn(1, Vector2(viewer.x + 0.5, viewer.y + 0.5), SCOUT)
+	stepped(sim, 2)
+	var lit_cells: int = footprint.filter(func(cell: Vector2i) -> bool: return cell_value(sim, TA, cell) >= 2).size()
+	runner.check(lit_cells == 1 and visibility(sim, 1, building) == "visible", "FOG18 one lit footprint cell makes the building visible (recorded departure from Zero Hour): %d cells lit, %s" % [lit_cells, visibility(sim, 1, building)])
 	return true
 
 func test_hidden_target_refused_at_send(runner) -> bool:
@@ -289,32 +369,49 @@ func test_bot_seat_gets_same_refusal(runner) -> bool:
 	runner.check(sim.check_command(command).is_empty(), "FOG9 the bot seat may attack what its team sees, got '%s'" % sim.check_command(command))
 	return true
 
-func test_hidden_at_execute_refused(runner) -> bool:
+func grace_world() -> Dictionary:
 	var sim = world()
-	if not has_all(runner, sim, "FOG10", ["visibility"]): return true
-	var tank: int = sim.spawn(1, Vector2(40.5, 40.5), "usa_tank")
+	var tanks: Array = [sim.spawn(1, Vector2(40.5, 40.5), "usa_tank"), sim.spawn(1, Vector2(40.5, 38.5), "usa_tank")]
 	var watcher: int = sim.spawn(1, Vector2(10.5, 10.5), SCOUT)
 	var target: int = sim.spawn(2, Vector2(11.5, 10.5), SCOUT)
 	stepped(sim, 2)
-	runner.check(visibility(sim, 1, target) == "visible", "FOG10 fixture: the target is visible when the order is sent")
-	var due: int = sim.tick() + PERSIST + 10
-	var sent: Dictionary = send_at(sim, 1, {"type": "attack", "entity_ids": [tank], "target_id": target, "tick": due, "sequence": 0})
-	runner.check(sent.ok, "FOG10 an order against a visible target is accepted at send, got %s" % str(sent))
-	sim.remove_object(watcher)
-	var row: Dictionary = {}
-	for index in range(PERSIST + 20):
+	return {"sim": sim, "tanks": tanks, "watcher": watcher, "target": target}
+
+func grey_tick(runner) -> int:
+	var state: Dictionary = grace_world()
+	var sim = state.sim
+	runner.check(visibility(sim, 1, state.target) == "visible", "FOG10 fixture: the target is visible when the orders are sent")
+	sim.remove_object(state.watcher)
+	for index in range(PERSIST + 40):
 		sim.step()
-		for outcome: Dictionary in sim.command_results():
-			if outcome.player == 1 and outcome.sequence == 0: row = outcome.duplicate()
-	runner.check(visibility(sim, 1, target) == "hidden", "FOG10 fixture: the target greyed before the order's tick")
-	runner.check(not row.is_empty() and row.ok == false and row.error == NOT_VISIBLE, "FOG10 execute refuses a target that went hidden after send with '%s', got %s" % [NOT_VISIBLE, str(row)])
+		if visibility(sim, 1, state.target) == "hidden": return sim.tick()
+	return -1
+
+func test_order_grace_at_execute(runner) -> bool:
+	if not has_all(runner, world(), "FOG10", ["visibility"]): return true
+	var grey: int = grey_tick(runner)
+	runner.check(grey > 0, "FOG10 fixture: the target greys within %d steps of the watcher leaving" % (PERSIST + 40))
+	if grey < 0: return true
+	var state: Dictionary = grace_world()
+	var sim = state.sim
+	var soon: Dictionary = send_at(sim, 1, {"type": "attack", "entity_ids": [state.tanks[0]], "target_id": state.target, "tick": grey + 2, "sequence": 0})
+	var late: Dictionary = send_at(sim, 1, {"type": "attack", "entity_ids": [state.tanks[1]], "target_id": state.target, "tick": grey + 2 * GRACE, "sequence": 1})
+	runner.check(soon.ok and late.ok, "FOG10 orders against a visible target are accepted at send, got %s and %s" % [str(soon), str(late)])
+	sim.remove_object(state.watcher)
+	var rows: Dictionary = {}
+	while sim.tick() < grey + 2 * GRACE + 4:
+		sim.step()
+		results_for(sim, 1, rows)
+	runner.check(visibility(sim, 1, state.target) == "hidden", "FOG10 fixture: the target is hidden when the later order runs")
+	runner.check(rows.has(0) and rows[0].ok == true, "FOG10 an order that runs %d ticks after the target greyed (inside the %d-tick grace) is accepted, got %s" % [2, GRACE, str(rows.get(0))])
+	runner.check(rows.has(1) and rows[1].ok == false and rows[1].error == NOT_VISIBLE, "FOG10 an order that runs %d ticks after the target greyed (twice the grace) is refused with '%s', got %s" % [2 * GRACE, NOT_VISIBLE, str(rows.get(1))])
 	return true
 
 func test_ghost_of_dead_building_becomes_move(runner) -> bool:
 	var state: Dictionary = ghost_world(runner, "FOG11")
 	if state.is_empty(): return true
 	var sim = state.sim
-	var tank: int = sim.spawn(1, Vector2(20.5, 20.5), "usa_tank")
+	var tank: int = sim.spawn(1, Vector2(12.5, 30.5), "usa_tank")
 	sim.step()
 	runner.check(sim.check_command({"tick": sim.tick(), "player": 1, "sequence": 5, "type": "attack", "entity_ids": [tank], "target_id": state.building}).is_empty(), "FOG11 an attack on a remembered building is accepted")
 	sim.remove_object(state.building)
@@ -346,9 +443,67 @@ func test_attack_under_way_keeps_target(runner) -> bool:
 		sim.step()
 		if visibility(sim, 1, runner_car) == "hidden":
 			hidden_steps += 1
-			if Fixture.object(sim, tank).get("combat", {}).get("target_id", null) == runner_car: kept_in_fog += 1
+			if target_of(sim, tank) == runner_car: kept_in_fog += 1
 	runner.check(hidden_steps > 0, "FOG12 fixture: the scout car drives out of sight")
-	runner.check(hidden_steps > 0 and kept_in_fog > 0, "FOG12 an attack under way is not re-checked: the tank keeps its target on %d of %d steps in fog" % [kept_in_fog, hidden_steps])
+	runner.check(hidden_steps > 0 and kept_in_fog == hidden_steps, "FOG12 an attack under way is not re-checked: the tank keeps its target on %d of %d steps in fog" % [kept_in_fog, hidden_steps])
+	return true
+
+# Removing a target makes an attack-moving tank rescan GUARD_SCAN cells; the target sits just outside the tank's sight disc.
+func shell_world(runner, tag: String, ghost: bool, lit: bool) -> Dictionary:
+	var sight: float = sight_of(runner, tag, "usa_tank")
+	if sight < 0.0: return {}
+	var gap: int = ceili(sight) + 1
+	runner.check(float(gap) <= GUARD_SCAN, "%s fixture: a target %d cells away is outside the %.1f-cell sight disc and inside the %.1f-cell scan" % [tag, gap, sight, GUARD_SCAN])
+	if float(gap) > GUARD_SCAN: return {}
+	var sim
+	var target: int
+	var tank_at: Vector2
+	var light_at: Vector2
+	if ghost:
+		var state: Dictionary = ghost_world(runner, tag)
+		if state.is_empty(): return {}
+		sim = state.sim
+		target = state.building
+		tank_at = Vector2(30.5 - gap, 10.5)
+		light_at = Vector2(29.5, 11.5)
+	else:
+		sim = world()
+		if not has_all(runner, sim, tag, ["fog_grid", "visibility"]): return {}
+		tank_at = Vector2(10.5, 30.5)
+		target = sim.spawn(2, tank_at + Vector2(gap, 0.0), SCOUT)
+		light_at = tank_at + Vector2(gap, 4.0)
+	var tank: int = sim.spawn(1, tank_at, "usa_tank")
+	var decoy: int = sim.spawn(2, tank_at + Vector2(3.0, 0.0), SCOUT)
+	runner.check(tank > 0 and decoy > 0 and target > 0, "%s fixture spawns the tank, the decoy and the target" % tag)
+	if lit: sim.spawn(1, light_at, "usa_light_vehicle")
+	runner.check(send_at(sim, 1, {"type": "attack_move", "entity_ids": [tank], "target": [46.5, tank_at.y]}).ok, "%s fixture: attack-move accepted" % tag)
+	stepped(sim, 3)
+	runner.check(target_of(sim, tank) == decoy, "%s fixture: the tank engages the decoy in reach, got %s" % [tag, str(target_of(sim, tank))])
+	var expected: String = "visible" if lit else ("ghost" if ghost else "hidden")
+	runner.check(visibility(sim, 1, target) == expected, "%s fixture: the target reads %s for team 11, got %s" % [tag, expected, visibility(sim, 1, target)])
+	sim.remove_object(decoy)
+	var acquired: Variant = null
+	for index in range(3):
+		sim.step()
+		if target_of(sim, tank) != null: acquired = target_of(sim, tank)
+	return {"acquired": acquired, "target": target}
+
+func test_auto_target_needs_vision(runner) -> bool:
+	var hidden: Dictionary = shell_world(runner, "FOG19", false, false)
+	if hidden.is_empty(): return true
+	runner.check(hidden.acquired == null, "FOG19 an attack-moving tank whose target was removed scans %.1f cells but picks no enemy outside its team's vision, got %s" % [GUARD_SCAN, str(hidden.acquired)])
+	var lit: Dictionary = shell_world(runner, "FOG19b", false, true)
+	if lit.is_empty(): return true
+	runner.check(lit.acquired == lit.target, "FOG19b the same enemy, lit by a second viewer, is picked, got %s" % str(lit.acquired))
+	return true
+
+func test_auto_target_skips_ghost(runner) -> bool:
+	var ghost: Dictionary = shell_world(runner, "FOG20", true, false)
+	if ghost.is_empty(): return true
+	runner.check(ghost.acquired == null, "FOG20 automatic targeting never picks a ghost: a remembered building inside the scan stays untargeted, got %s" % str(ghost.acquired))
+	var lit: Dictionary = shell_world(runner, "FOG20b", true, true)
+	if lit.is_empty(): return true
+	runner.check(lit.acquired == lit.target, "FOG20b the same building, lit again, is picked, got %s" % str(lit.acquired))
 	return true
 
 func hidden_enemy_world() -> Dictionary:
@@ -390,17 +545,74 @@ func test_view_state_filtered(runner) -> bool:
 	if not has_all(runner, sim, "FOG14", ["fog_grid", "ghosts"]) or not takes_team_argument(runner, sim, "FOG14", "view_state"): return true
 	var unfiltered: Dictionary = sim.view_state()
 	runner.check(unfiltered.units.id.has(state.far) and not unfiltered.has("fog"), "FOG14 view_state() without a team stays unfiltered and has no fog key")
-	var view: Dictionary = sim.call("view_state", 3)
-	runner.check(view.units.id.has(state.near) and view.units.id.has(state.own) and not view.units.id.has(state.far), "FOG14 view_state(3).units leaves out the hidden enemy unit and keeps the visible and own ones")
+	var view: Dictionary = sim.call("view_state", TC)
+	runner.check(view.units.id.has(state.near) and view.units.id.has(state.own) and not view.units.id.has(state.far), "FOG14 view_state(13).units leaves out the hidden enemy unit and keeps the visible and own ones")
+	runner.check(view.buildings.any(func(row: Dictionary) -> bool: return row.id == state.building and row.get("ghost", false) != true), "FOG14 a visible enemy building is listed with its live values")
 	var mask: Variant = view.get("fog")
 	runner.check(mask is PackedByteArray and mask.size() == SIZE.x * SIZE.y, "FOG14 view_state(team) carries a fog PackedByteArray of width x height")
 	if mask is PackedByteArray and mask.size() == SIZE.x * SIZE.y:
-		var counters: PackedInt32Array = grid(sim, 3)
+		var counters: PackedInt32Array = grid(sim, TC)
 		var wrong: int = 0
 		for slot in range(counters.size()):
 			if mask[slot] != (1 if counters[slot] >= 2 else 0): wrong += 1
 		runner.check(wrong == 0, "FOG14 the mask is 1 where fog_grid reads 2 or more and 0 where it reads 1; %d cells differ" % wrong)
-	runner.check(view.get("ghosts", null) == sim.call("ghosts", 3), "FOG14 view_state(team).ghosts equals ghosts(team)")
+	sim.remove_object(state.scout)
+	sim.remove_object(state.own)
+	var never: int = Fixture.add_completed(sim, 1, "usa_barracks", Vector2i(2, 44))
+	stepped(sim, PERSIST + 1)
+	var later: Dictionary = sim.call("view_state", TC)
+	var rows: Array = later.buildings.filter(func(row: Dictionary) -> bool: return row.id == state.building)
+	var recorded: Array = sim.call("ghosts", TC)
+	runner.check(rows.size() == 1 and rows[0].get("ghost", false) == true and recorded.size() == 1 and rows[0].hp == recorded[0].hp, "FOG14 view_state(13).buildings lists the remembered building once, with ghost true and its recorded hp, got %s" % str(rows))
+	runner.check(not later.buildings.any(func(row: Dictionary) -> bool: return row.id == never), "FOG14 a never-seen enemy building is left out of view_state(13).buildings, so a pick on its footprint finds nothing")
+	runner.check(sim.view_state().buildings.any(func(row: Dictionary) -> bool: return row.id == never), "FOG14 view_state() without a team still lists every building")
+	return true
+
+func test_hidden_shooter_not_in_view(runner) -> bool:
+	var sim = world()
+	if not has_all(runner, sim, "FOG21", ["visibility"]) or not takes_team_argument(runner, sim, "FOG21", "view_state"): return true
+	sim.spawn(1, Vector2(5.5, 5.5), SCOUT)
+	var shooter: int = sim.spawn(2, Vector2(30.5, 30.5), "usa_tank")
+	var victim: int = sim.spawn(3, Vector2(30.5, 34.5), SCOUT)
+	stepped(sim, 2)
+	runner.check(send_at(sim, 2, {"type": "attack", "entity_ids": [shooter], "target_id": victim}).ok, "FOG21 fixture: team 12 attacks a team 13 unit far from team 11")
+	var shots: int = 0
+	for index in range(120):
+		sim.step()
+		for event: Dictionary in sim.combat_events():
+			if event.type != "shot" or event.attacker_id != shooter: continue
+			shots += 1
+			var view: Dictionary = sim.call("view_state", TA)
+			runner.check(visibility(sim, 1, shooter) == "hidden" and not view.units.id.has(shooter) and not view.units.id.has(victim), "FOG21 a shot from a unit hidden to team 11 has its shooter and victim absent from view_state(11).units, so the presentation can skip its flash, line and sound")
+	runner.check(shots > 0, "FOG21 fixture: the tank fires at least once in 120 steps")
+	return true
+
+func first_wave_orders(sim, army: Array) -> Array:
+	var found: Array = []
+	var limit: int = Skirmish.FIRST_WAVE_TICK + 4000
+	while sim.tick() < limit and found.is_empty():
+		Skirmish.issue_opponent(sim, 2)
+		if Skirmish.decides(sim.tick(), 2):
+			found = sim.snapshot().pending_commands.filter(func(command: Dictionary) -> bool: return command.player == 2 and command.type in ["attack", "attack_move"] and command.entity_ids.any(func(id: int) -> bool: return army.has(id)))
+		sim.step()
+	return found
+
+func test_first_wave_goes_to_unchecked_start(runner) -> bool:
+	var sim = Skirmish.create(false)
+	if not has_all(runner, sim, "FOG22", ["visibility"]): return true
+	while sim.tick() < Skirmish.FIRST_WAVE_TICK - 30: sim.step()
+	var army: Array = []
+	for at in [Vector2(30.5, 10.5), Vector2(30.5, 12.5), Vector2(32.5, 10.5)]: army.append(sim.spawn(2, at, "usa_rifle_infantry"))
+	army.append(sim.spawn(2, Vector2(32.5, 12.5), "usa_tank"))
+	var orders: Array = first_wave_orders(sim, army)
+	runner.check(not orders.is_empty(), "FOG22 fixture: the bot sends its first wave within 4000 ticks of FIRST_WAVE_TICK")
+	if orders.is_empty(): return true
+	var order: Dictionary = orders[0]
+	if order.type == "attack":
+		runner.check(visibility(sim, 2, order.target_id) != "hidden", "FOG22 a bot team that has seen no enemy building names no never-seen id, but the first wave attacks id %d" % order.target_id)
+	var spot: Vector2 = Vector2(MapData.start_cell(sim.map_data(), 1)) + Vector2(0.5, 0.5)
+	var goes_there: bool = order.type == "attack_move" and Vector2(order.target[0], order.target[1]).distance_to(spot) <= 8.0
+	runner.check(goes_there, "FOG22 the first wave attack-moves to the enemy start spot its team has not checked (near %s), got %s" % [str(spot), str(order)])
 	return true
 
 func scripted_run() -> RefCounted:
@@ -418,11 +630,12 @@ func scripted_run() -> RefCounted:
 func test_same_commands_same_fog(runner) -> bool:
 	var first = scripted_run()
 	var second = scripted_run()
-	if not has_all(runner, first, "FOG15", ["fog_grid", "ghosts"]): return true
-	for team in [1, 2, 3]:
+	if not has_all(runner, first, "FOG15", ["fog_grid", "ghosts", "fog_mismatches"]): return true
+	for team in [TA, TB, TC]:
 		runner.check(grid(first, team) == grid(second, team), "FOG15 two runs of the same commands give equal fog_grid for team %d" % team)
 		runner.check(first.call("ghosts", team) == second.call("ghosts", team), "FOG15 two runs of the same commands give equal ghosts for team %d" % team)
-	runner.check(not first.call("ghosts", 1).is_empty(), "FOG15 fixture: the scout passed the building, so team 1 remembers it")
+	runner.check(not first.call("ghosts", TA).is_empty(), "FOG15 fixture: the scout passed the building, so team 11 remembers it")
+	runner.check(first.call("fog_mismatches") == 0 and second.call("fog_mismatches") == 0, "FOG15 the debug rebuild from viewers never disagreed with the incremental grid (a fixture building included), got %s and %s" % [str(first.call("fog_mismatches")), str(second.call("fog_mismatches"))])
 	runner.check(first.snapshot().has("fog"), "FOG15 snapshot() has a fog key (per-team grey deadlines and ghost rows)")
 	runner.check(StateHash.digest(first.snapshot()) == StateHash.digest(second.snapshot()), "FOG15 two runs of the same commands give one digest")
 	return true
@@ -437,6 +650,6 @@ func test_grey_deadline_is_hashed(runner) -> bool:
 		stepped(sim, 12 - leave_step)
 		runs.append(sim)
 	if not has_all(runner, runs[0], "FOG16", ["fog_grid"]): return true
-	runner.check(grid(runs[0], 1) == grid(runs[1], 1), "FOG16 fixture: both runs read the same counters at tick 12")
+	runner.check(grid(runs[0], TA) == grid(runs[1], TA), "FOG16 fixture: both runs read the same counters at tick 12")
 	runner.check(StateHash.digest(runs[0].snapshot()) != StateHash.digest(runs[1].snapshot()), "FOG16 the digest differs when the grey deadlines differ, or the peers would desync 150 steps later")
 	return true
