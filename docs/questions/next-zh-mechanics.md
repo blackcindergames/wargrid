@@ -4,7 +4,7 @@ Sources. **ZH src** = `~/projects/GeneralsGameCode` at `967a361d7`, paths under 
 
 Two wizard rounds in one file: Q1-Q11 and Q23 are design points the systems note and the [look rounds](../reference/zh-mechanics-look.md) surface, Q12-Q22 place the catalogue lines that are not mapped yet. Each round stays inside the 8 to 15 of [RULES](RULES.md).
 
-Already decided, not asked: the [batch A answers](next-batch-a.md) (all Zero Hour defaults, user 2026-11-09) and the other [batch A systems answers](../reference/design-answers-2026-11-08.md#ground-batch-a-systems-user-2026-11-09); veterancy; turret aiming; infantry crushing (unit avoidance answers, placed with the advanced avoidance crusher rules); Patriot target sharing (its assist weapon travels with A1's shots, blueprint Ground batch A); Supply Drop Zone, Internet Center, Hacker money and Black Market in ground batch A (user, 2026-11-09, confirmed 2026-11-18); oil derricks as the first tech building, other capturable buildings not important (user, 2026-11-15); civilian buildings and walls as pathing obstacles after P5 and P6 (user, 2026-11-15); camouflage and capture in batch B (blueprint). The prep note's three open points for the owner stay there and are not repeated here.
+Already decided, not asked: the [batch A answers](next-batch-a.md) (all Zero Hour defaults, user 2026-11-09) and the other [batch A systems answers](../reference/design-answers-2026-11-08.md#ground-batch-a-systems-user-2026-11-09); veterancy; turret aiming; infantry crushing (unit avoidance answers, placed with the advanced avoidance crusher rules); Patriot target sharing (**inferred**: the blueprint decides only that its assist weapon travels with A1's shots, blueprint Ground batch A); Supply Drop Zone, Internet Center, Hacker money and Black Market in ground batch A (user, 2026-11-09, confirmed 2026-11-18); oil derricks as the first tech building, other capturable buildings not important (user, 2026-11-15); civilian buildings and walls as pathing obstacles after P5 and P6 (user, 2026-11-15); camouflage and capture in batch B (blueprint). The prep note's three open points for the owner stay there and are not repeated here.
 
 ## Findings (short, cited)
 
@@ -30,6 +30,7 @@ Q2. How does the Dragon Tank lay its wall of fire?
 Q3. When the Toxin Tractor stops spraying, how large and long-lived is the pool it leaves?
    a) A medium field after at least 4 shots, 10 s of life per second sprayed, at most 180 s — ZH default (INI `glavehicle.ini:3698-3703`; `Object/Update/FireOCLAfterWeaponCooldownUpdate.cpp:188-203`)   b) The small field with the decided fixed 10 s
    Recommendation: a, because the growing pool is the tractor's identity; the decided "cleans its spot first" rule applies to the medium field too. Why it matters: a long spray can deny an area for up to three minutes.
+   Clarifies [next-batch-a](next-batch-a.md) Q9 (fixed 10 s per field), which had only the small field in view; its "Zero Hour default" intent points to a.
 
 Q4. How does the Nuke Cannon switch between driving and firing?
    a) By itself: it sets up when it attacks or guards and packs up when ordered to move, 3.3 s each way — ZH default (`Object/Update/AIUpdate/DeployStyleAIUpdate.cpp:106-225`; INI `chinavehicle.ini:1629-1630`)   b) Only by a deploy button on its card   c) By itself, plus a button to stay deployed
@@ -60,7 +61,7 @@ Q10. Do drones get their own row in the selection panel when their host is selec
    Recommendation: a, because every surveyed game does it and the host's card already shows the drone upgrade as owned. Why it matters: selectable drones would count toward the panel's kind-row cap ([layout reference](../reference/hud-v5-layout.md)).
 
 Q11. When a unit's fire-rate bonus changes in the middle of a reload, does the reload restart at the new rate?
-   a) Yes, the pending wait restarts from now at the new rate — ZH default (`Object/Weapon.cpp:3581-3624`), and what Wargrid ships for horde and gattling ramp (`combat.gd:598-602`, `horde.gd:101`, `combat.gd:591`)   b) No, the running reload finishes first and the new rate applies from the next one
+   a) Yes, the pending wait restarts from now at the new rate — ZH default (`Object/Weapon.cpp:2051-2090`, called from `Object/Object.cpp:4848-4871`), and what Wargrid ships for horde and gattling ramp (`combat.gd:598-602`, `horde.gd:101`, `combat.gd:591`)   b) No, the running reload finishes first and the new rate applies from the next one
    Recommendation: a, because it is shipped and pinned; dropping it re-pins horde and ramp traces for a barely visible gain. Why it matters: propaganda and the designator add more bonus changes, so the rule applies far more often.
 
 Q23. How does the player aim the Dragon Tank's wall of fire?
@@ -106,7 +107,7 @@ Q20. When do the Internet Center's satellite hacks (enemy command centers always
    Recommendation: a, because they are plain upgrades on a building batch A already brings, and fog (P22) is already placed in the day lane. Why it matters: without fog they have nothing to reveal.
 
 Q21. When a player captures an enemy factory (capture comes in batch B), what can it build?
-   a) The enemy faction's units from that factory's card — ZH default (**inferred**: the captured building keeps its command set, and its units' prerequisites are buildings the capturer now owns; batch A finding on prerequisites, `ProductionUpdate.cpp:392`)   b) Nothing; it can only be sold   c) The capturer's own units
+   a) The enemy faction's units from that factory's card — ZH default (**inferred**: the captured building keeps its command set, and its units' prerequisites are buildings the capturer now owns; batch A finding on prerequisites, `Object/Update/ProductionUpdate.cpp:363`)   b) Nothing; it can only be sold   c) The capturer's own units
    Recommendation: a, because mixed armies from captured buildings are one of Zero Hour's surprises. Why it matters: it decides whether capture is a raid tool or a tech grab.
 
 Q22. When does the FRC's camouflage netting (an upgrade that hides the Tunnel Hub and Stinger Site) arrive?

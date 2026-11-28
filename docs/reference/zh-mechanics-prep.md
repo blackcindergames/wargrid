@@ -28,7 +28,7 @@ Inputs:
   - **follower units**.
   
   On top of those come a data-driven **command card** and two new commands.
-- **Most mechanics also need a picture.** Add-on parts, drones, tier marks, travelling projectiles, beams, ground fields, status icons and new card cells have no look yet. Each visual family gets one War Room round, run one package ahead of its build ([Presentation](#presentation)).
+- **Most mechanics also need a picture.** Add-on parts, drones, tier marks, travelling projectiles, beams, ground fields, status icons and new card cells have no look yet. Each visual family gets one War Room round, timed per round in the [look rounds seed list](zh-mechanics-look.md).
 - **The biggest risk is performance.** Combat stress p95 is already over budget ([performance ledger](performance.md)), and projectiles and fields add per-tick objects on exactly those rows.
 - **What to prepare first:**
   - a per-unit *port sheet* report from the INI dump, extending `tools/zh_generals.py`;
@@ -62,7 +62,7 @@ Categories:
 
 | Glue | What it does | Example |
 |---|---|---|
-| Upgrade names | An `Upgrade` block (`Type = PLAYER` or `OBJECT`, cost, build time). Every upgrade module lists the names it fires on (`TriggeredBy`) and the ones that block it (`ConflictsWith`). A module does not fire while any of its conflicting upgrades is already on the object (`UpgradeModule.cpp:123-155`, `Object::affectedByUpgrade` in `Object.cpp:4603-4628`). | Overlord Gattling add-on fires on `Upgrade_ChinaOverlordGattlingCannon` and is blocked by the Propaganda and Bunker upgrades (`chinavehicle.ini:347-349`). |
+| Upgrade names | An `Upgrade` block (`Type = PLAYER` or `OBJECT`, cost, build time). Every upgrade module lists the names it fires on (`TriggeredBy`) and the ones that block it (`ConflictsWith`). A module does not fire while any of its conflicting upgrades is already on the object (`UpgradeModule.cpp:124-156`, `Object::affectedByUpgrade` in `Object.cpp:4603-4628`). | Overlord Gattling add-on fires on `Upgrade_ChinaOverlordGattlingCannon` and is blocked by the Propaganda and Bunker upgrades (`chinavehicle.ini:347-349`). |
 | Flags | Upgrades set weapon-set, armor-set and status flags. `WeaponSet` / `ArmorSet` blocks with `Conditions =` pick the active data. | Dragon Tank's Black Napalm is a `WeaponSetUpgrade` (`chinavehicle.ini:928`). The Overlord's `PLAYER_UPGRADE` set adds only `GattlingBuildingGunAirDummy`, a dummy that lets the hull acquire air targets; the add-on passenger does the real firing (`chinavehicle.ini:258-260`, `:341`). Salvage sets `CRATEUPGRADE_ONE` / `TWO`. |
 | Templates by name | Weapons, object creation lists (OCL), FX lists. | Paladin laser: `WeaponTemplate PaladinPointDefenseLaser` (`americavehicle.ini:1971`). |
 | Command sets | Numbered slots of `CommandButton`s. A button has a `Command` type (about 30 generic types: `OBJECT_UPGRADE`, `PLAYER_UPGRADE`, `SPECIAL_POWER`, `FIRE_WEAPON`, `SWITCH_WEAPON`, `EVACUATE`, `TOGGLE_OVERCHARGE`, …) and names the upgrade, object or power it acts on. Classes: `Core/GameEngine/Include/GameClient/ControlBar.h`. | Crusader slots 1-3 are the three drone buttons (`commandset.ini:485-492`). |
@@ -73,7 +73,7 @@ Categories:
 
 ### Module census for the catalogue
 
-Objects per mechanic from `python3 tools/zh_generals.py census`, run on the local INI dump with the tool of the `spike-missing-mechanics` working tree over `c82e5f64`. Each cell is two counts: all 2115 objects / `--base-only`. The filter `--base-only` drops general-prefixed copies (`AirF_`, `Lazr_`, `SupW_`, `Infa_`, `Nuke_`, `Tank_`, `Demo_`, `Slth_`, `Chem_`, `AFG_`), `Boss_` and campaign copies (`GC_`, `CINE_`, `Cin_`, `MISSION_`) and leaves 1408 objects. A count is objects, not module uses: `FireWeaponUpdate` serves ECM, Microwave and every field object, so the rows below name the object kind, not the module total. Reskins count with their source object's modules. The point of the table is generic versus bespoke. The census, the `port` sheets and their limits (an empty module leaves no record in the dump; `SupW_Upgrade_AmericaPointDefenseDrone` is defined twice, `upgrade.ini:724` and `:796`) are described in the [testing and tooling guide](../guide/13-testing-and-tooling.md).
+Objects per mechanic from `python3 tools/zh_generals.py census`, run on the local INI dump with the tool at `88472733`. Each cell is two counts: all 2115 objects / `--base-only`. The filter `--base-only` drops general-prefixed copies (`AirF_`, `Lazr_`, `SupW_`, `Infa_`, `Nuke_`, `Tank_`, `Demo_`, `Slth_`, `Chem_`, `AFG_`), `Boss_` and campaign copies (`GC_`, `CINE_`, `Cin_`, `MISSION_`) and leaves 1408 objects. A count is objects, not module uses: `FireWeaponUpdate` serves ECM, Microwave and every field object, so the rows below name the object kind, not the module total. Reskins count with their source object's modules. The point of the table is generic versus bespoke. The census, the `port` sheets and their limits (an empty module leaves no record in the dump; `SupW_Upgrade_AmericaPointDefenseDrone` is defined twice, `upgrade.ini:724` and `:796`) are described in the [testing and tooling guide](../guide/13-testing-and-tooling.md).
 
 | Mechanic in the catalogue | Zero Hour module(s) | Objects, all / base only | Kind |
 |---|---|---:|---|
@@ -85,7 +85,7 @@ Objects per mechanic from `python3 tools/zh_generals.py census`, run on the loca
 | Flares (aircraft) | `CountermeasuresBehavior` | 40 / 10 | generic |
 | Salvage tiers | `SalvageCrateCollide` (weapon, level or money chance) + `CreateCrateDie` | crates 1 / 1; `CreateCrateDie` 184 / 43 | generic |
 | Fire wall, fire fields | The weapon creates `FireWallSegment` / `FireFieldSmall` objects that carry `FireWeaponUpdate` and a timed `DeletionUpdate` (`system.ini:1636-1637`, `:1719-1720`) | 4 / 4 (damage type `FLAME`) | generic |
-| Toxin and radiation fields | `Chem_PoisonField*` objects with `FireWeaponUpdate` + `LifetimeUpdate` (`system.ini:1911-1912`). A unit that is hit gets `PoisonedBehavior` | fields 14 / 8 (`POISON`), 5 / 4 (`RADIATION`); victims 168 / 49 | generic |
+| Toxin and radiation fields | `PoisonField*` objects (and their `Chem_` copies) with `FireWeaponUpdate` + `LifetimeUpdate` (`PoisonFieldSmall`, `system.ini:1911-1912`). A unit that is hit gets `PoisonedBehavior` | fields 14 / 8 (`POISON`), 5 / 4 (`RADIATION`); victims 168 / 49 | generic |
 | Burning | `FlammableUpdate`, `FireSpreadUpdate` | 845 / 441; 10 / 10 | generic |
 | Weapon upgrades (Black Napalm, Anthrax, TOW, Uranium) | `WeaponSetUpgrade` | 127 / 26 | generic |
 | Armor, health, speed upgrades | `ArmorUpgrade`, `MaxHealthUpgrade`, `LocomotorSetUpgrade` | 154 / 32; 49 / 12; 18 / 4 | generic |
@@ -211,7 +211,7 @@ Serves: Dragon Tank wall of fire, Inferno firestorm, Toxin Tractor contamination
 A unit with `follows: <host id>` keeps station near its host, has its own weapon and health, and dies or is orphaned with the host.
 - An S1 `spawn_follower` effect spawns it.
 - Its death removes the host's upgrade.
-- *Proposed:* reuse unit movement with a station target recomputed every N ticks, and no free will in this tier.
+- *Proposed:* reuse unit movement with a station target recomputed every N ticks; the drone's own priorities (repair, attack the master's target, guard) are in the [systems note](zh-mechanics-systems.md#smaller-additions).
 
 Serves: Battle and Hellfire drones. The Scout Drone and Sentry Drone come with batch B, the Spy Drone with aircraft. Angry Mob members may reuse it.
 
@@ -223,7 +223,7 @@ Serves: Battle and Hellfire drones. The Scout Drone and Sentry Drone come with b
 | Auras (`aura: {radius, period, heal, bonus}`) | Propaganda module and tower, Ambulance heal and repair, Battle Drone repair | S2, timer-staggered like horde |
 | Death effects (`on_death: {weapon, field, become}`) | Nuclear tanks, Demolitions, Battle Bus second life, Combat Cycle drop | S4, spawn, the existing on-death hooks |
 | Veterancy | Everything (already placed in A1; chevrons decided, user, 2026-11-08) | S2 bonus multipliers, the dormant chevron drawing |
-| Deploy mode | Nuke Cannon, Listening Outpost | Unit state flag and a card toggle |
+| Deploy mode | Nuke Cannon, Listening Outpost | Unit state flag; auto-deploy or toggle: [D4](../questions/next-zh-mechanics.md) Q4 |
 | Rider change | Combat Cycle | `contains`, with the weapon taken from the passenger |
 
 A1 also holds systems this note does not cover: repair, building prerequisites, turret aiming, line of sight for direct fire, and USA building self-heal (blueprint, Ground batch A). The first step of ground batch A is the overkill-guard spike, which may change the combat random stream (packages, item 5).
@@ -232,7 +232,7 @@ A1 also holds systems this note does not cover: repair, building prerequisites, 
 
 Two new commands cover the whole catalogue except general's powers:
 - `upgrade` (`{entity or building, upgrade}`), queued and cancelable like `produce`;
-- `ability` (`{entities, ability, target entity | point | none}`), for toggles, fire wall, deploy and Laser Lock.
+- `ability` (`{entities, ability, target entity | point | none}`), for toggles, fire wall, Laser Lock and a deploy button if [D4](../questions/next-zh-mechanics.md) Q4 picks one.
 
 *Proposed:* the command card becomes data, the way Zero Hour's command sets are.
 - A row lists `card: [cell, …]` entries (`produce`, `upgrade:<id>`, `ability:<id>`, `order:<id>`).
@@ -263,7 +263,7 @@ Checked against `game/scripts/net/` and `relay/` at `706eccba`; re-checked at `m
 **Lockstep does not care what a command is.**
 - `Lockstep.submit` stamps tick, player and sequence, and refuses a command when the queued frame would exceed 64 KiB minus a 256-byte reserve (`lockstep.gd:9`, `:79-92`).
 - `_apply_orders` sorts by tick, player and sequence (`simulation.gd:415`).
-- Each seat records only its own rejections (`lockstep.gd:152-164`).
+- Each seat records its own and its bots' rejections (`lockstep.gd:152-164`).
 - An `upgrade` or `ability` command is a few dozen bytes.
 - Headless clients and replays feed the command log back through `issue_command` (`headless_client.gd:436`).
 
@@ -313,14 +313,7 @@ What already exists:
 - **Blocking or advisory** follows the War Room rule in AGENTS.md. Add-on parts, drones, tier marks, field look, status display and card cells are blocking.
 - **Static questions** (shape, colour, icons) go to War Room pages.
 - **Motion and cost questions** (field fade and overlap, projectile trails, drone orbit, intercept burst) go to the in-game A/B lab, with a rendered benchmark row per candidate. Fields and projectiles are the expensive draw paths.
-- **Timing:** a family's round runs one package ahead of the build that needs it.
-
-| Tier | Look rounds |
-|---|---|
-| T1 | Projectiles, fields, status display, upgrade and ability card cells |
-| T2 | Tier marks |
-| T3 | USA drones and beams; China add-on parts, fire and radiation; FRC toxin, salvage tiers, Battle Bus hulk, Combat Cycle riders |
-| T4 | Stealth look (shimmer or outline, own or enemy), disguise, detection radius; these depend on fog of war |
+- **Timing and tiers** per round: the [look rounds seed list](zh-mechanics-look.md).
 
 ### Look rounds seed list
 
@@ -343,7 +336,7 @@ All tiers are *proposed*.
 | T4 Information warfare | B | Stealth and detection, Scout and Sentry drones, Pathfinder, Hijacker, Jarmen Kell pilot kill, capture, Bomb Truck disguise, Black Lotus, Hacker, Radar Van scan, mines, booby traps, Demo Trap, fake buildings | stealth, capture, disguise |
 | T5 Later | after B | Aircraft (Helix and its modules, Comanche barrage, Aurora, Raptor ammo and rearming, King Raptor, Chinook supplies and combat drop, MiG firestorm, Stealth Fighter bunker busters); general's powers (the light package follows batch A, the rest later); the nine generals' variants ([generals preparation](zh-generals-prep.md)); superweapons; Laser General power-dependent tanks | aircraft, ranks, powers |
 
-**Catalogue lines not mapped yet.** The design work must place these or record them as departures:
+**Catalogue lines not mapped yet.** The design work must place these or record them as departures. Placement questions: [D4](../questions/next-zh-mechanics.md) Q12-Q22; the already decided ones are listed there.
 - vehicle crushing;
 - civilian building garrison and its clearance (Ranger flashbangs, Dragon, Toxin Tractor, Microwave);
 - repair facilities;
@@ -378,6 +371,7 @@ Precedent: `tools/zh_generals.py` turned "nine generals" into a generated, diffa
 2. **One design-input note per shared system.** It holds the Zero Hour behaviour from the source with citations, Wargrid's hook points (file, function, tick slot, snapshot and hash fields), randomness draws, performance cost, and recorded departures. It is input for the A1 design, not the design itself.
    - *Written* (2026-11-28) as one note for all systems: [design input per shared system](zh-mechanics-systems.md).
 3. **A question file** (`docs/questions/`) for design points the blueprint and design answers do not settle, each with the Zero Hour default and a recommendation.
+   - *Written* (2026-11-28): [Zero Hour mechanics questions](../questions/next-zh-mechanics.md).
 4. **A War Room seed list:** one planned round per visual family, with the mechanics it serves, blocking or advisory, War Room page or lab, and the tier it must precede.
    - *Written* (2026-11-28): [look rounds seed list](zh-mechanics-look.md).
 5. **Parity scenario specs** for the mechanics with feel-critical timing: point-defence intercept rate against a rocket volley, fire wall damage over time, poison duration, propaganda heal rate, drone station-keeping. Results go to a decision list ([parity harness](zero-hour-parity-harness.md)).
@@ -424,7 +418,7 @@ Written 2026-11-28 from `python3 tools/zh_generals.py port <Object>` for the 17 
 
 **Humvee** (`americavehicle.ini:3-270`)
 - `TransportContain`: 5 infantry slots, `PassengersAllowedToFire`, `GoAggressiveOnExit` (`:172-180`). Passenger fire is a contain setting, not a weapon of the Humvee.
-- The TOW upgrade (`Upgrade_AmericaTOWMissile`, cost 800, `upgrade.ini:90`) flips the weapon set to `PLAYER_UPGRADE` (`:90`), which swaps the dummy secondary for a ground missile and adds an air missile (`:85-90`; `weapon.ini:619,648`). One upgrade, two weapon slots.
+- The TOW upgrade (`Upgrade_AmericaTOWMissile`, cost 800, `upgrade.ini:90`) flips the weapon set to `PLAYER_UPGRADE` (`americavehicle.ini:90`), which swaps the dummy secondary for a ground missile and adds an air missile (`americavehicle.ini:85-93`; `weapon.ini:619,648`). One upgrade, two weapon slots.
 - Drone upgrades as above (`:184-196`).
 
 **Ambulance** (`americavehicle.ini:502-755`)
@@ -442,7 +436,7 @@ Written 2026-11-28 from `python3 tools/zh_generals.py port <Object>` for the 17 
 **Overlord** (`chinavehicle.ini:197-443`)
 - Three add-ons, one `ObjectCreationUpgrade` each, mutually exclusive through `ConflictsWith` (`:347-363`); costs 1200 (Gattling), 500 (Propaganda), 400 (Bunker) (`upgrade.ini:611,621,631`). Each add-on is a separate object placed into the `OverlordContain` slot (`Contain/OverlordContain.cpp`); the card swaps through three `CommandSetUpgrade` modules (`:369-381`).
 - The Gattling add-on is its own turret with its own weapons and a `StealthDetectorUpdate`; the main gun's secondary dummy weapon appears only in the upgraded weapon set (`:258`). The add-on object reacts to `Upgrade_ChinaChainGuns` itself (`WeaponBonusUpgrade`, `chinavehicle.ini:576`), so an upgrade can act on the child as well as the parent.
-- Propaganda tower: `PropagandaTowerBehavior` radius 150, pulse every 2000 ms, heal 1 percent per second, higher with `Upgrade_ChinaSubliminalMessaging` (sheet, `chinavehicle.ini:664-668`). Class: `Behavior/PropagandaTowerBehavior.cpp:176,321-323` picks the plain or upgraded rate per pulse. Bunker: 5 infantry slots that fire from inside (`:758-760`).
+- Propaganda tower: `PropagandaTowerBehavior` radius 150, scan every 2000 ms, heal 1 percent per second, higher with `Upgrade_ChinaSubliminalMessaging` (sheet, `chinavehicle.ini:664-668`). Class: `Behavior/PropagandaTowerBehavior.cpp:176-270` scans at that delay and heals the tracked units every frame, picking the plain or upgraded rate each time (`:319-333`). Bunker: 5 infantry slots that fire from inside (`:758-760`).
 - Nuclear Tanks upgrade (cost 2000) acts on two modules here: a death weapon (`:331`) and a locomotor set (`:334`).
 
 **Dragon Tank** (`chinavehicle.ini:785-1015`)
@@ -453,7 +447,7 @@ Written 2026-11-28 from `python3 tools/zh_generals.py port <Object>` for the 17 
 **Inferno Cannon** (`chinavehicle.ini:1225-1401`)
 - A 300 range artillery shell, 30 damage, 4000 ms between shots (`weapon.ini:3709`). The shell carries a `FireWeaponWhenDeadBehavior` that fires `SmallFireFieldCreationWeapon` (`weaponobjects.ini:5055`), whose only job is a `FireOCL` (`weapon.ini:3770`) creating `FireFieldSmall`: 2500 ms, 5 damage per 250 ms, radius 30 (`system.ini:1715-1720`; `weapon.ini:3368`).
 - Black Napalm swaps the shell for an upgraded one (`:1380`; `weaponobjects.ini:5067`).
-- The weapon sets no minimum range; the shell flies an arc (`DumbProjectileBehavior` heights, `weaponobjects.ini:5034-5039`), which is S3.
+- Minimum range 50 (`weapon.ini:3714`); the shell flies an arc (`DumbProjectileBehavior` heights, `weaponobjects.ini:5034-5039`), which is S3.
 
 **Nuke Cannon** (`chinavehicle.ini:1411-1694`)
 - `DeployStyleAIUpdate`: pack and unpack take 3333 ms each, turrets work only when deployed and must centre before packing (`:1629-1633`). Header: `Include/GameLogic/Module/DeployStyleAIUpdate.h:85`.
@@ -462,7 +456,7 @@ Written 2026-11-28 from `python3 tools/zh_generals.py port <Object>` for the 17 
 
 **ECM Tank** (`chinavehicle.ini:2297-2454`)
 - Two weapons: a vehicle disabler (24 `SUBDUAL_VEHICLE` per 100 ms at range 200, `weapon.ini:5825`; button `commandbutton.ini:990`) and a missile jammer (100 `SUBDUAL_MISSILE` in radius 150, range 15, `:5845`). `FireWeaponUpdate` runs the jammer by itself (`chinavehicle.ini:2441-2442`).
-- The jammer is a subdual-type weapon (`SUBDUAL_MISSILE`), the same damage channel as the vehicle disable. The tank has no deflection module; what a subdued missile does is in the missile's own modules, not read.
+- The jammer is a subdual-type weapon (`SUBDUAL_MISSILE`), the same damage channel as the vehicle disable. The tank has no deflection module; the missile's own body and AI do the jam (`Body/ActiveBody.cpp:1317-1324`, `Update/AIUpdate/MissileAIUpdate.cpp:811-843`, see S3).
 - `AutoAcquireEnemiesWhenIdle = No` (`:2398`): the disabler only fires on a player order.
 
 **Troop Crawler** (`chinavehicle.ini:1022-1217`)
@@ -474,7 +468,7 @@ Written 2026-11-28 from `python3 tools/zh_generals.py port <Object>` for the 17 
 
 **Toxin Tractor** (`glavehicle.ini:3341-3733`)
 - Stream gun (`POISON`, range 100, `weapon.ini:3016`) and a ground sprayer (range 15, radius 75, `:3066`) on a card button (`commandbutton.ini:1888`). Both come in plain, upgraded and two crate-level variants (`weapon.ini:3041-3291`): twelve weapon entries that differ only in damage (stream 10, 12.5, 15, 20; sprayer 2 to 4).
-- `FireOCLAfterWeaponCooldownUpdate`: after at least 4 shots in the secondary slot it creates a poison field whose life is 10 s per second spent firing, capped at 180 s (`glavehicle.ini:3698-3703`). Class: `Update/FireOCLAfterWeaponCooldownUpdate.cpp:186-200`. The field is `PoisonFieldMedium` (`system.ini:1823`, 2 damage in `weapon.ini:3439`).
+- `FireOCLAfterWeaponCooldownUpdate`: after at least 4 shots in the secondary slot it creates a poison field whose life is 10 s per second spent firing, capped at 180 s (`glavehicle.ini:3698-3703`). Class: `Update/FireOCLAfterWeaponCooldownUpdate.cpp:188-203`. The field is `PoisonFieldMedium` (`system.ini:1823`, 2 damage in `weapon.ini:3439`).
 - Anthrax Beta (cost 2500) swaps field, death weapon and weapon set; its `Upgrade_Veterancy_HEROIC` trigger names an upgrade the dump does not define, so heroic rank is a trigger source too. It dies leaving a toxin shell (`:3715-3722`).
 - Junk Repair heals 2 per second (`:3686-3688`).
 
@@ -489,11 +483,11 @@ Written 2026-11-28 from `python3 tools/zh_generals.py port <Object>` for the 17 
 - This is the clearest example of why salvage tiers should be a weapon-set selector over data, not an upgrade chain.
 
 **Battle Bus** (`glavehicle.ini:6023-6378`)
-- Second life: the body is `UndeadBody` with `SecondLifeMaxHealth = 650` (`:6261`), and `BattleBusSlowDeathBehavior` carries the first-death effects (probability weight 5, plus 20 percent per overkill percent, `:6291-6292`). Class: `Body/UndeadBody.cpp:76-134` turns lethal damage into a full heal to the second-life health and sets the `SECOND_LIFE` armour flag, then rolls `GameLogicRandomValue` over the slow-death modules (a random draw); `Behavior/BattleBusSlowDeathBehavior.cpp:127-149` then runs the start effects and stops the AI.
-- The second life uses its own armour set (`SECOND_LIFE`, structure armour, `:6195-6217`) and passes 50 percent of damage to passengers (`:6300`). The model state is `SECOND_LIFE` (`BattleBusSlowDeathBehavior.cpp:204`).
+- Second life: the body is `UndeadBody` with `SecondLifeMaxHealth = 650` (`:6261`), and `BattleBusSlowDeathBehavior` carries the first-death effects (probability weight 5, plus 20 percent per overkill percent, `:6291-6292`). Class: `Body/UndeadBody.cpp:76-134` turns lethal damage into a full heal to the second-life health and sets the `SECOND_LIFE` armour flag, then rolls `GameLogicRandomValue` over the slow-death modules (a random draw); `Behavior/BattleBusSlowDeathBehavior.cpp:137-181` (`beginSlowDeath`) then runs the start effects, stops the AI (`:154`) and hits the passengers once.
+- The second life uses its own armour set (`SECOND_LIFE`, structure armour, `:6195-6217`) and its start deals the passengers one hit of 50 percent (`PercentDamageToPassengers`, `:6300`; `BattleBusSlowDeathBehavior.cpp:174`). The model state is `SECOND_LIFE` (`BattleBusSlowDeathBehavior.cpp:204`).
 - `TransportContain`: 8 infantry slots, passengers fire, `WeaponBonusPassedToPassengers` and `ArmedRidersUpgradeMyWeaponSet` (`:6311-6320`); the bus has only dummy weapons (`weapon.ini:8417,6595`).
 
-**Combat Cycle** (`glavehicle.ini:501-1416`; the sheet's range also spans the cycle's variant objects)
+**Combat Cycle** (`glavehicle.ini:501-1416`)
 - `RiderChangeContain` with one slot and seven rider kinds, each mapping to a model state, weapon-set flag, status and command set (`:1348-1354`). Class: `Contain/RiderChangeContain.cpp:211-234` applies those four on entry. The weapon set follows the rider (`:1146-1166`).
 - The Terrorist rider adds a suicide death weapon on `STATUS_RIDER5` (`:1377-1380`, `weapon.ini:2288`) and a slower locomotor set (`:1352`); stealth comes from the rider (`StealthUpdate UseRiderStealth`, `:1384`); Jarmen Kell gets a pilot-kill secondary (`weapon.ini:918`).
 - `CLIFF_JUMPER` (header) is the traversal flag the catalogue lines list as not mapped.

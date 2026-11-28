@@ -14,7 +14,7 @@ Sources:
 - **Wargrid's draws** go through `next_random()` (`simulation.gd:76`); every extra draw shifts every later one ([determinism rules](determinism-rules.md)). Today's draw sites are horde first checks (`horde.gd:13`), infantry scatter (`combat.gd:504`, `:514`) and salvage crates (`salvage.gd:15`, `:48`). A new draw is a re-pin; a draw Zero Hour spends on something the player cannot see is a candidate departure (listed per section).
 - **No trigonometry.** `sqrt` is the only allowed float function, so directions, arcs, lead and fire-wall lines are built from normalised vectors, not angles.
 - **Snapshot for free, hash ring by choice.** `_snapshot()` (`simulation.gd:863`) copies whole unit dictionaries (`_entity_copy`, `:773-778`) and whole player dictionaries (`_player_snapshots`, `:943-955`), so any new key on a unit or player enters the lockstep digest without extra code. New top-level state follows the `crates` and `chases` pattern: a key added only when non-empty (`:873-874`), which keeps today's pinned digests unchanged until the system is used. The per-tick ring (`_tick_hash`, `:699-729`) reads only tick, RNG, unit id/owner/hp/position, building id/hp/work/head-of-queue work, source id/boxes and player id/credits, and is off in offline matches (`:731`); each system below says whether that is enough.
-- **Two damage passes today.** Units fire in `Combat.fire` (`combat.gd:353`; deaths `:372-387`: killers, salvage crate, death count, death event, `remove_object`). Building defences fire right after in `Combat.fire_defences` (`:392-426`, `simulation.gd:686-687`), with their own damage dictionary, retaliation trigger and a death loop without killers or `Salvage.on_death`. A transport's death also removes its riders (`containers.gd:189`, `:215-217`). *Proposed:* one shared **post-pass** after both, between `simulation.gd:687` and `_evaluate_match` (`:690`): projectile impacts, field pulses and effect ticks sum into one damage dictionary and die through one death helper with `Combat.fire`'s hooks. Whether defence kills then gain killers and salvage crates is a [D4](#for-the-question-file) point.
+- **Two damage passes today.** Units fire in `Combat.fire` (`combat.gd:353`; deaths `:372-387`: killers, salvage crate, death count, death event, `remove_object`). Building defences fire right after in `Combat.fire_defences` (`:392-426`, `simulation.gd:686-687`), with their own damage dictionary, retaliation trigger and a death loop without killers or `Salvage.on_death`. A transport's death also removes its riders (`containers.gd:189`, `:215-217`). *Proposed:* one shared **post-pass** after both, between `simulation.gd:687` and `_evaluate_match` (`:690`): projectile impacts, field pulses and effect ticks sum into one damage dictionary and die through one death helper with `Combat.fire`'s hooks. Defence kills then gain killers but no crates and no rank: settled in [D4](../questions/next-zh-mechanics.md) Findings.
 - **View rows.** `view_rows.gd` packs units into columns; its `flags` byte uses bits 1 to 64 (`view_rows.gd:5-11`), so one bit is left. Status display needs a new column, not more flags.
 
 ## S1 Upgrades
@@ -52,7 +52,7 @@ Sources:
 ### Wargrid hooks (*proposed*)
 
 - **Data:** an `UPGRADES` table in `definitions/shared.gd` (`scope`, `cost`, `ticks`, `prerequisite`, `conflicts`), and an optional `upgrades` row key of `{on, effect, …}` entries, as in the prep note. The closed effect enum mirrors the modules above. `on` may also name a veterancy rank, which covers Zero Hour's veterancy-as-upgrade trick without a hidden upgrade.
-- **Queue:** reuse `building.queue` with an entry `{id, upgrade, paid_cost, work}` beside unit entries, through `Production.enqueue`, `cancel` and `refund_all` (`production.gd:8-26`). This keeps Zero Hour's serial shared queue, charge at queueing, full refund and refund on building death, but readers that take `entry.kind` as a unit kind must branch: `production.gd:102-109`, `hud_model.gd:159-168`, `:192`, `:228-229`, `skirmish.gd:189`, `:734`, `orders.gd:653`, `sound_director.gd:272`. `_tick_hash` already reads the head entry's `work` (`simulation.gd:721-722`).
+- **Queue:** reuse `building.queue` with an entry `{id, upgrade, paid_cost, work}` beside unit entries, through `Production.enqueue`, `cancel` and `refund_all` (`production.gd:8-26`). This keeps Zero Hour's serial shared queue, charge at queueing, full refund and refund on building death, but readers that take `entry.kind` as a unit kind must branch: `production.gd:102-109`, `hud.gd:793`, `:946-948`, `:1142`, `:1177-1179`, `hud_model.gd:159-168`, `:192`, `:228-229`, `skirmish.gd:189`, `:734`, `orders.gd:653`, `sound_director.gd:272`. `_tick_hash` already reads the head entry's `work` (`simulation.gd:721-722`).
 - **Unit-side queue:** Zero Hour gives every unit with object upgrades its own `ProductionUpdate` (`ControlBarCommand.cpp:1251-1255`). *Proposed:* an optional `queue` key on the unit (it reaches the snapshot through `_entity_copy`), stepped by `Production.step` after the buildings, with its head `work` added to the ring as a building's is.
 - **State:** player upgrades as a sorted `upgrades` array on the player record, object upgrades as an optional `upgrades` key on the unit. Both reach the snapshot through the whole-dictionary copies. The ring sees the credits at queueing and the effects (hp, positions) afterwards, so it needs no new words.
 - **Applying effects:** run the effects once when the upgrade completes and once in `Simulation.spawn` (`simulation.gd:119`), mirroring `initObject`. Hook only there: `Production.spawn_unit` and `spawn_air` both call it (`production.gd:55`, `:75`). Prefer flags read at use (`Combat.weapon_of`, `combat.gd:474`, already picks salvage tiers) over rewriting stored values. Max health is the exception, because `hp` is stored.
@@ -62,7 +62,7 @@ Sources:
 **Randomness:** none. **Cost:** a player upgrade's completion touches every unit of the player once; nothing runs per tick.
 
 **Departures worth recording:**
-- Zero Hour ignores power for upgrade build time, while Wargrid production slows with low power ([D4](#for-the-question-file)).
+- Zero Hour ignores power for upgrade build time, while Wargrid production slows with low power (open as [D4](../questions/next-zh-mechanics.md) Q6).
 - Zero Hour routes an upgrade to "the current selection" (`Core/GameEngine/Source/GameLogic/System/GameLogicDispatch.cpp:1784-1794` ignores the producer id it is sent). Wargrid's command names its building or units, because the simulation holds no selection.
 
 ## S2 Timed status effects
@@ -84,7 +84,7 @@ Zero Hour has no single effect list. It has one mechanism per kind, and the diff
 
 - "Hazard damage follows Zero Hour's armour table: tanks 25 % poison and 50 % radiation, trucks 50 % poison, buildings 1 % poison and 0 % radiation, Hazmat troops immune."
 - Veterancy: "Elite and Heroic self-heal 10 HP per 1000 ms, starting 5000 ms after the last hit."
-- The prep note's open point stands: refresh versus stacking is a per-effect rule and is not decided ([prep note S2](zh-mechanics-prep.md#s2-timed-status-effects)). The table above gives each kind's Zero Hour default.
+- Refresh versus stacking is a per-effect rule and is not decided ([prep note S2](zh-mechanics-prep.md#s2-timed-status-effects)); open as D4 Q7. The table above gives each kind's Zero Hour default.
 
 ### Wargrid hooks (*proposed*)
 
@@ -98,8 +98,8 @@ Zero Hour has no single effect list. It has one mechanism per kind, and the diff
 **Randomness:** none. **Cost:** the affected-id set and sleep-to-next-due (Zero Hour's modules sleep to their next deadline, `PoisonedBehavior.cpp:144-151`) keep the cost proportional to affected units.
 
 **Departures worth recording:**
-- *Proposed:* drop the "flag change restarts the reload" rule. It makes a propaganda pulse delay a shot that was about to fire. Wargrid ships Zero Hour's rule today: `Combat.restart_wait` (`combat.gd:598-602`) runs on every horde-bonus change (`horde.gd:101`) and ramp-level change (`combat.gd:591`), so dropping it changes shipped horde and ramp timing and re-pins their traces.
-- *Proposed:* keep the shooter-side designator bonus, but clear it when the status expires, not on the shooter's next shot at an unmarked target.
+- Zero Hour restarts the running reload on every bonus-flag change, so a propaganda pulse can delay a shot that was about to fire. Wargrid ships the same rule: `Combat.restart_wait` (`combat.gd:598-602`) runs on every horde-bonus change (`horde.gd:101`) and ramp-level change (`combat.gd:591`). Open as D4 Q11; the recommended default there keeps it, since dropping it re-pins the horde and ramp traces.
+- Zero Hour keeps the designator bonus on the shooter until its next shot at an unmarked target. Open as D4 Q8; the recommended default there keeps Zero Hour's rule, which needs no link from target to shooters.
 
 ## S3 Projectiles
 
@@ -171,7 +171,7 @@ Zero Hour has no single effect list. It has one mechanism per kind, and the diff
 **Departures worth recording:**
 - *Proposed:* drop the point-defence prediction factor; it does nothing in Zero Hour.
 - *Proposed:* a jammed missile's offset as a disc, not Zero Hour's integer square.
-- *Proposed:* a missile whose target died detonates at its last aim point instead of vanishing. This one changes feel, so it goes to D4, not decided here.
+- Zero Hour's missile whose target died vanishes without damage. Open as D4 Q1; the recommended default there keeps Zero Hour's rule.
 
 ## S4 Ground fields
 
@@ -199,9 +199,9 @@ Zero Hour has no single effect list. It has one mechanism per kind, and the diff
 ### Wargrid hooks (*proposed*)
 
 - **State:** a `fields` list, one row per field `{id, owner, kind, center, radius, weapon, period, next, until}`, plus a cell bucket built from it. It is a top-level snapshot key when non-empty, not entities.
-- **Creation:** from a weapon impact (S3), a death effect or an ability. A new field first removes same-kind fields whose centres lie within its clean radius. That is the decided "cleans its spot" rule, done as a rule instead of Zero Hour's cleanup weapon.
+- **Creation:** from a weapon impact (S3), a death effect or an ability. A new poison or radiation field first removes every poison or radiation field whose centre lies within its clean radius (10), as Zero Hour's cleanup weapon does: all those fields share `HazardousMaterialArmor` (`system.ini:1842`, `:2270`), so poison and radiation clear each other, while fire fields have no such armour and are never cleaned. That is the decided "cleans its spot" rule, done as a rule instead of a weapon.
 - **Pulses:** a field whose `next` is due runs `Combat.splash_victims` (`combat.gd:545`) with its weapon's `affects` into the post-pass damage dictionary, and poisons or ignites through S2. All pulses share one index built per tick, as `Combat.fire`'s `splash_box` does; without a passed-in index each call walks every entity and building (`:546`, `:523-538`). Fields step after projectile impacts, so a shell that creates a field does not pulse in the same tick.
-- **Fire wall:** *proposed* as a line of segments laid along the attack direction in one tick (the prep note's wording), not a stream of projectiles. Fewer objects, same footprint. Record it as a departure.
+- **Fire wall:** Zero Hour lays it as a stream of projectiles. Open as D4 Q2; the recommended default there is a line of segments laid along the attack direction in one tick (fewer objects, same footprint), which would be a recorded departure.
 - **Toxin spill:** a per-unit counter of consecutive secondary shots and the tick they began, both on the unit, so the snapshot holds them.
 - **Ring:** fields change `hp`, which the ring reads. The field list itself stays out of the ring.
 - **View:** fields as a separate array in `view_state` (`simulation.gd:824` adds crates the same way).
@@ -234,8 +234,8 @@ Zero Hour has no single effect list. It has one mechanism per kind, and the diff
 
 ### Wargrid hooks (*proposed*)
 
-- **Card as data:** a row lists `card` cells (`produce`, `upgrade:<id>`, `ability:<id>`, `order:<id>`). `HudModel.card` (`hud_model.gd:79-93`) reads them instead of growing branches. Hotkeys stay on the role grid (`GRID_KEYS`, `:68`). The HUD has four cell looks (`well`, `blocked`, `ready`, `armed`; `hud.gd:766-776`) and no cooldown or "not ready" look, so how Zero Hour's five states map onto them is a D4 point; the "chosen, others blocked" look is a War Room question (prep note Presentation).
-- **`upgrade` command:** `{building_id, upgrade}` for player upgrades, `{entity_ids, upgrade}` for object upgrades (each unit queues its own, in the unit-side queue of S1). Validation follows Zero Hour's refusal list above. Cancelling reuses `cancel_production` with the queue entry's `production_id`.
+- **Card as data:** a row lists `card` cells (`produce`, `upgrade:<id>`, `ability:<id>`, `order:<id>`). `HudModel.card` (`hud_model.gd:79-93`) reads them instead of growing branches. Hotkeys stay on the role grid (`GRID_KEYS`, `:68`). The HUD has four cell looks (`well`, `blocked`, `ready`, `armed`; `hud.gd:766-776`) and no cooldown or "not ready" look, so how Zero Hour's five states map onto them is D4 Q9; the "chosen, others blocked" look is a War Room question (prep note Presentation).
+- **`upgrade` command:** `{building_id, upgrade}` for player upgrades, `{entity_ids, upgrade}` for object upgrades (each unit queues its own, in the unit-side queue of S1). Validation follows Zero Hour's refusal list above. Cancelling a building's entry reuses `cancel_production`; a unit-side entry needs `cancel_production` to accept a unit id, since today it requires `building_id` and refuses any id that is not a building (`simulation.gd:231`, `:307`). `_payload_fields` (`:223-241`) requires every listed field and type-checks only those, so the two `upgrade` shapes and `ability`'s optional target need explicit `_validate` branches, as `group_speed` has (`:252`).
 - **`ability` command:** `{entity_ids, ability}` plus `target_id` or `target` when the ability needs one. Covers fire wall, Laser Lock, switch weapon (the Nuke Cannon's neutron shells) and toggles. Ability readiness is a per-unit `ready_tick`, paused while disabled, like `SpecialPowerModule`.
 - **The wire trap goes away if the commands reuse existing field names.** `building_id`, `production_id` and `target_id` are already in both integer lists (`_COMMAND_INTS`, `wire.gd:18`; the `_validate` id list, `simulation.gd:258`), and `entity_ids` is already converted as an integer array (`wire.gd:75`). `upgrade` and `ability` are strings, and `target` stays a float pair. So neither command needs a new integer field. Any new integer field still needs both lists, or the shared list the prep note proposes.
 
@@ -264,9 +264,10 @@ Re-checked at `2cd94feb`, unchanged at `38dde7f8`. The prep note's version of th
 - The drone's priorities are: repair the master when the master's health is low, then attack the master's target within `AttackRange`, then scout, then idle repair, then guard (`:209-280`).
 - Guarding returns it to a pin offset from the master when it strays past 15 or past twice `GuardMaxRange`. The pin's angle is one of seven integer headings (`:711-716`, `:54-55`).
 - A drone within `DistToTargetToGrantRangeBonus` of the target gives the master `DRONE_SPOTTING` (`:339-344`).
-- Drones are unselectable (`:704-731`). Whether Wargrid's drones take a selection-panel row (the prep note's risk) is a D4 point.
+- Drones are unselectable (`:704-731`). Whether Wargrid's drones take a selection-panel row (the prep note's risk) is D4 Q10.
 - When the master dies, an upgrade-made drone is disabled as unmanned and falls (`:146-161`). Its death removes the master's upgrade (S1).
-- *Proposed:* a unit key `follows`, the station recomputed every 7 ticks staggered by id, and the pin angle taken from the id, not drawn. The Zero Hour draws cost one per drone per state change and are invisible.
+- Only the Scout Drone, a batch B unit, grants `DRONE_SPOTTING` (`americavehicle.ini:1053`), and only `RangerAdvancedCombatRifle` and its cinematic copy read it (`weapon.ini:744-746`), so the bonus does nothing in batch A.
+- *Proposed:* a unit key `follows`, Zero Hour's priority list as above, the logic recomputed every 7 ticks staggered by id, and the pin angle taken from the id, not drawn. The Zero Hour draws cost one per drone per state change and are invisible.
 
 **Add-on mount.** `OverlordContain` (`Object/Contain/OverlordContain.cpp`) is a one-slot transport whose rider is a `PORTABLE_STRUCTURE`, filled at creation from `PayloadTemplateName` (Avenger, `:107-155`) or by an upgrade's OCL (Overlord).
 - While a rider sits in it, every containment call is redirected to the rider's own container (`:176-194`, `:257-509`). That is how infantry enter the Battle Bunker on an Overlord.
@@ -295,7 +296,7 @@ The Battle Bus's `UndeadBody` turns the first lethal hit into a full heal to `Se
 - Unpack and pack take `UnpackTime` and `PackTime` (Nuke Cannon 3333 ms each, `chinavehicle.ini:1629-1630`).
 - A reversed transition resumes from where it was (`:297-311`).
 - During a transition the unit can neither move nor fire (`:240-271`).
-- The prep note's "card toggle" for deploy is therefore a Wargrid choice, not Zero Hour's behaviour, and goes to D4.
+- The prep note's "card toggle" for deploy is therefore a Wargrid choice, not Zero Hour's behaviour; open as D4 Q4.
 
 **Rider change.** `RiderChangeContain` (`Object/Contain/RiderChangeContain.cpp`) maps up to eight rider kinds to a model state, weapon-set flag, status, card and locomotor set, applied on entry (`:69-92`, `:185-265`).
 - A new rider evicts the old one. Veterancy passes from the rider to the bike and back (`:306-312`).
@@ -321,19 +322,11 @@ The Battle Bus's `UndeadBody` turns the first lethal hit into a full heal to `Se
 
 ## For the question file
 
-Points this note surfaces that the [batch A answers](design-answers-2026-11-08.md#ground-batch-a-systems-user-2026-11-09), the answered [next-batch-a questions](../questions/next-batch-a.md) and the blueprint do not settle. Each goes to D4 with the Zero Hour default and a recommendation:
-- Does low power slow upgrade research? Zero Hour: no.
-- Does a weapon-bonus change restart a running reload? Zero Hour: yes; Wargrid today: yes too (horde and ramp).
-- Does a missile whose target died vanish (Zero Hour) or detonate where it was aimed?
-- Is the fire wall a laid line or a projectile stream (Zero Hour)?
-- Does the Nuke Cannon deploy by itself (Zero Hour) or by a card toggle?
-- How long does the designator bonus last after the paint stops?
-- Is poison refresh per kind the Zero Hour table above, or one rule for every effect?
-- Does fire spread ship in A1, or only what a flame hit ignites?
-- Do drones take a selection-panel row? Zero Hour: no, they are unselectable.
-- How do Zero Hour's five button states map onto the four HUD looks, and is a "not ready" look added?
-- Do defence kills gain killers and salvage crates once the death paths merge?
-- Which field does the Toxin Tractor spill, and does its life grow with spray time (Zero Hour: medium field, 10 s per second, cap 180 s, `glavehicle.ini:3700-3703`)?
+Points this note surfaces that the [batch A answers](design-answers-2026-11-08.md#ground-batch-a-systems-user-2026-11-09), the answered [next-batch-a questions](../questions/next-batch-a.md) and the blueprint do not settle. Each is asked in [D4](../questions/next-zh-mechanics.md) with the Zero Hour default and a recommendation; this note decides none of them:
+- missile whose target died (Q1); fire wall as a laid line or a stream (Q2); Toxin Tractor spill size and life (Q3); Nuke Cannon deploy (Q4);
+- fire spread in A1 (Q5); low power and upgrade research (Q6); poison refresh per kind (Q7); designator bonus after the paint (Q8);
+- button states and a "not ready" look (Q9); drones in the selection panel (Q10); reload restart on a bonus change (Q11).
+- Defence kills and salvage crates: settled in D4 Findings, no crates and no rank.
 
 ## Re-check record (2026-11-28)
 
@@ -347,4 +340,4 @@ Points this note surfaces that the [batch A answers](design-answers-2026-11-08.m
 - The PointDefenseLaser, ECM and PoisonedBehavior claims otherwise hold.
 - Online-play citations moved with `main` and were re-read at `2cd94feb` ([Online path](#online-path)). All Wargrid code facts hold on `main` `38dde7f8`, whose `game/`, `relay/`, `tools/` and `.github/` match `2cd94feb`; the worktree's own `game/` is older and was not used.
 - Review fixes (2026-11-28): the disabled-update rule is `GameLogic.cpp:3870-3879` (`:3817-3831` is dead `#ifdef` code); `SpecialPowerModule` ranges are `:292-319` and `:399-407`; the poison "health dropped" rule is `ActiveBody.cpp:613-623`.
-- `AssaultTransportAIUpdate` and `DeployStyleAIUpdate`, marked unverified in the per-unit findings, are read above.
+- `AssaultTransportAIUpdate` and `DeployStyleAIUpdate` are read above and confirmed against the per-unit findings.
