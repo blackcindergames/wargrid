@@ -50,7 +50,7 @@ Early development; the latest build is on the [Releases](https://github.com/blac
 What is done and what comes next (generated from [packages](docs/packages.md) and [STATUS](docs/STATUS.md)):
 
 <!-- roadmap:begin -->
-**20 of 49 parts done**
+**22 of 49 parts done**
 
 | | What | State |
 | --- | --- | --- |
@@ -72,11 +72,11 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 | ✅ | Pan with the mouse | Done |
 | ✅ | Know what your factory is making | Done |
 | ✅ | A short Esc menu | Done |
-| ⏭ | Team up against bots | Next |
+| ✅ | Team up against bots | Done |
 | ✅ | A lobby for every match | Done |
 | ✅ | Know what beats what | Done |
-| 📋 | Straight routes | Planned |
-| 📋 | First new units | Planned |
+| ✅ | Straight routes | Done |
+| ⏭ | First new units | Next |
 | 📋 | Fog of war | Planned |
 | 📋 | See the whole map | Planned |
 | 📋 | Hear the whole battlefield | Planned |

@@ -104,7 +104,7 @@ Q19. When can units cross cliffs (Combat Cycle, Colonel Burton)?
    a) With Burton in batch B, as one passability change for both; the Combat Cycle drives on the ground until then — ZH default for the ability (INI `glavehicle.ini:1232`, `americainfantry.ini:371`)   b) With the Combat Cycle in the FRC gate (A4)   c) Not at all
    Recommendation: a, because cliff paths are a second passability layer in the new movement code and are worth building once. Why it matters: raised cliff cells block every unit today ([map art answers](../reference/design-answers-2026-11-08.md#map-art-faction-shapes-m75-user-2026-11-13)).
 
-Q20. When do the Internet Center's satellite hacks (enemy command centers always shown, then the whole map every 4 minutes for 20 s) arrive?
+Q20. When do the Internet Center's satellite hacks (what enemy command centers see, always; then what every enemy object sees, for 20 s every 4 minutes; GeneralsGameCode 967a361d7 `SpyVisionUpdate.cpp:189-200`) arrive?
    a) With the Internet Center in batch A, after fog of war (P22) — ZH default (INI `factionbuilding.ini:34016-34027`; `upgrade.ini:327`, `:335`)   b) With batch B's information warfare   c) Not at all
    Recommendation: a, because they are plain upgrades on a building batch A already brings, and fog (P22) is already placed in the day lane. Why it matters: without fog they have nothing to reveal.
 
