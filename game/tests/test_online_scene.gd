@@ -128,6 +128,12 @@ func test_seat_two_controls_player_two(runner) -> bool:
 	var online: Dictionary = await _online(runner, 2)
 	var main = online.main
 	var view = main.get_node("WorldView")
+	var start: Dictionary = main.driver.current().view
+	var team: int = main.driver.pump.live().team_of(2)
+	var enemies: int = 0
+	for i in start.units.size():
+		if main.driver.pump.live().team_of(start.units.owner[i]) != team: enemies += 1
+	runner.check(start.has("fog") and main.driver.pump.view_team == team and enemies == 0, "N1 seat 2 shows its own team's fogged view, no enemy unit at tick 0, got fog %s, team %d, %d enemies" % [start.has("fog"), main.driver.pump.view_team, enemies])
 	_peer_packets(online.transport, 1, 4, PEER_TICKS)
 	_run(main, 8)
 	var mine: Dictionary = _entity(main, 5)

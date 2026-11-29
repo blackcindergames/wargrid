@@ -635,7 +635,10 @@ func pile_lines(source: Dictionary) -> PackedStringArray:
 	return _pile_lines(source, _waiting_counts().get(source.id, 0))
 
 func _pile_lines(source: Dictionary, waiting: int) -> PackedStringArray:
-	return PackedStringArray(["Boxes %d" % source.boxes, "docked %d · waiting %d" % [0 if source.active_collector_id == null else 1, waiting]])
+	var lines := PackedStringArray(["Boxes %d" % source.boxes])
+	# The dock queue is live: a grey pile would show which collectors are there.
+	if not WorldBatch.pile_in_fog(_state, source): lines.append("docked %d · waiting %d" % [0 if source.active_collector_id == null else 1, waiting])
+	return lines
 
 func _waiting_counts() -> Dictionary:
 	var counts := {}

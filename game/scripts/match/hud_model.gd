@@ -317,7 +317,7 @@ static func panel(view: Dictionary, selection: Dictionary, seat: int, faction: S
 	if not object.completed:
 		var paused: bool = own and object.builder_id == null
 		return row.merged({"right": PAUSED if paused else SITE, "paused": paused, "percent": object.work * 100 / (Definitions.building(object.kind).ticks * 1000)})
-	if Registry.kind(object.kind).get("powered", false) and short_of_power(view, object.owner): row.merge({"right": OFFLINE, "warn": true})
+	if Registry.kind(object.kind).get("powered", false) and short_of_power(view, object.owner) and not object.get("ghost", false): row.merge({"right": OFFLINE, "warn": true})
 	if not own: return row
 	if not Registry.kind(object.kind).get("produces", []).is_empty():
 		row.queue = object.queue

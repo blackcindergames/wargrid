@@ -126,7 +126,6 @@ static func write_unit_item(item: Dictionary, rows: ViewRows, i: int) -> void:
 
 static func structure_items(state: Dictionary) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
-	var fog: PackedByteArray = mask_of(state)
 	for building: Dictionary in state.get("buildings", []):
 		var definition: Dictionary = Economy.building(building.kind)
 		if definition.is_empty(): continue
@@ -143,9 +142,15 @@ static func structure_items(state: Dictionary) -> Array[Dictionary]:
 		var item := _item(source, "", &"supply_source", LAYER_GROUND, Vector2(source.origin[0], source.origin[1]) + Vector2(size) / 2.0, size, 0.0, 1.0, -1)
 		item.boxes = source.get("boxes", 0)
 		item.variant = Shapes.source_variant(item.boxes, size)
-		item.dim = not fog.is_empty() and fog[int(item.anchor.y) * int(state.map.size[0]) + int(item.anchor.x)] == 0
+		item.dim = pile_in_fog(state, source)
 		found.append(item)
 	return found
+
+static func pile_in_fog(state: Dictionary, source: Dictionary) -> bool:
+	var fog: PackedByteArray = mask_of(state)
+	if fog.is_empty(): return false
+	var anchor: Vector2 = Vector2(source.origin[0], source.origin[1]) + Vector2(Registry.source_footprint(source)) / 2.0
+	return fog[int(anchor.y) * int(state.map.size[0]) + int(anchor.x)] == 0
 
 # A view's fog is a byte per cell; a snapshot's `fog` key is the per-team record, not a mask.
 static func mask_of(state: Dictionary) -> PackedByteArray:

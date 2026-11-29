@@ -14,10 +14,13 @@ const BaseScene = preload("res://tests/test_base_scene.gd")
 const HudTests = preload("res://tests/test_hud.gd")
 const OverlayTests = preload("res://tests/test_playtest_overlay.gd")
 const Scene = preload("res://scenes/skirmish.tscn")
+const HudModel = preload("res://scripts/match/hud_model.gd")
+const Skirmish = preload("res://scripts/simulation/skirmish.gd")
+const EconomyFixture = preload("res://tests/economy_fixture.gd")
 const LINE: String = "HUD/Hud/GroupLine"
 
 func cases() -> Array[Callable]:
-	return [test_hidden_shooter_draws_and_sounds_nothing, test_shooter_gone_into_fog_is_skipped, test_ghost_takes_no_effect_or_sound, test_fog_layer_follows_the_view, test_ghost_and_fogged_pile_drawn_dim, test_offline_match_is_fogged, test_dev_keys, test_dev_keys_offline_only, test_dev_note_layout]
+	return [test_hidden_shooter_draws_and_sounds_nothing, test_shooter_gone_into_fog_is_skipped, test_ghost_takes_no_effect_or_sound, test_fog_layer_follows_the_view, test_ghost_and_fogged_pile_drawn_dim, test_grey_pile_and_ghost_show_no_live_state,test_offline_match_is_fogged, test_dev_keys, test_dev_keys_offline_only, test_dev_note_layout]
 
 func _shot(tick: int, attacker: int, target: int) -> Dictionary:
 	return {"type": "shot", "tick": tick, "attacker_id": attacker, "target_id": target, "damage": 1, "splash": false}
@@ -134,6 +137,25 @@ func test_ghost_and_fogged_pile_drawn_dim(runner) -> bool:
 	runner.check(batch._mesh_colors(body, 2, true)[0].is_equal_approx(base.darkened(0.35)) and batch._mesh_colors(body, 2)[0] == base, "FV5 a dimmed body is drawn at fog brightness 0.65")
 	return true
 
+func test_grey_pile_and_ghost_show_no_live_state(runner) -> bool:
+	var mask := PackedByteArray()
+	mask.resize(16)
+	mask[0] = 1
+	var lit_pile := {"id": 5, "origin": [0, 0], "boxes": 4, "footprint": [1, 1], "active_collector_id": null}
+	var grey_pile := {"id": 6, "origin": [3, 0], "boxes": 4, "footprint": [1, 1], "active_collector_id": null}
+	var view = View.new()
+	var none: Array[int] = []
+	view.set_view(_view_with(mask, [], [lit_pile, grey_pile]), none)
+	runner.check(view.pile_lines(lit_pile).size() == 2 and view.pile_lines(grey_pile) == PackedStringArray(["Boxes 4"]), "FV10 a pile on a grey cell shows its boxes but no live docked or waiting count, got %s" % [view.pile_lines(grey_pile)])
+	view.free()
+	var defence := {"id": 7, "owner": 2, "kind": "usa_defence", "origin": [2, 2], "completed": true, "work": 0, "hp": 100, "max_hp": 100}
+	var players: Array = [{"id": 1, "power_demand": 0, "power_supply": 0}, {"id": 2, "power_demand": 5, "power_supply": 0}]
+	var selection := {"building_id": -1, "ids": [], "inspected_id": 7}
+	var live: Dictionary = HudModel.panel({"units": ViewRows.from_units([]), "buildings": [defence], "players": players}, selection, 1, "usa")
+	var ghost: Dictionary = HudModel.panel({"units": ViewRows.from_units([]), "buildings": [defence.merged({"ghost": true})], "players": players}, selection, 1, "usa")
+	runner.check(live.get("right", "") == HudModel.OFFLINE and not ghost.has("right"), "FV10 an inspected ghost defence shows no live OFFLINE line, got %s" % [ghost])
+	return true
+
 func test_offline_match_is_fogged(runner) -> bool:
 	var main = await SkirmishTests.new()._setup(runner)
 	var view: Dictionary = main.driver.current().view
@@ -143,9 +165,20 @@ func test_offline_match_is_fogged(runner) -> bool:
 		if main._team_of(view.units.owner[i]) != own: enemies += 1
 	runner.check(view.has("fog") and main.driver.view_team() == own and own > 0, "FV6 the offline view is the local team's fogged view")
 	runner.check(enemies == 0, "FV6 no enemy unit shows at the start, across the map, got %d" % enemies)
-	main.orders.inspected_id = 999999
+	var sim = Skirmish.create(false)
+	var scout: int = sim.spawn(1, Vector2(10.5, 10.5), "usa_builder")
+	var enemy: int = sim.spawn(2, Vector2(13.5, 10.5), "usa_builder")
+	sim.start_match([1, 2] as Array[int])
+	main.driver.adopt(sim)
+	main.orders.inspected_id = enemy
 	main._refresh()
-	runner.check(main.orders.inspected_id == -1, "FV6 an object missing from the filtered rows drops from the selection")
+	runner.check(scout != -1 and main.orders.inspected_id == enemy, "FV6 a visible enemy can be inspected")
+	EconomyFixture.send(main.driver.pump.live(), {"type": "move", "player": 2, "entity_ids": [enemy], "target": [40.5, 10.5]})
+	for i in 300:
+		if main.driver.current().view.units.index_of(enemy) == -1: break
+		BaseScene.tick(main)
+	main._refresh()
+	runner.check(not EconomyFixture.object(main.driver.pump.live(), enemy).is_empty() and main.orders.inspected_id == -1, "FV6 the inspected enemy walked into fog drops from the selection")
 	main.free()
 	return true
 
@@ -175,9 +208,13 @@ func test_dev_keys(runner) -> bool:
 	_key(main, KEY_F7)
 	runner.check(main.driver.view_team() == main._team_of(main.driver.bot_players()[0]) and own != main.driver.view_team() and _note(main) == "Fog view: bot team", "FV7 F7 shows the bot team's fog")
 	BaseScene.publish(main)
-	runner.check(main.shown_state.has("fog"), "FV7 the next view is the bot team's")
+	var owners: Array = Array(main.shown_state.units.owner)
+	runner.check(main.shown_state.has("fog") and owners.has(main.driver.bot_players()[0]) and not owners.has(main.local_player), "FV7 the next view is the bot team's: its units, none of yours, got owners %s" % [owners])
 	_key(main, KEY_F7)
 	runner.check(main.driver.view_team() == own and _note(main) == "Fog view: your team", "FV7 F7 again goes back to yours")
+	BaseScene.publish(main)
+	var placements: Array = main._sound.last_requests().filter(func(request: Dictionary) -> bool: return request.cue == "placement")
+	runner.check(placements.is_empty(), "FV7 your buildings coming back into view make no placement sounds, got %d" % placements.size())
 	main.free()
 	return true
 
