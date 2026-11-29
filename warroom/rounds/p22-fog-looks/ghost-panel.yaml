@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Keep the ghost panel's LAST SEEN time and grey health bar?
+why: >-
+  A ghost is an enemy building you saw and then lost to the fog; it stays on the map, dimmed, as it
+  looked then. Clicking it opens the selection panel with its name and "LAST SEEN m:ss" (game time
+  since your team last saw it, minutes not capped, so 75:00 after an hour and a quarter) on the right,
+  where a live building shows `OFFLINE · LOW POWER`, `UNDER CONSTRUCTION` or `PAUSED · NO BUILDER`.
+  Its health bar, in the panel and over the building on the map, sits at the last-seen value in the
+  HUD's muted grey instead of the green-to-red health colour. A ghost site keeps its last-seen build
+  percent, also in grey. Live power is never shown for a ghost. If LAST SEEN 1:12 reads as a clock
+  time, the alternative wording is "SEEN 1:12 AGO" (say so in a change note).
+look: The panel bottom left and the grey bar over the dimmed Headquarters; under it, live beside ghost.
+rec: A
+options:
+  A:
+    name: As built
+    img: docs/images/p22-fog-looks-round/ghost-panel.webp
+    sees: >-
+      An enemy Headquarters seen at 3000 of 5000 health, then left for 1 min 12 s: "LAST SEEN 1:12" on
+      the right of the name line, a grey bar at 60 %, "3000 / 5000".
+    notes: A change note can ask for other words (such as SEEN 1:12 AGO) or another bar colour.
+    extra:
+    - label: The same Headquarters live (no LAST SEEN, health colour)
+      img: docs/images/p22-fog-looks-round/live-panel-crop.webp
+    - label: The ghost's panel, cropped the same way
+      img: docs/images/p22-fog-looks-round/ghost-panel-crop.webp

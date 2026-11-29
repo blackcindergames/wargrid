@@ -99,6 +99,10 @@ static func owner_color(owner_id: int, bright: bool = false) -> Color:
 func _tint(owner_id: int) -> Color:
 	return owner_color(owner_id, _bright)
 
+# A ghost's health is last seen, not live, so its bar takes the HUD's muted grey.
+static func bar_color(object: Dictionary, fraction: float) -> Color:
+	return ThemeDB.get_project_theme().get_color("muted", &"Tokens") if object.get("ghost", false) else health_color(fraction)
+
 static func health_color(fraction: float) -> Color:
 	var f: float = clampf(fraction, 0.0, 1.0)
 	if f >= 1.0: return Palette.HEALTH_GREEN
@@ -524,7 +528,7 @@ func _draw_health(top_left: Vector2, object: Dictionary, selected: bool) -> void
 	if not _wants_bar(object, selected): return
 	var fraction: float = hp_fraction(object.hp, object.max_hp)
 	_canvas.draw_rect(Rect2(top_left, HEALTH_BAR), Color(0, 0, 0, 0.7))
-	_canvas.draw_rect(Rect2(top_left, Vector2(HEALTH_BAR.x * fraction, HEALTH_BAR.y)), health_color(fraction))
+	_canvas.draw_rect(Rect2(top_left, Vector2(HEALTH_BAR.x * fraction, HEALTH_BAR.y)), bar_color(object, fraction))
 
 func focus_targets() -> Dictionary:
 	var targets := {}

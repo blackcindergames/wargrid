@@ -41,6 +41,9 @@ const GLIDE_SNAP_PX: float = 4.0
 const DOCK_HEIGHT: float = 168.0
 # Screen px: a camera panned further off the Headquarters than this recentres on it instead of going back.
 const JUMP_NEAR_PX: float = 24.0
+const FOG_NOTE: String = "Grey = fog: enemies hidden"
+# Zero Hour's message line holds 7.5 s; a first-match read needs more than the 2 s of a group note.
+const FOG_NOTE_MSEC: int = 6000
 static var factions: Dictionary = Registry.Factions.DEFAULT_SKIRMISH
 static var map_path: String = Skirmish.MAP_PATH
 static var starts: Array[int] = []
@@ -158,6 +161,8 @@ func _ready() -> void:
 	_reset_camera()
 	_add_playtest()
 	_refresh()
+	# Once per scene: a rematch's hud.reset() hides it and the player has read it.
+	if shown_state.has("fog"): hud.show_note(FOG_NOTE, FOG_NOTE_MSEC)
 	_view.set_visuals(_visuals)
 	_start_auto_pick(GraphicsSettings.load_quality() == -1 and DisplayServer.get_name() != "headless")
 	var music := MusicPlayer.new()
