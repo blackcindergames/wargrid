@@ -1,9 +1,9 @@
 extends Node2D
 
 const Iso = preload("res://scripts/presentation/isometric.gd")
-# P22 Q7: 0.65 is the round 5 value owner colours were checked against; the others are the dev key's.
+# P22 Q7 (owner, 2026-11-29): the game picked 0.55; the other two are the dev key's.
 const BRIGHTNESS: Array[float] = [0.55, 0.65, 0.75]
-const DEFAULT_BRIGHTNESS: float = 0.65
+const DEFAULT_BRIGHTNESS: float = 0.55
 # The view's mask is 0/1 bytes, too faint to filter, so the shader blends neighbour cells itself (Q4 soft: Zero Hour's bilinear shroud).
 const CODE := """
 shader_type canvas_item;

@@ -114,7 +114,7 @@ func test_fog_layer_follows_the_view(runner) -> bool:
 	open.erase("fog")
 	view.set_view(open, none)
 	runner.check(not view.fog.visible, "FV4 a view without fog hides the layer")
-	runner.check(is_equal_approx(view.fog.brightness, 0.65) and view.fog.soft, "FV4 starts at 0.65 with a soft edge (Q7 b, Q4 a)")
+	runner.check(is_equal_approx(view.fog.brightness, 0.55) and view.fog.soft, "FV4 starts at 0.55 with a soft edge (Q7 a, Q4 a)")
 	view.free()
 	return true
 
@@ -134,7 +134,7 @@ func test_ghost_and_fogged_pile_drawn_dim(runner) -> bool:
 	var batch := WorldBatch.new()
 	var body := {"slots": PackedByteArray([0]), "points": PackedVector2Array([Vector2.ZERO])}
 	var base: Color = Palette.owner_colors(2)[0]
-	runner.check(batch._mesh_colors(body, 2, true)[0].is_equal_approx(base.darkened(0.35)) and batch._mesh_colors(body, 2)[0] == base, "FV5 a dimmed body is drawn at fog brightness 0.65")
+	runner.check(batch._mesh_colors(body, 2, true)[0].is_equal_approx(base.darkened(0.45)) and batch._mesh_colors(body, 2)[0] == base, "FV5 a dimmed body is drawn at fog brightness 0.55")
 	return true
 
 func test_grey_pile_and_ghost_show_no_live_state(runner) -> bool:
@@ -198,7 +198,7 @@ func test_dev_keys(runner) -> bool:
 	for i in 3:
 		_key(main, KEY_F5)
 		seen.append(_note(main))
-	runner.check(seen == ["Fog brightness 0.75", "Fog brightness 0.55", "Fog brightness 0.65"], "FV7 F5 cycles 0.75, 0.55, 0.65, got %s" % [seen])
+	runner.check(seen == ["Fog brightness 0.65", "Fog brightness 0.75", "Fog brightness 0.55"], "FV7 F5 cycles 0.65, 0.75, 0.55, got %s" % [seen])
 	runner.check(main.get_node(LINE).visible, "FV7 the setting shows on screen")
 	_key(main, KEY_F6)
 	runner.check(not main._view.fog.soft and _note(main) == "Fog edge hard", "FV7 F6 turns the edge hard")

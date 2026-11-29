@@ -42,7 +42,7 @@ var triangle_count: int = 0
 # Neon mode: a brighter set of owner hues.
 var bright_owners: bool = false
 # Ghosts and piles on grey cells are drawn at this brightness (P22); a change needs a Palette.colour_version bump.
-var fog_brightness: float = 0.65
+var fog_brightness: float = 0.55
 
 static var _top_lifts: Dictionary = {}
 static var _pick_extents: Dictionary = {}
