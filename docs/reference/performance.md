@@ -15,9 +15,9 @@ Status: **UPDATE 2026-11-11 (PERFORMANCE NEXT, see the History rows at the end):
 | **3v3 match, background upkeep (real 3v3)** | 🔴 Over | ██████████▶ 153% | 🔺 20% worse | 2026-11-29 |
 | **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 148% | ➖ same | 2026-11-29 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 108% | 🆕 first run | 2026-11-22 |
-| Drawing the screen, big map (Ashfall) | 🟢 OK | ███████░░░ 77% | 🔻 2% better | 2026-11-28 |
+| Drawing the screen | 🟢 OK | ████████░░ 81% | 🔺 12% worse (busy host) | 2026-11-29 |
+| Drawing the screen, big map (Ashfall) | 🟢 OK | ███████░░░ 72% | 🔻 6% better (busy host) | 2026-11-29 |
 | Combat, normal fights | 🟢 OK | ███████░░░ 72% | 🔻 2% better | 2026-11-29 |
-| Drawing the screen | 🟢 OK | ███████░░░ 72% | 🔻 10% better | 2026-11-28 |
 | Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 53% | 🔻 9% better | 2026-11-29 |
 | Unit movement | 🟢 OK | ████░░░░░░ 44% | ➖ same | 2026-11-29 |
 | Unit movement, slowest moments | 🟢 OK | ████░░░░░░ 41% | 🔺 65% worse | 2026-11-29 |
@@ -34,8 +34,8 @@ Details:
 - combat stress p95: 162% of budget, exceeded (P23 straight routes, 2026-11-29), unchanged vs auto 2871d40e (worst vs worst); run-to-run spread up to 41%
 - plumbing, movement layouts: 148% of budget, exceeded (P23 straight routes, 2026-11-29), unchanged vs auto 2871d40e (worst vs worst); run-to-run spread not measured
 - plumbing, horde: 217% of budget, exceeded (P23 straight routes, 2026-11-29), unchanged vs auto 2871d40e (worst vs worst); run-to-run spread not measured
-- rendered tick-frame p95: 72% of budget (auto 2871d40e rendered, 2026-11-28), 10% faster than Sim boundary SB5b (worst vs worst); run-to-run spread not measured
-- Ashfall tick-frame p95: 77% of budget (auto 2871d40e rendered, 2026-11-28), 2% faster than Sim boundary SB5b (worst vs worst); run-to-run spread not measured
+- rendered tick-frame p95: 81% of budget (P23 straight routes, 2026-11-29), 12% slower than auto 2871d40e rendered (worst vs worst); run-to-run spread not measured, busy host (load 4.7)
+- Ashfall tick-frame p95: 72% of budget (P23 straight routes, 2026-11-29), 6% faster than auto 2871d40e rendered (worst vs worst); run-to-run spread not measured, busy host (load 4.7)
 - lockstep p99: 11% of budget (P23 straight routes, 2026-11-29), 3% faster than auto 2871d40e (worst vs worst); run-to-run spread not measured
 - deck frame p95: 188% of budget, exceeded (Deck frame goal main, 2026-11-22), no previous run; run-to-run spread not measured
 - deck frame p99: 108% of budget, exceeded (Deck frame goal main, 2026-11-22), no previous run; run-to-run spread not measured
