@@ -18,7 +18,7 @@ const CombatFixture = preload("res://tests/combat_fixture.gd")
 const MovementWorkload = preload("res://scripts/debug/movement_workload.gd")
 
 func cases() -> Array[Callable]:
-	return [test_pick, test_pile_label_drawn_over_buildings, test_box_and_order,test_economy_picking,test_build_preview,test_click_hint_lifetime,test_hint_replaced_and_fades, test_resume_hint,test_depth_order_matches_comparator,test_battery_target_line,test_building_label_has_no_kind_id,test_horde_count,test_rebuild_laborer_unselectable, test_crate_marks_frc_only, test_passengers_not_pickable, test_terrain_redraws_only_when_map_changes, test_structures_redraw_only_when_they_change, test_small_pile_view, test_structures_redraw_when_a_pile_vanishes, test_pick_under_roof, test_structure_bodies_in_shared_list, test_building_health_bar_in_overlay_pass, test_health_bar_rule, test_health_color_ends, test_selection_is_ground_diamond, test_biome_change_redraws_terrain, test_grid_only_while_placing, test_cues_draw_on_low_in_the_view, test_effects_age_per_tick_not_per_refresh, test_bodies_submitted_each_frame, test_quality_change_rebuilds, test_draw_timing_only_on_request, test_air_pick_box_follows_lift, test_pick_covers_drawn_body, test_selected_battery_line_without_a_shot, test_kind_info_follows_air_kinds, test_custom_ground_colors_rearm_the_biome, test_default_biome_is_sand, test_ground_is_built_once, test_blend_between_ticks, test_overlays_and_picks_follow_the_drawn_pose, test_stall_holds_and_does_not_rebuild, test_catch_up_and_restart_snap, test_same_tick_refresh_keeps_the_pose, test_heading_wraps, test_low_never_blends, test_smooth_off_never_blends, test_blend_leaves_effects_alone, test_wide_infantry_pick_default, test_pivot_roles_pick_extent_covers_every_pose, test_horde_ring_in_the_batch, test_neon_reaches_structures_and_rings, test_selection_is_a_set_for_per_frame_loops, test_resolve_pick_table, test_pick_target_skips_teammate]
+	return [test_pick, test_pile_label_drawn_over_buildings, test_box_and_order,test_economy_picking,test_build_preview,test_click_hint_lifetime,test_hint_replaced_and_fades, test_resume_hint,test_depth_order_matches_comparator,test_battery_target_line,test_building_label_has_no_kind_id,test_horde_count,test_rebuild_laborer_unselectable, test_crate_marks_frc_only, test_passengers_not_pickable, test_terrain_redraws_only_when_map_changes, test_structures_redraw_only_when_they_change, test_small_pile_view, test_structures_redraw_when_a_pile_vanishes, test_pick_under_roof, test_structure_bodies_in_shared_list, test_building_health_bar_in_overlay_pass, test_health_bar_rule, test_health_color_ends, test_selection_is_ground_diamond, test_biome_change_redraws_terrain, test_grid_only_while_placing, test_cues_draw_on_low_in_the_view, test_effects_age_per_tick_not_per_refresh, test_bodies_submitted_each_frame, test_quality_change_rebuilds, test_draw_timing_only_on_request, test_air_pick_box_follows_lift, test_pick_covers_drawn_body, test_selected_battery_line_without_a_shot, test_kind_info_follows_air_kinds, test_custom_ground_colors_rearm_the_biome, test_default_biome_is_sand, test_ground_is_built_once, test_blend_between_ticks, test_overlays_and_picks_follow_the_drawn_pose, test_stall_holds_and_does_not_rebuild, test_catch_up_and_restart_snap, test_same_tick_refresh_keeps_the_pose, test_heading_wraps, test_low_never_blends, test_smooth_off_never_blends, test_blend_leaves_effects_alone, test_wide_infantry_pick_default, test_pivot_roles_pick_extent_covers_every_pose, test_horde_ring_in_the_batch, test_neon_reaches_structures_and_rings, test_selection_is_a_set_for_per_frame_loops, test_resolve_pick_table, test_pick_target_skips_teammate, test_contained_units_leave_the_view, test_riders_still_shoot_visibly]
 
 func test_pick(runner) -> bool:
 	var view = View.new()
@@ -1060,5 +1060,77 @@ func test_pick_target_skips_teammate(runner) -> bool:
 	runner.check(view.pick_target(Iso.world_to_plane(Vector2(21, 21)), 1) == foe_building, "V11 an enemy building still is")
 	runner.check(view.pick_target(Iso.world_to_plane(Vector2(10.5, 10.5)) + lift, 3) == mate_unit, "V11 the other team's seat can target it")
 	runner.check(view.pick_target(Iso.world_to_plane(Vector2(11, 21)), 3) == mate_building, "V11 and the building")
+	view.free()
+	return true
+
+const Orders = preload("res://scripts/match/orders.gd")
+
+func _contained_world(host_kind: String, with_rider: bool) -> Array:
+	var sim = Fixture.make_world(10000, Vector2i(48, 48))
+	var host: int = sim.spawn(1, Vector2(10.5, 10.5), host_kind) if host_kind == "usa_light_vehicle" else Fixture.add_completed(sim, 1, host_kind, Vector2i(10, 10))
+	var rider: int = sim.spawn(1, Vector2(12.5, 10.5), "frc_rifle_infantry" if host_kind == "frc_defence" else "usa_rifle_infantry") if with_rider else -1
+	sim.spawn(1, Vector2(30.5, 30.5), "usa_tank")
+	if with_rider: sim._entities[rider].hp -= 1000
+	return [sim, host, rider]
+
+func _view_of(sim, selected: Array[int], quality: int) -> View:
+	var view = View.new()
+	view.set_quality(quality)
+	view.set_state(sim.snapshot(), selected)
+	return view
+
+func _bar_ids(view: View) -> Array:
+	return Array(view._order).filter(func(i: int) -> bool: return view._wants_bar(view._unit_items[i], view._selection.has(view._rows.id[i]))).map(func(i: int) -> int: return view._rows.id[i])
+
+func _drawn_state(sim, rider: int) -> Dictionary:
+	var high = _view_of(sim, [rider], GraphicsSettings.HIGH)
+	var low = _view_of(sim, [rider], GraphicsSettings.LOW)
+	var found := {"bodies": low._batch.triangle_count, "shadows": high._batch.triangle_count - low._batch.triangle_count, "bars": _bar_ids(low), "lines": low.selected_unit_lines().size()}
+	var orders := Orders.new(null)
+	orders.selected_ids.assign([rider])
+	orders.inspected_id = rider
+	orders.prune(low._state)
+	found.kept = orders.selected_ids.duplicate()
+	found.inspected = orders.inspected_id
+	high.free()
+	low.free()
+	return found
+
+func test_contained_units_leave_the_view(runner) -> bool:
+	for host_kind: String in ["usa_light_vehicle", "frc_defence"]:
+		var empty: Array = _contained_world(host_kind, false)
+		var none: Dictionary = _drawn_state(empty[0], -1)
+		var world: Array = _contained_world(host_kind, true)
+		var sim = world[0]
+		var rider: int = world[2]
+		var outside: Dictionary = _drawn_state(sim, rider)
+		runner.check(outside.bodies > none.bodies and outside.shadows > none.shadows and outside.bars == [rider] and outside.lines > 0 and outside.kept == [rider], "CV1 %s a rider outside has body, shadow, bar, selection" % host_kind)
+		Fixture.load_unit(runner, sim, rider, world[1])
+		var inside: Dictionary = _drawn_state(sim, rider)
+		runner.check(inside.bodies == none.bodies, "CV1 %s no body for a rider inside" % host_kind)
+		runner.check(inside.shadows == none.shadows, "CV1 %s no shadow for a rider inside" % host_kind)
+		runner.check(inside.bars.is_empty(), "CV1 %s no health bar for a rider inside" % host_kind)
+		runner.check(inside.lines == 0, "CV1 %s no selection diamond for a rider inside" % host_kind)
+		runner.check(inside.kept.is_empty(), "CV1 %s a boarded rider leaves the selection" % host_kind)
+		runner.check(outside.inspected == rider and inside.inspected == -1, "CV1 %s a boarded rider is no longer inspected" % host_kind)
+		runner.check(Fixture.send(sim, {"type": "unload", "target_id": world[1]}).ok, "CV1 %s unload accepted" % host_kind)
+		sim.step()
+		var out: Dictionary = _drawn_state(sim, rider)
+		runner.check(out.bodies == outside.bodies and out.shadows == outside.shadows and out.bars == [rider], "CV1 %s an unloaded rider is drawn again" % host_kind)
+	return true
+
+func test_riders_still_shoot_visibly(runner) -> bool:
+	var sim = Fixture.make_world(10000, Vector2i(48, 48))
+	sim.add_player(2, 1000)
+	var car: int = sim.spawn(1, Vector2(10.5, 10.5), "usa_light_vehicle")
+	var rider: int = sim.spawn(1, Vector2(12.5, 10.5), "usa_rifle_infantry")
+	var foe: int = sim.spawn(2, Vector2(16.5, 10.5), "usa_tank")
+	Fixture.load_unit(runner, sim, rider, car)
+	var director := _shot_director(rider, foe)
+	var view = View.new()
+	view.set_visuals(director)
+	view.set_state(sim.snapshot(), [])
+	var types: Array = director.effects().filter(func(effect: Dictionary) -> bool: return effect.id == rider).map(func(effect: Dictionary) -> StringName: return effect.type)
+	runner.check(types.has(&"muzzle") and types.has(&"dash"), "CV2 a rider inside a Scout Car still shows muzzle flash and tracer, got %s" % [types])
 	view.free()
 	return true
