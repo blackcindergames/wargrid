@@ -17,10 +17,12 @@ const Scene = preload("res://scenes/skirmish.tscn")
 const HudModel = preload("res://scripts/match/hud_model.gd")
 const Skirmish = preload("res://scripts/simulation/skirmish.gd")
 const EconomyFixture = preload("res://tests/economy_fixture.gd")
+const FogTests = preload("res://tests/test_fog_of_war.gd")
+const Shapes = preload("res://scripts/presentation/shapes.gd")
 const LINE: String = "HUD/Hud/GroupLine"
 
 func cases() -> Array[Callable]:
-	return [test_hidden_shooter_draws_and_sounds_nothing, test_shooter_gone_into_fog_is_skipped, test_ghost_takes_no_effect_or_sound, test_fog_layer_follows_the_view, test_ghost_and_fogged_pile_drawn_dim, test_grey_pile_and_ghost_show_no_live_state,test_offline_match_is_fogged, test_dev_keys, test_dev_keys_offline_only, test_dev_note_layout]
+	return [test_hidden_shooter_draws_and_sounds_nothing, test_shooter_gone_into_fog_is_skipped, test_ghost_takes_no_effect_or_sound, test_fog_layer_follows_the_view, test_ghost_and_fogged_pile_drawn_dim, test_grey_pile_and_ghost_show_no_live_state, test_fogged_pile_draws_last_seen_amount, test_pile_dims_like_a_building,test_offline_match_is_fogged, test_dev_keys, test_dev_keys_offline_only, test_dev_note_layout]
 
 func _shot(tick: int, attacker: int, target: int) -> Dictionary:
 	return {"type": "shot", "tick": tick, "attacker_id": attacker, "target_id": target, "damage": 1, "splash": false}
@@ -154,6 +156,33 @@ func test_grey_pile_and_ghost_show_no_live_state(runner) -> bool:
 	var live: Dictionary = HudModel.panel({"units": ViewRows.from_units([]), "buildings": [defence], "players": players}, selection, 1, "usa")
 	var ghost: Dictionary = HudModel.panel({"units": ViewRows.from_units([]), "buildings": [defence.merged({"ghost": true})], "players": players}, selection, 1, "usa")
 	runner.check(live.get("right", "") == HudModel.OFFLINE and not ghost.has("right"), "FV10 an inspected ghost defence shows no live OFFLINE line, got %s" % [ghost])
+	return true
+
+func test_fogged_pile_draws_last_seen_amount(runner) -> bool:
+	var fog = FogTests.new()
+	var state: Dictionary = fog.pile_world(20)
+	fog.drain(state.sim, state.pile, 12)
+	var view: Dictionary = state.sim.view_state(FogTests.TA)
+	var item: Dictionary = WorldBatch.structure_items(view).filter(func(row: Dictionary) -> bool: return row.id == state.pile)[0]
+	runner.check(item.boxes == 20 and item.variant == Shapes.source_variant(20, Vector2i(4, 5)), "FV11 a pile drained in the fog keeps its last-seen 20-box shape, got %d boxes" % item.boxes)
+	var world = View.new()
+	var none: Array[int] = []
+	world.set_view(view, none)
+	var source: Dictionary = view.sources.filter(func(row: Dictionary) -> bool: return row.id == state.pile)[0]
+	runner.check(world.pile_lines(source) == PackedStringArray(["Boxes 20"]), "FV11 the pile label reads the last-seen Boxes 20, got %s" % [world.pile_lines(source)])
+	world.free()
+	var panel: Dictionary = HudModel.panel(view, {"building_id": -1, "ids": [], "inspected_id": state.pile}, 1, "usa")
+	runner.check(panel.get("value", "") == str(20 * HudModel.box_value("usa")), "FV11 the inspected pile reads its last-seen credits, got %s" % [panel])
+	return true
+
+# One lit footprint cell makes the pile live in the simulation, as it does a building, so the drawing must not dim it.
+func test_pile_dims_like_a_building(runner) -> bool:
+	var mask := PackedByteArray()
+	mask.resize(16)
+	mask[0] = 1
+	var edge := {"id": 5, "origin": [0, 0], "boxes": 4, "footprint": [2, 2], "active_collector_id": null}
+	var items: Array[Dictionary] = WorldBatch.structure_items(_view_with(mask, [], [edge]))
+	runner.check(not items[0].dim, "FV12 a pile with one lit footprint cell and a grey centre is not dimmed")
 	return true
 
 func test_offline_match_is_fogged(runner) -> bool:

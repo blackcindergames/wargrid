@@ -2,6 +2,7 @@ extends RefCounted
 
 const CombatDefinitions = preload("res://scripts/simulation/combat_definitions.gd")
 const Definitions = preload("res://scripts/simulation/economy_definitions.gd")
+const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Simulation = preload("res://scripts/simulation/simulation.gd")
 
 const NO_ROW := Vector2i(1, 0)
@@ -15,6 +16,8 @@ class TeamFog:
 	var ghosts: Dictionary = {}
 	var seen: Dictionary = {}
 	var last_seen: Dictionary = {}
+	# Display-only, outside the snapshot like match stats: no rule or bot reads it.
+	var piles: Dictionary = {}
 
 # Tests only: every cell reads lit, as before fog existed.
 var revealed: bool = false
@@ -109,9 +112,14 @@ func unit_lit(team_id: int, x: float, y: float) -> bool:
 	return revealed or _seen_by(team_id).grid[floori(y) * _width + floori(x)] >= 2
 
 func building_lit(team_id: int, origin: Array, kind: String) -> bool:
+	return area_lit(team_id, origin, Definitions.building(kind).footprint)
+
+func pile_lit(team_id: int, source: Dictionary) -> bool:
+	return area_lit(team_id, source.origin, Registry.source_footprint(source))
+
+func area_lit(team_id: int, origin: Array, size: Vector2i) -> bool:
 	if revealed: return true
 	var grid: PackedInt32Array = _seen_by(team_id).grid
-	var size: Vector2i = Definitions.building(kind).footprint
 	for y in range(origin[1], origin[1] + size.y):
 		for x in range(origin[0], origin[0] + size.x):
 			if grid[y * _width + x] >= 2: return true
@@ -131,6 +139,20 @@ func ghost_rows(team_id: int) -> Array:
 	ids.sort()
 	return ids.map(func(id: int) -> Dictionary: return ghosts[id].duplicate(true))
 
+# Lit piles live, the others as the team last saw them, including piles gone since.
+func pile_rows(team_id: int, sources: Dictionary) -> Array:
+	var known: Dictionary = _seen_by(team_id).piles
+	var ids: Array = sources.keys()
+	for id: int in known:
+		if not sources.has(id): ids.append(id)
+	ids.sort()
+	var rows: Array = []
+	for id: int in ids:
+		var live: Dictionary = sources.get(id, {})
+		var lit: bool = not live.is_empty() and (not known.has(id) or pile_lit(team_id, live))
+		rows.append((live if lit else known[id]).duplicate(true))
+	return rows
+
 func seen_within_grace(team_id: int, id: int, tick: int) -> bool:
 	var last_seen: Dictionary = _seen_by(team_id).last_seen
 	return last_seen.has(id) and tick - last_seen[id] <= _grace
@@ -141,6 +163,7 @@ func track(sim: Simulation, tick: int) -> void:
 		_drop_lit_ghosts(fog, team_id)
 		_track_buildings(sim, fog, team_id, tick)
 		_track_units(sim, fog, team_id, tick)
+		_track_piles(sim, fog, team_id)
 
 func snapshot() -> Array:
 	var ids: Array = _teams.keys()
@@ -301,3 +324,11 @@ func _track_units(sim: Simulation, fog: TeamFog, team_id: int, tick: int) -> voi
 	if fresh == fog.last_seen.size(): return
 	for id: int in fog.last_seen.keys():
 		if tick - fog.last_seen[id] > _grace: fog.last_seen.erase(id)
+
+func _track_piles(sim: Simulation, fog: TeamFog, team_id: int) -> void:
+	for id: int in fog.piles.keys():
+		if not sim._sources.has(id) and pile_lit(team_id, fog.piles[id]): fog.piles.erase(id)
+	for source: Dictionary in sim._sources.values():
+		var known: Dictionary = fog.piles.get(source.id, {})
+		if not known.is_empty() and (known.boxes == source.boxes or not pile_lit(team_id, source)): continue
+		fog.piles[source.id] = source.duplicate(true)

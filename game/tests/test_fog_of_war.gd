@@ -24,7 +24,7 @@ const TC := 13
 const GUARD_SCAN := 13.2
 
 func cases() -> Array[Callable]:
-	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_foundation_lights_nothing, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_unit_visibility_outcomes, test_one_lit_footprint_cell_is_visible, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_order_grace_at_execute, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_auto_target_needs_vision, test_auto_target_skips_ghost, test_bot_state_filtered, test_view_state_filtered, test_hidden_shooter_not_in_view, test_first_wave_goes_to_unchecked_start, test_scout_heads_for_unchecked_start, test_released_scout_returns_home, test_first_wave_attacks_what_scout_lit, test_no_scout_from_builders_and_collectors, test_only_a_vehicle_scouts, test_wave_goes_to_last_seen_unit, test_wave_goes_to_longest_unlit_pile, test_same_commands_same_fog, test_grey_deadline_is_hashed, test_passenger_adds_no_disc, test_enemy_passenger_not_in_bot_state, test_last_seen_is_hashed, test_defence_attack_on_destroyed_ghost_accepted, test_hidden_attacker_does_not_pull_guards, test_order_grace_edge, test_masked_ghost_attack_skipped, test_hidden_footprint_not_in_nav, test_bot_commands_ignore_the_hidden_enemy_start, test_blind_bot_ignores_scrambled_hidden_enemy]
+	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_foundation_lights_nothing, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_unit_visibility_outcomes, test_one_lit_footprint_cell_is_visible, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_order_grace_at_execute, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_auto_target_needs_vision, test_auto_target_skips_ghost, test_bot_state_filtered, test_view_state_filtered, test_hidden_shooter_not_in_view, test_first_wave_goes_to_unchecked_start, test_scout_heads_for_unchecked_start, test_released_scout_returns_home, test_first_wave_attacks_what_scout_lit, test_no_scout_from_builders_and_collectors, test_only_a_vehicle_scouts, test_wave_goes_to_last_seen_unit, test_wave_goes_to_longest_unlit_pile, test_same_commands_same_fog, test_grey_deadline_is_hashed, test_passenger_adds_no_disc, test_enemy_passenger_not_in_bot_state, test_last_seen_is_hashed, test_defence_attack_on_destroyed_ghost_accepted, test_hidden_attacker_does_not_pull_guards, test_order_grace_edge, test_masked_ghost_attack_skipped, test_hidden_footprint_not_in_nav, test_bot_commands_ignore_the_hidden_enemy_start, test_blind_bot_ignores_scrambled_hidden_enemy, test_fogged_pile_shows_last_seen_amount, test_pile_removed_in_fog_stays_until_lit, test_bot_state_has_no_live_piles, test_pile_freezes_at_the_amount_seen_last]
 
 func world() -> RefCounted:
 	var sim = Simulation.new([], SIZE)
@@ -1027,4 +1027,84 @@ func test_blind_bot_ignores_scrambled_hidden_enemy(runner) -> bool:
 	runner.check(plain.signature != scrambled.signature and plain.signature.size() != scrambled.signature.size(), "FOG28 fixture: the scramble changes the hidden enemy's positions, health and number of objects")
 	runner.check(plain.rows.size() >= 2 and plain.rows.any(func(row: Array) -> bool: return row[0] == "move" and row[1] == [plain.car]), "FOG28 fixture: the bot issues commands in the window, scout included, got %s" % str(plain.rows))
 	runner.check(plain.rows == scrambled.rows, "FOG28 scrambling every enemy object the bot's team cannot see (start spot, positions, health, existence) leaves its commands unchanged, got %s versus %s" % [str(plain.rows), str(scrambled.rows)])
+	return true
+
+# A team-11 scout sees a pile at (30, 10), leaves, and the cells grey; a team-12 collector then drains it out of team 11's sight.
+func pile_world(boxes: int, delete_when_empty: bool = false) -> Dictionary:
+	var sim = world()
+	var pile: int = sim.add_supply_source(Vector2i(30, 10), boxes, Registry.SOURCE_FOOTPRINT, delete_when_empty)
+	var scout: int = sim.spawn(1, Vector2(29.5, 11.5), SCOUT)
+	stepped(sim, 3)
+	var lit: Dictionary = pile_row(sim, TA, pile)
+	sim.remove_object(scout)
+	stepped(sim, PERSIST + 1)
+	return {"sim": sim, "pile": pile, "lit": lit}
+
+func pile_row(sim, team: int, pile: int) -> Dictionary:
+	for row: Dictionary in sim.view_state(team).sources:
+		if row.id == pile: return row
+	return {}
+
+func drain(sim, pile: int, boxes: int) -> int:
+	var air: int = sim.spawn(2, Vector2(36.5, 12.5), "usa_collector")
+	send_at(sim, 2, {"type": "gather", "entity_ids": [air], "source_id": pile})
+	for index in range(1000):
+		if pile_row(sim, -1, pile).get("boxes", 0) <= boxes: break
+		sim.step()
+	return air
+
+func test_fogged_pile_shows_last_seen_amount(runner) -> bool:
+	var state: Dictionary = pile_world(4)
+	var sim = state.sim
+	runner.check(state.lit.get("boxes", -1) == 4, "FOG29 fixture: the lit pile shows 4 boxes, got %s" % str(state.lit))
+	drain(sim, state.pile, 0)
+	runner.check(pile_row(sim, -1, state.pile).get("boxes", -1) == 0 and pile_row(sim, TB, state.pile).get("boxes", -1) == 0, "FOG29 fixture: team 12's collector empties the pile")
+	runner.check(pile_row(sim, TA, state.pile).get("boxes", -1) == 4, "FOG29 a pile emptied in the fog shows team 11 the 4 boxes it last saw, got %s" % str(pile_row(sim, TA, state.pile)))
+	sim.spawn(1, Vector2(29.5, 11.5), SCOUT)
+	stepped(sim, 2)
+	runner.check(pile_row(sim, TA, state.pile).get("boxes", -1) == 0, "FOG29 re-sighting the pile shows the live 0, got %s" % str(pile_row(sim, TA, state.pile)))
+	return true
+
+func test_pile_removed_in_fog_stays_until_lit(runner) -> bool:
+	var state: Dictionary = pile_world(4, true)
+	var sim = state.sim
+	drain(sim, state.pile, 0)
+	sim.step()
+	runner.check(pile_row(sim, -1, state.pile).is_empty(), "FOG30 fixture: the emptied pile is deleted")
+	runner.check(pile_row(sim, TA, state.pile).get("boxes", -1) == 4, "FOG30 a pile deleted in the fog stays in team 11's view at its last-seen 4 boxes, got %s" % str(pile_row(sim, TA, state.pile)))
+	sim.spawn(1, Vector2(29.5, 11.5), SCOUT)
+	stepped(sim, 2)
+	runner.check(pile_row(sim, TA, state.pile).is_empty(), "FOG30 re-sighting drops the deleted pile from team 11's view")
+	return true
+
+# The bot reads piles from public map data only; a live amount here would leak what fog hides.
+func test_bot_state_has_no_live_piles(runner) -> bool:
+	var state: Dictionary = pile_world(20)
+	var sim = state.sim
+	drain(sim, state.pile, 12)
+	var rows: Array = []
+	with_boxes(sim.bot_state(1), rows)
+	runner.check(rows.is_empty(), "FOG31 bot_state(1) holds no supply pile amounts, got %s" % str(rows))
+	return true
+
+func with_boxes(value: Variant, found: Array) -> void:
+	if value is Dictionary:
+		if value.has("boxes"): found.append(value)
+		for key: Variant in value: with_boxes(value[key], found)
+	elif value is Array:
+		for item: Variant in value: with_boxes(item, found)
+
+func test_pile_freezes_at_the_amount_seen_last(runner) -> bool:
+	var sim = world()
+	var pile: int = sim.add_supply_source(Vector2i(30, 10), 20)
+	var scout: int = sim.spawn(1, Vector2(29.5, 11.5), SCOUT)
+	sim.remove_object(drain(sim, pile, 16))
+	sim.step()
+	var lit: int = pile_row(sim, TA, pile).get("boxes", -1)
+	runner.check(lit <= 16 and lit > 8, "FOG32 fixture: team 11 watches the pile drained to %d" % lit)
+	sim.remove_object(scout)
+	stepped(sim, PERSIST + 1)
+	drain(sim, pile, 8)
+	runner.check(pile_row(sim, -1, pile).get("boxes", -1) <= 8, "FOG32 fixture: the pile is drained further in the fog")
+	runner.check(pile_row(sim, TA, pile).get("boxes", -1) == lit, "FOG32 the fogged pile shows the %d boxes team 11 saw last, not the initial 20 or the live amount, got %s" % [lit, str(pile_row(sim, TA, pile))])
 	return true

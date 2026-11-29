@@ -845,7 +845,7 @@ func view_state(team: int = -1) -> Dictionary:
 	part = Profiler.begin()
 	var buildings: Array = _shown_buildings(team)
 	Profiler.end(&"view.buildings", part)
-	var result: Dictionary = {"tick": _tick, "map": _view_map(team, buildings), "players": _player_snapshots(true), "buildings": buildings, "sources": _sorted_copies(_sources), "command_results": _command_results.duplicate(true), "match": _match.duplicate(true) if _match != null else null, "units": units}
+	var result: Dictionary = {"tick": _tick, "map": _view_map(team, buildings), "players": _player_snapshots(true), "buildings": buildings, "sources": _sorted_copies(_sources) if team <= 0 else _fog.pile_rows(team, _sources), "command_results": _command_results.duplicate(true), "match": _match.duplicate(true) if _match != null else null, "units": units}
 	var crates: Array = _crates.filter(func(crate: Dictionary) -> bool: return team <= 0 or _fog.unit_lit(team, crate.cell[0], crate.cell[1]))
 	if not crates.is_empty(): result.crates = crates.duplicate(true)
 	if team > 0: result.fog = _fog.mask(team)

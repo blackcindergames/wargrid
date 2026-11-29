@@ -149,8 +149,13 @@ static func structure_items(state: Dictionary) -> Array[Dictionary]:
 static func pile_in_fog(state: Dictionary, source: Dictionary) -> bool:
 	var fog: PackedByteArray = mask_of(state)
 	if fog.is_empty(): return false
-	var anchor: Vector2 = Vector2(source.origin[0], source.origin[1]) + Vector2(Registry.source_footprint(source)) / 2.0
-	return fog[int(anchor.y) * int(state.map.size[0]) + int(anchor.x)] == 0
+	var size: Vector2i = Registry.source_footprint(source)
+	var width: int = int(state.map.size[0])
+	# Any lit footprint cell, as for buildings and the simulation's frozen amount.
+	for y in range(source.origin[1], source.origin[1] + size.y):
+		for x in range(source.origin[0], source.origin[0] + size.x):
+			if fog[y * width + x] != 0: return false
+	return true
 
 # A view's fog is a byte per cell; a snapshot's `fog` key is the per-team record, not a mask.
 static func mask_of(state: Dictionary) -> PackedByteArray:
