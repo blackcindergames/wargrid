@@ -243,6 +243,8 @@ Spread of the 24 single-pair ratios per row (sd, min-max): open p95 0.0069 (0.98
 
 **Sensitivity** (Task 5, 2026-11-18): a 90 µs busy-wait per hordes300 tick (+3.0 %, p95 median 1.0300, p99 1.0302) fails the gate on `hordes300:p95` and `hordes300:p99`; open and dense pass.
 
+**P23 straight routes (user, 2026-11-29):** ships with `hordes300:p99` exceeded (median 1.0664 at the night run, 1.0799 at hardening, limit 1.025 kept); cause and the movement benchmark cost in the [P23 verification](p23-verification.md#benchmark-status).
+
 **Host under load breaks A/A.** Runs with a busy second workload on the host are not in the table: one A/A gate went red at dense p95 median 1.0301 (2026-11-19 09:37), and two day attempts with 1-minute loads up to 8.4 gave single ratios of 0.58-0.82 on the reference side. Pairs cancel steady load but not bursts that land on one side; the gate needs a host without another heavy job, like every benchmark here.
 
 ## Machine-independent counters
