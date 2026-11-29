@@ -1878,3 +1878,35 @@ The owner's look at the merged slice 2 on the web test. Checked against Zero Hou
 - **Fill rule shown by the hint only** (user, 2026-11-27): the preview draws only placed starts; "The game places the rest" stands for the rule, because the seed decides it at the start.
 - **A click on a placed start only clears it** (user, 2026-11-27), without Zero Hour's hand-over to the next player without a start.
 - **Gate review follow-ups** (user, 2026-11-27): a free start's hover ring takes the colour of whoever a click would place, and the guest's cues name the bot; the map hint stays short, and switching Skirmish and Host game keeps dropping bot placements.
+
+## Zero Hour mechanics rounds (user, 2026-11-29)
+
+The [mechanics question file](../questions/next-zh-mechanics.md) and the open points of the [mechanics preparation](zh-mechanics-prep.md#open-points-for-the-owner).
+
+- **Command card:** the data-driven card is part of T1, built with the `upgrade` and `ability` commands (user, 2026-11-29).
+- **First signature per gate:** Paladin laser (USA), Overlord add-ons (China), salvage tiers (FRC) (user, 2026-11-29).
+- **Look rounds:** one per visual family across all factions, so one effect has one look (user, 2026-11-29).
+- **Q1, missile whose target died:** burns out without damage, as Zero Hour (user, 2026-11-29).
+- **Q2, Dragon Tank fire wall:** laid at once as a fixed line of burning patches along the attack direction, a departure from Zero Hour's stream of flame shots (user, 2026-11-29).
+- **Q3, Toxin Tractor pool:** grows with the spray as Zero Hour: a medium field after at least 4 shots, 10 s of life per second sprayed, at most 180 s; the decided "cleans its spot first" rule applies to it too (user, 2026-11-29). Refines [batch A](../questions/next-batch-a.md) Q9's fixed 10 s, which had only the small field in view.
+- **Q4, Nuke Cannon deploy:** by itself as Zero Hour, 3.3 s each way, with a committed deploy: a set-up or pack-up once started finishes, it packs up only for a move order the player gives, and deploying and attack pathing share one range check (user, 2026-11-29, after a player-experience review). The fix targets Zero Hour's pack-and-unpack flicker at the edge of range, whose cause was read in the source, not reproduced in the game: the deploy test and the pathfinder use different range checks and nothing locks the state (`DeployStyleAIUpdate.cpp:121-152`, `:170`, `:206`). First evidence: a headless test with a target moving across the range edge counts one deploy and at most one pack-up in 30 s.
+- **Q5, fire spread:** not in A1; it comes with the China gate (A3), and until then only what a flame weapon hits burns (user, 2026-11-29).
+- **Q6, low power and research:** research slows at the same 50-80 % rate as production, a departure from Zero Hour (user, 2026-11-29).
+- **Q7, repeated effects:** per kind as Zero Hour: poison restarts its duration and keeps its tick timer, burning runs down a flame meter, a disable overwrites its end time (user, 2026-11-29).
+- **Q8, designator bonus after the paint ends:** lasts until the shooter's next shot at an unpainted target, so one more fast reload, as Zero Hour (user, 2026-11-29).
+- **Q9, recharging ability on the card:** the cell is disabled with a clock overlay until ready, as Zero Hour; the exact look comes from the `mech-card` round (user, 2026-11-29).
+- **Q10, drones in the selection panel:** unselectable, no row, as Zero Hour, Zero-K and BAR (user, 2026-11-29).
+- **Q11, fire-rate change mid-reload:** the pending wait restarts at the new rate, as Zero Hour and as horde and gattling ramp already ship (user, 2026-11-29).
+- **Q23, aiming the fire wall:** one click on a ground point; the wall runs from the tank toward it, as Zero Hour (user, 2026-11-29).
+- **Q12, factory repair:** a damaged vehicle drives to its War Factory or Arms Dealer and is fully repaired in 5 s, in A1 with the other repair work, as Zero Hour (user, 2026-11-29).
+- **Q13, heavy tanks crush vehicles:** yes, with the crusher rules in the advanced avoidance package: a tank crushes anything of a lower crush level, as Zero Hour (user, 2026-11-29).
+- **Q14, battle plans:** arrive with the Strategy Center in the USA gate (A2); search and destroy's stealth detection joins in batch B (user, 2026-11-29).
+- **Q15, reactor overcharge:** in the China gate (A3), as a toggle on the reactor's card, as Zero Hour (user, 2026-11-29).
+- **Q16, FRC Stinger Site:** in the FRC gate (A4) with its crew of three soldiers that can be shot one by one and are replaced 30 s after dying, as Zero Hour (user, 2026-11-29).
+- **Q17, civilian garrisons:** a package of their own right after civilian buildings arrive as pathing obstacles (user, 2026-11-29).
+- **Q18, garrison clearing:** arrives with civilian garrisons (Q17), since faction buildings that hold infantry are immune (user, 2026-11-29).
+- **Q19, cliff crossing:** with Colonel Burton in batch B, as one passability change for him and the Combat Cycle, which drives on the ground until then (user, 2026-11-29).
+- **Q20, satellite hacks:** with the Internet Center in batch A, after fog of war (P22), as Zero Hour (user, 2026-11-29).
+- **Q21, captured factory:** builds the enemy faction's units from its own card, as Zero Hour (inferred from the source, see the question) (user, 2026-11-29).
+- **Q22, FRC camouflage netting:** with stealth in batch B (user, 2026-11-29).
+- **Roster review:** the Hijacker stays in batch B; the Angry Mob stays in A4 with a redesign; the ECM Tank waits for aircraft; Nuke Cannon neutron shells, Scud warhead switching and the Toxin Truck's per-tier weapon entries are dropped or folded into data; the other cuts stay proposals ([blueprint roster cuts](../blueprint.md#ground-batch-a-after-unit-avoidance-user-2026-11-06-scope-refined-2026-11-07-not-designed)) (user, 2026-11-29).
