@@ -467,8 +467,8 @@ static func _observe(ctx: Dictionary, state: Dictionary, clock: Dictionary) -> v
 	if not state.has("fog"): return
 	var map: Dictionary = _map_of(ctx.sim)
 	var lit: Callable = func(cell: Vector2i) -> bool: return state.fog[cell.y * int(map.size[0]) + cell.x] == 1
-	for start: Dictionary in map.starts:
-		if lit.call(MapData.start_cell(map, int(start.seat))): clock.checked[int(start.seat)] = true
+	for cell: Vector2i in MapData.spots(map):
+		if lit.call(cell): clock.checked[cell] = true
 	for index: int in map.sources.size():
 		if lit.call(_cell_of(map.sources[index].origin)): clock.pile_lit[index] = ctx.tick
 	if clock.enemy_cell != null and lit.call(clock.enemy_cell): clock.enemy_cell = null
@@ -480,15 +480,14 @@ static func _observe(ctx: Dictionary, state: Dictionary, clock: Dictionary) -> v
 static func _unchecked_start(ctx: Dictionary, clock: Dictionary, from: Vector2, keep: Variant = null) -> Variant:
 	var map: Dictionary = _map_of(ctx.sim)
 	var best: Variant = null
-	for start: Dictionary in map.starts:
-		var seat: int = int(start.seat)
-		if not ctx.teams.has(seat) or not _hostile(ctx, seat) or clock.checked.has(seat): continue
-		var spot: Vector2 = Vector2(MapData.start_cell(map, seat)) + Vector2(0.5, 0.5)
+	for cell: Vector2i in MapData.spots(map):
+		if clock.checked.has(cell): continue
+		var spot: Vector2 = Vector2(cell) + Vector2(0.5, 0.5)
 		if spot == keep: return spot
 		if best == null or from.distance_squared_to(spot) < from.distance_squared_to(best): best = spot
 	return best
 
-# Q2 b: until a team knows an enemy building, one of its fast units visits the unchecked start spots, nearest first, then rejoins normal duty.
+# Q2 b: until a team knows an enemy building, one of its fast units visits the unchecked map start spots (occupied or not), nearest first, then rejoins normal duty.
 # A scout that dies is not replaced until the next wave forms.
 static func _scout(ctx: Dictionary, state: Dictionary, bot: Dictionary, clock: Dictionary, skip: Dictionary) -> void:
 	if not state.has("fog"): return
@@ -523,7 +522,7 @@ static func _fastest(mine: Dictionary, waving: Dictionary, skip: Dictionary) -> 
 		if best == null or Registry.kind(mine[id].kind).get("speed", 0.0) > Registry.kind(mine[best].kind).get("speed", 0.0): best = id
 	return best
 
-# Unchecked enemy start spots, nearest first; then the cell of the last enemy unit seen; then the pile lit longest ago.
+# Unchecked map start spots, nearest first; then the cell of the last enemy unit seen; then the pile lit longest ago.
 static func _search_goal(ctx: Dictionary, state: Dictionary, clock: Dictionary, from: Vector2) -> Variant:
 	if not state.has("fog"): return null
 	var map: Dictionary = _map_of(ctx.sim)

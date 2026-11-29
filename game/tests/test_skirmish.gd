@@ -874,6 +874,6 @@ func test_scout_keeps_its_spot(runner) -> bool:
 	var from: Vector2 = near + Vector2(3.0, 0.0)
 	runner.check(Skirmish._unchecked_start(ctx, clock, from) == near, "SK23 fixture: the scout is nearer start 2")
 	runner.check(Skirmish._unchecked_start(ctx, clock, from, far) == far, "SK23 a scout already heading for an unchecked spot keeps it though another is nearer")
-	clock.checked[3] = true
+	clock.checked[MapData.start_cell(sim.map_data(), 3)] = true
 	runner.check(Skirmish._unchecked_start(ctx, clock, from, far) == near, "SK23 once that spot is checked the scout takes the nearest other one")
 	return true

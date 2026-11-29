@@ -16,6 +16,7 @@ static func load(path: String) -> Dictionary:
 static func parse(text: String) -> Dictionary:
 	var parsed: Variant = JSON.parse_string(text)
 	if parsed is not Dictionary or not _valid(parsed): return {}
+	parsed.erase("spots")
 	return parsed
 
 static func slot(map: Dictionary, seat: int, kind: String) -> Vector2i:
@@ -37,7 +38,14 @@ static func with_starts(map: Dictionary, seats: Array[int]) -> Dictionary:
 		if not found: return {}
 	var result: Dictionary = map.duplicate()
 	result.starts = chosen
+	result.spots = map.starts.map(func(start: Dictionary) -> Array: return start.cell)
 	return result
+
+# Every start cell of the map, occupied or not: the public list a bot searches; `starts` names who sits where.
+static func spots(map: Dictionary) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for cell: Array in map.get("spots", map.starts.map(func(start: Dictionary) -> Array: return start.cell)): cells.append(_cell(cell))
+	return cells
 
 static func start_cell(map: Dictionary, seat: int) -> Vector2i:
 	for start: Dictionary in map.starts:
