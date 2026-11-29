@@ -338,3 +338,7 @@ Reviewed with the user against `main` (no simulation file changed since `4b444a2
 **Corrections** (marked in place): bot stagger about 2.1 ms with six seats, a full snapshot per seat raises the mean tick by about 0.09 ms (up to 0.17), and the 1v1 traces re-pin too; the hash ring must cover buildings, sources and the RNG (it is one combined hash per tick, not the per-subsystem sync rings the netplay review deferred); every weapon with a blast radius splashes, the pickup cannon's window is ±4.05, and the index must also serve `fire_defences`; Warzone 2100's first search runs forward.
 
 **Still unverified:** as in §10; also whether both splash maxima fall on the same tick (both are volley-tick maxima, the probe did not log tick indexes per zone).
+
+## Review 2026-11-29
+
+Line tests and route straightening were swept separately after P23 (0 A.D., Zero Hour, Recoil QTPFS, Warzone 2100, Mindustry, Permafrost, OpenVDB, Box2D; OpenRA, Klotho, openage, Zero-K and Beyond All Reason had nothing on the topic), together with measurements of Wargrid's own straightener: [line-test cost](line-test-cost.md). Read it before sweeping the engines for smoothing, clearance or line-of-sight on the grid again.

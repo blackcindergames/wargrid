@@ -85,6 +85,7 @@ Pathing cells are 2 × 2 per building cell (12.5 Zero Hour units; decided 2026-1
 
 - Portal path through the rectangle chain, then a **body-safe line test** (the unit's full width along the line, on the dilated fine grid) to drop waypoints; a centre-line test can clip a corner by about half a cell (spike part 7).
 - Units follow the waypoints with today's `Locomotion.step` unchanged (any angle; the heading and braking rules already work per segment).
+- Cost evidence from P23's straightener (2026-11-29, not a decision): [line-test cost](../../reference/line-test-cost.md). A box-empty query and an end-point check brought open ground back to the no-straightening cost and closed about half the gap near walls, without changing routes; the per-stretch re-test below makes the number of tests the cost to watch.
 
 ### Parked units and the local detour
 
@@ -125,7 +126,7 @@ On top of P5, third toggle state.
 - **Step aside:** a parked, idle own or allied unit on a mover's next stretch is asked to step aside to a free neighbouring cell (Zero Hour `moveAllies`, `AIPathfind.cpp:10112-10187`; OpenRA nudge; Warzone shuffle); busy units (shooting, building, using an ability) do not; a unit that stepped aside stays there. Decided rules in [unit avoidance: behaviour](../../reference/design-answers-2026-11-08.md#unit-avoidance-behaviour) apply where they still fit the soft model: right of way for the step-aside choice, factory exit, supply trucks on a supply run drive through all units, speed matching behind a slower friend.
 - **Last resort** (user, 2026-11-14): P5's rule extended to moving units: after about 5 s with no progress towards the goal (not consecutive blocked ticks, so circling is caught), own and allied units pass through each other until clear; enemies never. Step aside comes first. A new long route at 2 s blocked (from P5).
 - Vehicles push infantry and infantry push vehicles (the 2026-11-09 rule "only vehicles block infantry" in the soft model; agent's call, confirmed by the user 2026-11-14).
-- **Neighbour query:** one packed per-tick spatial index rebuilt each tick; review X5 (packed rebuild against incremental against today's grid) is P6's first measurement.
+- **Neighbour query:** one packed per-tick spatial index rebuilt each tick; review X5 (packed rebuild against incremental against today's grid) is P6's first measurement. Box2D's one tree per body type with padded boxes is one more input ([line-test cost](../../reference/line-test-cost.md#what-other-engines-do)).
 - Per-unit avoidance state (pressure, blocked clock, step-aside target) goes into the snapshot and state hash from the start.
 
 ### P6 tests and gate

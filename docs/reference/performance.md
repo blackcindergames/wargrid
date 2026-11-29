@@ -7,41 +7,41 @@ Status: **UPDATE 2026-11-11 (PERFORMANCE NEXT, see the History rows at the end):
 
 | Area | Status | Budget used | vs last run | As of |
 | --- | --- | --- | --- | --- |
-| **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 218% | ➖ same | 2026-11-28 |
+| **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 217% | ➖ same | 2026-11-29 |
+| **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 204% | 🔺 15% worse | 2026-11-29 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 188% | 🆕 first run | 2026-11-22 |
-| **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 178% | 🔻 1% better | 2026-11-28 |
-| **Combat, huge battles** | 🔴 Over | ██████████▶ 161% | 🔻 1% better | 2026-11-28 |
-| **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 147% | ➖ same | 2026-11-28 |
-| **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 147% | 🔻 1% better | 2026-11-28 |
-| **3v3 match, background upkeep (real 3v3)** | 🔴 Over | ██████████▶ 127% | 🔻 1% better | 2026-11-28 |
+| **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 167% | 🔺 14% worse | 2026-11-29 |
+| **Combat, huge battles** | 🔴 Over | ██████████▶ 162% | ➖ same | 2026-11-29 |
+| **3v3 match, background upkeep (real 3v3)** | 🔴 Over | ██████████▶ 153% | 🔺 20% worse | 2026-11-29 |
+| **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 148% | ➖ same | 2026-11-29 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 108% | 🆕 first run | 2026-11-22 |
-| Drawing the screen, big map (Ashfall) | 🟢 OK | ███████░░░ 77% | 🔻 2% better | 2026-11-28 |
-| Combat, normal fights | 🟢 OK | ███████░░░ 74% | 🔻 2% better | 2026-11-28 |
-| Drawing the screen | 🟢 OK | ███████░░░ 72% | 🔻 10% better | 2026-11-28 |
-| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 58% | 🔻 2% better | 2026-11-28 |
-| Unit movement | 🟢 OK | ████░░░░░░ 44% | ➖ same | 2026-11-28 |
-| Unit movement, slowest moments | 🟢 OK | ██░░░░░░░░ 25% | ➖ same | 2026-11-28 |
-| Online play overhead | 🟢 OK | █░░░░░░░░░ 11% | 🔺 1% worse | 2026-11-28 |
+| Drawing the screen | 🟢 OK | ████████░░ 81% | 🔺 12% worse (busy host) | 2026-11-29 |
+| Drawing the screen, big map (Ashfall) | 🟢 OK | ███████░░░ 72% | 🔻 6% better (busy host) | 2026-11-29 |
+| Combat, normal fights | 🟢 OK | ███████░░░ 72% | 🔻 2% better | 2026-11-29 |
+| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 53% | 🔻 9% better | 2026-11-29 |
+| Unit movement | 🟢 OK | ████░░░░░░ 44% | ➖ same | 2026-11-29 |
+| Unit movement, slowest moments | 🟢 OK | ████░░░░░░ 41% | 🔺 65% worse | 2026-11-29 |
+| Online play overhead | 🟢 OK | █░░░░░░░░░ 11% | 🔻 3% better | 2026-11-29 |
 
 Percent of the limit for a low-end device, estimated from this Mac, except the Steam Deck rows, which are measured on the Deck (see the ledger for how). 🔺 = used more of the limit than last run. Small changes can be run-to-run noise. As of = when that area was last measured; areas drawn from rendered runs update only at milestone gates.
 
 Details:
 
-- movement p95: 44% of budget (auto 2871d40e, 2026-11-28), unchanged vs auto 0ccb5a32 (worst vs worst); run-to-run spread up to 50%
-- movement p99: 25% of budget (auto 2871d40e, 2026-11-28), unchanged vs auto 0ccb5a32 (worst vs worst); run-to-run spread up to 50%
-- combat gated p95: 74% of budget (auto 2871d40e, 2026-11-28), 2% faster than auto 0ccb5a32 (worst vs worst); run-to-run spread up to 58%
-- combat gated p99: 58% of budget (auto 2871d40e, 2026-11-28), 2% faster than auto 0ccb5a32 (worst vs worst); run-to-run spread up to 58%
-- combat stress p95: 161% of budget, exceeded (auto 2871d40e, 2026-11-28), 1% faster than auto 0ccb5a32 (worst vs worst); run-to-run spread up to 41%
-- plumbing, movement layouts: 147% of budget, exceeded (auto 2871d40e, 2026-11-28), unchanged vs auto 0ccb5a32 (worst vs worst); run-to-run spread not measured
-- plumbing, horde: 218% of budget, exceeded (auto 2871d40e, 2026-11-28), unchanged vs auto 0ccb5a32 (worst vs worst); run-to-run spread not measured
-- rendered tick-frame p95: 72% of budget (auto 2871d40e rendered, 2026-11-28), 10% faster than Sim boundary SB5b (worst vs worst); run-to-run spread not measured
-- Ashfall tick-frame p95: 77% of budget (auto 2871d40e rendered, 2026-11-28), 2% faster than Sim boundary SB5b (worst vs worst); run-to-run spread not measured
-- lockstep p99: 11% of budget (auto 2871d40e, 2026-11-28), 1% slower than auto 0ccb5a32 (worst vs worst); run-to-run spread not measured
+- movement p95: 44% of budget (P23 straight routes, 2026-11-29), unchanged vs auto 2871d40e (worst vs worst); run-to-run spread up to 50%
+- movement p99: 41% of budget (P23 straight routes, 2026-11-29), 65% slower than auto 2871d40e (worst vs worst); run-to-run spread up to 50%
+- combat gated p95: 72% of budget (P23 straight routes, 2026-11-29), 2% faster than auto 2871d40e (worst vs worst); run-to-run spread up to 58%
+- combat gated p99: 53% of budget (P23 straight routes, 2026-11-29), 9% faster than auto 2871d40e (worst vs worst); run-to-run spread up to 58%
+- combat stress p95: 162% of budget, exceeded (P23 straight routes, 2026-11-29), unchanged vs auto 2871d40e (worst vs worst); run-to-run spread up to 41%
+- plumbing, movement layouts: 148% of budget, exceeded (P23 straight routes, 2026-11-29), unchanged vs auto 2871d40e (worst vs worst); run-to-run spread not measured
+- plumbing, horde: 217% of budget, exceeded (P23 straight routes, 2026-11-29), unchanged vs auto 2871d40e (worst vs worst); run-to-run spread not measured
+- rendered tick-frame p95: 81% of budget (P23 straight routes, 2026-11-29), 12% slower than auto 2871d40e rendered (worst vs worst); run-to-run spread not measured, busy host (load 4.7)
+- Ashfall tick-frame p95: 72% of budget (P23 straight routes, 2026-11-29), 6% faster than auto 2871d40e rendered (worst vs worst); run-to-run spread not measured, busy host (load 4.7)
+- lockstep p99: 11% of budget (P23 straight routes, 2026-11-29), 3% faster than auto 2871d40e (worst vs worst); run-to-run spread not measured
 - deck frame p95: 188% of budget, exceeded (Deck frame goal main, 2026-11-22), no previous run; run-to-run spread not measured
 - deck frame p99: 108% of budget, exceeded (Deck frame goal main, 2026-11-22), no previous run; run-to-run spread not measured
-- 3v3 upkeep: 127% of budget, exceeded (auto 2871d40e, 2026-11-28), 1% faster than auto 0ccb5a32 (worst vs worst); run-to-run spread not measured
-- 3v3 sim p95: 147% of budget, exceeded (auto 2871d40e, 2026-11-28), 1% faster than auto 0ccb5a32 (worst vs worst); run-to-run spread not measured
-- 3v3 bots + sim p95: 178% of budget, exceeded (auto 2871d40e, 2026-11-28), 1% faster than auto 0ccb5a32 (worst vs worst); run-to-run spread not measured
+- 3v3 upkeep: 153% of budget, exceeded (P23 straight routes, 2026-11-29), 20% slower than auto 2871d40e (worst vs worst); run-to-run spread not measured
+- 3v3 sim p95: 167% of budget, exceeded (P23 straight routes, 2026-11-29), 14% slower than auto 2871d40e (worst vs worst); run-to-run spread not measured
+- 3v3 bots + sim p95: 204% of budget, exceeded (P23 straight routes, 2026-11-29), 15% slower than auto 2871d40e (worst vs worst); run-to-run spread not measured
 <!-- perf-charts:end -->
 
 ## Target device (measured 2026-11-06)
@@ -242,6 +242,8 @@ Spread of the 24 single-pair ratios per row (sd, min-max): open p95 0.0069 (0.98
 - Gates that fail at the proposal: 0 of 8 (by construction).
 
 **Sensitivity** (Task 5, 2026-11-18): a 90 µs busy-wait per hordes300 tick (+3.0 %, p95 median 1.0300, p99 1.0302) fails the gate on `hordes300:p95` and `hordes300:p99`; open and dense pass.
+
+**P23 straight routes (user, 2026-11-29):** ships with `hordes300:p99` exceeded (median 1.0664 at the night run, 1.0799 at hardening, limit 1.025 kept); cause and the movement benchmark cost in the [P23 verification](p23-verification.md#benchmark-status).
 
 **Host under load breaks A/A.** Runs with a busy second workload on the host are not in the table: one A/A gate went red at dense p95 median 1.0301 (2026-11-19 09:37), and two day attempts with 1-minute loads up to 8.4 gave single ratios of 0.58-0.82 on the reference side. Pairs cancel steady load but not bursts that land on one side; the gate needs a host without another heavy job, like every benchmark here.
 

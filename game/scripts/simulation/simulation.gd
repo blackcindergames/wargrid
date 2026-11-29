@@ -14,6 +14,7 @@ const Salvage = preload("res://scripts/simulation/salvage.gd")
 const Locomotion = preload("res://scripts/simulation/locomotion.gd")
 const Allocation = preload("res://scripts/simulation/destination_allocation.gd")
 const Navigation = preload("res://scripts/simulation/grid_navigation.gd")
+const RouteStraightener = preload("res://scripts/simulation/route_straightener.gd")
 const Profiler = preload("res://scripts/debug/profiler.gd")
 const ViewRows = preload("res://scripts/simulation/view_rows.gd")
 const StateHash = preload("res://scripts/simulation/state_hash.gd")
@@ -754,6 +755,7 @@ func _assign_route(unit: Dictionary) -> int:
 	for point: Vector2 in points:
 		unit.route.append(_frozen([point.x, point.y]))
 	if unit.route.size() > 1 and _behind(from, unit.route[0], unit.route[1]): unit.route.pop_front()
+	if unit.route.size() > 1: unit.route = RouteStraightener.straighten(_navigation, unit.position[0], unit.position[1], unit.route, CombatDefinitions.radius(unit.kind))
 	unit.status = "blocked" if unit.route.is_empty() else "moving"
 	if unit.status == "moving" and unit.speed == 0.0: unit.move_after = _tick + START_DELAY_TICKS
 	if unit.status == "blocked":
