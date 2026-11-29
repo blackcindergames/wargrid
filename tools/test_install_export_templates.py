@@ -30,7 +30,8 @@ def fake_templates() -> bytes:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as bundle:
         for name in install_export_templates.WANTED:
-            bundle.writestr(f"templates/{name}", f"content of {name}".encode())
+            entry = zipfile.ZipInfo(f"templates/{name}", date_time=(1980, 1, 1, 0, 0, 0))
+            bundle.writestr(entry, f"content of {name}".encode())
     return buffer.getvalue()
 
 
