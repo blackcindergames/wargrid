@@ -24,7 +24,7 @@ const TC := 13
 const GUARD_SCAN := 13.2
 
 func cases() -> Array[Callable]:
-	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_foundation_lights_nothing, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_unit_visibility_outcomes, test_one_lit_footprint_cell_is_visible, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_order_grace_at_execute, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_auto_target_needs_vision, test_auto_target_skips_ghost, test_bot_state_filtered, test_view_state_filtered, test_hidden_shooter_not_in_view, test_first_wave_goes_to_unchecked_start, test_scout_heads_for_unchecked_start, test_released_scout_returns_home, test_first_wave_attacks_what_scout_lit, test_no_scout_from_builders_and_collectors, test_only_a_vehicle_scouts, test_wave_goes_to_last_seen_unit, test_wave_goes_to_longest_unlit_pile, test_same_commands_same_fog, test_grey_deadline_is_hashed, test_passenger_adds_no_disc, test_enemy_passenger_not_in_bot_state, test_last_seen_is_hashed, test_defence_attack_on_destroyed_ghost_accepted, test_hidden_attacker_does_not_pull_guards, test_order_grace_edge, test_masked_ghost_attack_skipped, test_hidden_footprint_not_in_nav, test_bot_commands_ignore_the_hidden_enemy_start]
+	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_foundation_lights_nothing, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_unit_visibility_outcomes, test_one_lit_footprint_cell_is_visible, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_order_grace_at_execute, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_auto_target_needs_vision, test_auto_target_skips_ghost, test_bot_state_filtered, test_view_state_filtered, test_hidden_shooter_not_in_view, test_first_wave_goes_to_unchecked_start, test_scout_heads_for_unchecked_start, test_released_scout_returns_home, test_first_wave_attacks_what_scout_lit, test_no_scout_from_builders_and_collectors, test_only_a_vehicle_scouts, test_wave_goes_to_last_seen_unit, test_wave_goes_to_longest_unlit_pile, test_same_commands_same_fog, test_grey_deadline_is_hashed, test_passenger_adds_no_disc, test_enemy_passenger_not_in_bot_state, test_last_seen_is_hashed, test_defence_attack_on_destroyed_ghost_accepted, test_hidden_attacker_does_not_pull_guards, test_order_grace_edge, test_masked_ghost_attack_skipped, test_hidden_footprint_not_in_nav, test_bot_commands_ignore_the_hidden_enemy_start, test_blind_bot_ignores_scrambled_hidden_enemy]
 
 func world() -> RefCounted:
 	var sim = Simulation.new([], SIZE)
@@ -984,4 +984,47 @@ func test_bot_commands_ignore_the_hidden_enemy_start(runner) -> bool:
 	var nearest: Array = ["move", [north.car], [69.5, 168.5]]
 	runner.check(north.car >= 0 and north.rows.has(nearest), "FOG27 fixture: the bot sends its car to the nearest start spot, Ashfall start 2 (69.5, 168.5), got %s" % str(north.rows))
 	runner.check(north.rows == west.rows, "FOG27 the same bot observations with the enemy on Ashfall start 6 or start 1 give the same commands, got %s versus %s" % [str(north.rows), str(west.rows)])
+	return true
+
+const BLIND_WINDOW := 240
+
+func enemy_rows(sim, owner: int) -> Array:
+	var state: Dictionary = sim.snapshot()
+	var rows: Array = []
+	for key in ["entities", "buildings"]:
+		for row: Dictionary in state[key]:
+			if row.owner == owner: rows.append(row)
+	return rows
+
+func enemy_signature(sim) -> Array:
+	var signature: Array = enemy_rows(sim, 1).map(func(row: Dictionary) -> String: return "%s %s %s" % [row.kind, str(row.get("position", row.get("origin"))), str(row.hp)])
+	signature.sort()
+	return signature
+
+func scramble_hidden_enemy(sim, keep: bool) -> void:
+	for row: Dictionary in enemy_rows(sim, 1):
+		if keep: Fixture.set_hp(sim, row.id, 1)
+	var cell: Vector2i = MapData.start_cell(sim.map_data(), 1)
+	var added: Array[int] = [Fixture.add_completed(sim, 1, "usa_barracks", cell + Vector2i(10, -10))]
+	for step in 3: added.append(spawn_near(sim, 1, "usa_rifle_infantry", 5 + step))
+	for id in added:
+		if not keep: sim.remove_object(id)
+
+func blind_commands(enemy_spot: int, keep: bool) -> Dictionary:
+	var sim = Skirmish.create(false, "human", {1: "usa", 2: "usa"}, ASHFALL, [enemy_spot, 3] as Array[int], 2, [11, 12] as Array[int])
+	while sim.tick() < 600: sim.step()
+	var car: int = spawn_near(sim, 2, "usa_light_vehicle", 0)
+	spawn_near(sim, 2, "usa_rifle_infantry", 3)
+	scramble_hidden_enemy(sim, keep)
+	var rows: Array = decide_for(sim, 2, BLIND_WINDOW, func(command: Dictionary) -> bool: return command.player == 2)
+	var all_hidden: bool = not enemy_rows(sim, 1).is_empty() and enemy_rows(sim, 1).all(func(row: Dictionary) -> bool: return visibility(sim, 2, row.id) == "hidden")
+	return {"car": car, "all_hidden": all_hidden, "signature": enemy_signature(sim), "rows": rows.map(func(command: Dictionary) -> Array: return [command.type, command.get("entity_ids", []), command.get("target", [])])}
+
+func test_blind_bot_ignores_scrambled_hidden_enemy(runner) -> bool:
+	var plain: Dictionary = blind_commands(6, false)
+	var scrambled: Dictionary = blind_commands(1, true)
+	runner.check(plain.all_hidden and scrambled.all_hidden, "FOG28 fixture: every enemy object stays hidden from the bot's team for the whole window")
+	runner.check(plain.signature != scrambled.signature and plain.signature.size() != scrambled.signature.size(), "FOG28 fixture: the scramble changes the hidden enemy's positions, health and number of objects")
+	runner.check(plain.rows.size() >= 2 and plain.rows.any(func(row: Array) -> bool: return row[0] == "move" and row[1] == [plain.car]), "FOG28 fixture: the bot issues commands in the window, scout included, got %s" % str(plain.rows))
+	runner.check(plain.rows == scrambled.rows, "FOG28 scrambling every enemy object the bot's team cannot see (start spot, positions, health, existence) leaves its commands unchanged, got %s versus %s" % [str(plain.rows), str(scrambled.rows)])
 	return true

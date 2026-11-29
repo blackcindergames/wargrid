@@ -68,6 +68,10 @@ static func add_completed(sim: RefCounted, owner: int, kind: String, origin: Vec
 	sim._replace_union(sim._union_cells())
 	return id
 
+static func set_hp(sim: RefCounted, id: int, hp: int) -> void:
+	var row: Dictionary = sim._entities[id] if sim._entities.has(id) else sim._buildings[id]
+	row.hp = hp
+
 static func object(sim: RefCounted, id: int) -> Dictionary:
 	var state: Dictionary = sim.snapshot()
 	for key in ["entities","buildings","sources"]:
