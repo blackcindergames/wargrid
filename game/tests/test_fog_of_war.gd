@@ -24,7 +24,7 @@ const TC := 13
 const GUARD_SCAN := 13.2
 
 func cases() -> Array[Callable]:
-	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_foundation_lights_nothing, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_unit_visibility_outcomes, test_one_lit_footprint_cell_is_visible, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_order_grace_at_execute, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_auto_target_needs_vision, test_auto_target_skips_ghost, test_bot_state_filtered, test_view_state_filtered, test_hidden_shooter_not_in_view, test_first_wave_goes_to_unchecked_start, test_wave_goes_to_last_seen_unit, test_wave_goes_to_longest_unlit_pile, test_same_commands_same_fog, test_grey_deadline_is_hashed, test_passenger_adds_no_disc, test_enemy_passenger_not_in_bot_state, test_last_seen_is_hashed, test_defence_attack_on_destroyed_ghost_accepted, test_hidden_attacker_does_not_pull_guards, test_order_grace_edge, test_masked_ghost_attack_skipped]
+	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_foundation_lights_nothing, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_unit_visibility_outcomes, test_one_lit_footprint_cell_is_visible, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_order_grace_at_execute, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_auto_target_needs_vision, test_auto_target_skips_ghost, test_bot_state_filtered, test_view_state_filtered, test_hidden_shooter_not_in_view, test_first_wave_goes_to_unchecked_start, test_wave_goes_to_last_seen_unit, test_wave_goes_to_longest_unlit_pile, test_same_commands_same_fog, test_grey_deadline_is_hashed, test_passenger_adds_no_disc, test_enemy_passenger_not_in_bot_state, test_last_seen_is_hashed, test_defence_attack_on_destroyed_ghost_accepted, test_hidden_attacker_does_not_pull_guards, test_order_grace_edge, test_masked_ghost_attack_skipped, test_hidden_footprint_not_in_nav]
 
 func world() -> RefCounted:
 	var sim = Simulation.new([], SIZE)
@@ -844,3 +844,31 @@ func test_masked_ghost_attack_skipped(runner) -> bool:
 		for outcome: Dictionary in sim.command_results(): rows.append(outcome.duplicate())
 	runner.check(rows.all(func(outcome: Dictionary) -> bool: return outcome.ok) and target_of(sim, tank) == null, "FOG25 at execute the order is skipped without an error and the tank takes no target, got %s, target %s" % [str(rows), str(target_of(sim, tank))])
 	return true
+
+func blocks(sim, team: int, cell: Vector2i) -> bool:
+	return sim.view_state(team).map.blocked_cells.has([cell.x, cell.y])
+
+func test_hidden_footprint_not_in_nav(runner) -> bool:
+	var sim = world()
+	var building: int = Fixture.add_completed(sim, 2, "usa_barracks", Vector2i(30, 10))
+	var own: int = Fixture.add_completed(sim, 1, "usa_barracks", Vector2i(5, 5))
+	sim.step()
+	runner.check(not blocks(sim, TA, Vector2i(30, 10)), "FOG26 a never-seen enemy footprint is not in view_state(team).map blocked cells")
+	runner.check(blocks(sim, TA, Vector2i(5, 5)) and blocks(sim, TB, Vector2i(30, 10)), "FOG26 an own footprint is")
+	runner.check(blocks(sim, 0, Vector2i(30, 10)) and sim.view_state().map.blocked_cells.has([30, 10]), "FOG26 the unfiltered view keeps every footprint")
+	runner.check(not sim.bot_state(1).has("map") and not sim.bot_state(1).has("blocked_cells"), "FOG26 bot_state carries no map")
+	var scout: int = sim.spawn(1, Vector2(29.5, 11.5), SCOUT)
+	stepped(sim, 3)
+	runner.check(blocks(sim, TA, Vector2i(30, 10)), "FOG26 a seen enemy footprint is in the view")
+	sim.remove_object(scout)
+	stepped(sim, PERSIST + 1)
+	runner.check(visibility(sim, 1, building) == "ghost" and blocks(sim, TA, Vector2i(30, 10)), "FOG26 a ghost's footprint stays")
+	sim.remove_object(building)
+	stepped(sim, 2)
+	runner.check(visibility(sim, 1, building) == "ghost" and blocks(sim, TA, Vector2i(30, 10)), "FOG26 the ghost of a destroyed building keeps its footprint")
+	sim.spawn(1, Vector2(29.5, 11.5), SCOUT)
+	stepped(sim, 2)
+	runner.check(not blocks(sim, TA, Vector2i(30, 10)), "FOG26 a footprint of a dropped ghost leaves the view")
+	runner.check(own > 0 and sim.view_state(TA).map.size == [SIZE.x, SIZE.y], "FOG26 the map size is kept")
+	return true
+

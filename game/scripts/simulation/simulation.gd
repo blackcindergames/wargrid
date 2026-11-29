@@ -41,6 +41,7 @@ var _sources: Dictionary = {}
 var _terrain_cells: Array[Vector2i] = []
 var _terrain_cache: Array = []
 var _terrain_cached: bool = false
+var _view_maps: Dictionary = {}
 var _command_results: Array[Dictionary] = []
 var _next_production_id: int = 1
 var _tick: int = 0
@@ -842,11 +843,35 @@ func view_state(team: int = -1) -> Dictionary:
 	part = Profiler.begin()
 	var buildings: Array = _shown_buildings(team)
 	Profiler.end(&"view.buildings", part)
-	var result: Dictionary = {"tick": _tick, "map": _navigation.snapshot(), "players": _player_snapshots(true), "buildings": buildings, "sources": _sorted_copies(_sources), "command_results": _command_results.duplicate(true), "match": _match.duplicate(true) if _match != null else null, "units": units}
+	var result: Dictionary = {"tick": _tick, "map": _view_map(team, buildings), "players": _player_snapshots(true), "buildings": buildings, "sources": _sorted_copies(_sources), "command_results": _command_results.duplicate(true), "match": _match.duplicate(true) if _match != null else null, "units": units}
 	if not _crates.is_empty(): result.crates = _crates.duplicate(true)
 	if team > 0: result.fog = _fog.mask(team)
 	Profiler.end(&"view_state", zone)
 	return result
+
+# Terrain, source and shown-building blocks only: the full snapshot would draw a never-seen enemy base through the fog.
+func _view_map(team: int, buildings: Array) -> Dictionary:
+	var full: Dictionary = _navigation.snapshot()
+	if team <= 0: return full
+	var shown: Array[Vector2i] = []
+	for row: Dictionary in buildings: shown.append_array(Construction.cells(row.kind,Vector2i(row.origin[0],row.origin[1])))
+	var cached: Dictionary = _view_maps.get(team,{})
+	if not cached.is_empty() and is_same(cached.full,full) and cached.shown == shown: return cached.map
+	var cells: Array[Vector2i] = _terrain_cells.duplicate()
+	for source: Dictionary in _sources.values(): cells.append_array(Construction.block(Registry.source_footprint(source),Vector2i(source.origin[0],source.origin[1])))
+	cells.append_array(shown)
+	cells.sort_custom(func(a: Vector2i,b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+	var pairs: Array = []
+	for cell: Vector2i in cells:
+		if not pairs.is_empty() and pairs.back()[0] == cell.x and pairs.back()[1] == cell.y: continue
+		var pair: Array = [cell.x,cell.y]
+		pair.make_read_only()
+		pairs.append(pair)
+	pairs.make_read_only()
+	var map: Dictionary = {"size": full.size, "blocked_cells": pairs}
+	map.make_read_only()
+	_view_maps[team] = {"full": full, "shown": shown, "map": map}
+	return map
 
 func _view_rows(team: int) -> RefCounted:
 	var ids: Array = _entities.keys()
