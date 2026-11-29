@@ -50,7 +50,7 @@ Early development; the latest build is on the [Releases](https://github.com/blac
 What is done and what comes next (generated from [packages](docs/packages.md) and [STATUS](docs/STATUS.md)):
 
 <!-- roadmap:begin -->
-**22 of 50 parts done**
+**22 of 49 parts done**
 
 | | What | State |
 | --- | --- | --- |
@@ -98,11 +98,10 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 | 💡 | Order controls | Later |
 | 💡 | Smoother big moves | Later |
 | 💡 | Crowds that sort themselves | Later |
+| 💡 | Team up with a bot | Later |
 | 💡 | Ground batch A | Later |
 | 💡 | Fight over income points | Later |
-| 💡 | Wrecks | Later |
 | 💡 | Ground batch B | Later |
-| 💡 | Team up with a bot | Later |
 | 💡 | Bots worth playing | Later |
 <!-- roadmap:end -->
 
@@ -115,9 +114,9 @@ Performance against the low-end budget (generated):
 | --- | --- | --- | --- | --- |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 188% | 🆕 first run | 2026-11-22 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 108% | 🆕 first run | 2026-11-22 |
-| Drawing the screen | 🟢 OK | ████████░░ 81% | 🔺 12% worse (busy host) | 2026-11-29 |
+| Drawing the screen | 🟢 OK | ████████░░ 83% | 🔺 2% worse | 2026-11-29 |
+| Drawing the screen, big map (Ashfall) | 🟢 OK | ███████░░░ 76% | 🔺 5% worse | 2026-11-29 |
 | Combat, normal fights | 🟢 OK | ███████░░░ 74% | 🔺 2% worse (busy host) | 2026-11-29 |
-| Drawing the screen, big map (Ashfall) | 🟢 OK | ███████░░░ 72% | 🔻 6% better (busy host) | 2026-11-29 |
 | Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 54% | 🔺 1% worse (busy host) | 2026-11-29 |
 | Unit movement | 🟢 OK | ████░░░░░░ 45% | 🔺 3% worse (busy host) | 2026-11-29 |
 | Unit movement, slowest moments | 🟢 OK | ████░░░░░░ 43% | 🔺 3% worse (busy host) | 2026-11-29 |

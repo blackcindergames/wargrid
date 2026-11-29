@@ -738,15 +738,15 @@ Stealth and detection, hacking, hijacking and capture: they need fog's visibilit
 
 **Proposed exit gate:** the fairness suite (research §9) with zero violations, including a hidden-state invariance test (changing hidden enemy state leaves the bot's commands identical); the bot beats the M4 skirmish policy and a passive player across seeded matches in both slots, and defends; a ledger row for three bots on Ashfall, with bot thinking as its own area in the README performance table (user, 2026-11-16); a local user playtest (online 3v3 needs M9).
 
-### M8.1 — Difficulty levels and play styles (proposed 2026-11-05, scope not approved)
+### M8.1 — Difficulty levels and play styles (proposed 2026-11-05, scope approved 2026-11-29 by the user)
 
 **User answer (2026-11-08):** three play styles besides "random": aggressive, economic, defensive: [design answers](reference/design-answers-2026-11-08.md#bots-m81).
 
 **User decisions (2026-11-05):** every level keeps a human-plausible command budget (larger at higher levels), play styles are selectable next to difficulty with "random" as an option. **User decisions (2026-11-18), replacing the level count and order:** six levels: Cadet, Recruit, Regular (default), Veteran, Elite, Nemesis; one bot with a skill profile per level; Regular is built first as the baseline; a level ships only if it clearly beats the one below; human checks by one-tap ratings and logged matches ([bot difficulty design](reference/design-answers-2026-11-08.md#bot-difficulty-design-user-2026-11-18)).
 
-**Proposed scope (not approved; level count and order replaced by the 2026-11-18 design):** levels differ by removing competence (opening repertoire, scouting, prediction quality, counters, fight judgement, retreat, multi-front play, team coordination, budget size), never by changing economy or rules and never by fake weakness such as idle workers or cancelled units. Styles (aggressive, economic, defensive, raider, adaptive) are separate from skill; scenario or command-line setting until the M9 lobby.
+**Scope (approved 2026-11-29, user; level count and order replaced by the 2026-11-18 design):** levels differ by removing competence (opening repertoire, scouting, prediction quality, counters, fight judgement, retreat, multi-front play, team coordination, budget size), never by changing economy or rules and never by fake weakness such as idle workers or cancelled units. Styles (aggressive, economic, defensive, raider, adaptive) are separate from skill; scenario or command-line setting until the M9 lobby.
 
-**Proposed exit gate:** a ladder test (each level beats the one below: at least 60 % of decided matches over three maps, all faction pairs, both slots and five or more random start values, the 95 % interval's low end above 50 %, ahead in each slot; user 2026-11-18), styles of one level inside a strength band, the fairness suite still at zero violations, and a user playtest at two or more levels.
+**Exit gate (approved 2026-11-29, user):** a ladder test (each level beats the one below: at least 60 % of decided matches over three maps, all faction pairs, both slots and five or more random start values, the 95 % interval's low end above 50 %, ahead in each slot; user 2026-11-18), styles of one level inside a strength band, the fairness suite still at zero violations, and a user playtest at two or more levels.
 
 ### M9 — 3v3 online
 

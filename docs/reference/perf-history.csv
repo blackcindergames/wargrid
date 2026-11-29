@@ -2518,3 +2518,13 @@ date,commit,label,machine,metric,scenario,run,p95_ms,p99_ms,mean_ms,method,load,
 2026-11-29,4c9d8983,P23 merge,dev,plumbing,team_match_pump:profile,1,,,1.4623,P1,3.04,log sha256:e1edd9ec2543
 2026-11-29,4c9d8983,P23 merge,dev,team_tick,team_match:profile,1,3.684,,2.0207,P1,3.04,log sha256:e1edd9ec2543
 2026-11-29,4c9d8983,P23 merge,dev,step,team_match:profile,1,2.991,,1.8276,P1,3.04,log sha256:e1edd9ec2543
+2026-11-29,2fd31fc5+dirty,P23 and F68 merges rendered,dev,frame_interval,open,1,0.343,2.003,,P1,2.03,log sha256:0595a80a061f
+2026-11-29,2fd31fc5+dirty,P23 and F68 merges rendered,dev,tick_frame,open,1,2.338,2.567,,tick-frame,2.03,log sha256:0595a80a061f
+2026-11-29,2fd31fc5+dirty,P23 and F68 merges rendered,dev,frame_interval,dense,1,0.318,1.99,,P1,2.03,log sha256:0595a80a061f
+2026-11-29,2fd31fc5+dirty,P23 and F68 merges rendered,dev,tick_frame,dense,1,2.536,3.203,,tick-frame,2.03,log sha256:0595a80a061f
+2026-11-29,2fd31fc5+dirty,P23 and F68 merges rendered,dev,frame_interval,ashfall,1,0.862,2.603,,P1,2.03,log sha256:0595a80a061f
+2026-11-29,2fd31fc5+dirty,P23 and F68 merges rendered,dev,tick_frame,ashfall,1,2.318,2.679,,tick-frame,2.03,log sha256:0595a80a061f
+2026-11-29,2fd31fc5+dirty,P23 and F68 merges rendered,dev,frame_interval,horde,1,0.353,3.657,,P1,2.03,log sha256:0595a80a061f
+2026-11-29,2fd31fc5+dirty,P23 and F68 merges rendered,dev,tick_frame,horde,1,5.212,5.669,,tick-frame,2.03,log sha256:0595a80a061f
+2026-11-29,2fd31fc5+dirty,P23 and F68 merges rendered,dev,frame_interval,team2v2,1,2.04,2.717,,P1,2.03,log sha256:0595a80a061f
+2026-11-29,2fd31fc5+dirty,P23 and F68 merges rendered,dev,tick_frame,team2v2,1,2.219,2.833,,tick-frame,2.03,log sha256:0595a80a061f

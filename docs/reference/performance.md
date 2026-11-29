@@ -15,9 +15,9 @@ Status: **UPDATE 2026-11-11 (PERFORMANCE NEXT, see the History rows at the end):
 | **3v3 match, background upkeep (real 3v3)** | 🔴 Over | ██████████▶ 154% | 🔺 1% worse (busy host) | 2026-11-29 |
 | **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 153% | 🔺 3% worse (busy host) | 2026-11-29 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 108% | 🆕 first run | 2026-11-22 |
-| Drawing the screen | 🟢 OK | ████████░░ 81% | 🔺 12% worse (busy host) | 2026-11-29 |
+| Drawing the screen | 🟢 OK | ████████░░ 83% | 🔺 2% worse | 2026-11-29 |
+| Drawing the screen, big map (Ashfall) | 🟢 OK | ███████░░░ 76% | 🔺 5% worse | 2026-11-29 |
 | Combat, normal fights | 🟢 OK | ███████░░░ 74% | 🔺 2% worse (busy host) | 2026-11-29 |
-| Drawing the screen, big map (Ashfall) | 🟢 OK | ███████░░░ 72% | 🔻 6% better (busy host) | 2026-11-29 |
 | Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 54% | 🔺 1% worse (busy host) | 2026-11-29 |
 | Unit movement | 🟢 OK | ████░░░░░░ 45% | 🔺 3% worse (busy host) | 2026-11-29 |
 | Unit movement, slowest moments | 🟢 OK | ████░░░░░░ 43% | 🔺 3% worse (busy host) | 2026-11-29 |
@@ -34,8 +34,8 @@ Details:
 - combat stress p95: 166% of budget, exceeded (P23 merge, 2026-11-29), 3% slower than P23 straight routes (worst vs worst); run-to-run spread up to 41%, busy host (load 3.0)
 - plumbing, movement layouts: 153% of budget, exceeded (P23 merge, 2026-11-29), 3% slower than P23 straight routes (worst vs worst); run-to-run spread not measured, busy host (load 3.0)
 - plumbing, horde: 223% of budget, exceeded (P23 merge, 2026-11-29), 3% slower than P23 straight routes (worst vs worst); run-to-run spread not measured, busy host (load 3.0)
-- rendered tick-frame p95: 81% of budget (P23 straight routes, 2026-11-29), 12% slower than auto 2871d40e rendered (worst vs worst); run-to-run spread not measured, busy host (load 4.7)
-- Ashfall tick-frame p95: 72% of budget (P23 straight routes, 2026-11-29), 6% faster than auto 2871d40e rendered (worst vs worst); run-to-run spread not measured, busy host (load 4.7)
+- rendered tick-frame p95: 83% of budget (P23 and F68 merges rendered, 2026-11-29), 2% slower than P23 straight routes (worst vs worst); run-to-run spread not measured
+- Ashfall tick-frame p95: 76% of budget (P23 and F68 merges rendered, 2026-11-29), 5% slower than P23 straight routes (worst vs worst); run-to-run spread not measured
 - lockstep p99: 12% of budget (P23 merge, 2026-11-29), 11% slower than P23 straight routes (worst vs worst); run-to-run spread not measured, busy host (load 3.0)
 - deck frame p95: 188% of budget, exceeded (Deck frame goal main, 2026-11-22), no previous run; run-to-run spread not measured
 - deck frame p99: 108% of budget, exceeded (Deck frame goal main, 2026-11-22), no previous run; run-to-run spread not measured
@@ -369,7 +369,7 @@ python3 -I tools/serve_web_bench.py build/web-bench build/web-results         # 
 
 The `wargrid_bench` feature tag (presets `Web Bench`, `macOS Bench`, `Linux Bench`) swaps the main loop to `WargridBenchRunner`, which runs the movement, combat and team-match workloads in 30-tick chunks per frame and prints the benchmark summary lines; the web build posts them to the server's `/result`, which writes one log per run. On another device, copy the export and the server there and open the page on its own localhost (cross-origin isolation needs a secure context).
 
-**Steam Deck as a test device (user, 2026-11-06).** The user's Deck is available for Linux x86_64 and browser (WebAssembly) runs: SSH as `deck@<address>` with the Mac's key (no password prompt); ask the user for the current address (DHCP), to switch to Desktop Mode and to plug it in (check `/sys/class/power_supply/ACAD/online` is `1`). `sshd` is left running but only survives a reboot if the user enabled it. Install the pinned Godot Linux build checked against the CI SHA-256, work in one folder under `~`, and on cleanup remove only what the run created (`~/.local/share/godot` also holds another project's data). Firefox is installed as a flatpak; start it with `systemd-run --user flatpak run org.mozilla.firefox <url>`, and run servers as `systemd-run --user` units, because plain background processes die with the SSH session. Opening a window on the Deck needs the user's OK like any visible check.
+**Steam Deck as a test device (user, 2026-11-06).** The user's Deck is available for Linux x86_64 and browser (WebAssembly) runs: SSH with `ssh steamdeck-agent`, a host alias in the Mac's SSH config (user, 2026-11-29; formerly `deck@<address>` with the address asked each time); ask the user to switch to Desktop Mode and to plug it in (check `/sys/class/power_supply/ACAD/online` is `1`). `sshd` is left running but only survives a reboot if the user enabled it. Install the pinned Godot Linux build checked against the CI SHA-256, work in one folder under `~`, and on cleanup remove only what the run created (`~/.local/share/godot` also holds another project's data). Firefox is installed as a flatpak; start it with `systemd-run --user flatpak run org.mozilla.firefox <url>`, and run servers as `systemd-run --user` units, because plain background processes die with the SSH session. Opening a window on the Deck needs the user's OK like any visible check.
 
 ## Post-M7 performance spike (2026-11)
 
