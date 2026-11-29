@@ -4,6 +4,7 @@ usage: install_export_templates.py EXPECTED_SHA256 VERSION   (VERSION like 4.7.2
 """
 
 import hashlib
+import json
 import os
 import sys
 import tempfile
@@ -20,6 +21,11 @@ WANTED = (
     "macos.zip",
     "web_nothreads_release.zip",
 )
+STAMP = ".installed.json"  # archive pin plus the SHA-256 of each installed file
+
+
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
 
 
 def templates_dir(version: str) -> Path:
@@ -27,10 +33,20 @@ def templates_dir(version: str) -> Path:
     return base / "export_templates" / version.replace("-", ".")
 
 
+def intact(target: Path, expected: str) -> bool:
+    try:
+        stamp = json.loads((target / STAMP).read_text())
+        return stamp["archive"] == expected and all(
+            sha256((target / name).read_bytes()) == stamp["files"][name] for name in WANTED
+        )
+    except (OSError, ValueError, KeyError):
+        return False
+
+
 def main() -> None:
     expected, version = sys.argv[1], sys.argv[2]
     target = templates_dir(version)
-    if all((target / name).exists() for name in WANTED):
+    if intact(target, expected):
         print("templates already installed:", target)
         return
     with tempfile.TemporaryDirectory() as scratch:
@@ -43,9 +59,13 @@ def main() -> None:
         if digest.hexdigest() != expected:
             raise SystemExit(f"export template checksum mismatch: {digest.hexdigest()}")
         target.mkdir(parents=True, exist_ok=True)
+        files = {}
         with zipfile.ZipFile(archive) as bundle:
             for name in WANTED:
-                (target / name).write_bytes(bundle.read(f"templates/{name}"))
+                data = bundle.read(f"templates/{name}")
+                (target / name).write_bytes(data)
+                files[name] = sha256(data)
+        (target / STAMP).write_text(json.dumps({"archive": expected, "files": files}))
     print("templates installed:", target)
 
 
