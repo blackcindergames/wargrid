@@ -3,19 +3,19 @@
 <p align="center"><img src="game/icon.png" width="128" alt="Wargrid emblem: a navy shield with an isometric desert grid tile and blue and red chevrons"></p>
 
 <p align="center">
-  <b>A free, open-source real-time strategy game in the spirit of Command &amp; Conquer: Generals – Zero Hour.</b><br>
+  <b>A free, open-source isometric real-time strategy game with three factions.</b><br>
   Build a base, secure your supplies and outfight a bot or a friend, in the browser or on the desktop.
 </p>
 
 <p align="center">
-  <a href="https://wargrid.pdstuber.dev"><b>Play in the browser</b></a>
+  <a href="https://wargrid.blackcindergames.com"><b>Play in the browser</b></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/pdstuber/wargrid/releases">Download for Linux, Windows and macOS</a>
+  <a href="https://github.com/blackcindergames/wargrid/releases">Download for Linux, Windows and macOS</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/pdstuber/wargrid/actions/workflows/ci.yml"><img src="https://github.com/pdstuber/wargrid/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
-  <a href="https://github.com/pdstuber/wargrid/releases"><img src="https://img.shields.io/github/v/release/pdstuber/wargrid" alt="Latest release"></a>
+  <a href="https://github.com/blackcindergames/wargrid/actions/workflows/ci.yml"><img src="https://github.com/blackcindergames/wargrid/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="https://github.com/blackcindergames/wargrid/releases"><img src="https://img.shields.io/github/v/release/blackcindergames/wargrid" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue" alt="License: GPL-3.0-or-later"></a>
 </p>
 
@@ -25,7 +25,7 @@
 
 *USA against China on Dry Wells, both sides played by the skirmish bot, four seconds after the armies first met (3:41 of game time, tick 6630). Captured by a script, so it is redone whenever the look changes.*
 
-Wargrid is an isometric RTS written in Godot 4 and typed GDScript. Its design follows Zero Hour (factions, base building, supply economy, combat feel and pacing); the code is Wargrid's own and leaves out the original's known bugs and slow paths. Not affiliated with or endorsed by Electronic Arts, see [License](#license).
+Wargrid is an isometric RTS written in Godot 4 and typed GDScript. It is inspired by Command & Conquer: Generals – Zero Hour (factions, base building, supply economy, combat feel and pacing); the code is Wargrid's own and leaves out the original's known bugs and slow paths. Not affiliated with or endorsed by Electronic Arts, see [License](#license).
 
 ## What's in it
 
@@ -38,19 +38,19 @@ Wargrid is an isometric RTS written in Godot 4 and typed GDScript. Its design fo
 
 ## Play
 
-- **In the browser:** https://wargrid.pdstuber.dev (verified in Safari; Chrome and Firefox untested).
-- **Desktop:** Linux, Windows and macOS zips on the [Releases](https://github.com/pdstuber/wargrid/releases) page. Builds are unsigned: on macOS 15 and later open System Settings > Privacy & Security > Open Anyway after the first blocked start (or run `xattr -dr com.apple.quarantine Wargrid.app` once); on Windows, SmartScreen needs More info, Run anyway.
-- **Online with a friend:** one player clicks *Create match* and shares the match code; the other enters it and clicks *Join*. The host chooses the map; the other player's game checks it. Both need the same version.
+- **In the browser:** https://wargrid.blackcindergames.com (verified in Safari; Chrome and Firefox untested).
+- **Desktop:** Linux, Windows and macOS zips on the [Releases](https://github.com/blackcindergames/wargrid/releases) page. Builds are unsigned: on macOS 15 and later open System Settings > Privacy & Security > Open Anyway after the first blocked start (or run `xattr -dr com.apple.quarantine Wargrid.app` once); on Windows, SmartScreen needs More info, Run anyway.
+- **Online with a friend:** one player picks *Host game* and shares the code that appears; the other enters it under *Join game*. The host can keep changing the map and the bots, and the friend sees each change. Once the friend is in, the host clicks *Start match*. Both need the same version.
 - **From source:** Godot 4.7.2, see [setup and commands](docs/development.md#setup-and-commands).
 
 ## Status
 
-Early development; the latest build is on the [Releases](https://github.com/pdstuber/wargrid/releases) page. Playable today: three factions, skirmish against a bot and online 1v1 on Dry Wells, Broken Crown or Ashfall. The long-term target is 3v3 online, friends against bots; scope and milestones are in the [blueprint](docs/blueprint.md).
+Early development; the latest build is on the [Releases](https://github.com/blackcindergames/wargrid/releases) page. Playable today: three factions, skirmish against a bot and online 1v1 on Dry Wells, Broken Crown or Ashfall. The long-term target is 3v3 online, friends against bots; scope and milestones are in the [blueprint](docs/blueprint.md). Not accepting outside contributions; bug reports are welcome as issues.
 
 What is done and what comes next (generated from [packages](docs/packages.md) and [STATUS](docs/STATUS.md)):
 
 <!-- roadmap:begin -->
-**15 of 45 parts done**
+**20 of 49 parts done**
 
 | | What | State |
 | --- | --- | --- |
@@ -68,15 +68,20 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 | ✅ | Quick rematch | Done |
 | ✅ | Notes that never block | Done |
 | ✅ | See your selection | Done |
-| ⏭ | Build from the dock | Next |
+| ✅ | Build from the dock | Done |
 | ✅ | Pan with the mouse | Done |
-| 📋 | Know what your factory is making | Planned |
-| 📋 | A short Esc menu | Planned |
-| 📋 | Team up against bots | Planned |
+| ✅ | Know what your factory is making | Done |
+| ✅ | A short Esc menu | Done |
+| ⏭ | Team up against bots | Next |
+| ✅ | A lobby for every match | Done |
+| ✅ | Know what beats what | Done |
+| 📋 | Straight routes | Planned |
 | 📋 | First new units | Planned |
+| 📋 | Fog of war | Planned |
+| 📋 | See the whole map | Planned |
+| 📋 | Hear the whole battlefield | Planned |
 | 📋 | Know why an order failed | Planned |
 | 📋 | Read the battlefield | Planned |
-| 📋 | See the whole map | Planned |
 | 📋 | Reconnect after a drop | Planned |
 | 📋 | More maps | Planned |
 | 📋 | Desync reports that send themselves | Planned |
@@ -92,7 +97,6 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 | 💡 | Order controls | Later |
 | 💡 | Smoother big moves | Later |
 | 💡 | Crowds that sort themselves | Later |
-| 💡 | Fog of war | Later |
 | 💡 | Ground batch A | Later |
 | 💡 | Fight over income points | Later |
 | 💡 | Wrecks | Later |
@@ -110,13 +114,13 @@ Performance against the low-end budget (generated):
 | --- | --- | --- | --- | --- |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 188% | 🆕 first run | 2026-11-22 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 108% | 🆕 first run | 2026-11-22 |
-| Drawing the screen | 🟢 OK | ████████░░ 80% | 🔻 3% better (busy host) | 2026-11-23 |
-| Combat, normal fights | 🟢 OK | ███████░░░ 73% | 🔻 1% better (busy host) | 2026-11-23 |
-| Drawing the screen, big map (Ashfall) | 🟢 OK | ███████░░░ 72% | 🔻 3% better (busy host) | 2026-11-23 |
-| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 58% | ➖ same (busy host) | 2026-11-23 |
-| Unit movement | 🟢 OK | ████░░░░░░ 44% | ➖ same (busy host) | 2026-11-23 |
-| Unit movement, slowest moments | 🟢 OK | ██░░░░░░░░ 26% | 🔺 3% worse (busy host) | 2026-11-23 |
-| Online play overhead | 🟢 OK | █░░░░░░░░░ 11% | 🔺 1% worse (busy host) | 2026-11-23 |
+| Drawing the screen, big map (Ashfall) | 🟢 OK | ███████░░░ 77% | 🔻 2% better | 2026-11-28 |
+| Combat, normal fights | 🟢 OK | ███████░░░ 74% | 🔻 2% better | 2026-11-28 |
+| Drawing the screen | 🟢 OK | ███████░░░ 72% | 🔻 10% better | 2026-11-28 |
+| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 58% | 🔻 2% better | 2026-11-28 |
+| Unit movement | 🟢 OK | ████░░░░░░ 44% | ➖ same | 2026-11-28 |
+| Unit movement, slowest moments | 🟢 OK | ██░░░░░░░░ 25% | ➖ same | 2026-11-28 |
+| Online play overhead | 🟢 OK | █░░░░░░░░░ 11% | 🔺 1% worse | 2026-11-28 |
 
 Percent of the limit for a low-end device, estimated from this Mac, except the Steam Deck rows, which are measured on the Deck (see the ledger for how). 🔺 = used more of the limit than last run. Small changes can be run-to-run noise. As of = when that area was last measured; areas drawn from rendered runs update only at milestone gates.
 
@@ -128,16 +132,14 @@ These areas are over their limit and no known change brings them under it yet, s
 
 | Area | Latest on this Mac | Recent runs → | vs recent runs | As of |
 | --- | --- | --- | --- | --- |
-| Background upkeep, huge crowds (stress) | mean 1.94 ms | ▄▄▄▄▄▄▄▄ | 🔺 1% slower | 2026-11-23 |
-| Combat, huge battles (stress) | p95 2.96 ms | ▄▄▄▄▄▄▄▄ | ➖ same, +1% (noise ±41%) | 2026-11-23 |
-| Background upkeep, armies on the move (stress) | mean 1.33 ms | ▄▄▄▄▄▄▄▄ | 🔺 1% slower | 2026-11-23 |
-| Combat, big armies in the open (stress) | p95 1.91 ms | ▄▄▄▄▄▄▄▄ | ➖ same | 2026-11-23 |
-| Combat, big armies packed close (stress) | p95 1.85 ms | ▄▄▄▄▄▄▄▄ | ➖ same | 2026-11-23 |
-| 3v3 match, background upkeep (real 3v3) | mean 1.13 ms | ▄▄▄▄▄▄▄▄ | ➖ same | 2026-11-23 |
-| 3v3 match, simulation (real 3v3) | p95 2.67 ms | ▁▄▄▄▄▄▄▄ | ➖ same | 2026-11-23 |
-| 3v3 match, bots and simulation (real 3v3) | p95 3.23 ms | ▂▄▄▄▄▄▄▄ | ➖ same | 2026-11-23 |
-
-The latest run of every tracked area was on a busy host.
+| Background upkeep, huge crowds (stress) | mean 1.98 ms | ▄▄▅▄▅▄▄▄ | 🔻 2% faster | 2026-11-28 |
+| Combat, huge battles (stress) | p95 2.93 ms | ▄▄▄▄▅▄▄▄ | ➖ same, -2% (noise ±41%) | 2026-11-28 |
+| Background upkeep, armies on the move (stress) | mean 1.34 ms | ▄▄▄▄▄▄▄▄ | 🔻 1% faster | 2026-11-28 |
+| Combat, big armies in the open (stress) | p95 1.91 ms | ▄▅▄▄▄▄▆▄ | ➖ same, -2% (noise ±41%) | 2026-11-28 |
+| Combat, big armies packed close (stress) | p95 1.86 ms | ▄▄▄▄▄▆▄▄ | ➖ same, -3% (noise ±41%) | 2026-11-28 |
+| 3v3 match, background upkeep (real 3v3) | mean 1.15 ms | ▄▄▄▄▅▅▄▄ | 🔻 3% faster | 2026-11-28 |
+| 3v3 match, simulation (real 3v3) | p95 2.68 ms | ▄▄▄▄▅▅▄▄ | 🔻 4% faster | 2026-11-28 |
+| 3v3 match, bots and simulation (real 3v3) | p95 3.25 ms | ▄▄▄▄▅▅▄▄ | 🔻 4% faster | 2026-11-28 |
 
 Details: [performance ledger](docs/reference/performance.md).
 <!-- perf-table:end -->
@@ -164,4 +166,4 @@ Developed with AI coding agents (Claude Code) working from written plans, review
 
 Code and the Wargrid logo (`game/art/logo-32.png` and the sizes derived from it): GPL-3.0-or-later, see [LICENSE](LICENSE). The Ashfall, Dry Wells and Broken Crown maps (`game/data/maps/`) are converted from Electronic Arts' GPL-3.0 map sources and keep EA's copyright line and additional terms, see the [map notice](game/data/maps/NOTICE.md). Unit and weapon numbers were researched from EA's GPL source and the retail game's configuration; no EA files, art, audio or text are copied. Wargrid is not affiliated with or endorsed by Electronic Arts; Command & Conquer is a trademark of Electronic Arts Inc. and is named only to describe the inspiration.
 
-Released zips and the web build carry `LICENSE`, the map notice, the audio credits (`game/audio/CREDITS.md`), the font license (`game/fonts/PublicSans-OFL.txt`) and Godot's license notices (`GODOT_LICENSES.txt`); the launcher shows the license and the source link, and its Credits button lists the music, voice, map, font, Godot and Wargrid notices. Wargrid-made audio (generated effects, vocoded announcer lines): GPL-3.0-or-later. Music: CC BY 3.0 / 4.0, credited in [game/audio/CREDITS.md](game/audio/CREDITS.md). Wargrid's own art (the art-direction sheets in `docs/art-direction/` and any later Wargrid-made art): GPL-3.0-or-later.
+Released zips and the web build carry `LICENSE`, the map notice, the audio credits (`game/audio/CREDITS.md`), the font license (`game/fonts/PublicSans-OFL.txt`) and Godot's license notices (`GODOT_LICENSES.txt`); the launcher shows the license and the source link, and its Credits button lists the music, voice, map, font, Godot and Wargrid notices. Wargrid-made audio (generated effects, vocoded announcer lines): GPL-3.0-or-later. Free music: CC BY 3.0 / 4.0; released builds also carry licensed music and sound effects (Luca Baradel's ASSAULT pack and Ovani Sound packs), used under their licences inside the compiled game and not part of this repository; both credited in [game/audio/CREDITS.md](game/audio/CREDITS.md). Wargrid's own art (the art-direction sheets in `docs/art-direction/` and any later Wargrid-made art): GPL-3.0-or-later.

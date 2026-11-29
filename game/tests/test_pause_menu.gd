@@ -14,6 +14,15 @@ const SkirmishTests = preload("res://tests/test_skirmish_scene.gd")
 const CameraTests = preload("res://tests/test_camera_keys.gd")
 const HudModel = preload("res://scripts/match/hud_model.gd")
 const ControlGroups = preload("res://scripts/match/control_groups.gd")
+const OnlineTests = preload("res://tests/test_online_scene.gd")
+const SeatFixture = preload("res://tests/seat_fixture.gd")
+const SimSettings = preload("res://scripts/presentation/sim_settings.gd")
+const SimPump = preload("res://scripts/match/sim_pump.gd")
+const PumpTests = preload("res://tests/test_sim_pump.gd")
+const OfflineDriver = preload("res://scripts/match/offline_driver.gd")
+const SkirmishRules = preload("res://scripts/simulation/skirmish.gd")
+const WORKER_LABEL := "Simulation worker"
+const WORKER_HINT := "Takes effect from the next match"
 
 class FakeTransport extends RefCounted:
 	var patient: bool = false
@@ -25,12 +34,13 @@ class FakeTransport extends RefCounted:
 		return out
 	func send_text(_text: String) -> void: pass
 	func closed() -> bool: return close_calls > 0
+	func refused() -> bool: return false
 	func silent(_now: int) -> bool: return false
 	func close() -> void: close_calls += 1
 	func rtt_samples() -> PackedInt64Array: return PackedInt64Array()
 
 func cases() -> Array[Callable]:
-	return [test_esc_toggles_and_defers_to_cancel, test_offline_pauses_sim, test_offline_leave_and_quit, test_online_keeps_running, test_online_leave_confirm, test_online_leave_cancel, test_online_leave_text_and_focus, test_quit_hidden_on_web, test_menu_layout, test_controls_list_shows_every_row, test_controls_list_digits_and_platform_words, test_controls_list_keys_work, test_controls_list_layout]
+	return [test_esc_toggles_and_defers_to_cancel, test_offline_pauses_sim, test_offline_leave_and_quit, test_online_keeps_running, test_online_leave_confirm, test_online_leave_cancel, test_online_leave_text_and_focus, test_online_quit_asks_first, test_menu_buttons, test_faction_guide_page, test_pages_and_back, test_playtest_switch, test_pages_layout, test_mouse_rows_in_button_order, test_controls_list_shows_every_row, test_controls_list_digits_and_platform_words, test_controls_list_keys_work, test_defeated_host_leave_question, test_host_questions_after_friend_left, test_2v2_guest_questions, test_2v2_questions_layout, test_sb5b_worker_switch, test_sb5b_switch_sets_next_match, test_sb5b_start_fallback_reaches_f3_and_header, test_sb5b_fallback_match_keeps_its_mode]
 
 var helper_scratch: String = "user://test-pause-settings-%d.cfg" % OS.get_process_id()
 
@@ -44,6 +54,13 @@ func _helper_off() -> String:
 func _helper_restore(saved: String) -> void:
 	DirAccess.remove_absolute(helper_scratch)
 	AudioSettings.path = saved
+
+func _arrow(code: Key) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.keycode = code
+	event.pressed = true
+	return event
 
 func _esc(main) -> void:
 	var event := InputEventKey.new()
@@ -140,8 +157,15 @@ func test_offline_leave_and_quit(runner) -> bool:
 	var scenes: Array[String] = []
 	main.change_scene = func(path: String) -> void: scenes.append(path)
 	_open_menu(main)
-	_click(main, "Back to main menu")
+	_click(main, "Leave match")
 	runner.check(scenes == [LAUNCHER], "E3 offline leave goes straight to the launcher, got " + str(scenes))
+	main.free()
+	main = await _scene(runner, Skirmish)
+	var quits: Array[int] = [0]
+	main.quit = func() -> void: quits[0] += 1
+	_open_menu(main)
+	_click(main, "Quit")
+	runner.check(quits[0] == 1, "E3 offline Quit quits at once, got %d quits" % quits[0])
 	_helper_restore(saved)
 	main.free()
 	return true
@@ -166,7 +190,7 @@ func test_online_leave_confirm(runner) -> bool:
 	var scenes: Array[String] = []
 	main.change_scene = func(path: String) -> void: scenes.append(path)
 	_esc(main)
-	_click(main, "Back to main menu")
+	_click(main, "Leave match")
 	runner.check(scenes.is_empty() and online.transport.close_calls == 0, "E5 asking does not leave yet")
 	runner.check(main.get_node("HUD/PauseMenu").is_confirming(), "E5 confirmation shown")
 	_click(main, "Leave")
@@ -183,11 +207,11 @@ func test_online_leave_cancel(runner) -> bool:
 	var scenes: Array[String] = []
 	main.change_scene = func(path: String) -> void: scenes.append(path)
 	_esc(main)
-	_click(main, "Back to main menu")
+	_click(main, "Leave match")
 	_click(main, "Cancel")
 	runner.check(scenes.is_empty() and online.transport.close_calls == 0 and online.lockstep.status() != "ended_relay", "E6 cancel keeps the match")
 	runner.check(main.menu_open() and not main.get_node("HUD/PauseMenu").is_confirming(), "E6 back on the main menu list")
-	_click(main, "Back to main menu")
+	_click(main, "Leave match")
 	_esc(main)
 	runner.check(main.menu_open() and not main.get_node("HUD/PauseMenu").is_confirming(), "E6 Esc in the confirmation returns to the list")
 	main.free()
@@ -209,13 +233,14 @@ func test_online_leave_text_and_focus(runner) -> bool:
 		var scenes: Array[String] = []
 		main.change_scene = func(path: String) -> void: scenes.append(path)
 		_esc(main)
-		_click(main, "Back to main menu")
+		_click(main, "Leave match")
 		await runner.process_frame
 		await runner.process_frame
 		var menu: Control = main.get_node("HUD/PauseMenu")
 		var question: Label = menu.find_children("*", "Label", true, false).filter(func(label: Label) -> bool: return label.is_visible_in_tree())[0]
 		runner.check(question.text == "Leave the match? Your opponent wins and the room closes.", "E9 the leave question says what happens, got '%s'" % question.text)
 		runner.check(Rect2(Vector2.ZERO, Vector2(size)).encloses(question.get_global_rect()) and question.get_global_rect().size.y > 0.0, "E9 the question sits inside %s, rect %s" % [size, question.get_global_rect()])
+		await _confirm_on_one_line(runner, main, Rect2(Vector2.ZERO, Vector2(size)), "E9 1v1 leave at %s" % size, [PauseMenu.LEAVE_QUESTION])
 		var cancel: Button = menu.find_children("*", "Button", true, false).filter(func(button: Button) -> bool: return button.text == "Cancel")[0]
 		runner.check(main.get_viewport().gui_get_focus_owner() == cancel, "E9 Cancel has the focus")
 		var enter := InputEventKey.new()
@@ -225,61 +250,206 @@ func test_online_leave_text_and_focus(runner) -> bool:
 			enter.pressed = pressed
 			main.get_viewport().push_input(enter.duplicate())
 		runner.check(transport.close_calls == 0 and scenes.is_empty() and not menu.is_confirming(), "E9 Enter on the confirmation does not leave, calls %d" % transport.close_calls)
+		_click(main, "Quit")
+		await _confirm_on_one_line(runner, main, Rect2(Vector2.ZERO, Vector2(size)), "E9 1v1 quit at %s" % size, [PauseMenu.QUIT_QUESTION])
 		port.queue_free()
 	return true
 
-func test_quit_hidden_on_web(runner) -> bool:
-	for web in [false, true]:
+func test_online_quit_asks_first(runner) -> bool:
+	var saved: String = _helper_off()
+	var online: Dictionary = await _online(runner)
+	var main = online.main
+	var quits: Array[int] = [0]
+	main.quit = func() -> void: quits[0] += 1
+	var menu: Control = main.get_node("HUD/PauseMenu")
+	_esc(main)
+	_click(main, "Quit")
+	var question: Label = menu.find_children("*", "Label", true, false).filter(func(label: Label) -> bool: return label.is_visible_in_tree())[0]
+	runner.check(quits[0] == 0 and online.transport.close_calls == 0 and menu.is_confirming(), "Q1 online Quit asks first")
+	runner.check(question.text == "Quit the game? Your opponent wins and the room closes.", "Q1 the quit question says what happens, got '%s'" % question.text)
+	_click(main, "Cancel")
+	runner.check(quits[0] == 0 and main.menu_open() and not menu.is_confirming(), "Q1 Cancel keeps the game")
+	_click(main, "Leave match")
+	runner.check(menu.find_children("*", "Label", true, false).filter(func(label: Label) -> bool: return label.is_visible_in_tree())[0].text.begins_with("Leave the match?"), "Q1 Leave match asks its own question after a cancelled Quit")
+	_click(main, "Cancel")
+	_click(main, "Quit")
+	_click(main, "Quit")
+	runner.check(quits[0] == 1, "Q1 confirming quits once, got %d" % quits[0])
+	_helper_restore(saved)
+	main.free()
+	return true
+
+const MENU_BUTTONS: Array[String] = ["Resume", "Settings", "Controls", "Faction guide", "Leave match", "Quit"]
+
+func test_menu_buttons(runner) -> bool:
+	for web: bool in [false, true]:
 		var menu = PauseMenu.new(web)
-		var texts: Array = menu.find_children("*", "Button", true, false).map(func(button: Button) -> String: return button.text)
-		runner.check(texts.has("Quit") != web, "E7 Quit present only off the web (web=%s)" % web)
+		var texts: Array = menu.find_child("Menu", true, false).find_children("*", "Button", true, false).map(func(button: Button) -> String: return button.text)
+		var want: Array = MENU_BUTTONS.slice(0, 5) if web else MENU_BUTTONS
+		runner.check(texts == want, "M1 web=%s: the menu holds only %s, got %s" % [web, want, texts])
 		menu.free()
 	return true
 
-func test_menu_layout(runner) -> bool:
-	for pair: Array in BaseScene.HUD_SIZES:
-		var size: Vector2i = pair[1]
-		var port := BaseScene.sized_port(runner, pair[0], size)
-		var main = await _scene(runner, Skirmish, port)
-		_open_menu(main)
-		BaseScene.select_own_unit(main)
-		await runner.process_frame
-		await runner.process_frame
-		runner.check(main.get_viewport().get_visible_rect().size == Vector2(size), "E8 the viewport really is %s, got %s" % [size, main.get_viewport().get_visible_rect().size])
-		var menu: Control = main.get_node("HUD/PauseMenu")
-		var buttons: Array = menu.find_children("*", "Button", true, false).filter(func(button: Button) -> bool: return button.is_visible_in_tree())
-		var panels: Dictionary = BaseScene.hud_panels(main)
-		runner.check(panels.has("HUD/MenuChip") and panels.has("HUD/Hud/TopStrip") and panels.has("HUD/Hud/SelectionPanel"), "E8 the list holds the Menu chip, the strip and the selection panel at %s, got %s" % [size, panels.keys()])
-		var hud: Array = panels.values()
-		var quality: Button = menu.find_child("Quality", true, false)
-		runner.check(quality != null and quality.is_visible_in_tree() and buttons.has(quality), "E8 quality toggle is visible")
-		var neon: Button = menu.find_child("Neon", true, false)
-		runner.check(neon != null and neon.is_visible_in_tree() and buttons.has(neon), "E8 the Neon toggle is visible at %s" % size)
-		var smooth: Button = menu.find_child("Smooth", true, false)
-		runner.check(smooth != null and smooth.is_visible_in_tree() and buttons.has(smooth), "E8 the Smooth toggle is visible at %s" % size)
-		var destinations: Button = menu.find_child("Destinations", true, false)
-		runner.check(destinations != null and destinations.is_visible_in_tree() and buttons.has(destinations), "E8 the Destinations toggle is visible at %s" % size)
-		var playtest: Button = menu.find_child("Playtest", true, false)
-		runner.check(playtest != null and playtest.is_visible_in_tree() and buttons.has(playtest), "E8 the Playtest toggle is visible at %s" % size)
-		var sliders: Array = menu.find_children("*", "Range", true, false).filter(func(slider: Range) -> bool: return slider.is_visible_in_tree())
-		var labels: Array = menu.find_child("Volume", true, false).find_children("*Label", "Label", true, false)
-		runner.check(sliders.size() == 3 and labels.size() == 4, "E8 menu has 3 sliders and their labels, got %d and %d" % [sliders.size(), labels.size()])
-		var values: Array = menu.find_child("Volume", true, false).find_children("*Value", "Label", true, false)
-		runner.check(values.size() == 3, "E8 menu shows a value for each slider, got %d" % values.size())
-		for control: Control in sliders + labels + values:
-			var rect: Rect2 = control.get_global_rect()
-			runner.check(Rect2(Vector2.ZERO, Vector2(size)).encloses(rect), "E8 %s inside %s" % [control.name, size])
-			for other in hud: runner.check(not rect.intersects(other), "E8 %s clear of HUD text at %s" % [control.name, size])
-			for button: Control in buttons: runner.check(not rect.intersects(button.get_global_rect()), "E8 %s clear of %s at %s" % [control.name, button.name, size])
-		for i in buttons.size():
-			var rect: Rect2 = buttons[i].get_global_rect()
-			runner.check(Rect2(Vector2.ZERO, Vector2(size)).encloses(rect), "E8 button %d inside %s" % [i, size])
-			for other in hud: runner.check(not rect.intersects(other), "E8 button %d clear of HUD text at %s" % [i, size])
-			for j in range(i + 1, buttons.size()): runner.check(not rect.intersects(buttons[j].get_global_rect()), "E8 buttons %d and %d apart at %s" % [i, j, size])
-		port.free()
+static func _shown(menu: Control, part: String) -> bool:
+	var node: Control = menu.find_child(part, true, false)
+	return node != null and node.is_visible_in_tree()
+
+# P21: the guide opens on your faction, tabs switch it, a roster row fills the card with counters by enemy name; no text under 12 px.
+func test_faction_guide_page(runner) -> bool:
+	var main = await _scene(runner, Skirmish)
+	var menu: Control = main.get_node("HUD/PauseMenu")
+	_open_menu(main)
+	var own: String = HudModel.player(main.shown_state, main.local_player).faction
+	runner.check(not own.is_empty() and menu.faction == own, "G1 opening the menu hands it your faction, got '%s'" % menu.faction)
+	menu.faction = "china"
+	_click(main, "Faction guide")
+	await runner.process_frame
+	var guide: Control = menu.find_child("FactionGuide", true, false)
+	(guide.find_child("Roster", true, false).get_child(0) as Button).grab_focus()
+	main.get_viewport().push_input(_arrow(KEY_DOWN))
+	runner.check(guide.selected == "china_rocket_infantry", "G1 the down arrow moves to the next unit in a match, got %s" % guide.selected)
+	main.get_viewport().push_input(_arrow(KEY_UP))
+	var outside: Array = []
+	for i: int in 12:
+		main.get_viewport().push_input(_arrow(KEY_TAB))
+		var owner: Control = main.get_viewport().gui_get_focus_owner()
+		if owner == null or not guide.is_ancestor_of(owner): outside.append(owner)
+	runner.check(outside.is_empty(), "G1 Tab stays inside the guide in a match, reached %s" % [outside])
+	guide.show_faction("china", "china")
+	runner.check(guide.faction == "china" and guide.find_child("Tab_china", true, false).button_pressed and _shown(guide, "Roster"), "G1 the guide opens on your faction's tab, got %s" % guide.faction)
+	runner.check(guide.selected == "china_rifle_infantry" and guide.find_child("Name", true, false).text == "Militia", "G1 the first roster row is shown, got %s" % guide.selected)
+	var sizes: Array = []
+	for id: String in ["usa", "china", "frc"]:
+		guide.find_child("Tab_" + id, true, false).pressed.emit()
+		for row: Button in guide.find_child("Roster", true, false).get_children():
+			row.pressed.emit()
+			await runner.process_frame
+			if not sizes.has(guide.size): sizes.append(guide.size)
+	runner.check(sizes.size() == 1, "G1 the guide keeps one size on every tab and unit, got %s" % [sizes])
+	guide.find_child("Tab_usa", true, false).pressed.emit()
+	await runner.process_frame
+	runner.check(guide.faction == "usa" and not guide.find_child("Tab_china", true, false).button_pressed and guide.find_child("Roster", true, false).get_child_count() == 6, "G1 the USA tab shows USA's six units")
+	(guide.find_child("Roster", true, false).get_node("usa_rocket_infantry") as Button).pressed.emit()
+	await runner.process_frame
+	var words: Array = guide.find_child("Counters", true, false).find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+	runner.check(words.has("BEATS") and words.has("WEAK AGAINST") and words.find("BEATS") < words.find("Medium Tank") and words.find("Medium Tank") < words.find("WEAK AGAINST") and words.has("China · you") and words.has("Militia"), "G1 the Rocket Trooper's card names the Medium Tank under Beats, columns marked yours, got %s" % [words])
+	var tiny: Array = guide.find_children("*", "Label", true, false).filter(func(label: Label) -> bool: return label.get_theme_font_size(&"font_size") < 12)
+	runner.check(tiny.is_empty(), "G1 no text under 12 px on a card with counters, got %s" % [tiny.map(func(label: Label) -> String: return label.text)])
+	var strip: Array = guide.find_child("DamageAgainst", true, false).get_children().map(func(label: Label) -> String: return label.text)
+	runner.check(strip == ["DAMAGE AGAINST", "Infantry", "Barely", "Light vehicles", "Half", "Tanks", "Full", "Buildings", "Half"], "G1 the Rocket Trooper's damage strip reads the armour table, got %s" % [strip])
+	guide.find_child("Tab_frc", true, false).pressed.emit()
+	await runner.process_frame
+	var empty: Array = guide.find_child("Counters", true, false).find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+	runner.check(empty.count("None cleanly. Closest:") == 1 and empty.count("None cleanly.") == 2 and empty.has("Rotary Gun Tank") and not empty.has("Rifleman") and not empty.has("–"), "G1 the Insurgent's empty Weak against names a closest unit only where one wins, got %s" % [empty])
+	guide.find_child("Tab_china", true, false).pressed.emit()
+	(guide.find_child("Roster", true, false).get_node("china_builder") as Button).pressed.emit()
+	await runner.process_frame
+	runner.check(guide.find_child("Counters", true, false) == null and guide.find_children("*", "Label", true, false).any(func(label: Label) -> bool: return label.text == "Builds your base"), "G1 the Bulldozer shows no counters, only what it does")
+	var small: Array = guide.find_children("*", "Control", true, false).filter(func(control: Control) -> bool: return (control is Label or control is Button) and control.get_theme_font_size(&"font_size") < 12)
+	runner.check(small.is_empty(), "G1 no text under 12 px, got %s" % [small.map(func(control: Control) -> String: return control.name)])
+	main.free()
 	return true
 
-const PROBES: Array[String] = ["pan", "home", "last_attack", "grid", "build", "back", "attack_move", "stop", "unload", "recall", "save", "add", "esc", "mute", "perf"]
+func test_pages_and_back(runner) -> bool:
+	var main = await _scene(runner, Skirmish)
+	var menu: Control = main.get_node("HUD/PauseMenu")
+	_open_menu(main)
+	var focus: Control = main.get_viewport().gui_get_focus_owner()
+	runner.check(focus is Button and (focus as Button).text == "Resume", "M2 Resume has the focus on open, got %s" % focus)
+	for page: Array in [["Settings", "SettingsPage"], ["Controls", "ControlsPage"], ["Faction guide", "FactionGuide"]]:
+		for way: String in ["Esc", "‹ Back"]:
+			_click(main, page[0])
+			runner.check(_shown(menu, page[1]) and not _shown(menu, "Menu"), "M2 %s replaces the menu with its page" % page[0])
+			if way == "Esc": _esc(main)
+			else: _click(main, way)
+			runner.check(main.menu_open() and _shown(menu, "Menu") and not _shown(menu, page[1]), "M2 %s on the %s page returns to the menu" % [way, page[0]])
+	_esc(main)
+	runner.check(not main.menu_open(), "M2 Esc on the menu resumes")
+	main.free()
+	return true
+
+func test_playtest_switch(runner) -> bool:
+	var saved: String = _helper_off()
+	var menu = PauseMenu.new(false)
+	runner.root.add_child(menu)
+	var seen: Array[bool] = []
+	menu.playtest_changed.connect(func(on: bool) -> void: seen.append(on))
+	var switch: CheckButton = menu.find_child("Playtest", true, false)
+	runner.check(switch != null and not switch.button_pressed, "M3 the Playtest switch starts off")
+	switch.button_pressed = true
+	runner.check(seen == [true] and PlaytestSettings.enabled(), "M3 the switch saves and emits, got %s" % [seen])
+	PlaytestSettings.save_enabled(false)
+	menu.open()
+	runner.check(not switch.button_pressed and seen == [true], "M3 opening the menu re-reads the stored setting without a signal")
+	menu.free()
+	_helper_restore(saved)
+	return true
+
+static func _leaves(page: Control) -> Array:
+	return page.find_children("*", "Control", true, false).filter(func(control: Control) -> bool: return control.is_visible_in_tree() and (control is Label or control is BaseButton or control is Range))
+
+# The brief's three sizes and the ultrawide one: each page 16 px inside the view, its words whole and apart; with and without the worker row.
+func test_pages_layout(runner) -> bool:
+	for available: bool in [false, true]:
+		SimSettings.available_in_tests = available
+		await _pages_layout(runner, available)
+	SimSettings.available_in_tests = false
+	return true
+
+func _pages_layout(runner, available: bool) -> void:
+	for pair: Array in BaseScene.HUD_SIZES:
+		var size: Vector2i = pair[1]
+		var inner := Rect2(Vector2.ZERO, Vector2(size)).grow(-16.0)
+		var port := BaseScene.sized_port(runner, pair[0], size)
+		var main = await _scene(runner, Skirmish, port)
+		main.get_node("HUD/PauseMenu").confirm_leave = true
+		_open_menu(main)
+		for step: Array in [["", "Menu"], ["Settings", "SettingsPage"], ["‹ Back", "Menu"], ["Controls", "ControlsPage"], ["‹ Back", "Menu"], ["Faction guide", "FactionGuide"], ["‹ Back", "Menu"], ["Leave match", "Confirm"]]:
+			if not step[0].is_empty(): _click(main, step[0])
+			await runner.process_frame
+			await runner.process_frame
+			var page: Control = main.get_node("HUD/PauseMenu").find_child(step[1], true, false)
+			var at: String = "%s at %s, worker row %s" % [step[1], size, available]
+			runner.check(main.get_viewport().get_visible_rect().size == Vector2(size), "L1 the viewport really is %s" % size)
+			runner.check(page.is_visible_in_tree() and inner.encloses(page.get_global_rect()), "L1 %s: the panel %s 16 px inside the view" % [at, page.get_global_rect()])
+			var leaves: Array = _leaves(page)
+			var bad: Array = []
+			for i: int in leaves.size():
+				var rect: Rect2 = leaves[i].get_global_rect()
+				if not page.get_global_rect().encloses(rect) or leaves[i].size.x < leaves[i].get_minimum_size().x - 0.5: bad.append("%s cut %s" % [leaves[i].name, rect])
+				for j: int in range(i + 1, leaves.size()):
+					if rect.intersects(leaves[j].get_global_rect()): bad.append("%s over %s" % [leaves[i].name, leaves[j].name])
+			runner.check(leaves.size() >= 3 and bad.is_empty(), "L1 %s: %d words and controls whole and apart, got %s" % [at, leaves.size(), bad.slice(0, 4)])
+			if step[1] == "SettingsPage":
+				var checks: int = 6 if available else 5
+				runner.check(leaves.filter(func(control: Control) -> bool: return control is Range).size() == 3 and leaves.filter(func(control: Control) -> bool: return control is CheckButton).size() == checks, "L1 %s: three volume sliders, %d switches and Mute" % [at, checks - 1])
+				runner.check((page.find_child("Worker", true, false) != null) == available and leaves.any(func(control: Control) -> bool: return control is Label and control.text == WORKER_HINT) == available, "L1 %s: the worker switch and its hint only where available" % at)
+				var focus: Control = main.get_viewport().gui_get_focus_owner()
+				runner.check(focus != null and focus.name == "Back", "L1 %s: Back keeps the first focus on the page, got %s" % [at, focus])
+				var switches: Array = leaves.filter(func(control: Control) -> bool: return control is CheckButton and control.name != "Mute")
+				runner.check(switches.all(func(control: Control) -> bool: return control.size.y == 22.0), "L1 %s: the switches are 22 px high as in the mock-up, got %s" % [at, switches.map(func(control: Control) -> float: return control.size.y)])
+				runner.check(page.find_child("Volume", true, false).get_theme_constant("h_separation") == 24, "L1 %s: the sliders sit 24 px from their words" % at)
+			if step[1] == "ControlsPage":
+				var titles: Array = leaves.filter(func(control: Control) -> bool: return control is Label and control.theme_type_variation == &"HudLabel")
+				var gaps: Array = []
+				for title: Label in titles:
+					var above: Array = leaves.filter(func(control: Control) -> bool: return control is Label and control.get_parent() == title.get_parent() and control.get_global_rect().end.y <= title.get_global_rect().position.y)
+					if not above.is_empty(): gaps.append(title.get_global_rect().position.y - above.map(func(control: Control) -> float: return control.get_global_rect().end.y).max())
+				runner.check(gaps.size() == 3 and gaps.all(func(gap: float) -> bool: return is_equal_approx(gap, 12.0)), "L1 %s: 12 px above each later section title, got %s" % [at, gaps])
+		port.free()
+
+const PAD_ROWS: Array = [["Two-finger swipe", "Pan (trackpad)"], ["Pinch", "Zoom (trackpad)"]]
+const MOUSE_ROWS: Array = [["Left-click", "Select a unit or a building"], ["Left-drag", "Select the units in a box"], ["Shift+click", "Add or remove a unit"], ["Double-click", "Select that kind on screen"], ["Alt+double-click", "Select that kind on the map"], ["Left-click", "Place the building (right-click cancels)"], ["Right-click", "Move, attack, gather or enter"], ["Right-click", "Set the rally point (factory or barracks selected)"], ["Right-click", "Cancel the last queued of that unit (on its button)"], ["Right-drag", "Pan, faster the farther you drag"], ["Middle-drag", "Drag the map along"], ["Wheel", "Zoom"]]
+
+func test_mouse_rows_in_button_order(runner) -> bool:
+	for mac: bool in [false, true]:
+		var mouse: Array = PauseMenu.controls(false, mac)[0]
+		var rows: Array = mouse[1].map(func(row: Array) -> Array: return [row[1], row[2]])
+		var want: Array = MOUSE_ROWS + (PAD_ROWS if mac else [])
+		runner.check(mouse[0] == "Mouse" and rows == want, "CL4 mac=%s: the Mouse rows in button order, got %s" % [mac, rows])
+	return true
+
+const PROBES: Array[String] = ["pan", "home", "last_attack", "grid", "build", "back", "attack_move", "stop", "unload", "ping", "recall", "save", "add", "esc", "mute", "perf"]
 const MODIFIERS := {KEY_MASK_SHIFT: "Shift", KEY_MASK_CTRL: "Ctrl", KEY_MASK_META: "Cmd", KEY_MASK_ALT: "Alt"}
 
 static func _event(press: int) -> InputEventKey:
@@ -309,8 +479,9 @@ static func _shown_texts(list: Control) -> Array:
 	return list.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
 
 # Written apart from controls(), so dropping a gesture or a qualifier from the table fails here.
-const REQUIRED_MOUSE: Array = [["Left-click", "Select a unit"], ["Drag", "box"], ["Shift+click", "Add or remove"], ["Double-click", "on screen"], ["Alt+double-click", "on the map"], ["Right-click", "Move, attack"], ["Right-click", "Set the rally point"], ["Right-click", "Cancel the last queued of that unit (on its button)"], ["Left-click", "right-click cancels"], ["Wheel", "Zoom"], ["Screen edge", "Pan"]]
-const REQUIRED_WORDS := {"attack_move": "armed units", "last_attack": "your or an ally's base"}
+const REQUIRED_MOUSE: Array = [["Left-click", "Select a unit"], ["Left-drag", "box"], ["Shift+click", "Add or remove"], ["Double-click", "on screen"], ["Alt+double-click", "on the map"], ["Right-click", "Move, attack"], ["Right-click", "Set the rally point"], ["Right-click", "Cancel the last queued of that unit (on its button)"], ["Click or right-click", "Cancel the unit in production"], ["Left-click", "right-click cancels"], ["Right-drag", "faster the farther"], ["Middle-drag", "Drag the map"], ["Wheel", "Zoom"], ["Screen edge", "Pan"], ["Top-right production icons", "Click: select its building"]]
+static var mac_mouse: Array = [["Two-finger swipe", "Pan (trackpad)"], ["Pinch", "Zoom (trackpad)"]] if OS.has_feature("macos") or OS.has_feature("web_macos") else []
+const REQUIRED_WORDS := {"attack_move": "armed units", "last_attack": "your or an ally's base", "esc": "then the menu"}
 
 func test_controls_list_shows_every_row(runner) -> bool:
 	var menu = PauseMenu.new(false)
@@ -322,9 +493,9 @@ func test_controls_list_shows_every_row(runner) -> bool:
 	var shown: Array = _shown_texts(list)
 	runner.check(shown == _expected_texts(), "CL1 the list shows every section title, key and line in order, got %s" % [shown])
 	var mouse: Array = _rows().filter(func(row: Array) -> bool: return row[3].is_empty())
-	for pair: Array in REQUIRED_MOUSE:
+	for pair: Array in REQUIRED_MOUSE + mac_mouse:
 		runner.check(mouse.filter(func(row: Array) -> bool: return row[1] == pair[0] and row[2].contains(pair[1])).size() == 1, "CL1 one pointer row %s says '%s', got %s" % [pair[0], pair[1], mouse.map(func(row: Array) -> String: return "%s: %s" % [row[1], row[2]])])
-	runner.check(mouse.size() == REQUIRED_MOUSE.size(), "CL1 the pointer rows are the required ones, got %d" % mouse.size())
+	runner.check(mouse.size() == REQUIRED_MOUSE.size() + mac_mouse.size(), "CL1 the pointer rows are the required ones, got %d" % mouse.size())
 	for probe: String in REQUIRED_WORDS:
 		var rows: Array = _rows().filter(func(row: Array) -> bool: return row[0] == probe)
 		runner.check(rows.size() == 1 and rows[0][2].contains(REQUIRED_WORDS[probe]), "CL1 the %s row says '%s', got %s" % [probe, REQUIRED_WORDS[probe], rows])
@@ -447,6 +618,12 @@ func test_controls_list_keys_work(runner) -> bool:
 					var unloads: int = _sent_count(main, "unload")
 					_press(main, press)
 					runner.check(_sent_count(main, "unload") == unloads + 1, "%s sends an unload" % label)
+				"ping":
+					# Only a match with a human teammate takes the key (Q7), so it is pressed in a 2v2 from the guest's seat.
+					var team: Dictionary = await HudTests.new()._ping_match(runner)
+					_press(team.main, press)
+					runner.check(team.main.orders.get("ping_armed") == true, "%s arms the ping with a human teammate" % label)
+					HudTests.new()._end_ping_match(team)
 				"recall":
 					var slot: int = ControlGroups.KEYS.find(press & KEY_CODE_MASK)
 					var tanks: Array[int] = []
@@ -510,35 +687,239 @@ func test_controls_list_keys_work(runner) -> bool:
 	main.free()
 	return true
 
-func test_controls_list_layout(runner) -> bool:
+const HOST_LEAVE: String = "Leave the match? You run the bots. Leaving ends the match for your friend."
+const HOST_QUIT: String = "Quit the game? You run the bots. Quitting ends the match for your friend."
+const GUEST_LEAVE: String = "Leave the match? The match ends for your friend too."
+const GUEST_QUIT: String = "Quit the game? The match ends for your friend too."
+const OUT_LEAVE: String = "Leave the match? Your friend plays on against the bots."
+const OUT_QUIT: String = "Quit the game? Your friend plays on against the bots."
+
+func _question(main) -> String:
+	var shown: Array = main.get_node("HUD/PauseMenu").find_children("*", "Label", true, false).filter(func(label: Label) -> bool: return label.is_visible_in_tree())
+	return shown[0].text if not shown.is_empty() else ""
+
+# The questions as the menu asks them: [Leave match, Quit].
+func _asked(main) -> Array:
+	main._pause.open()
+	_click(main, "Leave match")
+	var leave: String = _question(main)
+	_click(main, "Cancel")
+	_click(main, "Quit")
+	var quit: String = _question(main)
+	_click(main, "Cancel")
+	main._pause.close()
+	return [leave, quit]
+
+func _team_match(runner, online_tests, seat: int, parent: Node = null) -> Dictionary:
+	var online: Dictionary = await online_tests._online(runner, seat, true, parent)
+	online_tests._peer_packets(online.transport, 3 - seat, 4, 60)
+	online_tests._run(online.main, 8)
+	return online
+
+func test_defeated_host_leave_question(runner) -> bool:
+	var online_tests = OnlineTests.new()
+	var before: Array = online_tests._statics()
+	var online: Dictionary = await _team_match(runner, online_tests, 1)
+	var main = online.main
+	SeatFixture.defeat(main.driver.pump.live(), 1)
+	online_tests._run(main, 2)
+	runner.check(online.lockstep.status() == "running" and not main.driver.pump.live().survivors().has(1), "T26 fixture: the host is out and the match runs, got %s" % online.lockstep.status())
+	var asked: Array = _asked(main)
+	runner.check(asked == [HOST_LEAVE, HOST_QUIT], "T26 the defeated host is told leaving ends the match for the friend, got %s" % [asked])
+	main.free()
+	online_tests._restore_statics(before)
+	return true
+
+func test_host_questions_after_friend_left(runner) -> bool:
+	var online_tests = OnlineTests.new()
+	var before: Array = online_tests._statics()
+	var online: Dictionary = await _team_match(runner, online_tests, 1)
+	var main = online.main
+	SeatFixture.defeat(main.driver.pump.live(), 2)
+	online.lockstep.receive('{"type":"left","seat":2,"after_tick":40}')
+	online_tests._run(main, 40)
+	runner.check(online.lockstep.status() == "running" and online.lockstep.left_seat() == 2, "T26 fixture: the guest is out and gone, the host plays on, got %s" % online.lockstep.status())
+	var asked: Array = _asked(main)
+	runner.check(asked == ["Leave the match? Your friend already left.", "Quit the game? Your friend already left."], "T26 the host alone is told the friend already left, got %s" % [asked])
+	main.free()
+	online_tests._restore_statics(before)
+	return true
+
+func test_2v2_guest_questions(runner) -> bool:
+	var online_tests = OnlineTests.new()
+	var before: Array = online_tests._statics()
+	var online: Dictionary = await _team_match(runner, online_tests, 2)
+	var main = online.main
+	var asked: Array = _asked(main)
+	runner.check(asked == [GUEST_LEAVE, GUEST_QUIT], "T26 the playing guest is told the match ends for the friend too, got %s" % [asked])
+	SeatFixture.defeat(main.driver.pump.live(), 2)
+	online_tests._run(main, 2)
+	asked = _asked(main)
+	runner.check(asked == [OUT_LEAVE, OUT_QUIT], "T26 the defeated guest is told the friend plays on, got %s" % [asked])
+	main.free()
+	online_tests._restore_statics(before)
+	return true
+
+# The owner's 2v2 match: a wrapped question read badly, so each is one line in one label, the box widening to fit.
+func _confirm_on_one_line(runner, main, screen: Rect2, label: String, texts: Array) -> void:
+	await runner.process_frame
+	await runner.process_frame
+	var box: Control = main.get_node("HUD/PauseMenu").find_child("Confirm", true, false)
+	var shown: Array = box.find_children("*", "Label", true, false).filter(func(each: Label) -> bool: return each.is_visible_in_tree())
+	var question: Label = shown[0]
+	runner.check(shown.size() == 1 and question.text in texts and question.get_line_count() == 1, "%s: one question label on one line, got %d labels, '%s' on %d lines" % [label, shown.size(), question.text, question.get_line_count()])
+	runner.check(screen.grow(-16.0).encloses(box.get_global_rect()) and box.get_global_rect().encloses(question.get_global_rect()) and question.size.x >= question.get_minimum_size().x, "%s: the box fits its question inside the 16 px margin, rect %s box %s" % [label, question.get_global_rect(), box.get_global_rect()])
+
+func test_2v2_questions_layout(runner) -> bool:
+	var online_tests = OnlineTests.new()
+	var before: Array = online_tests._statics()
 	for pair: Array in BaseScene.HUD_SIZES:
 		var size: Vector2i = pair[1]
-		var view := Rect2(Vector2.ZERO, Vector2(size))
-		var port := BaseScene.sized_port(runner, pair[0], size)
-		var main = await _scene(runner, Skirmish, port)
-		_open_menu(main)
-		BaseScene.select_own_unit(main)
-		await runner.process_frame
-		await runner.process_frame
-		var menu: Control = main.get_node("HUD/PauseMenu")
-		var list: Control = menu.find_child("Controls", true, false)
-		runner.check(list != null and list.is_visible_in_tree(), "CL3 the Controls list shows with the menu at %s" % size)
-		if list == null:
-			port.free()
-			continue
-		var hud: Dictionary = BaseScene.hud_panels(main)
-		var others: Array = menu.find_children("*", "Button", true, false) + menu.find_child("Volume", true, false).find_children("*", "Control", true, false)
-		var settings: Array = others.filter(func(control: Control) -> bool: return control.is_visible_in_tree() and not list.is_ancestor_of(control))
-		var box: Rect2 = list.get_global_rect()
-		runner.check(view.encloses(box), "CL3 the list %s inside %s" % [box, size])
-		for path: String in hud: runner.check(not box.intersects(hud[path]), "CL3 the list clear of %s at %s" % [path, size])
-		for control: Control in settings: runner.check(not box.intersects(control.get_global_rect()), "CL3 the list clear of %s at %s" % [control.name, size])
-		for label: Label in list.find_children("*", "Label", true, false):
-			runner.check(box.encloses(label.get_global_rect()) and label.size.x >= label.get_minimum_size().x - 0.5, "CL3 '%s' whole inside the list at %s, rect %s" % [label.text, size, label.get_global_rect()])
-		menu.confirm_leave = true
-		_click(main, "Back to main menu")
-		runner.check(not list.is_visible_in_tree(), "CL3 the leave question hides the list at %s" % size)
-		_click(main, "Cancel")
-		runner.check(list.is_visible_in_tree(), "CL3 Cancel shows it again at %s" % size)
-		port.free()
+		var screen := Rect2(Vector2.ZERO, Vector2(size))
+		for seat: int in [1, 2, 3]:
+			var port := BaseScene.sized_port(runner, pair[0], size)
+			var online: Dictionary = await _team_match(runner, online_tests, mini(seat, 2), port)
+			var main = online.main
+			if seat == 3:
+				SeatFixture.defeat(main.driver.pump.live(), 2)
+				online_tests._run(main, 2)
+			for button: String in ["Leave match", "Quit"]:
+				main._pause.open()
+				_click(main, button)
+				await _confirm_on_one_line(runner, main, screen, "T26 seat %d %s at %s" % [seat, button, size], [HOST_LEAVE, HOST_QUIT, GUEST_LEAVE, GUEST_QUIT, OUT_LEAVE, OUT_QUIT])
+				_click(main, "Cancel")
+				main._pause.close()
+			port.queue_free()
+	online_tests._restore_statics(before)
+	return true
+
+func _row_words(menu: Control) -> Array:
+	return menu.find_child("SettingsPage", true, false).find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+
+func _stored_worker() -> Variant:
+	var config := ConfigFile.new()
+	return config.get_value("simulation", "worker", null) if config.load(AudioSettings.path) == OK else null
+
+func _next_pump_mode() -> String:
+	var driver = OfflineDriver.new(1)
+	driver.create(SkirmishRules.MAP_PATH, [] as Array[int], {1: "usa", 2: "china"}, 0)
+	var mode: String = driver.sim_mode()
+	driver.stop()
+	return mode
+
+func test_sb5b_worker_switch(runner) -> bool:
+	var saved: String = AudioSettings.path
+	SimSettings.save_worker(true)
+	var absent = PauseMenu.new(false)
+	runner.check(absent.find_child("Worker", true, false) == null and not _row_words(absent).has(WORKER_LABEL) and SimSettings.request() == null, "SB5B a build without the threaded Web export shows no worker row and ignores a saved on")
+	absent.free()
+	DirAccess.remove_absolute(AudioSettings.path)
+	SimSettings.available_in_tests = true
+	var menu = PauseMenu.new(false)
+	runner.root.add_child(menu)
+	var switch: CheckButton = menu.find_child("Worker", true, false)
+	var words: Array = _row_words(menu)
+	runner.check(switch != null and words.has(WORKER_LABEL) and words.has(WORKER_HINT) and switch.text.is_empty(), "SB5B the GAME section has '%s' with the hint '%s', got %s" % [WORKER_LABEL, WORKER_HINT, words])
+	runner.check(switch.button_pressed and SimSettings.request() == true and _next_pump_mode() == "worker", "SB5B the worker switch is on by default and the next pump a worker")
+	switch.button_pressed = false
+	switch.button_pressed = true
+	runner.check(_stored_worker() == true and SimSettings.request() == true, "SB5B switching on saves worker = true in [simulation], got %s" % _stored_worker())
+	menu.open()
+	runner.check(switch.button_pressed, "SB5B reopening the menu shows the stored on")
+	var fresh = PauseMenu.new(false)
+	runner.check((fresh.find_child("Worker", true, false) as CheckButton).button_pressed, "SB5B a new menu reads the on from the settings file")
+	fresh.free()
+	switch.button_pressed = false
+	runner.check(_stored_worker() == false and SimSettings.request() == false, "SB5B switching off saves worker = false")
+	var off = PauseMenu.new(false)
+	runner.check(not (off.find_child("Worker", true, false) as CheckButton).button_pressed, "SB5B a new menu reads the off from the settings file")
+	off.free()
+	for bad: Variant in ["yes", 1, 0, ""]:
+		var config := ConfigFile.new()
+		config.set_value("simulation", "worker", bad)
+		config.save(AudioSettings.path)
+		menu.open()
+		runner.check(switch.button_pressed and SimSettings.request() == true, "SB5B an invalid stored value (%s) reads as the default on" % [bad])
+	DirAccess.remove_absolute(AudioSettings.path)
+	AudioSettings.path = "user://no-such-dir-%d/settings.cfg" % OS.get_process_id()
+	menu.open()
+	switch.button_pressed = false
+	runner.check(SimSettings.request() == true and _next_pump_mode() == "worker", "SB5B after a failed save the next pump keeps the default on")
+	menu.open()
+	runner.check(switch.button_pressed, "SB5B after a failed save the reopened switch shows the default on")
+	AudioSettings.path = saved
+	menu.free()
+	SimSettings.available_in_tests = false
+	return true
+
+# The pump falls back after the screen was built: the F3 word and the playtest header say so from then on.
+func test_sb5b_start_fallback_reaches_f3_and_header(runner) -> bool:
+	if not OS.has_feature("threads"): return true
+	SimSettings.available_in_tests = true
+	var main = await _scene(runner, Skirmish)
+	var helper = PumpTests.new()
+	var clock := PumpTests.StartClock.new()
+	var pump = helper._swap_web_pump(main.driver, PumpTests.SleepyStartPump, clock)
+	runner.check(_shown_mode(main) == "worker" and main.playtest_header().sim == "worker", "SB5B fixture: F3 and the header say worker while the start waits, got F3 %s" % _shown_mode(main))
+	clock.advance(SimPump.WAIT_MSEC)
+	for i in 3: BaseScene.tick(main)
+	runner.check(main.driver.failure().is_empty() and main.driver.sim_mode() == "inline-fallback" and main.playtest_header().sim == "inline-fallback" and _shown_mode(main) == "inline (fallback)", "SB5B after the start timed out F3 reads inline (fallback) and the header inline-fallback, got %s / %s" % [_shown_mode(main), main.playtest_header().sim])
+	pump.let_go = true
+	helper._gone(pump)
+	main.free()
+	SimPump._reap_abandoned()
+	helper._stop_built()
+	SimPump.reset_process_latch_for_test()
+	SimSettings.available_in_tests = false
+	return true
+
+func _worker_switch(main) -> CheckButton:
+	main._pause.open()
+	_click(main, "Settings")
+	return main.get_node("HUD/PauseMenu").find_child("Worker", true, false)
+
+func _shown_mode(main) -> String:
+	main._perf.refresh_text()
+	return main._perf.text.get_slice("\n", 0).get_slice("Sim: ", 1)
+
+# Offline: a click changes nothing in the running match, the next one (Restart, the result panel's Play again) follows it both ways.
+func test_sb5b_switch_sets_next_match(runner) -> bool:
+	SimSettings.available_in_tests = true
+	var config := ConfigFile.new()
+	config.set_value("audio", "master", 0.5)
+	config.save(AudioSettings.path)
+	var main = await _scene(runner, Skirmish)
+	runner.check(main.driver.sim_mode() == "worker" and _shown_mode(main) == "worker", "SB5B on by default: the first match runs worker, F3 says %s" % _shown_mode(main))
+	for want: String in ["inline", "worker"]:
+		var before: String = main.driver.sim_mode()
+		var pump = main.driver.pump
+		_worker_switch(main).button_pressed = want == "worker"
+		main._pause.close()
+		for i in 3: BaseScene.tick(main)
+		runner.check(is_same(main.driver.pump, pump) and main.driver.sim_mode() == before and _shown_mode(main) == before, "SB5B a click keeps the running %s match %s, F3 %s" % [before, before, _shown_mode(main)])
+		main._restart()
+		BaseScene.tick(main)
+		runner.check(main.driver.sim_mode() == want and _shown_mode(main) == want and main.playtest_header().sim == want, "SB5B the match after Restart runs %s, got %s, F3 %s" % [want, main.driver.sim_mode(), _shown_mode(main)])
+	main.free()
+	SimSettings.available_in_tests = false
+	return true
+
+# A latched failure wins over the stored on; switching off shows in the next match only, and reopening keeps the latch.
+func test_sb5b_fallback_match_keeps_its_mode(runner) -> bool:
+	SimSettings.available_in_tests = true
+	SimSettings.save_worker(true)
+	PumpTests.latch_for_test()
+	var online: Dictionary = await _online(runner)
+	var main = online.main
+	runner.check(main.driver.sim_mode() == "inline-fallback", "SB5B fixture: a latched process runs the stored on as inline-fallback, got %s" % main.driver.sim_mode())
+	var switch: CheckButton = _worker_switch(main)
+	runner.check(switch.button_pressed, "SB5B the switch shows the stored on in a fallback match")
+	switch.button_pressed = false
+	runner.check(_shown_mode(main) == "inline (fallback)" and main.playtest_header().sim == "inline-fallback" and main.driver._report().sim == "inline-fallback", "SB5B after switching off, F3 '%s', header and desync report still name inline-fallback" % _shown_mode(main))
+	main._pause.close()
+	switch = _worker_switch(main)
+	runner.check(not switch.button_pressed and SimPump._latched and main.driver.sim_mode() == "inline-fallback", "SB5B reopening Settings shows the stored off and keeps the latch")
+	main.free()
+	SimPump.reset_process_latch_for_test()
+	SimSettings.available_in_tests = false
 	return true

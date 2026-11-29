@@ -12,6 +12,8 @@ const BUILDER_LOST: String = "Builder lost"
 const GROUPS_UNITS_ONLY: String = "Groups hold units only"
 # A Space spot has no footprint; the ring starts from a 2 x 2 cell diamond around it.
 const SPOT_CELLS := Vector2(2, 2)
+# Two seconds of ticks (queue follow-up round's accidental-cancel window).
+const ACCIDENT_TICKS: int = 60
 
 var selected_ids: Array[int] = []
 var selected_building_id: int = -1
@@ -31,11 +33,16 @@ var _sub_grid: bool = false
 var _preview_origin: Vector2i
 var _preview_key: Array = []
 var _attack_move_mode: bool = false
+var ping_armed: bool = false
 var _awaiting_build: String = ""
 # Its refusal already beeped; a Builder lost in the next view stays quiet, any later one beeps.
 var _build_refused: bool = false
 # Any submit, re-arm or Esc after the build click bumps this, so a late refusal reopens placement only over an untouched selection.
 var gestures: int = 0
+var accidental_cancels: int = 0
+var _last_cancel: Dictionary = {}
+# Produce orders sent and not yet answered, so a second Shift-click in the same view sends only what is left.
+var _producing: Array[Dictionary] = []
 var _awaiting_from: Array = []
 var _answer: Dictionary = {}
 var _start_pending: bool = true
@@ -48,14 +55,15 @@ func _init(screen: Node) -> void:
 func handle(event: InputEvent) -> void:
 	if not takes_orders(): return
 	if event.is_action_pressed("deselect"):
-		inspected_id = -1
+		# An armed ping is the outer layer, so this Esc only disarms it.
+		if not ping_armed: inspected_id = -1
 		gestures += 1
 	var mouse := event as InputEventMouse
 	var on_hud: bool = mouse != null and _screen.hud.blocks(mouse.position)
 	_hover(event, on_hud)
 	# A press that began on the map ends over a panel: only a drag goes on there, never a click, an order or the ghost.
 	if on_hud and not _selecting: return
-	if _card_key(event) or _group_key(event) or _camera_key(event): return
+	if _card_key(event) or _group_key(event) or _camera_key(event) or _ping_key(event) or _ping_input(event): return
 	if _placement_kind.is_empty() and (_combat_input(event) or _sub_grid_escape(event)): return
 	if not _placement_kind.is_empty():
 		_placement_input(event)
@@ -71,31 +79,37 @@ func _set_attack_move(on: bool) -> void:
 	if on: gestures += 1
 	_attack_move_mode = on
 	# The pan's move cursor stays; its release restores the right one.
-	if not _screen.mouse_pan.anchoring(): set_cursor.call(Input.CURSOR_CROSS if on else Input.CURSOR_ARROW)
+	if not _screen.mouse_pan.anchoring(): set_cursor.call(Input.CURSOR_CROSS if on or ping_armed else Input.CURSOR_ARROW)
 
 func arm_attack_move() -> void:
 	if not takes_orders() or busy() or selected_ids.is_empty(): return
+	_set_ping(false)
 	_set_attack_move(true)
 	_screen._reshow()
 
 func stop_selected() -> void:
 	if not takes_orders() or busy() or selected_ids.is_empty(): return
 	_set_attack_move(false)
+	_set_ping(false)
 	_screen._submit({"type":"stop","entity_ids":selected_ids.duplicate()})
 
 func busy() -> bool:
 	return _selecting or not _placement_kind.is_empty()
 
 func escape_pending() -> bool:
-	return _attack_move_mode or inspected_id != -1 or _selecting or not selected_ids.is_empty() or not _placement_kind.is_empty() or selected_building_id != -1
+	return _attack_move_mode or ping_armed or inspected_id != -1 or _selecting or not selected_ids.is_empty() or not _placement_kind.is_empty() or selected_building_id != -1
 
 func reset() -> void:
+	accidental_cancels = 0
+	_last_cancel = {}
+	_producing.clear()
 	selected_ids.clear()
 	selected_building_id = -1
 	inspected_id = -1
 	_placement_kind = ""
 	_sub_grid = false
 	_set_attack_move(false)
+	_set_ping(false)
 	_awaiting_build = ""
 	_build_refused = false
 	_answer = {}
@@ -146,7 +160,7 @@ func _card_key(event: InputEvent) -> bool:
 	for cell: Array in HudModel.card(_screen.shown_state, _screen._hud_selection(), _screen.local_player):
 		if cell[0] == key.physical_keycode: action = cell[1]
 	if action.is_empty(): _no_cell(key.physical_keycode)
-	else: press_cell(action)
+	else: press_cell(action, key.shift_pressed)
 	return true
 
 # 1-9 recall, Shift adds, Ctrl or Cmd saves (Shift+Ctrl is the save for browsers that keep Ctrl+N, 3-18); Alt does nothing (3-17), nor does any of it during a drag or a placement.
@@ -208,12 +222,26 @@ func _recall_group(slot: int) -> void:
 	gestures += 1
 	_sub_grid = false
 	_set_attack_move(false)
+	_set_ping(false)
 	var centre: bool = groups.double_tap(slot)
 	if not live.is_empty():
 		selected_ids.assign(live)
 		selected_building_id = -1
 		inspected_id = -1
 		if centre: _screen.centre_camera(_centroid(live))
+	_screen._reshow()
+
+# The production strip: a click ends a placement and selects the producer where it stands (`prune` and `_drop_stale_attack_move` then end the sub-grid and attack move); a double click also glides there.
+func select_producer(id: int, jump: bool) -> void:
+	var found: Dictionary = HudModel.building(_screen.shown_state, id)
+	if not takes_orders() or found.get("owner", -1) != _screen.local_player or not found.get("completed", true): return
+	if not _placement_kind.is_empty(): _clear_placement()
+	_set_ping(false)
+	gestures += 1
+	selected_ids.clear()
+	selected_building_id = id
+	inspected_id = -1
+	if jump: _screen.centre_camera(Vector2(found.origin[0], found.origin[1]) + Vector2(Registry.kind(found.kind).get("footprint", Vector2i.ONE)) / 2.0)
 	_screen._reshow()
 
 func _centroid(units: Array[int]) -> Vector2:
@@ -225,7 +253,7 @@ func _centroid(units: Array[int]) -> Vector2:
 	return sum / units.size()
 
 # A key or a click on a shown cell; the Hud's cells carry the actions of `HudModel.card`.
-func press_cell(action: String) -> void:
+func press_cell(action: String, shift: bool = false) -> void:
 	if not takes_orders(): return
 	var blocked: Dictionary = HudModel.blocked(_screen.shown_state, _screen._hud_selection(), _screen.local_player, action)
 	if not blocked.is_empty():
@@ -239,7 +267,7 @@ func press_cell(action: String) -> void:
 		"attack_move": arm_attack_move()
 		"stop": stop_selected()
 		"unload": _unload_selected()
-		_: _press(action)
+		_: _press(action, shift)
 
 func _no_cell(code: Key) -> void:
 	if code != HudModel.BUILD_KEY or not selected_ids.is_empty() or selected_building_id != -1 or inspected_id != -1: return
@@ -251,6 +279,7 @@ func _open_build() -> void:
 	else:
 		_sub_grid = true
 		_set_attack_move(false)
+		_set_ping(false)
 	_screen._reshow()
 
 # Back cancels a placement to the sub-grid, else closes the sub-grid; like Esc, it keeps a late refusal from reopening placement.
@@ -287,6 +316,41 @@ func _combat_input(event: InputEvent) -> bool:
 			return true
 	return false
 
+func arm_ping() -> void:
+	if not takes_orders() or busy() or not _screen.can_ping(): return
+	_set_ping(not ping_armed)
+	_screen._reshow()
+
+# Disarming an unarmed ping leaves the cursor alone, so attack-move and placement keep theirs.
+func _set_ping(on: bool) -> void:
+	if not on and not ping_armed: return
+	if on: _set_attack_move(false)
+	ping_armed = on
+	if not _screen.mouse_pan.anchoring(): set_cursor.call(Input.CURSOR_CROSS if on or _attack_move_mode else Input.CURSOR_ARROW)
+
+func _ping_key(event: InputEvent) -> bool:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo or key.physical_keycode != HudModel.PING_KEY or not _screen.can_ping(): return false
+	if not (key.ctrl_pressed or key.meta_pressed or key.alt_pressed): arm_ping()
+	return true
+
+func _ping_input(event: InputEvent) -> bool:
+	if not ping_armed: return false
+	var click := event as InputEventMouseButton
+	if event.is_action_pressed("deselect") or (click != null and click.button_index == MOUSE_BUTTON_RIGHT and click.pressed):
+		_set_ping(false)
+		_screen._reshow()
+		return true
+	if click == null or click.button_index != MOUSE_BUTTON_LEFT: return false
+	if not click.pressed:
+		_set_ping(false)
+		_ping_at(_screen._view.make_canvas_position_local(click.position))
+	return true
+
+func _ping_at(plane: Vector2) -> void:
+	var target: Vector2 = Iso.plane_to_world(plane)
+	_screen._submit({"type": "ping", "target": [target.x, target.y]})
+
 func _hover(event: InputEvent, on_hud: bool) -> void:
 	if event is InputEventMouseMotion:
 		var hovered: int = -1 if on_hud else _screen._view.resolve_pick(_screen._view.make_canvas_position_local(event.position)).id
@@ -294,10 +358,16 @@ func _hover(event: InputEvent, on_hud: bool) -> void:
 			_screen._view.set_hovered(hovered)
 			_screen._reshow()
 
+# F3 the performance numbers; it never reaches here while a text field has the focus.
+func _debug_key(event: InputEvent) -> bool:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo: return false
+	if key.physical_keycode != KEY_F3: return false
+	_screen._perf.toggle()
+	return true
+
 func _placement_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F3:
-		_screen._perf.toggle()
-		return
+	if _debug_key(event): return
 	if event.is_action_pressed("deselect"):
 		_clear_placement()
 	elif event is InputEventMouseMotion:
@@ -316,6 +386,7 @@ func _placement_input(event: InputEvent) -> void:
 			if _screen.driver.closes_placement_on_click(): _clear_placement()
 
 func answered(answer: Dictionary) -> void:
+	if answer.command.get("type") == "produce": _answer_produce(answer.command)
 	if _awaiting_build.is_empty() or answer.command.get("type") != "build": return
 	var kind: String = _awaiting_build
 	_awaiting_build = ""
@@ -339,9 +410,8 @@ func _building_input(event: InputEvent) -> bool:
 	return false
 
 func _selection_input(event: InputEvent, on_hud: bool) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F3:
-		_screen._perf.toggle()
-	elif event.is_action_pressed("deselect"):
+	if _debug_key(event): return
+	if event.is_action_pressed("deselect"):
 		selected_ids.clear()
 		_selecting = false
 		_screen._selection_box.hide()
@@ -395,6 +465,10 @@ func _finish_selection(point: Vector2, on_hud: bool) -> void:
 	else:
 		pick = _screen._view.resolve_pick(plane)
 	var own: bool = _owner(pick) == _screen.local_player
+	# Alt+click pings at once (7-23), never on an own unit, so Alt+double-click keeps its whole-map select.
+	if not _dragged and _alt and _screen.can_ping() and not (own and pick.tier == "unit"):
+		if not _double: _ping_at(plane)
+		return
 	selected_building_id = pick.id if pick.tier == "building" and own else -1
 	inspected_id = pick.id if pick.tier != "ground" and not own else -1
 	if selected_building_id != -1 or inspected_id != -1: selected_ids.clear()
@@ -447,9 +521,32 @@ func _hint_point(payload: Dictionary) -> Variant:
 	if building.is_empty(): return null
 	return Vector2(building.origin[0],building.origin[1]) + Vector2(Definitions.building(building.kind).footprint) / 2.0
 
-func _press(kind: String) -> void:
-	if selected_building_id != -1: _screen._submit({"type":"produce","building_id":selected_building_id,"unit_kind":kind})
-	else: _enter_placement(kind)
+# Shift queues a batch as separate produce commands, which one frame sends in one tick message.
+func _press(kind: String, shift: bool) -> void:
+	if selected_building_id == -1:
+		_enter_placement(kind)
+		return
+	# The drained view, which the answers that free `_producing` match.
+	var count: int = HudModel.batch(_screen.driver.current().view, selected_building_id, kind, _screen.local_player, _producing) if shift else 1
+	if count > 0: _count_accident(kind)
+	for i: int in count:
+		var order: Dictionary = {"type":"produce","building_id":selected_building_id,"unit_kind":kind}
+		_producing.append(order)
+		_screen._submit(order, false)
+	_screen._reshow()
+
+# Every submit gets one answer, taken or refused, so each answer frees one.
+func _answer_produce(command: Dictionary) -> void:
+	for i: int in _producing.size():
+		if _producing[i].building_id == command.get("building_id") and _producing[i].unit_kind == command.get("unit_kind"):
+			_producing.remove_at(i)
+			return
+
+# A cancel, then the same kind queued at the same producer within two seconds: an accident for the playtest record (queue follow-up round).
+func _count_accident(kind: String) -> void:
+	if _last_cancel.get("building", -1) != selected_building_id or _last_cancel.get("kind", "") != kind: return
+	if _screen.shown_state.tick - _last_cancel.tick <= ACCIDENT_TICKS: accidental_cancels += 1
+	_last_cancel = {}
 
 func _builder() -> int:
 	if selected_ids.size() != 1: return -1
@@ -459,6 +556,7 @@ func _builder() -> int:
 func _enter_placement(kind: String) -> void:
 	gestures += 1
 	_set_attack_move(false)
+	_set_ping(false)
 	if _builder() == -1:
 		_screen.refuse(HudModel.SELECT_ONE_BUILDER, "")
 		_screen._reshow()
@@ -535,6 +633,7 @@ func _context_order(id: int) -> bool:
 func _unload_selected() -> void:
 	if busy(): return
 	_set_attack_move(false)
+	_set_ping(false)
 	var id: int = HudModel.unload_target(_screen.shown_state, _screen._hud_selection(), _screen.local_player)
 	if id != -1: _screen._submit({"type":"unload","target_id":id})
 
@@ -545,9 +644,14 @@ func _set_rally(plane: Vector2) -> bool:
 	_screen._submit({"type":"set_rally","building_id":building.id,"target":[cell.x,cell.y]})
 	return true
 
+# Online, a full outbox refuses at once: nothing is pending then, nothing flashes and no accident can follow.
 func _cancel_entry(id: int) -> void:
 	if not takes_orders(): return
-	_screen._submit({"type":"cancel_production","building_id":selected_building_id,"production_id":id})
+	var queue: Array = HudModel.building(_screen.shown_state, selected_building_id).get("queue", [])
+	if not _screen._submit({"type":"cancel_production","building_id":selected_building_id,"production_id":id}).ok: return
+	for entry: Dictionary in queue:
+		if entry.id == id: _last_cancel = {"building": selected_building_id, "kind": entry.kind, "tick": _screen.shown_state.tick}
+	_screen.hud.pending_cancels[id] = true
 
 func _cancel_build() -> void:
 	if not takes_orders(): return

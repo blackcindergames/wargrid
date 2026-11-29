@@ -71,7 +71,6 @@ const ARRIVAL_UNDER := Color("0b1016")
 const ARRIVAL_USEC: int = 600000
 const ARRIVAL_GROWTH: float = 1.7
 const GRID_COLOR := Color(0, 0, 0, 0.18)
-const CHEVRON_WIDTH: float = 5.0
 
 func _init() -> void:
 	_terrain.name = "Terrain"
@@ -181,17 +180,6 @@ func grid_lines() -> PackedVector2Array:
 	for y in range(int(size.y) + 1):
 		lines.append(Iso.world_to_plane(Vector2(0, y)))
 		lines.append(Iso.world_to_plane(Vector2(size.x, y)))
-	return lines
-
-# Placeholder: the snapshot has no veterancy yet, so this is dormant until it does.
-func veterancy_lines(unit: Dictionary) -> PackedVector2Array:
-	var lines := PackedVector2Array()
-	var rank: int = unit.get("veterancy", 0)
-	if rank <= 0: return lines
-	var base: Vector2 = Iso.world_to_plane(_drawn.get(unit.id, Vector2(unit.position[0], unit.position[1]))) + Vector2(_half_width(unit.kind) + 6.0, -8.0)
-	for i in rank:
-		var tip: Vector2 = base + Vector2(0, -3.0 * i)
-		lines.append_array([tip + Vector2(-CHEVRON_WIDTH / 2.0, -2.0), tip, tip, tip + Vector2(CHEVRON_WIDTH / 2.0, -2.0)])
 	return lines
 
 static func hp_fraction(hp: int, max_hp: int) -> float:
@@ -410,15 +398,21 @@ func crate_marks() -> Array[Vector2]:
 	return marks
 
 func pick_target(plane_point: Vector2, own: int) -> int:
+	var teams: Dictionary = _teams()
 	for n in range(_order.size() - 1, -1, -1):
 		var i: int = _order[n]
-		if _rows.owner[i] != own and (_rows.flags[i] & ViewRows.CONTAINED) == 0 and not Registry.air_kinds.has(_kind_of(i)) and _pick_bounds(i).has_point(plane_point): return _rows.id[i]
+		if teams.get(_rows.owner[i], _rows.owner[i]) != teams.get(own, own) and (_rows.flags[i] & ViewRows.CONTAINED) == 0 and not Registry.air_kinds.has(_kind_of(i)) and _pick_bounds(i).has_point(plane_point): return _rows.id[i]
 	var point: Vector2 = Iso.plane_to_world(plane_point)
 	for building: Dictionary in _state.get("buildings", []):
 		var definition: Dictionary = Definitions.building(building.kind)
-		if building.owner == own or definition.is_empty() or Combat.masked(building): continue
+		if teams.get(building.owner, building.owner) == teams.get(own, own) or definition.is_empty() or Combat.masked(building): continue
 		if Rect2(Vector2(building.origin[0], building.origin[1]), Vector2(definition.footprint)).has_point(point): return building.id
 	return -1
+
+func _teams() -> Dictionary:
+	var teams := {}
+	for player: Dictionary in _state.get("players", []): teams[player.id] = player.get("team", player.id)
+	return teams
 
 func pick_entity(plane_point: Vector2, any_owner: bool = false) -> int:
 	for n in range(_order.size() - 1, -1, -1):

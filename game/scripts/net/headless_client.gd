@@ -11,6 +11,7 @@ const ScriptedHuman = preload("res://scripts/simulation/scripted_human.gd")
 const Simulation = preload("res://scripts/simulation/simulation.gd")
 const OnlineDriver = preload("res://scripts/match/online_driver.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
+const PlaytestSettings = preload("res://scripts/playtest/playtest_settings.gd")
 const UNCAPPED_STEPS: int = 64
 const CAPPED_STEPS: int = 2
 const CLOSE_WAIT_MSEC: int = 1000
@@ -21,6 +22,14 @@ var _transport: RefCounted
 var _lockstep: RefCounted
 var _driver: OnlineDriver
 var _hooked_tick: int = -1
+var _present: int = 1
+var _joins: int = 0
+var _asked: bool = false
+var _picked: Dictionary = {}
+# Guests' --start picks by seat, folded into the host's last settings before its start_request.
+var _picked_starts: Dictionary = {}
+var _pending_code: String = ""
+var _pongs_before: int = 0
 var _sim: Simulation
 var _seat: int = 0
 var _hello_sent: bool = false
@@ -42,6 +51,9 @@ func _ready() -> void:
 	var arg_error: String = _faction_error()
 	if arg_error == "": arg_error = _defeat_error()
 	if arg_error == "": arg_error = _controller_error()
+	if arg_error == "": arg_error = _bots_error()
+	if arg_error == "": arg_error = _lobby_error()
+	if arg_error == "": arg_error = _pump_error()
 	if arg_error != "":
 		printerr(arg_error)
 		get_tree().quit(2)
@@ -74,14 +86,20 @@ func _physics_process(_delta: float) -> void:
 	if _lockstep != null and not _ending and not _args.has("uncapped"): _run_steps(CAPPED_STEPS)
 
 func _pre_start() -> void:
+	# Two pongs: a periodic ping sent before the change may answer first; frames on one socket stay in order.
+	if _pending_code != "" and _transport.rtt_samples().size() > _pongs_before + 1:
+		_write_code(_pending_code)
+		_pending_code = ""
 	if _transport.closed():
 		_finish("ended_relay", "connection to relay lost")
 	elif _transport.is_open() and not _hello_sent:
 		_hello_sent = true
-		var build: String = _args.get("build", str(ProjectSettings.get_setting("application/config/version")))
-		var hello: Dictionary = {"type": "hello", "protocol": Wire.PROTOCOL, "build": build, "match": "" if _args.get("match", "new") == "new" else _args["match"]}
-		if _args.get("match", "new") == "new": hello["settings"] = MatchSettings.for_map(_map_id())
-		_transport.send_text(Wire.encode(hello))
+		_transport.send_text(Wire.encode(_hello()))
+
+func _hello() -> Dictionary:
+	var hello: Dictionary = {"type": "hello", "protocol": Wire.PROTOCOL, "build": _args.get("build", PlaytestSettings.hello_build()), "match": "" if _args.get("match", "new") == "new" else _args["match"]}
+	if _args.get("match", "new") == "new": hello["settings"] = MatchSettings.for_map(_map_id(), _bots_arg())
+	return hello
 
 func _receive(frames: PackedStringArray) -> void:
 	for text in frames:
@@ -96,6 +114,10 @@ func _receive(frames: PackedStringArray) -> void:
 		var message: Dictionary = decoded.message
 		match message.type:
 			"welcome": _welcome(message)
+			"joined": _seat_change(message.seat, 1)
+			"left": _seat_change(message.seat, -1)
+			"settings": _room_map(message.settings)
+			"pick": _take_pick(message)
 			"start": _start(message)
 			"error": _finish("ended_relay", message.reason)
 			_: _finish("ended_protocol", "unexpected " + message.type)
@@ -107,12 +129,73 @@ func _welcome(message: Dictionary) -> void:
 		print("RELAY WELCOME ", Time.get_ticks_msec() - _connect_msec)
 		_finish("probed", "")
 		return
-	if _args.has("code-file"):
-		var temp: String = str(_args["code-file"]) + ".tmp"
-		var file := FileAccess.open(temp, FileAccess.WRITE)
-		file.store_string(message.match)
-		file.close()
-		DirAccess.rename_absolute(temp, _args["code-file"])
+	if _seat == 1 and _lobby_maps().size() > 0:
+		_send_settings(_lobby_maps()[0])
+		# The code file waits for a pong after the change, so a friend started on that file joins after the relay read it.
+		_pending_code = message.match
+		_pongs_before = _transport.rtt_samples().size()
+		_transport.send_text(Wire.encode({"type": "ping", "t": Time.get_ticks_usec()}))
+	else:
+		_write_code(message.match)
+	if _seat > 1:
+		_room_map(message.get("settings", {}))
+		var pick: Dictionary = {"faction": _args.get("faction", Skirmish.default_faction())}
+		if _args.has("start"): pick.merge({"start": _int_arg("start"), "map": message.get("settings", {}).get("map")})
+		_transport.send_text(Wire.encode({"type": "pick", "pick": pick}))
+		if _args.has("leave-on-welcome"): _finish("left", "")
+
+func _write_code(match_code: String) -> void:
+	if not _args.has("code-file"): return
+	var temp: String = str(_args["code-file"]) + ".tmp"
+	var file := FileAccess.open(temp, FileAccess.WRITE)
+	file.store_string(match_code)
+	file.close()
+	DirAccess.rename_absolute(temp, _args["code-file"])
+
+# --lobby-maps A[,B]: the host sends map A after its welcome and B just before it asks to start.
+func _lobby_maps() -> PackedStringArray:
+	return str(_args.get("lobby-maps", "")).split(",", false)
+
+func _send_settings(id: String) -> void:
+	_transport.send_text(Wire.encode({"type": "settings", "settings": MatchSettings.for_map(id, _bots_arg()).merged(_placement())}))
+	print("NETCLIENT SENT MAP ", id)
+
+# --start N on the host is its own pick; a guest's arrives in its pick.
+func _placement() -> Dictionary:
+	var rows: Array = []
+	if _args.has("start"): rows.append({"player": 1, "start": _int_arg("start")})
+	for seat: int in _picked_starts: rows.append({"player": seat, "start": _picked_starts[seat]})
+	return {"chosen": rows} if not rows.is_empty() else {}
+
+func _room_map(settings: Dictionary) -> void:
+	print("NETCLIENT ROOM MAP ", settings.get("map", "-"))
+
+func _seat_change(seat: int, step: int) -> void:
+	print("NETCLIENT ", "JOINED" if step > 0 else "LEFT", " SEAT ", seat)
+	if _seat != 1: return
+	_present += step
+	if step > 0: _joins += 1
+	else:
+		_asked = false # the relay ignored an ask sent before the room was full
+		_picked.erase(seat)
+		_picked_starts.erase(seat)
+	_try_start()
+
+func _take_pick(message: Dictionary) -> void:
+	print("NETCLIENT PICK SEAT ", message.get("seat", 0), " ", message.pick.get("faction", "-"))
+	_picked[int(message.get("seat", 0))] = message.pick.get("faction")
+	if message.pick.has("start"): _picked_starts[int(message.get("seat", 0))] = int(message.pick.start)
+	_try_start()
+
+# The host asks to start once --seats seats are in, --joins friends have joined in all and every guest's pick arrived:
+# the relay refuses a pick after the start, and each guest sends one on its welcome.
+func _try_start() -> void:
+	var seats: int = _int_arg_or("seats", 2)
+	if _asked or _present < seats or _joins < _int_arg_or("joins", seats - 1) or _picked.size() < _present - 1: return
+	_asked = true
+	if _lobby_maps().size() > 1: _send_settings(_lobby_maps()[1])
+	elif not _placement().is_empty(): _send_settings(_lobby_maps()[0] if not _lobby_maps().is_empty() else _map_id())
+	_transport.send_text(Wire.encode({"type": "start_request"}))
 
 func _map_id() -> String:
 	return _args.get("map", MatchSettings.TEST_MAP)
@@ -120,19 +203,18 @@ func _map_id() -> String:
 func _start(message: Dictionary) -> void:
 	var settings: Dictionary = message.settings.duplicate()
 	if _args.has("perturb-map-hash") and _seat == 2: settings["map_hash"] = str(settings.get("map_hash", "")) + "x"
-	var reason: String = MatchSettings.refusal(settings)
+	var reason: String = MatchSettings.refusal(settings, message.seats.size())
 	if not reason.is_empty():
 		_finish("ended_settings", reason)
 		return
 	var id: String = message.settings.map
 	_match_map = id
-	_match_seed = message.seed
+	_match_seed = _int_arg("seed") if _args.has("seed") else message.seed
 	var count: int = message.seats.size()
-	var teams: Array[int] = []
-	for seat in range(1, count + 1): teams.append(seat)
-	_chosen = MatchSettings.starts(id, _match_seed, teams)
-	print("NETCLIENT MAP ", id, " SEED ", message.seed, " STARTS ", ",".join(_chosen.map(str)) if not _chosen.is_empty() else "-")
-	_sim = _match_sim(id, _chosen, count)
+	var bots: Dictionary = _bot_factions(settings.get("bots", []))
+	_chosen = MatchSettings.starts(id, _match_seed, MatchSettings.teams(count, bots.size()), settings)
+	print("NETCLIENT MAP ", id, " SEED ", _match_seed, " STARTS ", ",".join(_chosen.map(str)) if not _chosen.is_empty() else "-")
+	_sim = _match_sim(id, _chosen, count, bots)
 	_lockstep = Lockstep.for_start(_seat, message)
 	if _args.has("pump"):
 		_driver = OnlineDriver.new(_transport, _lockstep, _args.get("faction", Skirmish.default_faction()), _seat)
@@ -153,15 +235,39 @@ func _on_session(message: Dictionary) -> bool:
 	_start(message) # swap now so the peer's tick 4 in the same poll batch reaches the new lockstep
 	return true
 
-func _match_sim(id: String, chosen: Array[int], count: int = 2) -> Simulation:
-	return Skirmish.create(true, "human", {}, MatchSettings.map_path(id), chosen, count)
+func _match_sim(id: String, chosen: Array[int], count: int = 2, bots: Dictionary = {}) -> Simulation:
+	return Skirmish.create(true, "human", bots, MatchSettings.map_path(id), chosen, count + bots.size(), MatchSettings.teams(count, bots.size()))
+
+func _bot_factions(rows: Array) -> Dictionary:
+	var factions: Dictionary = {}
+	for row: Dictionary in rows: factions[int(row.player)] = row.faction
+	return factions
+
+func _bots_arg() -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	for entry in str(_args.get("bots", "")).split(",", false):
+		var parts: PackedStringArray = entry.split(":")
+		rows.append({"player": int(parts[0]), "faction": parts[1]})
+	return rows
 
 func _oracle_sim() -> Simulation:
 	var id: String = _map_id()
-	var chosen: Array[int] = MatchSettings.starts(id, int(_args.get("seed", "0")))
-	if not _args.has("factions"): return _match_sim(id, chosen)
+	var match_seed: int = int(_args.get("seed", "0"))
+	var bots: Dictionary = _bot_factions(_bots_arg())
+	if not _args.has("factions"): return _match_sim(id, _oracle_starts(id, match_seed, MatchSettings.teams(2, bots.size())), 2, bots)
+	# An offline record lists every seat: you, then the bots on team 2.
 	var names: PackedStringArray = str(_args["factions"]).split(",")
-	return Skirmish.create(true, str(_args.get("controller", "ai")), {1: names[0], 2: names[1]}, MatchSettings.map_path(id), chosen)
+	var factions: Dictionary = {}
+	for i in names.size(): factions[i + 1] = names[i]
+	var teams: Array[int] = MatchSettings.teams(1, names.size() - 1)
+	return Skirmish.create(true, str(_args.get("controller", "ai")), factions, MatchSettings.map_path(id), _oracle_starts(id, match_seed, teams), names.size(), teams)
+
+# --starts A,B,... replays a record's starts as played; records from before start pick have none and follow the rule.
+func _oracle_starts(id: String, match_seed: int, teams: Array[int]) -> Array[int]:
+	if not _args.has("starts"): return MatchSettings.starts(id, match_seed, teams)
+	var starts: Array[int] = []
+	for seat: String in str(_args.starts).split(","): starts.append(seat.to_int())
+	return starts
 
 func _run_steps(limit: int) -> void:
 	if _driver != null:
@@ -246,16 +352,17 @@ func _test_hooks(tick: int) -> bool:
 
 func _apply_defeats(tick: int) -> void:
 	for seat: int in _defeats.get(tick, []):
-		while _remove_buildings(seat): pass
+		while _remove_owned(seat): pass
 		print("NETCLIENT DEFEAT ", seat, " AT ", tick)
 	_defeats.erase(tick)
 
-# Repeated because removed FRC buildings open rebuild holes, which count for victory.
-func _remove_buildings(seat: int) -> bool:
+# Repeated because removed FRC buildings open rebuild holes, which count for victory; units go too so no builder can fill one.
+func _remove_owned(seat: int) -> bool:
 	var removed: bool = false
-	for building: Dictionary in _sim.snapshot().buildings:
-		if building.owner == seat:
-			_sim.remove_object(building.id)
+	var state: Dictionary = _sim.snapshot()
+	for row: Dictionary in state.buildings + state.entities:
+		if row.owner == seat:
+			_sim.remove_object(row.id)
 			removed = true
 	return removed
 
@@ -287,8 +394,14 @@ func _exit() -> void:
 	_closing_since = 0
 	var tick: int = _sim.tick() if _sim != null else 0
 	print("NETCLIENT TIME ", _now_ms())
-	print("NETCLIENT END ", _status, " TICK ", tick, " REASON ", _reason)
+	print("NETCLIENT END ", _status, " TICK ", tick, " WINNER ", _winner(), " REASON ", _reason)
 	get_tree().quit(0)
+
+func _winner() -> String:
+	if _sim == null: return "-"
+	var state: Variant = _sim.snapshot().get("match")
+	if state is not Dictionary or state.winner == null: return "-"
+	return str(state.winner)
 
 func _write_logs() -> void:
 	if _args.has("hash-log"): _write_lines(_args["hash-log"], _lockstep.hash_rows())
@@ -361,13 +474,16 @@ func _factions_error() -> String:
 	if not _args.has("factions"): return ""
 	var names: PackedStringArray = str(_args["factions"]).split(",")
 	var known: String = ", ".join(Registry.Factions.FACTIONS.keys())
-	if names.size() != 2: return "--factions needs two entries A,B; expected each of: %s" % known
+	if names.size() < 2: return "--factions needs two or more entries A,B[,C...]; expected each of: %s" % known
 	for entry in names:
 		if Registry.faction(entry).is_empty(): return "Unknown --factions entry '%s'; expected one of: %s" % [entry, known]
 	return ""
 
 func _int_arg(key: String) -> int:
-	return int(_args[key]) if _args.has(key) else -1
+	return _int_arg_or(key, -1)
+
+func _int_arg_or(key: String, fallback: int) -> int:
+	return int(_args[key]) if _args.has(key) else fallback
 
 func _now_ms() -> int:
 	return int(Time.get_unix_time_from_system() * 1000.0)
@@ -381,6 +497,36 @@ func _faction_error() -> String:
 func _controller_error() -> String:
 	var controller: String = str(_args.get("controller", "ai"))
 	return "" if controller in ["human", "ai"] else "Unknown --controller '%s'; expected human or ai" % controller
+
+func _bots_error() -> String:
+	if not _args.has("bots"): return ""
+	if _args.has("factions"): return "--bots cannot be combined with --factions"
+	var known: String = ", ".join(Registry.Factions.FACTIONS.keys())
+	var seen: Array[int] = []
+	for entry in str(_args.bots).split(","):
+		var parts: PackedStringArray = entry.split(":")
+		if parts.size() != 2 or not parts[0].is_valid_int(): return "Bad --bots entry '%s'; expected PLAYER:FACTION[,PLAYER:FACTION]" % entry
+		# Contiguous from 3 like MatchSettings: the oracle makes seats 1..N and would drop a gap's bot.
+		if parts[0].to_int() != 3 + seen.size(): return "Bad --bots player '%s'; bots are players 3, 4, ... in order, each once" % parts[0]
+		seen.append(parts[0].to_int())
+		if Registry.faction(parts[1]).is_empty(): return "Unknown --bots faction '%s'; expected one of: %s" % [parts[1], known]
+	return ""
+
+func _lobby_error() -> String:
+	for key: String in ["seats", "joins", "start"]:
+		if _args.has(key) and (not str(_args[key]).is_valid_int() or int(_args[key]) < 1): return "Bad --%s '%s'; expected a whole number above 0" % [key, _args[key]]
+	for id: String in _lobby_maps():
+		if not FileAccess.file_exists(MatchSettings.map_path(id)): return "Unknown --lobby-maps map '%s'" % id
+	if not _args.has("starts"): return ""
+	var starts: PackedStringArray = str(_args.starts).split(",")
+	var seats: int = str(_args.factions).split(",").size() if _args.has("factions") else 2 + _bots_arg().size()
+	if starts.size() != seats or Array(starts).any(func(seat: String) -> bool: return not seat.is_valid_int() or seat.to_int() < 1):
+		return "Bad --starts '%s'; expected %d start seats above 0, one per seat" % [_args.starts, seats]
+	return ""
+
+# --pump hooks read the live simulation between steps, which a worker would own.
+func _pump_error() -> String:
+	return "--pump runs the pump inline; unset WARGRID_SIM_THREAD" if _args.has("pump") and OS.get_environment("WARGRID_SIM_THREAD") == "1" else ""
 
 func _defeat_error() -> String:
 	if not _args.has("defeat"): return ""

@@ -23,7 +23,7 @@ var sizes = map[string]sizeSpec{
 
 // game/scripts/presentation/palette.gd OWNER_BASE and OWNER_BRIGHT.
 var ownerSets = map[string][]string{
-	"default": {"376eac", "b04a3a", "3f8f4f", "c9a227", "d27a2c", "7a4fa0", "2f9c9c", "c8628f"},
+	"default": {"628ffa", "d6120c", "4ad49b", "f8e425", "0e92a7", "7242fe", "ec8600", "f79cef"},
 	"neon":    {"2f7bff", "ff2f45", "14d45a", "ffe100", "ff7a00", "a040ff", "00d8e8", "ff4fb0"},
 }
 

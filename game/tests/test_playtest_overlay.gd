@@ -30,6 +30,7 @@ class FakeTransport extends RefCounted:
 		return PackedStringArray()
 	func send_text(_text: String) -> void: pass
 	func closed() -> bool: return close_calls > 0
+	func refused() -> bool: return false
 	func silent(_now: int) -> bool: return false
 	func close() -> void: close_calls += 1
 	func rtt_samples() -> PackedInt64Array: return PackedInt64Array()
@@ -49,7 +50,7 @@ class Camera extends RefCounted:
 		return image
 
 func cases() -> Array[Callable]:
-	return [test_marker_pauses_offline, test_marker_does_not_pause_online, test_capture_before_dialog, test_note_typing_is_not_a_hotkey, test_marker_ignored_when_menu_or_over, test_checklist_triggers, test_helper_off_changes_nothing, test_overlay_layout, test_leave_flow, test_match_end_opens_review_once, test_back_to_menu_from_result_panel, test_leave_after_closed_sitting, test_two_match_session_file, test_web_save_downloads, test_desktop_write_error_keeps_session, test_window_close_files_typed_text, test_quit_with_write_error_still_quits, test_each_exit_files_filled_or_played, test_failed_save_says_not_saved, test_window_close_keeps_marker_draft, test_form_layout, test_resume_uses_stored_card, test_restart_keeps_markers, test_scale_legend, test_sb2_checklist_waits_for_answer, test_sb2_review_form_and_pending_answer, test_open_panel_never_holds, test_match_end_shows_panel_without_focus, test_marker_list_this_and_last, test_typing_is_text_not_keys, test_field_saves_on_submit_and_exit, test_world_click_releases_field, test_escape_in_field, test_toggles_take_no_focus, test_header_has_no_digest, test_modifier_keys_stay_in_field, test_arrows_do_not_pan_while_typing, test_world_click_keeps_dialog_text, test_panel_shrinks_on_resize, test_focused_text_survives_rebuilds, test_enter_in_field_then_play_again, test_empty_marker_states, test_match_end_keeps_field_focus, test_new_scene_starts_new_entry, test_resumed_sitting_lists_markers, test_match_end_keeps_marker_draft, test_mute_key_stays_in_field, test_match_end_scrolls_to_markers, test_ph_header_builds_no_log, test_ph_every_exit_stops_pump_before_record]
+	return [test_marker_pauses_offline, test_marker_does_not_pause_online, test_capture_before_dialog, test_note_typing_is_not_a_hotkey, test_marker_ignored_when_menu_or_over, test_checklist_triggers, test_helper_off_changes_nothing, test_overlay_layout, test_leave_flow, test_match_end_opens_review_once, test_back_to_menu_from_result_panel, test_leave_after_closed_sitting, test_two_match_session_file, test_web_save_downloads, test_desktop_write_error_keeps_session, test_window_close_files_typed_text, test_quit_with_write_error_still_quits, test_each_exit_files_filled_or_played, test_failed_save_says_not_saved, test_window_close_keeps_marker_draft, test_form_layout, test_resume_uses_stored_card, test_restart_keeps_markers, test_scale_legend, test_sb2_checklist_waits_for_answer, test_sb2_review_form_and_pending_answer, test_open_panel_never_holds, test_match_end_shows_panel_without_focus, test_marker_list_this_and_last, test_typing_is_text_not_keys, test_field_saves_on_submit_and_exit, test_world_click_releases_field, test_escape_in_field, test_toggles_take_no_focus, test_header_has_no_digest, test_modifier_keys_stay_in_field, test_arrows_do_not_pan_while_typing, test_world_click_keeps_dialog_text, test_panel_shrinks_on_resize, test_focused_text_survives_rebuilds, test_enter_in_field_then_play_again, test_empty_marker_states, test_match_end_keeps_field_focus, test_new_scene_starts_new_entry, test_resumed_sitting_lists_markers, test_match_end_keeps_marker_draft, test_mute_key_stays_in_field, test_match_end_scrolls_to_markers, test_ph_header_builds_no_log, test_ph_every_exit_stops_pump_before_record, test_t0b_every_quit_path_goes_through_the_helper]
 
 func _begin(helper_on: bool = true, card: String = CARD_ECONOMY) -> String:
 	var saved: String = AudioSettings.path
@@ -283,9 +284,11 @@ func test_helper_off_changes_nothing(runner) -> bool:
 	main._submit({"type": "gather", "entity_ids": [laborer], "source_id": pile.id})
 	runner.check(main.hud.refusal.is_empty() and not overlay.get_node("Checklist").find_child("collect", true, false).button_pressed and PlaytestSession.current == null, "PO7 off: an accepted gather ticks nothing and opens no session, error '%s'" % main.hud.refusal)
 	_key(runner, KEY_ESCAPE)
-	_click(main, "Playtest helper: Off")
+	_click(main, "Settings")
+	var switch: CheckButton = main.get_node("HUD/PauseMenu").find_child("Playtest", true, false)
+	switch.button_pressed = true
 	runner.check(overlay.is_active() and overlay.get_node("Checklist").visible and PlaytestSettings.enabled(), "PO7 the pause menu switch turns the helper on mid-match and stores it")
-	_click(main, "Playtest helper: On")
+	switch.button_pressed = false
 	runner.check(not overlay.is_active() and not overlay.get_node("Checklist").visible and not PlaytestSettings.enabled(), "PO7 and off again")
 	main.free()
 	_store_sitting("0.0.1-dev+old", true)
@@ -426,7 +429,7 @@ func test_leave_flow(runner) -> bool:
 	var main = await _scene(runner)
 	var scenes := _scenes(main)
 	_open_menu(runner)
-	_click(main, "Back to main menu")
+	_click(main, "Leave match")
 	runner.check(scenes == [LAUNCHER] and _no_form(main), "PO9 leaving with the helper on changes scene at once and shows no form, scenes %s" % [scenes])
 	runner.check(PlaytestSession.current != null and PlaytestSession.current.data.matches.size() == 1, "PO9 the left match lands in the open sitting")
 	main.free()
@@ -435,7 +438,7 @@ func test_leave_flow(runner) -> bool:
 	main = await _scene(runner)
 	scenes = _scenes(main)
 	_open_menu(runner)
-	_click(main, "Back to main menu")
+	_click(main, "Leave match")
 	runner.check(scenes == [LAUNCHER] and _no_form(main) and PlaytestSession.current == null, "PO9 helper off: leaving changes scene at once and no form shows, got %s" % [scenes])
 	main.free()
 	_end(saved)
@@ -444,7 +447,7 @@ func test_leave_flow(runner) -> bool:
 	main = online.main
 	scenes = _scenes(main)
 	_key(runner, KEY_ESCAPE)
-	_click(main, "Back to main menu")
+	_click(main, "Leave match")
 	runner.check(online.transport.close_calls == 0 and scenes.is_empty() and _no_form(main), "PO9 online: asking to leave does nothing yet")
 	_click(main, "Leave")
 	runner.check(online.transport.close_calls == 1 and scenes == [LAUNCHER] and _no_form(main), "PO9 online leave closes the transport once, changes scene at once and shows no form, closed %d, scenes %s" % [online.transport.close_calls, scenes])
@@ -1050,6 +1053,7 @@ func test_header_has_no_digest(runner) -> bool:
 	var header: Dictionary = main.playtest_header()
 	runner.check(not header.has("end_digest") and header.has_all(keys), "PO28 the mid-match header has no digest and every header field, got %s" % [header.keys()])
 	runner.check(not header.has("tick_hashes"), "PO28 the mid-match header has no tick_hashes")
+	runner.check(header.get("starts") == main.starts, "PO28 the header carries the starts as played, so a replay keeps picked starts, got %s" % [header.get("starts")])
 	_mark(overlay, "bad", "cut short")
 	var stored: Variant = JSON.parse_string(_current_text())
 	var entry: Dictionary = stored.matches[0] if stored is Dictionary and not stored.matches.is_empty() else {}
@@ -1338,7 +1342,7 @@ func test_new_scene_starts_new_entry(runner) -> bool:
 	PlaytestSettings.save_enabled(false)
 	overlay.set_active(false)
 	_open_menu(runner)
-	_click(main, "Back to main menu")
+	_click(main, "Leave match")
 	runner.check(scenes == [LAUNCHER], "PO38 fixture: Back to menu with the helper off leaves")
 	main.free()
 	PlaytestSettings.save_enabled(true)
@@ -1417,5 +1421,29 @@ func test_match_end_scrolls_to_markers(runner) -> bool:
 	var title: Control = _panel(main).find_child("MarkersTitle", true, false)
 	runner.check(scroll.get_global_rect().encloses(title.get_global_rect()), "PO42 match end scrolls the markers title into view, title %s, scroll %s" % [title.get_global_rect(), scroll.get_global_rect()])
 	port.free()
+	_end(saved)
+	return true
+
+func test_t0b_every_quit_path_goes_through_the_helper(runner) -> bool:
+	var saved: String = _begin()
+	var ends: Array = []
+	SimPump.end_for_test = func(code: int, kill: bool) -> void: ends.append([code, kill, _session_files().size() == 1 and _current_text().is_empty()])
+	for path: String in ["pause quit", "match window close"]:
+		WargridTestRunner.remove_dir(sessions)
+		var main = await _scene(runner)
+		if path == "pause quit": main.get_node("HUD/PauseMenu").quit_requested.emit()
+		else: _close_window(main)
+		main.free()
+	for path: String in ["launcher quit", "launcher window close"]:
+		WargridTestRunner.remove_dir(sessions)
+		_store_sitting(PlaytestSettings.build_id(), true)
+		var launcher = load(LAUNCHER).instantiate()
+		launcher.web = false
+		runner.root.add_child(launcher)
+		await runner.process_frame
+		if path == "launcher quit": launcher.get_node("Sidebar/Nav/Quit").pressed.emit()
+		else: _close_window(launcher)
+		launcher.free()
+	runner.check(ends == [[0, false, true], [0, false, true], [0, false, true], [0, false, true]], "T0B pause Quit, a match window close, launcher Quit and a launcher window close each end through SimPump.finish_quit after the sitting is filed, got %s" % [ends])
 	_end(saved)
 	return true

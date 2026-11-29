@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="Wargrid"
-config/version="0.16.0-dev"
+config/version="0.19.0-dev"
 config/icon="res://icon.png"
 boot_splash/image="res://icon.png"
 boot_splash/use_filter=false
@@ -23,7 +23,7 @@ window/stretch/aspect="expand"
 
 [gui]
 
-theme/custom="res://ui/launcher_theme.tres"
+theme/custom="res://ui/game_theme.tres"
 theme/custom.editor_hint=""
 
 [input]

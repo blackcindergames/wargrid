@@ -1491,7 +1491,7 @@ War Room round `p2-3b-dock` (`warroom/rounds/p2-3b-dock/`), drawn as `p23b-*` st
 - **Queue tiles:** not v5's nine key-letter slots, which do not say what is produced. One row of up to four tiles, each the card's item cell narrowed to 91 x 60: the full name (wrapping to two lines, never cut), the key chip of the cell that made it (the Full tier adds a 22 px glyph in front, as on the cells), `NOW` and a 4 px `you` bar on the tile in production, no position digits (digits are control groups). Waiting entries of one kind next to each other share a tile with the cell's `×N` badge; a fourth spot `+N more` counts the hidden entries. A click cancels one entry; hover turns the chip into `×` with the decided `Cancel · refunds 800`; the tiles hold still while the pointer is in the row. Panel 152 high in Core; an empty queue shows a muted `Nothing in production`.
 - **Nothing selected (3-6):** no card, as in Zero Hour and the HUD v5 layout; this ends the interim build buttons with nothing selected kept at gate A (2026-11-19). Every builder RTS checked shows an empty or hidden command area there and answers it with an idle-worker control (agent research, 2026-11-21). Two additions, no screen space: each match starts with the player's own builder selected, and `Q` with nothing selected puts `Select a builder` on the refusal line. The idle-builder chip stays in the Full tier unless playtests show newcomers stuck at the start (time from start to the first building, on the first-match focus card).
 - **Counter line (3-12):** on the cell card only, line 2, as Zero Hour's build tooltips; no line in the one-unit or inspected-enemy panels.
-- **Cost you cannot afford (3-2, advisory):** `warn` plus a non-colour mark about money, not the warning triangle: a solid 15 px `warn` coin with `$` cut out in the cell's fill, 4 px after the cost (the owner found the 11 px outline coin's `$` too small to read). Cost numbers stay bare.
+- **Cost you cannot afford (3-2, advisory):** `warn` plus a non-colour mark about money, not the warning triangle: a solid 15 px `warn` coin with `$` cut out in the cell's fill, 4 px after the cost (the owner found the 11 px outline coin's `$` too small to read). Cost numbers stay bare. Coin superseded (user, 2026-11-23, P16 match): removed everywhere after it overlapped the key chip; the cost and forecast keep `warn` and the cell card its `N credits short` line.
 - **War Room:** the Pick button names only the letter (`Pick B`), so its width never changes. The step page gets fixed zones (a fixed-height stage with the picture centred, so the Pick row never moves) with the War Room layout package.
 
 ## Queue follow-up round (user, 2026-11-23)
@@ -1510,12 +1510,29 @@ War Room round `queue-follow-up` (`warroom/rounds/queue-follow-up/`, pictures an
 - **After the round (user, 2026-11-23, player-experience and director passes):** P16 also builds the production strip (one chip per producer right of POWER: unit glyph, progress bar, hollow when idle, click selects, double click jumps), reopening the Core/Full split for this one item; P17 runs before P16 and takes the camera riders (`H` again returns, arrival ring); a left-click on NOW still cancels, and the trace counts accidental cancels (a cancel, then the same kind queued within 2 s) so a match can reopen it.
 - **P2.3b defaults (advisory round `p2-3b-defaults`):** kept as shipped: the 0.15-0.45 s glide by distance, a finished entry held and muted under the pointer (carried to P16's NOW PRODUCING row), edge scroll up to 40 pt outside the window; the Controls right-click row's wording unchanged.
 
+## Production strip round (user, 2026-11-23)
+
+War Room round `production-strip` (`warroom/rounds/production-strip/`, pictures in `docs/images/strip-round/`) for P16's strip, blocking; a player-experience pass and one fix round before the owner saw it. Zero Hour has no production strip (GeneralsGameCode `afc2a103f`, `ControlBar.cpp:1218-1221`). Eight picks are the recommendation; NEXT is not.
+
+- **Chip (C):** glyph stacked over its bar, 48 px wide. Owner note: try a vertical progress bar, which may save space; an experiment for after the match.
+- **Group (A):** its own slab beside credits and power.
+- **Idle (C):** a hollow bar (1 px outline track).
+- **Order (B):** by kind (Headquarters, Supply Depot, Barracks, Vehicle Factory), then by age.
+- **Overflow (B):** eight chips, then `+N` at the left end; the front of the order folds first, so factories stay beside Menu.
+- **Anchor (C):** at the right end, 8 px left of Menu, so nothing right of power jumps (top strip round D); this moves the director round's "right after POWER".
+- **NEXT (C):** a hover hint only (`To cancel a Medium Tank: right-click its cell`); a click on NEXT does nothing.
+- **Rally (B):** the rally line in the empty NEXT row, on the idle footer's line.
+- **Cancel (B):** the cell and the credits flash for 0.3 s.
+- **Defaults stated in the round, kept:** the cancel sound is today's click only; Headquarters and Supply Depot chips show only while producing; an idle military producer keeps its last-made unit's glyph; slowed bars in `warn`, a full `warn` bar when the exit is blocked; the idle box stays dashed.
+- **Idle chips hidden (user, 2026-11-24, after a match):** an idle producer shows no chip, also beside a busy one (seen with a first Barracks next to a working factory: "I'm not sure that's very useful"); supersedes Idle (C) and the "hollow only beside a busy one" refinement. Rides on P18.
+- **Chip number (user, 2026-11-23, late, after the match):** the head kind's total in the queue, equal to that kind's cell `×N` on the build card. No "more kinds follow" marker (the 4 x 6 triangle is dropped; `strip-marker` round A, user, 2026-11-24); the hover card names the first two kinds with their totals and `+N more` units, then the head unit's time or why it waits (two-line card, user, 2026-11-24). Survey: [P16 verification](p16-verification.md).
+
 ## P2.3b top strip round (user, 2026-11-22)
 
 War Room round `p2-3b-topstrip` (`warroom/rounds/p2-3b-topstrip/`), drawn as `ts-*` and `ts-card-*` states of the HUD v5 states page, for the P2.3b riders of 2026-11-22 (compact slabs instead of the full-width bar; a purchase you cannot afford forecasts below zero). Blocking, since the look was the question; player-experience pass before the owner's look. All three picks are the recommendations.
 
 - **Shape (D):** two slabs top left at (8, 8), 8 px apart, each hugging its content at rest. While the pointer is on the build card or a building is armed, both hold the width of their widest forecast, so nothing on the strip moves until the pointer leaves the card or the building is placed or cancelled; the planned residents right of power (production strip, income readout, idle collectors chip) then never jump. FRC shows the credits slab alone. Zero Hour shows money as one unsigned number with no forecast (GeneralsGameCode `afc2a103f`, `GeneralsMD/Code/GameEngine/Source/GameClient/InGameUI.cpp:2041-2048`).
-- **Below zero (B):** the forecast number in `warn` plus the solid `$` coin of the cells (P2.3b round, 2026-11-21), 4 px after it, so one mark means "short of credits" on strip and card. Power still forecasts when credits are short.
+- **Below zero (B):** the forecast number in `warn` plus the solid `$` coin of the cells (P2.3b round, 2026-11-21), 4 px after it, so one mark means "short of credits" on strip and card. Power still forecasts when credits are short. Coin superseded (user, 2026-11-23, P16 match): removed everywhere after it overlapped the key chip; the cost and forecast keep `warn` and the cell card its `N credits short` line.
 - **Label (A):** no `PREVIEW` label; the arrow and the 1 px `sel` frame on a slab whose number changes mark the forecast. Replaces the as-built label of P2.3a1.
 - **Open for the build:** Godot measures the widest forecast form itself, as `hud.gd` does for today's strip; whether a hover forecast clears in the gaps between cells (`hud.gd:480-481`, inferred, not reproduced) matters less under D, which holds for the whole card.
 
@@ -1556,7 +1573,7 @@ Plan: branch `p2-3b-build-from-the-dock`, `docs/superpowers/plans/2026-11-21-p2-
 - **Refusal with nothing selected:** names the faction's builder (`Select a Bulldozer`, `Select a Laborer`, from the start unit); refines the round's `Select a builder` (user, 2026-11-21).
 - **Two or more builders (3-7):** blocked `Q`, reason `Select one builder` (user, 2026-11-21).
 - **Queue overflow and cancel:** `+N more` is a muted, borderless, tooltip-only tile listing the hidden entries; right-click on a production cell cancels the newest entry of that kind (OpenRA; not in Zero Hour) (user, 2026-11-21).
-- **Two blockers:** a cell missing both prerequisite and credits shows the prerequisite look (muted cost, no coin, `Needs X`); the coin shows only when credits are the sole blocker (user, 2026-11-21).
+- **Two blockers:** a cell missing both prerequisite and credits shows the prerequisite look (muted cost, no coin, `Needs X`); the coin shows only when credits are the sole blocker (user, 2026-11-21). Coin superseded (user, 2026-11-23, P16 match): removed everywhere after it overlapped the key chip; the cost and forecast keep `warn` and the cell card its `N credits short` line.
 - **Cell card counter line:** line 2 when ready, line 3 under a blocked reason; refines the round's line 2 (user, 2026-11-21).
 - **Counter claims:** a claim prints only if the damage numbers hold and it is in the role's intended counter table; mismatches (rifle `Beats tanks`, tanks `Weak against infantry`) become one STATUS balance finding; no balance change in P2.3b (user, 2026-11-21).
 - **Forecast line (3-4):** dropped from the cell card; the top strip previews the purchase on hover (user, 2026-11-21).
@@ -1630,10 +1647,27 @@ Changes during the build, in order; evidence in [P7 part 1 verification](p7-veri
 
 ### P7 part 2
 
-Plan not written; part 2 waits for part 1 and night 8.
+Plan written 2026-11-24 ([plan](../superpowers/plans/2026-11-24-p7-2-team-online.md)) on `main` `7b69cb7a`, after night 8, part 1 and P2.3b merged; the design as fixed in the plan is the approved design and the plan is approved for the run once its readiness findings are applied (user, 2026-11-24).
 
-- **Play page (7-16):** one row `vs Bot · vs Friend · With a friend vs 2 bots`, no A/B (user, 2026-11-21); replaces the Play page A/B of [Online teams refinement](#online-teams-refinement-user-2026-11-16) and of the [online teams design](../superpowers/specs/2026-11-16-online-teams-design.md).
+- **Names (Q1):** `<name>` is the result-row name with a short faction tag (`P2 USA`; tags USA, China, FRC); start line "You and P1 USA vs 2 bots (China, FRC)" (decided for the owner, 2026-11-24).
+- **1v1 leave line (Q2):** 7-20's line also replaces 1v1's "Your opponent left", under F27's Victory heading (decided for the owner, 2026-11-24).
+- **Colours by player (Q3):** the host (player 1) is always blue and the guest (player 2) teal, in both windows; by colour, not by slot, since the Neon set swaps slots 5 and 7; replaces Q3's "by viewer" (user, 2026-11-24, after the 2v2 match).
+- **Colour values (Q4):** base host `#628ffa`, guest `#0e92a7`, bots `#d6120c` and `#ec8600`; Neon host `#2f7bff`, guest `#00d8e8`, bots `#ff2f45` and `#ff7a00`; the ΔE76 test covers both sets, normal and deuteranopia (user, 2026-11-24; host and guest for Q4's you and teammate, user, 2026-11-24, after the 2v2 match).
+- **Where (Q5):** only in matches with a human teammate; offline and 1v1 keep today's colours (user, 2026-11-24).
+- **Ping key (Q6):** `G`, checked in browsers at the gate (decided for the owner, 2026-11-24).
+- **Ping button (Q7):** shown only with a human teammate (decided for the owner, 2026-11-24).
+- **2v2 records (Q8):** replayable; the header gains `teams` and `bots` (decided for the owner, 2026-11-24).
+- **Rendered 2v2 row (Q9):** a scripted four-bot 2v2 on Ashfall, a gate task (decided for the owner, 2026-11-24).
+- **Leave and quit questions:** each is one line in the confirm box, which widens to fit its text, never wrapped or split into two lines; the wording of every variant stays (user, 2026-11-24, after the 2v2 match, where "Leave the match? The match ends for / your friend too." wrapped in the 244 px box).
+- **Defeated host's leave (Q10):** "You run the bots. Leaving ends the match for your friend.", with truthful 2v2 guest leave and quit questions (decided for the owner, 2026-11-24).
+- **Host-left heading (Q11):** "Match ended", with 7-21's line under it (decided for the owner, 2026-11-24).
+- **Refused send (Q12):** its own status `ended_send` with the relay-lost line; P8 words the reason (decided for the owner, 2026-11-24).
+- **Mock-up review (Q13):** the player-experience reviewer on a static mock-up, plus an advisory War Room round that never blocks (user, 2026-11-24).
+- **Approvals (Q14):** one local commit per green task on `p7-2-team-online`; one push of that branch at the gate, after the owner's match; never `main`, no merge, no deploy (user, 2026-11-24).
+
+- **Play page (7-16):** two modes, `vs Bot · vs Friend`; under vs Friend an Opponents choice, "none" (1v1 against your friend) or "2 bots" (you and your friend against two bots), the two bot faction rows only for "2 bots"; no A/B (user, 2026-11-24, after the 2v2 match); replaces 7-16's three-entry row `vs Bot · vs Friend · With a friend vs 2 bots` (user, 2026-11-21), which replaced the Play page A/B of [Online teams refinement](#online-teams-refinement-user-2026-11-16) and of the [online teams design](../superpowers/specs/2026-11-16-online-teams-design.md).
 - **Version mismatch (7-17):** a static mock-up checked by the player-experience reviewer, no A/B (user, 2026-11-21); replaces the version-message A/B of the online teams design.
+- **Version line:** exactly "Your friend’s game is a different version from yours (v<version>).", the second sentence ("Whoever is behind updates or reloads, then the host creates a new match.") dropped; replaces the plan's 7-17 wording (user, 2026-11-24, War Room round `p7-2-team`).
 - **Who left (7-20):** "<name> left the match" for every leave; the reasons (quit, connection lost, did not return in 60 s) come with P8 (user, 2026-11-21); defers the reasons of the online teams design's teammate-quit rule to P8; the panel still names who left.
 - **Stall text (7-18):** "Waiting for your teammate…" (user, 2026-11-21).
 - **Bot marker (7-19):** `P3 FRC (bot)` in lists (user, 2026-11-21).
@@ -1647,6 +1681,13 @@ Plan not written; part 2 waits for part 1 and night 8.
 - **Invite link (7-28):** carries no settings (user, 2026-11-21).
 - **Start countdown (7-29):** none; it stays P11 (user, 2026-11-21).
 - **Quit panel (7-30):** heading "Match ended", no winner, after a teammate quits (user, 2026-11-21).
+- **Own colour and start position:** choosing your own colour and start position goes into P11's lobby (user, 2026-11-24).
+- **Ping tone (finish run):** the tone goes through the announcer's queue, priority 5 and a 150-tick cooldown, so a burst of pings sounds once and a base alarm outranks it (decided for the owner, 2026-11-24).
+- **Armed click on a unit (finish run):** with the ping armed, a click on a unit pings that spot; only Alt+click skips an own unit, so Alt+double-click keeps its whole-map select (decided for the owner, 2026-11-24).
+- **Defeated guest pings (finish run):** a defeated guest who watches may keep pinging (decided for the owner, 2026-11-24).
+- **Ping look (user, 2026-11-25):** the flat ring looked jagged; the ping is now the owner's beacon sketch (dashed ground ellipse, light beam, outlined chevron, centre dot) with anti-aliased outlines, the ground ellipse at the old ring's size; the owner checked it on the test app in Safari and Firefox ("looks perfect").
+- **Ping chip once the teammate left (finish run):** the Ping chip and `G` are hidden from then on (decided for the owner, 2026-11-24).
+- **Audio asset list (finish run):** `tools/test_audio_assets.py` lists `sfx/ping.wav`, since that test pins each folder's contents (decided for the owner, 2026-11-24).
 
 ### P15
 
@@ -1708,3 +1749,132 @@ Questions from writing the [income points proposal](../superpowers/specs/2026-11
 - **Floor before batch A:** step 1 waits for ground batch A's capped passive set, so a player who ignores points never runs out of income once the piles are empty; no pre-owned home point, no temporary trickle (user, 2026-11-22).
 - **Switch:** "Income points" is a lobby match setting, on by default, synced with the match settings (user, 2026-11-22).
 - **Capture times:** the proposal's 20 s capture and 7 s neutralise are a starting point, tuned by playtest; 30 s and 10 s is the second pair to try (user, 2026-11-22).
+
+## Esc menu round (user, 2026-11-24)
+
+War Room round `esc-menu` (`warroom/rounds/esc-menu/`, pictures in `docs/images/esc-round/`) for P18, blocking; a player-experience pass and one fix round before the owner saw it. Zero Hour's Esc menu has five buttons and no controls text (CnC_Generals_Zero_Hour `0a05454`, `QuitMenu.cpp:88-105`). Three picks are the recommendation; the menu is not.
+
+- **Menu (A):** buttons only (Resume, Settings, Controls, Leave match, Quit on desktop); no mouse primer. The package's risk stays open: the first match must teach the mouse elsewhere (the first-match hints candidate in packages).
+- **Controls (A):** one page, two columns, Mouse left; Camera, Commands, Groups and Other right.
+- **Settings (A):** switches in one column under GRAPHICS, SOUND and GAME; Quality as a Low/High toggle.
+- **Page (A):** a page replaces the menu, `‹ Back` and its title top left, `Esc: back` top right.
+- **Defaults stated in the round, kept:** "Back to main menu" becomes "Leave match" and keeps its confirm box online (a bot match leaves at once); Quit in an online match asks first, in its own words ("Quit the game? Your opponent wins and the room closes.", buttons Quit and Cancel); Esc on a page returns to the menu, on the menu resumes; Mouse rows in button order with P17's `Right-drag`, `Middle-drag` and, on macOS, `Two-finger swipe` and `Pinch` rows; no rebinding.
+
+## SB5 planning answers (user, 2026-11-24)
+
+The owner questions from the SB5 planning run (research dossier, private) for the [SB5a plan](../superpowers/plans/2026-11-22-sim-boundary-sb5a.md) and the [SB5b plan](../superpowers/plans/2026-11-25-sim-boundary-sb5b.md).
+
+- **Plans on `main` (Q5):** both plans landed on `main` before the SB5a night (`5a0aba1c`), so the run branch contains its plan.
+- **Deck window (Q6):** starting the SB5a night approves Task 13's visible window on the Steam Deck over SSH (Deck windowed runs approved 2026-11-20); the Mac stays headless.
+- **Night settings (Q7):** the night's proposed settings are adopted (the SB5a worktree and its tool allows in, the stale P16 worktree out).
+- **After a P7 part 2 merge (Q8):** the SB5a night runs every task with local checks only; push, CI, benchmark and gate reviews stay with the owner.
+- **SB5b Task 5 (Q1):** the browser benchmark and the release-build fault probe move to SB6, as the design's package cut has it.
+- **SB5b approvals (Q3):** the test-app deploy, the branch push and the rendered benchmark window are asked once, together, for one named commit after local checks pass.
+- **Listen check (Q4):** a ten-minute offline match with music and combat plus a rematch on the threaded test app, repeated in a chat app's browser where the link check passed.
+- **Chat-app link check (Q2):** Discord only, and report-only, not a blocker before production goes threaded (links from chat apps are not a high priority); softens the SB5b gate of the [critique review](#sim-boundary-critique-review-user-2026-11-18).
+- **SB6 arms (Q11):** the physics-cap arm is dropped; SB6 compares the worker against inline.
+- **Input after an online end (Q12):** blocking input after an online match ends, as Zero Hour does, rides on P2.3a2 with its end wording.
+- **SB6 go-rule limits (Q9, Q10):** set at the SB6 plan, with SB5a's measurements in hand.
+
+## Lobby prototype answers (user, 2026-11-24)
+
+The owner wrote an HTML lobby prototype (private) that improves the launcher now and leaves room for later lobby features. Answers before its War Room round:
+
+- **Placement:** a new package, P20 A lobby for every match, right after P7 part 2 and ahead of P15; Skirmish and Host game share one slot page; P11 later adds ready-up and humans on both sides into the same layout.
+- **Features that do not exist:** stay hidden, as the [new launcher](#new-launcher-user-2026-11-13) rule has it; the layout reserves room where each goes (Quick play, public games, larger formats, match settings, bot levels), so adding one later does not redesign the page.
+- **Start flow:** online, the friend lands in the slot list and the host presses Start match; no ready badges until P11; no relay or protocol change.
+- **No match format row:** the map decides how many slots there are (one per start), as in Zero Hour; fewer players than starts stays allowed, for example a 1v1 with a friend on a 4-start map; never more players than starts, so a 2v2 never runs on a 2-start map; the format shows only as a label worked out from the teams (director and player-experience reviewer, both recommended; user, 2026-11-24).
+- **Round first:** a blocking War Room round built from the prototype (the look is the question): Play page (mode cards against today's mode row, reopening the P2.1 "no mode-card start screen" rule), slot list layout, slot colours (player colours, decided after the P7 part 2 match, against team colours), invite placement, guest view, map and faction pickers. Added after an engine and modern-RTS idea sweep (user, 2026-11-24): start pick on the map preview and a colour per slot with clash handling (both already planned for P11; the round shows where they go so the layout reserves room), a Random faction, and the host closing any single start (OpenRA). Out: a launcher results page (the in-match result panel stays), lobby chat, spectators; remembering the last setup and Play again exist already (P2.1, P2.2).
+
+
+## Lobby round (user, 2026-11-26)
+
+War Room round `lobby` (`warroom/rounds/lobby/`, pictures in `docs/images/lobby-round/`) for P20, blocking; drawn from the owner's lobby prototype (private) with the player-experience pass and one fix round before the owner saw it. Six picks are the recommendation; step 6 took an option the owner asked for.
+
+- **Play page (B):** no start screen; Play opens on the lobby page with a Mode row (Skirmish, Host game), Join stays in the sidebar; the P2.1 "no mode-card start screen" rule holds. The mode cards (A, with a column kept for Quick play) are remembered for when Quick play and public games exist.
+- **Unused starts (B):** no rows; one line "2 of 4 starts used" with + Add bot. A player who joins takes a free start and the count grows (asked by the owner, confirmed).
+- **Slot list (A):** grouped under Team 1 and Team 2 headings.
+- **Start pick (A):** click a free start on the map preview; markers in player colours; the host closes a single start there. P20 builds it (user, 2026-11-26), moved forward from P11; `StartSpots.assign` already takes chosen starts.
+- **Colour (A):** a player colour swatch per row; no colour pick (stays P11).
+- **Invite (D, added on the owner's note):** the Mode row becomes a toolbar: mode left, the room's code with a copy icon right, the code stays after the friend joined. Explanation (step 9 `invite-text`, C, user, 2026-11-26, after a player-experience pass): a small INVITE CODE label above the box, a visible Copy label that turns into "Copied" with a check for 2 s, and a tooltip on the box, "Send this code to your friend. They enter it under Join." (web: "Send this link to your friend."); no explanation line. A tooltip needs hover, so touch screens see only the label. No empty gap for Private or public: the toolbar is right-aligned, so that control is added later to its left (user, 2026-11-26). No separate Invite button while there is no friend list (Claude's default).
+- **Guest (A):** the host's settings as text, only the guest's own faction editable; "The host places the starts."
+- **Pickers (B):** inline dropdowns for map and faction; Random last in the faction list, picked when the match starts.
+- **Defaults stated in the round, kept:** a joining friend lands on the host's team when bots hold the other side and on the other team in a 1v1; the host moves players with the row's ••• menu; leaving with a friend in asks first ("Switch to Skirmish?"); the online way out is "Stop hosting"; Start match stays locked while the open slot waits; a map with fewer starts than players asks first ("Switch to Dry Wells?") and removes the extra bots; maps with fewer starts than the humans present are greyed in the picker.
+- **Open for the build:** which team a bot added with + Add bot joins (allied bots stay the Later item Team up with a bot); whether changing the map after the friend joined needs a protocol message (P11 lists it).
+
+## Lobby build answers (user, 2026-11-26)
+
+The one page's "Open for the build", answered before P20's first slice after a player-experience pass, the game director and three research passes (reference engines, web; private).
+
+- **Hold before Start match (C):** the relay starts a room the moment it fills (`relay/room.go`), so the launcher keeps the lobby open after the relay's `start`; the host's Start match opens the match and the guest's window follows when the host's first lockstep frame arrives. No relay or protocol change. The signal works for any seat count, but friends arriving one by one and per-match seat counts still need relay protocol 3 or P11's lobby service, which replaces the signal and keeps the screens (confirmed, user, 2026-11-26). A headless two-client test with a late host start runs first; if it fails, fall back to holding in the faction step with lockstep running.
+- **Lock (at Get invite code):** choosing Host game only switches the page; the code slot shows "Get invite code", which opens the room and locks map, teams and bots (they turn to text with one line saying why); each player's own faction stays open until Start match. P11 unlocks; there any host change clears everyone's ready (OpenRA, 0 A.D., Warzone 2100 and s25client all do this).
+- **+ Add bot (side without humans):** offline matches become 1 against several bots in this slice. No team move for bots in P20: the button says it adds an enemy bot and the bot row's ••• menu removes it; a night spike sizes Team up with a bot, since the bots already pick friend and foe by team.
+
+## Lobby look after the first bot match (user, 2026-11-26)
+
+The owner played a bot match on slice 1 ("the rest looks fine") and asked for changes; a UI/UX pass, the player-experience reviewer, the game director and a research pass (private) answered first.
+
+- **Look:** the launcher moves to the prototype's navy and cyan look with the War Room picture's density (`docs/images/lobby-round/lobby.html` CSS) in P20. This replaces the P2.1 rule "the minimal set keeps today's grey" for the launcher and pulls the launcher half of One look from menu to match into P20. Faction emblems stay out (none exist yet).
+- **Invite:** one press, "Copy invite code", opens the room, locks the setup and copies the code; a line before the press says the map and bots are fixed once there is a code. A web check of the clipboard after the relay round trip comes first; the visible Copy label is the fallback. The box takes the shape of the owner's joined box (muted "Invite code", bold code, a "Copy code" segment); the exact look is picked in a War Room round with a few variants.
+- **Remove a bot:** an X replaces the ••• menu (one click, no confirm, tooltip "Remove bot"); its hover look is picked in the same round. Every row reserves the action column, so the faction dropdowns line up.
+- **Join:** the sidebar's Join page goes; Join game becomes the third mode in the Mode row (Skirmish, Host game, Join game). The round shows it.
+- **Decided by Claude, not asked:** the count line names the limit when + Add enemy bot is greyed (a bigger map fits more bots; 1 kept for your friend; online games take up to 2 bots), with the same text as the button's tooltip.
+
+## Lobby look round (user, 2026-11-26)
+
+War Room round `lobby-look` (`warroom/rounds/lobby-look/`, pictures in `docs/images/lobby-look-round/`), blocking, after a player-experience pass; all three picks are the recommendation.
+
+- **Remove (A):** a grey X that brightens on hover, in the action column every row reserves; tooltip "Remove bot", one click, no confirm.
+- **Invite box (B):** the owner's joined box ("Invite code", bold code, "Copy code" segment) with a copy icon, turning into "Copied" with a check.
+- **Join game (C):** a centred card, no slot list until joined. Owner's note: the card does not ask for the faction; the player picks it on the next screen (the joined guest view). The owner's reference for the card (private) is a small dialog: "Join a game", "Enter the invite code from your friend.", an "Invite code" field, Cancel and Join game.
+
+## Live room in P20 (user, 2026-11-26)
+
+After the look round the owner reopened hosting: the code should appear when Host game is clicked, may be shared by voice or chat (Copy is optional), and re-creating rooms on a settings change is rejected. An architect pass, a research pass (Steam, Photon, Unity, PlayFab, Epic lobbies; OpenRA and 0 A.D. code), the game director and the player-experience reviewer agreed on the standard lobby pattern (private).
+
+- **Live room (design 1, protocol 3):** reverses "no relay or protocol change in P20" and the lock at Get invite code (Lobby build answers). Host game opens the room at once and the code stays until Stop hosting; the relay stores the host's settings (host-only `settings` message, forwarded to the other seats; `welcome` carries the current settings; a `joined` message tells seats already in the room); the room starts on the host's `start_request`, not when it fills; a guest leaving before start frees the seat for the same code; the host leaving closes the room; each settings change restarts the idle expiry up to a cap. Hold C retires. The relay serves protocol 2 and 3 rooms side by side. P11 keeps ready-up, humans on both sides and colour pick; its backend choice stays open (option A keeps all of this, option B removes about 90 relay lines).
+- **Friend's view:** updates live with one line naming each change; the friend's faction pick survives setup changes; both views say who can start.
+- **Factions visible both ways (user, 2026-11-26, owner's look):** each player sees the other's faction live before Start match: the host's pick rides in the settings snapshot; the friend's pick reaches the host through a guest-to-host message in protocol 3 (added before the relay deploy), and the host folds it into the snapshot so the match start carries every faction. Random shows as Random.
+- **Theme split for now (user, 2026-11-26):** the navy look lives in `game/ui/launcher_theme.tres` on the launcher scene only; the project theme is `game/ui/game_theme.tres` (the match keeps its look). The two rejoin into one theme when One look from menu to match takes its match half.
+- **Later, not P20:** Play again returning both players to the lobby with the same code (P9 or after the friend evening).
+
+## Lobby after the friend match (user, 2026-11-26)
+
+The owner and a friend played slice 1 on the production relay (owner on the web test build, friend on a Windows export of the same commit); the lobby "worked, nothing to fix", the match "plays real well".
+
+- **Start pick (slice 2):** each player places their own start on the map preview; the friend's choice rides on the existing protocol 3 `pick` message and the host folds it into the settings, so no new relay message is needed.
+- **Order:** slice 2, the owner's look, then one hardening pass and the merge.
+- **In-match findings** (F57 to F61 in the [findings list](../STATUS.md#findings-list)) stay out of P20 and go to their packages.
+- **No start countdown:** a friend's last-second faction switch is P11's ready-up, the OpenRA way (P11 row).
+- **Allies start together (user, 2026-11-27):** an unpicked player is placed next to a teammate who picked a start; Zero Hour sends them to the farthest free start (GeneralsGameCode 967a361d7, GeneralsMD GameLogic.cpp:946-975).
+- **Every mode leaves (user, 2026-11-27):** while hosting or joined, any other mode in the Mode row asks before it stops hosting or leaves, then switches.
+- **Predicted starts later (user, 2026-11-27):** showing where bots and unpicked players will start once someone picks waits for the owner's look at slice 2.
+- **Skirmish while hosting (user, 2026-11-27):** a Skirmish click in the Mode row opens the "Stop hosting?" question instead of a disabled button with a "Stop hosting first" tooltip; the friend expected Skirmish to leave hosting. Built in slice 2.
+
+## Battlefield art round (user, 2026-11-26)
+
+War Room round `battlefield-art` (`warroom/rounds/battlefield-art/`, pictures in `docs/images/map-art/source/` and `docs/images/art-direction-study/`), advisory input to Map life; no package started.
+
+- **Ground (A, cell shading):** the game keeps today's per-cell shades. The owner first picked B (broad warm and cool patches, `paintGroundWash` in `pics.js`), then flipped A and B in an uncommitted Art Lab slice at zoom 0.5 on sand and dark ground with the picked firm cliff: "infantry still visible, but the patches look strange; keep cell shading." The slice was dropped.
+- **Inspiration (E, hybrid):** illustrated ground that fades around armies and bases, colour kept at the edges, as the preferred study only; no note, so no detail is routed to a package. It is unproven in game, and the rejected patches were the same kind of wash; an in-game flip of the fade alone comes before any build.
+
+## Faction guide round (user, 2026-11-27)
+
+War Room round `faction-guide` (`warroom/rounds/faction-guide/`, pictures in `docs/images/faction-guide-round/`), blocking, for P21, after a player-experience pass.
+
+- **Layout (A, roster list and one detail card):** not the recommended C (cards); the owner judged cards infeasible once the roster grows later in the game. Owner's note: make it clearer that the China and FRC columns also belong under "Beats" and "Weak against"; the label "first weapon" was unclear to the owner (it means an FRC unit's base weapon before salvage upgrades), so the build words it plainly or explains it.
+- **Counter wording (B):** enemy units by name, grouped by faction.
+- **F44 handling (A):** print the counters as computed; no balance fix before P21.
+
+## P20 slice 2 look (user, 2026-11-27)
+
+The owner's look at the merged slice 2 on the web test. Checked against Zero Hour, OpenRA, 0 A.D., Warzone 2100 and the Recoil games (Beyond All Reason, Zero-K).
+
+- **Every mode leaves:** kept. Switching between Host game and Skirmish many times is safe. Each Host game opens a new room, and the relay deletes the old room as soon as its connection closes. The relay's tests cover this (`TestRoomsDoNotLeakGoroutines` opens and closes 60 rooms and leaves none; `TestHostLeavingClosesRoom`). The per-address limit ("too many joins" after 10 quick joins, refilling 1 a second) is off on fly until `WARGRID_CLIENT_IP_HEADER` is set; until then only the shared limit applies, 20 joins refilling 20 a second, and past it a join reads "relay busy". Both fail safely.
+- **Closing starts dropped:** the host's right-click that closes a start on the preview goes. Zero Hour and Warzone 2100 close only whole player slots, and among these games only OpenRA closes a single start. It was also flaky: the preview ignores double-clicks (`map_preview.gd`), so a second right-click within about 0.4 s was dropped. That cause was found in the code, not reproduced.
+- **Host places bots:** following Zero Hour (`SkirmishGameOptionsMenu.cpp`, the start buttons on the map), the host clicks an empty start to put the next bot without a start there, and clicks that bot again to clear it. Bots nobody places keep Zero Hour's fill rule; the hint stands for it (answer below). Under that rule a new team takes the free start farthest from all taken ones, and a teammate takes the free start nearest its team.
+- **Join game screen inline:** no card. It is left-aligned like the other modes: the title "Join a friend's game", one line of help, the INVITE CODE label, the code field and the Join game button on one row, and "You'll choose your faction after joining the lobby." below.
+- Rematch keeping picks was not tested; the owner expects it to work.
+- **Fill rule shown by the hint only** (user, 2026-11-27): the preview draws only placed starts; "The game places the rest" stands for the rule, because the seed decides it at the start.
+- **A click on a placed start only clears it** (user, 2026-11-27), without Zero Hour's hand-over to the next player without a start.
+- **Gate review follow-ups** (user, 2026-11-27): a free start's hover ring takes the colour of whoever a click would place, and the guest's cues name the bot; the map hint stays short, and switching Skirmish and Host game keeps dropping bot placements.

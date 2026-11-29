@@ -4,12 +4,15 @@ const Simulation = preload("res://scripts/simulation/simulation.gd")
 const Skirmish = preload("res://scripts/simulation/skirmish.gd")
 const Lockstep = preload("res://scripts/net/lockstep.gd")
 const SimPump = preload("res://scripts/match/sim_pump.gd")
-const BOTS: Array[int] = [2]
+const SimSettings = preload("res://scripts/presentation/sim_settings.gd")
+const MatchSettings = preload("res://scripts/match_settings.gd")
 const FREEZE_NOTICE := "Match stopped"
 const HASH_EVERY: int = 30
 const BOT_LINES_EVERY: int = 30
 
 var pump: SimPump
+var bots: Array[int] = [2]
+var digest_every: int = 0
 var show_bots: bool = false:
 	set(value):
 		show_bots = value
@@ -35,12 +38,16 @@ func _init(player: int) -> void:
 
 func create(map_path: String, starts: Array[int], factions: Dictionary, _match_seed: int) -> void:
 	_factions = factions
-	adopt(Skirmish.create(true, "human", factions, map_path, starts))
+	var seated: Array[int] = []
+	seated.assign(_seats().filter(func(seat: int) -> bool: return seat > 1))
+	bots = seated
+	if pump != null: pump.stop()
+	adopt(Skirmish.create(true, "human", factions, map_path, starts, factions.size(), teams()))
 
 func adopt(value: Simulation) -> void:
 	if pump != null: pump.stop()
 	value.set_hash_ring(false)
-	pump = SimPump.new(value)
+	pump = SimPump.new(value, SimSettings.request())
 	first_note = pump.start()
 	_last = first_note
 	_next_tick = first_note.tick
@@ -59,12 +66,15 @@ func start() -> void:
 func step() -> void:
 	# A finished match would otherwise re-copy its last results every frame.
 	if over() and _queue.is_empty() and _preview_request.is_empty(): return
+	# Before the job is built: a full pump keeps the queue and the request for the next frame.
+	if not pump.has_room(): return
 	var job := SimPump.Job.new()
 	job.commands = _queue
-	job.bots = BOTS
+	job.bots = bots
 	job.preview = _preview_request
 	job.stamp_sequence = true
 	job.want_tick_hash = (_next_tick + 1) % HASH_EVERY == 0
+	job.want_digest = digest_every > 0 and (_next_tick + 1) % digest_every == 0
 	job.want_bot_lines = show_bots and (_next_tick + 1) % BOT_LINES_EVERY == 0
 	if not pump.post(job):
 		_read_failure()
@@ -74,6 +84,8 @@ func step() -> void:
 
 func drain() -> Array[SimPump.Note]:
 	var notes: Array[SimPump.Note] = pump.drain()
+	# A stall produces no note, so the failure is read before the empty return.
+	_read_failure()
 	if notes.is_empty(): return notes
 	# Flushed answers wait for the next job so a paused or idle drain does not hand them out early.
 	_answers.append_array(_flushed)
@@ -124,6 +136,9 @@ func record() -> Dictionary:
 func failure() -> String:
 	return _failure
 
+func sim_mode() -> String:
+	return pump.mode()
+
 func _read_failure() -> void:
 	var reason: String = pump.failure()
 	if reason.is_empty() or not _failure.is_empty(): return
@@ -158,8 +173,14 @@ func closes_placement_on_click() -> bool:
 func confirm_leave() -> bool:
 	return false
 
-func opponent_left() -> bool:
-	return false
+func leave_heading() -> String:
+	return ""
+
+func leave_question() -> String:
+	return ""
+
+func quit_question() -> String:
+	return ""
 
 func rematch_pending() -> bool:
 	return false
@@ -175,6 +196,21 @@ func can_play_again() -> bool:
 
 func play_again() -> void:
 	pass
+
+func teammate() -> int:
+	return 0
+
+func can_ping() -> bool:
+	return false
+
+func take_pings() -> Array[Dictionary]:
+	return []
+
+func bot_players() -> Array[int]:
+	return bots
+
+func teams() -> Array[int]:
+	return MatchSettings.teams(1, bots.size())
 
 func take_rematch() -> int:
 	return -1
@@ -194,8 +230,14 @@ func stop() -> void:
 func detach() -> void:
 	pass
 
+func _seats() -> Array:
+	var seats: Array = _factions.keys()
+	seats.sort()
+	return seats
+
 func match_header() -> Dictionary:
-	return {"mode": "offline", "factions": [_factions[1], _factions[2]]}
+	var factions: Array = _seats().map(func(seat: int) -> String: return _factions[seat])
+	return {"mode": "offline", "factions": factions, "teams": teams(), "bots": []}
 
 func match_log() -> Dictionary:
 	var played: Dictionary = pump.record()
