@@ -10,7 +10,7 @@ const Definitions = preload("res://scripts/simulation/economy_definitions.gd")
 const SkirmishScene = preload("res://scenes/skirmish.tscn")
 
 func cases() -> Array[Callable]:
-	return [test_second_base_attack_within_30s_is_silent, test_building_lost_cooldown_30s, test_low_power_cooldown_120s, test_insufficient_funds_cooldown_30s, test_line_expires_after_5s, test_one_line_at_a_time_by_priority, test_waiting_line_not_queued_twice, test_triggers_from_snapshots, test_unit_ready_not_fired_by_spawns, test_rubble_is_not_base, test_unit_attack_is_not_base_attack, test_frc_never_low_power, test_announcer_follows_local_seat, test_match_end_lines, test_online_start_says_nothing, test_restart_starts_silent, test_restart_resets_tick_guard, test_match_end_drops_queued_lines, test_funds_line_from_results_and_rejections, test_submit_without_funds_announces, test_blocked_presses_click_each_voice_once, test_allied_base_hit_has_its_own_line, test_allied_line_cooldown, test_defences_count_holes_do_not, test_own_and_allied_hit_in_one_tick, test_last_attack_for_space, test_alert_text, test_alert_text_follows_the_newest_tick, test_hit_on_a_site_gone_from_both_views, test_ping_tone_through_announcer_cooldown]
+	return [test_second_base_attack_within_30s_is_silent, test_building_lost_cooldown_30s, test_low_power_cooldown_120s, test_insufficient_funds_cooldown_30s, test_ready_lines_cooldown_5s, test_line_expires_after_5s, test_one_line_at_a_time_by_priority, test_waiting_line_not_queued_twice, test_triggers_from_snapshots, test_unit_ready_not_fired_by_spawns, test_rubble_is_not_base, test_unit_attack_is_not_base_attack, test_frc_never_low_power, test_announcer_follows_local_seat, test_match_end_lines, test_online_start_says_nothing, test_restart_starts_silent, test_restart_resets_tick_guard, test_match_end_drops_queued_lines, test_funds_line_from_results_and_rejections, test_submit_without_funds_announces, test_blocked_presses_click_each_voice_once, test_allied_base_hit_has_its_own_line, test_allied_line_cooldown, test_defences_count_holes_do_not, test_own_and_allied_hit_in_one_tick, test_last_attack_for_space, test_alert_text, test_alert_text_follows_the_newest_tick, test_hit_on_a_site_gone_from_both_views, test_ping_tone_through_announcer_cooldown]
 
 func _starts(announcer, line: String, tick: int) -> bool:
 	announcer.request(line, tick)
@@ -43,6 +43,15 @@ func test_insufficient_funds_cooldown_30s(runner) -> bool:
 	runner.check(_starts(announcer, "insufficient_funds", 0), "AN4 first insufficient_funds starts")
 	runner.check(not _starts(announcer, "insufficient_funds", 899), "AN4 insufficient_funds at 899 ticks dropped")
 	runner.check(_starts(announcer, "insufficient_funds", 900), "AN4 insufficient_funds at 900 ticks starts")
+	return true
+
+# F68: many factories finishing at once must not repeat the ready lines back to back.
+func test_ready_lines_cooldown_5s(runner) -> bool:
+	for line: String in ["unit_ready", "construction_complete"]:
+		var announcer = Announcer.new()
+		runner.check(_starts(announcer, line, 0), "AN4b first %s starts" % line)
+		runner.check(not _starts(announcer, line, 149), "AN4b %s at 149 ticks dropped" % line)
+		runner.check(_starts(announcer, line, 150), "AN4b %s at 150 ticks starts" % line)
 	return true
 
 func test_line_expires_after_5s(runner) -> bool:
