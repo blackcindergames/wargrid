@@ -3,6 +3,7 @@ extends RefCounted
 
 const Simulation = preload("res://scripts/simulation/simulation.gd")
 const Navigation = preload("res://scripts/simulation/grid_navigation.gd")
+const RouteStraightener = preload("res://scripts/simulation/route_straightener.gd")
 
 const TANK := "usa_tank"
 const INFANTRY := "usa_rifle_infantry"
@@ -11,7 +12,7 @@ const INFANTRY_RADIUS := 0.28
 const EPSILON := 1e-9
 
 func cases() -> Array[Callable]:
-	return [test_open_ground_diagonal, test_corner_segments_keep_radius, test_tank_keeps_grid_in_corridor, test_infantry_straightens_beside_wall, test_unchanged_results, test_charge_is_astar_count, test_terrain_reroute_straightens]
+	return [test_open_ground_diagonal, test_corner_segments_keep_radius, test_tank_keeps_grid_in_corridor, test_infantry_straightens_beside_wall, test_unchanged_results, test_charge_is_astar_count, test_terrain_reroute_straightens, test_matches_plain_capsule_scan]
 
 func _building() -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
@@ -200,3 +201,97 @@ func test_terrain_reroute_straightens(runner) -> bool:
 	var result: Dictionary = _clearance(wall, unit.position, unit.route)
 	runner.check(unit.status == "moving" and result.straightened > 0 and result.worst >= TANK_RADIUS - EPSILON, "SR7 the re-route around a new wall is straightened and keeps the radius: %s %s" % [result, unit.route])
 	return true
+
+# The straightener's area filter and end-point check are shortcuts; this reference scans every cell near the segment.
+func test_matches_plain_capsule_scan(runner) -> bool:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8
+	var routes: int = 0
+	var differ: int = 0
+	for size: Vector2i in [Vector2i(63, 20), Vector2i(64, 24), Vector2i(65, 18)]:
+		var blocked: Array[Vector2i] = []
+		for y in range(size.y):
+			for x in range(size.x):
+				if rng.randf() < 0.12: blocked.append(Vector2i(x, y))
+		var nav = Navigation.new(blocked, size)
+		for i in range(40):
+			var from := Vector2(rng.randi_range(0, size.x - 1) + 0.5, rng.randi_range(0, size.y - 1) + 0.5)
+			var to := Vector2(rng.randi_range(0, size.x - 1) + 0.5, rng.randi_range(0, size.y - 1) + 0.5)
+			var points: Array[Vector2] = nav.route(from, to)
+			if points.size() < 2: continue
+			var route: Array = points.map(func(p): return [float(p.x), float(p.y)])
+			for radius: float in [INFANTRY_RADIUS, 0.5, TANK_RADIUS, 0.835]:
+				routes += 1
+				if RouteStraightener.straighten(nav, from.x, from.y, route, radius) != _plain_straighten(nav, from.x, from.y, route, radius): differ += 1
+	runner.check(routes >= 200 and differ == 0, "SR8 straightened routes equal a plain capsule scan (%d of %d differ)" % [differ, routes])
+	return true
+
+func _plain_straighten(nav, ax: float, ay: float, route: Array, radius: float) -> Array:
+	var kept: Array = []
+	var next: int = 0
+	while next < route.size():
+		var passed: int = next
+		var step: int = 1
+		var failed: int = route.size()
+		while passed + step < route.size():
+			if _plain_clear(nav, ax, ay, route[passed + step], radius):
+				passed += step
+				step *= 2
+			else:
+				failed = passed + step
+				break
+		while failed - passed > 1:
+			var middle: int = (passed + failed) >> 1
+			if _plain_clear(nav, ax, ay, route[middle], radius): passed = middle
+			else: failed = middle
+		kept.append(route[passed])
+		ax = route[passed][0]
+		ay = route[passed][1]
+		next = passed + 1
+	return kept
+
+func _plain_clear(nav, ax: float, ay: float, end: Array, radius: float) -> bool:
+	var bx: float = end[0]
+	var by: float = end[1]
+	for cx in range(floori(minf(ax, bx) - radius) - 1, floori(maxf(ax, bx) + radius) + 2):
+		for cy in range(floori(minf(ay, by) - radius) - 1, floori(maxf(ay, by) + radius) + 2):
+			if not nav.is_cell_open(cx, cy) and _segment_to_cell_squared(ax, ay, bx, by, cx, cy) < radius * radius: return false
+	return true
+
+# Same expressions as the straightener, so the comparison is bit for bit.
+func _segment_to_cell_squared(ax: float, ay: float, bx: float, by: float, cx: int, cy: int) -> float:
+	var x0: float = cx
+	var y0: float = cy
+	if _segment_crosses_cell(ax, ay, bx, by, x0, y0): return 0.0
+	var best: float = minf(_point_to_cell(ax, ay, x0, y0), _point_to_cell(bx, by, x0, y0))
+	for corner: Vector2i in [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 0), Vector2i(1, 1)]:
+		best = minf(best, _point_to_segment_squared(x0 + corner.x, y0 + corner.y, ax, ay, bx, by))
+	return best
+
+func _segment_crosses_cell(ax: float, ay: float, bx: float, by: float, x0: float, y0: float) -> bool:
+	var t0: float = 0.0
+	var t1: float = 1.0
+	for axis in range(2):
+		var a: float = ax if axis == 0 else ay
+		var d: float = (bx - ax) if axis == 0 else (by - ay)
+		var low: float = x0 if axis == 0 else y0
+		if d == 0.0:
+			if a < low or a > low + 1.0: return false
+		else:
+			t0 = maxf(t0, minf((low - a) / d, (low + 1.0 - a) / d))
+			t1 = minf(t1, maxf((low - a) / d, (low + 1.0 - a) / d))
+	return t0 <= t1
+
+func _point_to_cell(px: float, py: float, x0: float, y0: float) -> float:
+	var ex: float = maxf(maxf(x0 - px, 0.0), px - (x0 + 1.0))
+	var ey: float = maxf(maxf(y0 - py, 0.0), py - (y0 + 1.0))
+	return ex * ex + ey * ey
+
+func _point_to_segment_squared(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> float:
+	var dx: float = bx - ax
+	var dy: float = by - ay
+	var length_squared: float = dx * dx + dy * dy
+	var t: float = 0.0 if length_squared == 0.0 else clampf(((px - ax) * dx + (py - ay) * dy) / length_squared, 0.0, 1.0)
+	var ex: float = ax + t * dx - px
+	var ey: float = ay + t * dy - py
+	return ex * ex + ey * ey

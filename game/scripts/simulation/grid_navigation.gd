@@ -28,6 +28,7 @@ func _init(blocked_cells: Array[Vector2i] = [], grid_size: Vector2i = SIZE) -> v
 	_grid.update()
 	_words_wide = (grid_size.x + 63) >> 6
 	_bits.resize(_words_wide * grid_size.y)
+	_clearance.resize(grid_size.x * grid_size.y)
 	_apply_blocked(_normalize(blocked_cells))
 	Profiler.end(&"navigation.build", zone)
 
@@ -55,7 +56,6 @@ func _normalize(cells: Array[Vector2i]) -> Array[Vector2i]:
 
 func _apply_blocked(cells: Array[Vector2i]) -> void:
 	_snapshot_cache = {}
-	_clearance.resize(_map_size.x * _map_size.y)
 	_clearance.fill(-1.0)
 	for cell in _blocked:
 		_mark(cell, false)
@@ -160,7 +160,7 @@ func _nearest_blocked_squared(x: int, y: int) -> float:
 				best = minf(best, _square_gap(x + 0.5, y + 0.5, cx, cy))
 	return best
 
-# Same expression as the straightener's _to_square, so both agree to the last bit.
+# Same expression as the straightener's _to_square.
 func _square_gap(px: float, py: float, cx: int, cy: int) -> float:
 	var x0: float = cx
 	var y0: float = cy

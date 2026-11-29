@@ -54,14 +54,14 @@ static func _clear(navigation: Navigation, ax: float, ay: float, end: Array, rad
 	var dx: float = bx - ax
 	var first: int = floori(minf(ax, bx) - radius)
 	var last: int = floori(maxf(ax, bx) + radius)
+	# Padded by one row: the end column's computed rows can round one past the end point's.
 	if navigation.rect_open(first, floori(minf(ay, by) - radius) - 1, last, floori(maxf(ay, by) + radius) + 1):
 		return true
 	for block in range(first, last + 1, BLOCK):
 		var block_last: int = mini(block + BLOCK - 1, last)
 		var head: Vector2i = _rows(ax, ay, bx, by, dx, block, radius)
 		var tail: Vector2i = _rows(ax, ay, bx, by, dx, block_last, radius)
-		# Padded by one row: y is monotone in x, but rounding can move a column's rows by an ulp past its neighbours'.
-		if navigation.rect_open(block, mini(head.x, tail.x) - 1, block_last, maxi(head.y, tail.y) + 1):
+		if navigation.rect_open(block, mini(head.x, tail.x), block_last, maxi(head.y, tail.y)):
 			continue
 		for cx in range(block, block_last + 1):
 			var rows: Vector2i = _rows(ax, ay, bx, by, dx, cx, radius)
