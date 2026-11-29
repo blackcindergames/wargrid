@@ -458,7 +458,7 @@ static func defence_attack_error(sim: Simulation, command: Dictionary) -> String
 	if outcome == "hidden": return Simulation.NOT_VISIBLE
 	var target: Dictionary = record(sim, command.target_id)
 	# A ghost is judged from what the team last saw, so a dead or masked one answers like a live one.
-	if outcome == "ghost": target = sim.ghosts(sim.team_of(command.player)).filter(func(row: Dictionary) -> bool: return row.id == command.target_id)[0]
+	if outcome == "ghost": target = sim._fog.ghost(sim.team_of(command.player), command.target_id)
 	elif not valid_target(sim, command.player, command.target_id): return "Invalid attack target"
 	var weapon: Dictionary = CombatDefinitions.weapon(CombatDefinitions.profile(building.kind).weapon)
 	return "" if _defence_in_reach(building, target, weapon.range) else "Target out of range"

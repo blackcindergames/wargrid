@@ -133,6 +133,9 @@ func sees(team_id: int, target: Dictionary) -> bool:
 func has_ghost(team_id: int, id: int) -> bool:
 	return _seen_by(team_id).ghosts.has(id)
 
+func ghost(team_id: int, id: int) -> Dictionary:
+	return _seen_by(team_id).ghosts.get(id, {}).duplicate(true)
+
 func ghost_rows(team_id: int) -> Array:
 	var ghosts: Dictionary = _seen_by(team_id).ghosts
 	var ids: Array = ghosts.keys()

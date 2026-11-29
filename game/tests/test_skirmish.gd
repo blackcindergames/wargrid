@@ -854,7 +854,7 @@ func test_replacement_scout_is_sent(runner) -> bool:
 	Skirmish._team_entry(sim, 12, Skirmish.FIRST_WAVE_TICK).wave = 1
 	var second: int = sim.spawn(2, home + Vector2(3.0, 0.0), "usa_light_vehicle")
 	var moves: Array = _decide_ticks(sim, 90, second)
-	runner.check(moves.any(func(c: Dictionary) -> bool: return Vector2(c.target[0], c.target[1]).distance_to(spot) <= 2.0), "SK22 a scout that died before lighting the spot is replaced at the next wave and the replacement is sent to the same spot, got %s" % [moves])
+	runner.check(moves.any(func(c: Dictionary) -> bool: return Vector2(c.target[0], c.target[1]).distance_to(spot) <= 2.0), "SK24 a scout that died before lighting the spot is replaced at the next wave and the replacement is sent to the same spot, got %s" % [moves])
 	return true
 
 func _decide_ticks(sim, ticks: int, mover: int) -> Array:
@@ -872,8 +872,8 @@ func test_scout_keeps_its_spot(runner) -> bool:
 	var far: Vector2 = Vector2(MapData.start_cell(sim.map_data(), 3)) + Vector2(0.5, 0.5)
 	var clock := {"checked": {}}
 	var from: Vector2 = near + Vector2(3.0, 0.0)
-	runner.check(Skirmish._unchecked_start(ctx, clock, from) == near, "SK23 fixture: the scout is nearer start 2")
-	runner.check(Skirmish._unchecked_start(ctx, clock, from, far) == far, "SK23 a scout already heading for an unchecked spot keeps it though another is nearer")
+	runner.check(Skirmish._unchecked_start(ctx, clock, from) == near, "SK25 fixture: the scout is nearer start 2")
+	runner.check(Skirmish._unchecked_start(ctx, clock, from, far) == far, "SK25 a scout already heading for an unchecked spot keeps it though another is nearer")
 	clock.checked[MapData.start_cell(sim.map_data(), 3)] = true
-	runner.check(Skirmish._unchecked_start(ctx, clock, from, far) == near, "SK23 once that spot is checked the scout takes the nearest other one")
+	runner.check(Skirmish._unchecked_start(ctx, clock, from, far) == near, "SK25 once that spot is checked the scout takes the nearest other one")
 	return true

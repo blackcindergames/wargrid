@@ -3,7 +3,6 @@ extends Node2D
 const Iso = preload("res://scripts/presentation/isometric.gd")
 # P22 Q7 (owner, 2026-11-29): the game picked 0.55; the other two are the dev key's.
 const BRIGHTNESS: Array[float] = [0.55, 0.65, 0.75]
-const DEFAULT_BRIGHTNESS: float = 0.55
 # The view's mask is 0/1 bytes, too faint to filter, so the shader blends neighbour cells itself (Q4 soft: Zero Hour's bilinear shroud).
 const CODE := """
 shader_type canvas_item;
@@ -29,7 +28,7 @@ void fragment() {
 }
 """
 
-var brightness: float = DEFAULT_BRIGHTNESS
+var brightness: float = BRIGHTNESS[0]
 var soft: bool = true
 var uploads: int = 0
 var _mask := PackedByteArray()

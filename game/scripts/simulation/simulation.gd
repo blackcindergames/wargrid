@@ -986,9 +986,9 @@ func _shown_buildings(team: int) -> Array:
 
 func _ghost_to_move(command: Dictionary) -> void:
 	if Combat.valid_target(self,command.player,command.target_id): return
-	var ghost: Array = _fog.ghost_rows(team_of(command.player)).filter(func(row: Dictionary) -> bool: return row.id == command.target_id)
+	var ghost: Dictionary = _fog.ghost(team_of(command.player),command.target_id)
 	if ghost.is_empty(): return
-	var goal: Vector2 = _ghost_goal(ghost[0])
+	var goal: Vector2 = _ghost_goal(ghost)
 	command.type = "move"
 	command.target = [goal.x,goal.y]
 
