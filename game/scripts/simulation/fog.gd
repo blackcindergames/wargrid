@@ -29,6 +29,7 @@ var _looks: Dictionary = {}
 var _discs: Dictionary = {}
 var _radii: Dictionary = {}
 var _stamp: int = 0
+var _stamped: int = 0
 var _tick: int = 0
 var _writes: int = 0
 var _mismatches: int = 0
@@ -66,15 +67,18 @@ func clear_writes() -> void:
 func begin(tick: int) -> void:
 	_tick = tick
 	_stamp += 1
+	_stamped = 0
 
 func look(id: int, team_id: int, kind: String, cx: int, cy: int) -> void:
 	var radius: int = _radius(kind)
 	if radius < 0: return
 	var old: Array = _looks.get(id, [])
 	if old.is_empty():
+		_stamped += 1
 		_looks[id] = [team_id, cx, cy, radius, _stamp]
 		_relook(team(team_id), [], _looks[id])
 		return
+	if old[4] != _stamp: _stamped += 1
 	old[4] = _stamp
 	if old[1] == cx and old[2] == cy and old[3] == radius: return
 	var before: Array = old.duplicate()
@@ -84,13 +88,16 @@ func look(id: int, team_id: int, kind: String, cx: int, cy: int) -> void:
 	_relook(team(old[0]), before, old)
 
 func finish() -> void:
+	if _stamped < _looks.size(): _drop_unseen_viewers()
+	for team_id: int in _teams:
+		_expire(_teams[team_id])
+
+func _drop_unseen_viewers() -> void:
 	for id: int in _looks.keys():
 		var gone: Array = _looks[id]
 		if gone[4] == _stamp: continue
 		_relook(team(gone[0]), gone, [])
 		_looks.erase(id)
-	for team_id: int in _teams:
-		_expire(_teams[team_id])
 
 func fog_grid(team_id: int) -> PackedInt32Array:
 	return _seen_by(team_id).grid.duplicate()
@@ -140,15 +147,18 @@ func snapshot() -> Array:
 	ids.sort()
 	return ids.map(_team_snapshot)
 
-# Rebuilds every team's counters from the viewers and compares them with the incremental grid.
-func verify() -> void:
+# Rebuilds every team's counters from the live objects (not from _looks) and compares them with the incremental grid.
+func verify(sim: Simulation) -> void:
+	var counts: Dictionary = {}
 	for team_id: int in _teams:
-		var fog: TeamFog = _teams[team_id]
-		var counts := PackedInt32Array()
-		counts.resize(_width * _height)
-		for found: Array in _looks.values():
-			if found[0] == team_id: _count_disc(counts, found)
-		if not _agrees(fog, counts): _mismatches += 1
+		var fresh := PackedInt32Array()
+		fresh.resize(_width * _height)
+		counts[team_id] = fresh
+	sim._each_viewer(func(_id: int, team_id: int, kind: String, cx: int, cy: int) -> void:
+		var radius: int = _radius(kind)
+		if radius >= 0: _count_disc(counts[team_id], [team_id, cx, cy, radius]))
+	for team_id: int in _teams:
+		if not _agrees(_teams[team_id], counts[team_id]): _mismatches += 1
 
 func _team_snapshot(team_id: int) -> Dictionary:
 	var fog: TeamFog = _teams[team_id]
@@ -250,7 +260,8 @@ func _schedule(fog: TeamFog, index: int) -> void:
 	fog.due.get_or_add(grey, []).append(index)
 
 func _expire(fog: TeamFog) -> void:
-	for index: int in fog.due.get(_tick, []):
+	if not fog.due.has(_tick): return
+	for index: int in fog.due[_tick]:
 		if fog.deadlines.get(index, -1) != _tick: continue
 		fog.deadlines.erase(index)
 		fog.grid[index] = 1
@@ -259,15 +270,21 @@ func _expire(fog: TeamFog) -> void:
 	fog.due.erase(_tick)
 
 func _drop_lit_ghosts(fog: TeamFog, team_id: int) -> void:
-	for id: int in fog.ghosts.keys():
+	var lit: Array = []
+	for id: int in fog.ghosts:
 		var row: Dictionary = fog.ghosts[id]
-		if building_lit(team_id, row.origin, row.kind): fog.ghosts.erase(id)
+		if building_lit(team_id, row.origin, row.kind): lit.append(id)
+	for id: int in lit: fog.ghosts.erase(id)
 
 func _track_buildings(sim: Simulation, fog: TeamFog, team_id: int, tick: int) -> void:
+	var alive: int = 0
 	for building: Dictionary in sim._buildings.values():
 		if sim.team_of(building.owner) == team_id: continue
-		if building_lit(team_id, building.origin, building.kind): fog.seen[building.id] = true
+		if building_lit(team_id, building.origin, building.kind):
+			fog.seen[building.id] = true
+			alive += 1
 		elif fog.seen.erase(building.id): _remember(fog, building, tick)
+	if alive == fog.seen.size(): return
 	for id: int in fog.seen.keys():
 		if not sim._buildings.has(id): fog.seen.erase(id)
 
@@ -275,8 +292,12 @@ func _remember(fog: TeamFog, building: Dictionary, tick: int) -> void:
 	fog.ghosts[building.id] = {"id": building.id, "kind": building.kind, "owner": building.owner, "origin": [building.origin[0], building.origin[1]], "hp": building.hp, "max_hp": building.max_hp, "completed": building.completed, "work": building.work, "seen_tick": tick}
 
 func _track_units(sim: Simulation, fog: TeamFog, team_id: int, tick: int) -> void:
+	var fresh: int = 0
 	for unit: Dictionary in sim._entities.values():
 		if unit.has("container_id") or sim.team_of(unit.owner) == team_id: continue
-		if unit_lit(team_id, unit.position[0], unit.position[1]): fog.last_seen[unit.id] = tick
+		if unit_lit(team_id, unit.position[0], unit.position[1]):
+			fog.last_seen[unit.id] = tick
+			fresh += 1
+	if fresh == fog.last_seen.size(): return
 	for id: int in fog.last_seen.keys():
 		if tick - fog.last_seen[id] > _grace: fog.last_seen.erase(id)

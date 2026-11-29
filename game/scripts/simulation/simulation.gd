@@ -964,18 +964,21 @@ func _vision_pass() -> void:
 	_look_all()
 	_fog.finish()
 	_fog.track(self,_tick)
-	if _check_fog: _fog.verify()
+	if _check_fog: _fog.verify(self)
 
 func _look_all() -> void:
 	_fog_next_id = _next_entity_id
+	_each_viewer(_fog.look)
+
+func _each_viewer(visit: Callable) -> void:
 	for unit: Dictionary in _entities.values():
 		var team: int = team_of(unit.owner)
-		if team > 0 and not unit.has("container_id"): _fog.look(unit.id,team,unit.kind,floori(unit.position[0]),floori(unit.position[1]))
+		if team > 0 and not unit.has("container_id"): visit.call(unit.id,team,unit.kind,floori(unit.position[0]),floori(unit.position[1]))
 	for building: Dictionary in _buildings.values():
 		var team: int = team_of(building.owner)
 		if team > 0 and building.completed:
 			var centre: Vector2i = _building_centre(building)
-			_fog.look(building.id,team,building.kind,centre.x,centre.y)
+			visit.call(building.id,team,building.kind,centre.x,centre.y)
 
 func _snapshot() -> Dictionary:
 	var entities: Array = []

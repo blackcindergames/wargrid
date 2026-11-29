@@ -454,7 +454,9 @@ static func _defence_in_reach(building: Dictionary, target: Dictionary, weapon_r
 static func defence_attack_error(sim: Simulation, command: Dictionary) -> String:
 	var building: Dictionary = sim._buildings.get(command.building_id, {})
 	if building.is_empty() or building.owner != command.player or not building.completed or not building.has("combat"): return "Invalid owned defence"
-	if sim.team_of(command.player) > 0 and sim.order_visibility(command.player, command.target_id) == "hidden": return Simulation.NOT_VISIBLE
+	var outcome: String = sim.order_visibility(command.player, command.target_id) if sim.team_of(command.player) > 0 else "visible"
+	if outcome == "hidden": return Simulation.NOT_VISIBLE
+	if outcome == "ghost" and record(sim, command.target_id).is_empty(): return "" # the ghost of a destroyed building: accepted, cleared next tick
 	if not valid_target(sim, command.player, command.target_id): return "Invalid attack target"
 	var weapon: Dictionary = CombatDefinitions.weapon(CombatDefinitions.profile(building.kind).weapon)
 	return "" if _defence_in_reach(building, record(sim, command.target_id), weapon.range) else "Target out of range"
@@ -470,10 +472,10 @@ static func _defence_pick(sim: Simulation, building: Dictionary, weapon: Diction
 	var best_gap: float = INF
 	for pool: Variant in [sim._entities, sim._buildings]:
 		for target: Dictionary in pool.values():
-			if not valid_target(sim, building.owner, target.id) or not sim._shown(sim.team_of(building.owner), target): continue
+			if not valid_target(sim, building.owner, target.id): continue
 			sim._combat_work += 1
 			var gap: float = _defence_gap(building, target)
-			if gap > weapon.range - RANGE_SLACK + EDGE_EPS: continue
+			if gap > weapon.range - RANGE_SLACK + EDGE_EPS or not sim._shown(sim.team_of(building.owner), target): continue
 			if gap < best_gap or (gap == best_gap and target.id < best):
 				best = target.id
 				best_gap = gap
@@ -655,6 +657,7 @@ static func _retaliate_trigger(sim: Simulation, shots: Array[Dictionary]) -> voi
 		var attacker: Dictionary = record(sim, shot.attacker_id)
 		if attacker.has("container_id"): attacker = record(sim, attacker.container_id) # a passenger cannot be targeted, its carrier can
 		if victim.is_empty() or attacker.is_empty() or is_ai(sim, victim.owner) or not hostile(sim, victim.owner, attacker.owner): continue
+		if not sim._shown(sim.team_of(victim.owner), attacker): continue
 		if distance_squared(_victim_centre(attacker), victim) > RETALIATION_DISTANCE * RETALIATION_DISTANCE: continue
 		if not built:
 			built = true

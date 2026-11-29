@@ -3,6 +3,7 @@ extends RefCounted
 
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Shared = preload("res://scripts/simulation/definitions/shared.gd")
+const CombatDefinitions = preload("res://scripts/simulation/combat_definitions.gd")
 
 const KNOWN_KEYS := ["display_name", "class", "cost", "ticks", "speed", "accel", "brake", "locomotor", "turn_cos", "turn_sin", "max_hp", "armor", "weapon", "radius", "builds", "min_turn_speed", "collects", "vision", "sight", "horde", "quantity", "salvage", "weapon_tiers", "contains", "power", "footprint", "prerequisite", "produces", "receives_supply", "counts_for_victory", "icon", "slot", "spawns_on_complete", "powered", "supply_clearance", "rebuild_hole", "hole"]
 const LOCOMOTORS := ["air", "legs", "treads", "wheels"]
@@ -12,7 +13,7 @@ const SLOTS := ["barracks", "command_center", "defence", "factory", "power_plant
 const GOOD_ROW := {"class": "vehicle", "cost": 1, "ticks": 1, "speed": 1.0, "locomotor": "wheels", "max_hp": 1000, "armor": "tank", "weapon": ""}
 
 func cases() -> Array[Callable]:
-	return [test_unknown_key_is_named, test_dangling_reference_is_named, test_nested_and_enum_values_are_checked, test_faction_references_are_checked, test_real_registry_is_clean]
+	return [test_unknown_key_is_named, test_dangling_reference_is_named, test_nested_and_enum_values_are_checked, test_faction_references_are_checked, test_real_registry_is_clean, test_armed_kinds_see_their_reach]
 
 static func lint(kinds: Dictionary, factions: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
@@ -167,4 +168,19 @@ func test_real_registry_is_clean(runner) -> bool:
 	runner.check(Registry.Factions.FACTIONS.size() >= 3, "DL3 the registry has its factions (%d)" % Registry.Factions.FACTIONS.size())
 	var errors: Array[String] = lint(kinds, Registry.Factions.FACTIONS)
 	runner.check(errors.is_empty(), "DL3 today's definitions lint clean: %s" % [errors])
+	return true
+
+# Under fog a target at the edge of weapon reach must stand in a lit cell: the viewer's disc reaches ceil(sight) + 0.5 from its cell.
+func test_armed_kinds_see_their_reach(runner) -> bool:
+	Registry.clear_test_kinds()
+	var widest: float = 0.0
+	for id: String in Registry.units(): widest = maxf(widest, CombatDefinitions.radius(id))
+	var short: Array[String] = []
+	for id: String in Registry.units() + Registry.buildings():
+		var weapons: Array = Registry.kind(id).get("weapon_tiers", [CombatDefinitions.profile(id).weapon])
+		var reach: float = 0.0
+		for name: String in weapons:
+			if not name.is_empty(): reach = maxf(reach, CombatDefinitions.weapon(name).range)
+		if reach > 0.0 and ceilf(CombatDefinitions.sight(id)) + 0.5 < reach + CombatDefinitions.radius(id) + widest: short.append(id)
+	runner.check(short.is_empty(), "DL6 every armed kind sees its weapon reach plus both radii; short: %s" % [short])
 	return true
