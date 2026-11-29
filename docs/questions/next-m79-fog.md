@@ -13,6 +13,8 @@ Sources. **ZH src** = ~/projects/CnC_Generals_Zero_Hour @ 0a05454, paths under `
 - **not found** Any rule that reveals a shooter when it fires. The only "reveal to all" field, `ShroudRevealToAllRange`, is on superweapon buildings (Object/Object.cpp:5005-5014; `data\ini\object\*general.ini`, value 60).
 
 ## Questions
+
+Answered 2026-11-09 in the [design answers](../reference/design-answers-2026-11-08.md#fog-of-war-m79). After the P22 match the owner kept Q1 a (grey revealed start) and Q7 a (last-seen pile amounts) (user, 2026-11-29); the P22 answers are in the [P22 spec](../superpowers/specs/2026-11-29-p22-fog-of-war.md#questions-for-the-owner).
 Q1. At match start, should the map look black or show the terrain greyed out?
    a) Terrain shown grey from the start; enemy bases still hidden until scouted — ZH retail default (multiplayer.ini:38, GameLogic.cpp:1750-1754, PartitionManager.cpp:2972-2981)   b) Black until explored (the 2026-11-08 answer, which read the code default)   c) A lobby option, grey by default
    Recommendation: a, because it is what Zero Hour players actually saw in skirmish and online, and the earlier answer rested on a default the retail data overrides. Why it matters: it changes scouting, the minimap's first look and the stored "explored" state.
