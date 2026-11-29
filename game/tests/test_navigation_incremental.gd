@@ -6,7 +6,7 @@ const Fixture = preload("res://tests/economy_fixture.gd")
 const Simulation = preload("res://scripts/simulation/simulation.gd")
 
 func cases() -> Array[Callable]:
-	return [test_map_lists_shared_read_only, test_incremental_matches_rebuild, test_pinch_build_falls_back, test_death_updates_locally]
+	return [test_map_lists_shared_read_only, test_incremental_matches_rebuild, test_rect_open_across_words, test_pinch_build_falls_back, test_death_updates_locally]
 
 func test_incremental_matches_rebuild(runner) -> bool:
 	var rng := RandomNumberGenerator.new()
@@ -54,6 +54,7 @@ func _same_as_rebuild(nav, cells: Array[Vector2i], size: Vector2i, rng: RandomNu
 	for y in range(size.y):
 		for x in range(size.x):
 			var point := Vector2(x + 0.5, y + 0.5)
+			if nav.clearance_squared(x, y) != fresh.clearance_squared(x, y): return false
 			if nav.cells_in_component(nav.component_at(point)) != fresh.cells_in_component(fresh.component_at(point)): return false
 			if nav.is_walkable(point): open.append(point)
 	if open.is_empty(): return true
@@ -61,6 +62,33 @@ func _same_as_rebuild(nav, cells: Array[Vector2i], size: Vector2i, rng: RandomNu
 		var from: Vector2 = open[rng.randi_range(0, open.size() - 1)]
 		var to: Vector2 = open[rng.randi_range(0, open.size() - 1)]
 		if nav.route(from, to) != fresh.route(from, to): return false
+		var x0: int = rng.randi_range(-1, size.x - 1)
+		var y0: int = rng.randi_range(-1, size.y - 1)
+		var x1: int = rng.randi_range(x0, size.x)
+		var y1: int = rng.randi_range(y0, size.y)
+		if nav.rect_open(x0, y0, x1, y1) != _rect_open_by_cells(nav, x0, y0, x1, y1): return false
+	return true
+
+func _rect_open_by_cells(nav, x0: int, y0: int, x1: int, y1: int) -> bool:
+	for y in range(y0, y1 + 1):
+		for x in range(x0, x1 + 1):
+			if not nav.is_cell_open(x, y): return false
+	return true
+
+func test_rect_open_across_words(runner) -> bool:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 64
+	var size := Vector2i(130, 4)
+	var blocked: Array[Vector2i] = [Vector2i(0, 0), Vector2i(63, 1), Vector2i(64, 2), Vector2i(127, 3), Vector2i(129, 0)]
+	var nav = Navigation.new(blocked, size)
+	var wrong: int = 0
+	for i in range(2000):
+		var x0: int = rng.randi_range(0, size.x - 1)
+		var y0: int = rng.randi_range(0, size.y - 1)
+		var x1: int = rng.randi_range(x0, size.x - 1)
+		var y1: int = rng.randi_range(y0, size.y - 1)
+		if nav.rect_open(x0, y0, x1, y1) != _rect_open_by_cells(nav, x0, y0, x1, y1): wrong += 1
+	runner.check(wrong == 0, "NI5 rect_open agrees with a cell scan across 64-cell words (%d wrong)" % wrong)
 	return true
 
 func test_pinch_build_falls_back(runner) -> bool:

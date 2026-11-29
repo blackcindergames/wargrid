@@ -4,6 +4,9 @@ const Profiler = preload("res://scripts/debug/profiler.gd")
 const SIZE := Vector2i(16, 16)
 var _grid := AStarGrid2D.new()
 var _blocked: Array[Vector2i] = []
+var _clearance := PackedFloat64Array()
+var _bits := PackedInt64Array()
+var _words_wide: int
 
 var _map_size: Vector2i
 var _snapshot_cache: Dictionary = {}
@@ -23,6 +26,8 @@ func _init(blocked_cells: Array[Vector2i] = [], grid_size: Vector2i = SIZE) -> v
 	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
 	_grid.jumping_enabled = false
 	_grid.update()
+	_words_wide = (grid_size.x + 63) >> 6
+	_bits.resize(_words_wide * grid_size.y)
 	_apply_blocked(_normalize(blocked_cells))
 	Profiler.end(&"navigation.build", zone)
 
@@ -50,11 +55,13 @@ func _normalize(cells: Array[Vector2i]) -> Array[Vector2i]:
 
 func _apply_blocked(cells: Array[Vector2i]) -> void:
 	_snapshot_cache = {}
+	_clearance.resize(_map_size.x * _map_size.y)
+	_clearance.fill(-1.0)
 	for cell in _blocked:
-		_grid.set_point_solid(cell, false)
+		_mark(cell, false)
 	_blocked = cells
 	for cell in _blocked:
-		_grid.set_point_solid(cell, true)
+		_mark(cell, true)
 	_rebuild_components()
 
 func _index(cell: Vector2i) -> int:
@@ -99,6 +106,67 @@ func _rebuild_component_cells() -> void:
 			var label: int = _components[_index(Vector2i(x, y))]
 			if label >= 0:
 				_component_cells[label].append(Vector2i(x, y))
+
+# One bit per cell, set when blocked, 64 cells to a word.
+func _mark(cell: Vector2i, solid: bool) -> void:
+	_grid.set_point_solid(cell, solid)
+	var at: int = cell.y * _words_wide + (cell.x >> 6)
+	var bit: int = 1 << (cell.x & 63)
+	if solid:
+		_bits[at] |= bit
+	else:
+		_bits[at] &= ~bit
+
+# True when the inclusive cell rectangle lies inside the map and holds no blocked cell.
+func rect_open(x0: int, y0: int, x1: int, y1: int) -> bool:
+	if x0 < 0 or y0 < 0 or x1 >= _map_size.x or y1 >= _map_size.y:
+		return false
+	var first: int = x0 >> 6
+	var last: int = x1 >> 6
+	var head: int = -1 << (x0 & 63)
+	var tail: int = ~((-1 << (x1 & 63)) << 1)
+	for y in range(y0, y1 + 1):
+		var row: int = y * _words_wide
+		if first == last:
+			if (_bits[row + first] & head & tail) != 0:
+				return false
+			continue
+		if (_bits[row + first] & head) != 0 or (_bits[row + last] & tail) != 0:
+			return false
+		for word in range(row + first + 1, row + last):
+			if _bits[word] != 0:
+				return false
+	return true
+
+func _forget_clearance(cell: Vector2i) -> void:
+	for y in range(maxi(cell.y - 2, 0), mini(cell.y + 3, _map_size.y)):
+		for x in range(maxi(cell.x - 2, 0), mini(cell.x + 3, _map_size.x)):
+			_clearance[y * _map_size.x + x] = -1.0
+
+# Squared distance from the centre of cell (x, y) to the nearest blocked cell within two cells (the map edge counts as blocked); INF when none.
+func clearance_squared(x: int, y: int) -> float:
+	if x < 0 or y < 0 or x >= _map_size.x or y >= _map_size.y:
+		return 0.0
+	var at: int = y * _map_size.x + x
+	if _clearance[at] < 0.0:
+		_clearance[at] = _nearest_blocked_squared(x, y)
+	return _clearance[at]
+
+func _nearest_blocked_squared(x: int, y: int) -> float:
+	var best: float = INF
+	for cy in range(y - 2, y + 3):
+		for cx in range(x - 2, x + 3):
+			if not is_cell_open(cx, cy):
+				best = minf(best, _square_gap(x + 0.5, y + 0.5, cx, cy))
+	return best
+
+# Same expression as the straightener's _to_square, so both agree to the last bit.
+func _square_gap(px: float, py: float, cx: int, cy: int) -> float:
+	var x0: float = cx
+	var y0: float = cy
+	var ex: float = maxf(maxf(x0 - px, 0.0), px - (x0 + 1.0))
+	var ey: float = maxf(maxf(y0 - py, 0.0), py - (y0 + 1.0))
+	return ex * ex + ey * ey
 
 func is_walkable(point: Vector2) -> bool:
 	if not point.is_finite() or point.x < 0 or point.y < 0 or point.x >= _map_size.x or point.y >= _map_size.y:
@@ -206,7 +274,8 @@ func replace_blocked_cells(cells: Array[Vector2i]) -> String:
 	var local: bool = false
 	if removed.is_empty() and blocks_locally(added):
 		for cell in added:
-			_grid.set_point_solid(cell, true)
+			_mark(cell, true)
+			_forget_clearance(cell)
 			var list: Array = _component_cells[_components[_index(cell)]]
 			list.remove_at(list.bsearch_custom(cell, _cell_before))
 			_components[_index(cell)] = -1
@@ -215,7 +284,8 @@ func replace_blocked_cells(cells: Array[Vector2i]) -> String:
 		var label: int = _single_neighbor_label(removed)
 		if label >= 0:
 			for cell in removed:
-				_grid.set_point_solid(cell, false)
+				_mark(cell, false)
+				_forget_clearance(cell)
 				_components[_index(cell)] = label
 				var list: Array = _component_cells[label]
 				list.insert(list.bsearch_custom(cell, _cell_before), cell)
