@@ -21,7 +21,7 @@ const ASHFALL := "res://data/maps/ashfall.json"
 const CHOSEN: Array[int] = [5, 1]
 
 func cases() -> Array[Callable]:
-	return [test_bot_seats_decide_on_their_own_ticks, test_bot_state_carries_what_the_bot_reads, test_bot_state_is_a_copy, test_skirmish_initial_state, test_roster_production, test_bot_cycles_unit_list, test_bot_reads_seat_faction, test_bot_plays_china, test_bot_plays_frc, test_bot_builds_tunnel_hub_never_enters, test_bot_collectors_per_supply_center, test_bot_counts_queued_collectors, test_bot_keeps_one_builder_five_gatherers, test_bot_leaves_rebuild_alone, test_opponent_pays_and_retries, test_opponent_attack_policy, test_unhit_wave_targets_base, test_wave_target_removed_same_tick, test_wave_fights_unit_met_on_the_way, test_wave_ignores_far_unit_beside_building, test_opponent_defends_base, test_defence_skips_busy_units, test_bot_ignores_contained_units, test_match_lifecycle, test_restart_state, test_bot_state_survives_seat_wrapper, test_headless_client_rejects_unknown_faction, test_chosen_starts_become_bases, test_no_starts_leaves_default_map, test_bot_builds_on_chosen_start, test_bot_rally_follows_chosen_start, test_replay_oracle_uses_match_map, test_desync_report_names_map_seed_starts, test_seeded_diagonal_on_broken_crown]
+	return [test_replacement_scout_is_sent, test_scout_keeps_its_spot, test_bot_seats_decide_on_their_own_ticks, test_bot_state_carries_what_the_bot_reads, test_bot_state_is_a_copy, test_skirmish_initial_state, test_roster_production, test_bot_cycles_unit_list, test_bot_reads_seat_faction, test_bot_plays_china, test_bot_plays_frc, test_bot_builds_tunnel_hub_never_enters, test_bot_collectors_per_supply_center, test_bot_counts_queued_collectors, test_bot_keeps_one_builder_five_gatherers, test_bot_leaves_rebuild_alone, test_opponent_pays_and_retries, test_opponent_attack_policy, test_unhit_wave_targets_base, test_wave_target_removed_same_tick, test_wave_fights_unit_met_on_the_way, test_wave_ignores_far_unit_beside_building, test_opponent_defends_base, test_defence_skips_busy_units, test_bot_ignores_contained_units, test_match_lifecycle, test_restart_state, test_bot_state_survives_seat_wrapper, test_headless_client_rejects_unknown_faction, test_chosen_starts_become_bases, test_no_starts_leaves_default_map, test_bot_builds_on_chosen_start, test_bot_rally_follows_chosen_start, test_replay_oracle_uses_match_map, test_desync_report_names_map_seed_starts, test_seeded_diagonal_on_broken_crown]
 
 func _owned(items: Array, player: int) -> Array:
 	return items.filter(func(item: Dictionary) -> bool: return item.owner == player)
@@ -841,4 +841,39 @@ func test_bot_seats_decide_on_their_own_ticks(runner) -> bool:
 	runner.check(commands > 0 and off == 0, "BT1 bot seat k issues commands only on ticks where tick mod 30 equals k mod 30 (%d commands, %d off)" % [commands, off])
 	for seat in seats:
 		runner.check(first.get(seat, -1) == seat, "BT1 seat %d first decides at tick %d" % [seat, seat])
+	return true
+
+func test_replacement_scout_is_sent(runner) -> bool:
+	var sim = Skirmish.create(false, "human", {1: "usa", 2: "usa"}, Skirmish.MAP_PATH, [] as Array[int], 2, [11, 12] as Array[int])
+	while sim.tick() < 600: sim.step()
+	var home: Vector2 = Vector2(MapData.start_cell(sim.map_data(), 2)) + Vector2(0.5, 0.5)
+	var spot: Vector2 = Vector2(MapData.start_cell(sim.map_data(), 1)) + Vector2(0.5, 0.5)
+	var first: int = sim.spawn(2, home, "usa_light_vehicle")
+	_decide_ticks(sim, 60, first)
+	sim.remove_object(first)
+	Skirmish._team_entry(sim, 12, Skirmish.FIRST_WAVE_TICK).wave = 1
+	var second: int = sim.spawn(2, home + Vector2(3.0, 0.0), "usa_light_vehicle")
+	var moves: Array = _decide_ticks(sim, 90, second)
+	runner.check(moves.any(func(c: Dictionary) -> bool: return Vector2(c.target[0], c.target[1]).distance_to(spot) <= 2.0), "SK22 a scout that died before lighting the spot is replaced at the next wave and the replacement is sent to the same spot, got %s" % [moves])
+	return true
+
+func _decide_ticks(sim, ticks: int, mover: int) -> Array:
+	var found: Array = []
+	for step in ticks:
+		Skirmish.issue_opponent(sim, 2)
+		found.append_array(sim.snapshot().pending_commands.filter(func(c: Dictionary) -> bool: return c.player == 2 and c.type == "move" and c.entity_ids.has(mover)))
+		sim.step()
+	return found
+
+func test_scout_keeps_its_spot(runner) -> bool:
+	var sim = Skirmish.create(false, "human", {1: "usa", 2: "usa", 3: "usa"}, ASHFALL, [] as Array[int], 3, [11, 12, 13] as Array[int])
+	var ctx := {"sim": sim, "teams": {1: 11, 2: 12, 3: 13}, "player": 1}
+	var near: Vector2 = Vector2(MapData.start_cell(sim.map_data(), 2)) + Vector2(0.5, 0.5)
+	var far: Vector2 = Vector2(MapData.start_cell(sim.map_data(), 3)) + Vector2(0.5, 0.5)
+	var clock := {"checked": {}}
+	var from: Vector2 = near + Vector2(3.0, 0.0)
+	runner.check(Skirmish._unchecked_start(ctx, clock, from) == near, "SK23 fixture: the scout is nearer start 2")
+	runner.check(Skirmish._unchecked_start(ctx, clock, from, far) == far, "SK23 a scout already heading for an unchecked spot keeps it though another is nearer")
+	clock.checked[3] = true
+	runner.check(Skirmish._unchecked_start(ctx, clock, from, far) == near, "SK23 once that spot is checked the scout takes the nearest other one")
 	return true

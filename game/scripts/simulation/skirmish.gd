@@ -477,13 +477,14 @@ static func _observe(ctx: Dictionary, state: Dictionary, clock: Dictionary) -> v
 			clock.enemy_cell = Vector2i(floori(unit.position[0]), floori(unit.position[1]))
 			break
 
-static func _unchecked_start(ctx: Dictionary, clock: Dictionary, from: Vector2) -> Variant:
+static func _unchecked_start(ctx: Dictionary, clock: Dictionary, from: Vector2, keep: Variant = null) -> Variant:
 	var map: Dictionary = _map_of(ctx.sim)
 	var best: Variant = null
 	for start: Dictionary in map.starts:
 		var seat: int = int(start.seat)
 		if not ctx.teams.has(seat) or not _hostile(ctx, seat) or clock.checked.has(seat): continue
 		var spot: Vector2 = Vector2(MapData.start_cell(map, seat)) + Vector2(0.5, 0.5)
+		if spot == keep: return spot
 		if best == null or from.distance_squared_to(spot) < from.distance_squared_to(best): best = spot
 	return best
 
@@ -499,20 +500,26 @@ static func _scout(ctx: Dictionary, state: Dictionary, bot: Dictionary, clock: D
 		return
 	var known: bool = state.buildings.any(func(building: Dictionary) -> bool: return _hostile(ctx, building.owner) and not Combat.masked(building))
 	var from: Vector2 = Vector2(mine[scout].position[0], mine[scout].position[1]) if scout != null else _rally(ctx.sim, ctx.player)
-	var goal: Variant = null if known else _unchecked_start(ctx, clock, from)
-	if goal == null: scout = null
+	var goal: Variant = null if known else _unchecked_start(ctx, clock, from, clock.scout_goal if scout != null else null)
+	if goal == null:
+		if scout != null:
+			var home: Vector2 = _rally(ctx.sim, ctx.player)
+			_send(ctx, {"type": "move", "entity_ids": [scout], "target": [home.x, home.y]})
+		scout = null
 	elif scout == null and clock.scout_wave < clock.wave:
 		scout = _fastest(mine, _waving(bot), skip)
-		if scout != null: clock.scout_wave = clock.wave
+		if scout != null:
+			clock.scout_wave = clock.wave
+			clock.scout_goal = null
 	clock.scout = scout
 	if scout == null: return
 	skip[scout] = true
-	if goal != clock.scout_goal and _send(ctx, {"type": "move", "entity_ids": [scout], "target": [goal.x, goal.y]}): clock.scout_goal = goal
+	if (goal != clock.scout_goal or _idle(mine[scout])) and _send(ctx, {"type": "move", "entity_ids": [scout], "target": [goal.x, goal.y]}): clock.scout_goal = goal
 
 static func _fastest(mine: Dictionary, waving: Dictionary, skip: Dictionary) -> Variant:
 	var best: Variant = null
 	for id: int in mine:
-		if waving.has(id) or skip.has(id) or not _is_army(mine[id].kind): continue
+		if waving.has(id) or skip.has(id) or not _is_army(mine[id].kind) or not _is_vehicle(mine[id].kind): continue
 		if best == null or Registry.kind(mine[id].kind).get("speed", 0.0) > Registry.kind(mine[best].kind).get("speed", 0.0): best = id
 	return best
 

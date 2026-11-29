@@ -24,7 +24,7 @@ const TC := 13
 const GUARD_SCAN := 13.2
 
 func cases() -> Array[Callable]:
-	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_foundation_lights_nothing, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_unit_visibility_outcomes, test_one_lit_footprint_cell_is_visible, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_order_grace_at_execute, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_auto_target_needs_vision, test_auto_target_skips_ghost, test_bot_state_filtered, test_view_state_filtered, test_hidden_shooter_not_in_view, test_first_wave_goes_to_unchecked_start, test_scout_heads_for_unchecked_start, test_first_wave_attacks_what_scout_lit, test_no_scout_from_builders_and_collectors, test_wave_goes_to_last_seen_unit, test_wave_goes_to_longest_unlit_pile, test_same_commands_same_fog, test_grey_deadline_is_hashed, test_passenger_adds_no_disc, test_enemy_passenger_not_in_bot_state, test_last_seen_is_hashed, test_defence_attack_on_destroyed_ghost_accepted, test_hidden_attacker_does_not_pull_guards, test_order_grace_edge, test_masked_ghost_attack_skipped, test_hidden_footprint_not_in_nav]
+	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_foundation_lights_nothing, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_unit_visibility_outcomes, test_one_lit_footprint_cell_is_visible, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_order_grace_at_execute, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_auto_target_needs_vision, test_auto_target_skips_ghost, test_bot_state_filtered, test_view_state_filtered, test_hidden_shooter_not_in_view, test_first_wave_goes_to_unchecked_start, test_scout_heads_for_unchecked_start, test_released_scout_returns_home, test_first_wave_attacks_what_scout_lit, test_no_scout_from_builders_and_collectors, test_only_a_vehicle_scouts, test_wave_goes_to_last_seen_unit, test_wave_goes_to_longest_unlit_pile, test_same_commands_same_fog, test_grey_deadline_is_hashed, test_passenger_adds_no_disc, test_enemy_passenger_not_in_bot_state, test_last_seen_is_hashed, test_defence_attack_on_destroyed_ghost_accepted, test_hidden_attacker_does_not_pull_guards, test_order_grace_edge, test_masked_ghost_attack_skipped, test_hidden_footprint_not_in_nav]
 
 func world() -> RefCounted:
 	var sim = Simulation.new([], SIZE)
@@ -690,8 +690,22 @@ func test_scout_heads_for_unchecked_start(runner) -> bool:
 	while sim.tick() < 600: sim.step()
 	var car: int = spawn_near(sim, 2, "usa_light_vehicle", 0)
 	var spot: Vector2 = rally_of(sim, 1)
+	var rifle: int = spawn_near(sim, 2, "usa_rifle_infantry", 3)
 	var moves: Array = decide_for(sim, 2, 90, func(command: Dictionary) -> bool: return command.player == 2 and command.get("entity_ids", []).has(car) and command.get("target", []).size() == 2 and Vector2(command.target[0], command.target[1]).distance_to(spot) <= 2.0)
-	runner.check(not moves.is_empty() and moves[0].type == "move", "FOG22d before the first wave a bot with a light vehicle moves it to the nearest unchecked enemy start spot (%s), got %s" % [str(spot), str(moves)])
+	runner.check(not moves.is_empty() and moves[0].type == "move" and moves[0].entity_ids == [car], "FOG22d before the first wave a bot with a light vehicle moves it, and only it, to the nearest unchecked enemy start spot (%s), got %s" % [str(spot), str(moves)])
+	runner.check(Fixture.object(sim, rifle).position[0] > spot.x + 10.0, "FOG22d the rifleman beside the car stays home")
+	return true
+
+func test_released_scout_returns_home(runner) -> bool:
+	var sim = scout_world()
+	if not has_all(runner, sim, "FOG22g", ["visibility"]): return true
+	while sim.tick() < 600: sim.step()
+	var car: int = spawn_near(sim, 2, "usa_light_vehicle", 0)
+	var home: Vector2 = rally_of(sim, 2)
+	var orders: Array = decide_for(sim, 2, 1500, func(command: Dictionary) -> bool: return command.player == 2 and command.get("entity_ids", []).has(car) and command.type == "move")
+	var last: Dictionary = orders.back() if not orders.is_empty() else {}
+	runner.check(not last.is_empty() and Vector2(last.target[0], last.target[1]).distance_to(home) <= 1.0, "FOG22g once the scout has checked the enemy start spot its last order is a move back to the rally %s, got %s" % [str(home), str(last)])
+	runner.check(Fixture.object(sim, car).hp > 0, "FOG22g the released scout is still alive")
 	return true
 
 func test_first_wave_attacks_what_scout_lit(runner) -> bool:
@@ -722,6 +736,20 @@ func test_no_scout_from_builders_and_collectors(runner) -> bool:
 	var spot: Vector2 = rally_of(sim, 1)
 	var trips: Array = decide_for(sim, 2, 90, func(command: Dictionary) -> bool: return command.player == 2 and command.get("target", []).size() == 2 and Vector2(command.target[0], command.target[1]).distance_to(spot) <= 8.0)
 	runner.check(trips.is_empty(), "FOG22f a bot with only builders and collectors sends nothing toward the enemy start spot, got %s" % str(trips))
+	return true
+
+func test_only_a_vehicle_scouts(runner) -> bool:
+	var sim = scout_world()
+	if not has_all(runner, sim, "FOG22j", ["visibility"]): return true
+	while sim.tick() < 600: sim.step()
+	var rifle: int = spawn_near(sim, 2, "usa_rifle_infantry", 0)
+	var spot: Vector2 = rally_of(sim, 1)
+	var toward: Callable = func(command: Dictionary) -> bool: return command.player == 2 and command.get("target", []).size() == 2 and Vector2(command.target[0], command.target[1]).distance_to(spot) <= 2.0
+	var none: Array = decide_for(sim, 2, 90, toward)
+	runner.check(none.is_empty(), "FOG22j a bot with a rifleman and no vehicle sends no scout, got %s" % str(none))
+	var car: int = spawn_near(sim, 2, "usa_light_vehicle", 3)
+	var moves: Array = decide_for(sim, 2, 90, toward)
+	runner.check(not moves.is_empty() and moves[0].entity_ids == [car] and rifle != car, "FOG22j once a vehicle exists it scouts, got %s" % str(moves))
 	return true
 
 func scripted_run() -> RefCounted:
