@@ -12,6 +12,7 @@ const StateHash = preload("res://scripts/simulation/state_hash.gd")
 const Skirmish = preload("res://scripts/simulation/skirmish.gd")
 const MapData = preload("res://scripts/simulation/map_data.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
+const Construction = preload("res://scripts/simulation/construction.gd")
 
 const SIZE := Vector2i(48, 48)
 const PERSIST := 150
@@ -24,7 +25,7 @@ const TC := 13
 const GUARD_SCAN := 13.2
 
 func cases() -> Array[Callable]:
-	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_foundation_lights_nothing, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_unit_visibility_outcomes, test_one_lit_footprint_cell_is_visible, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_order_grace_at_execute, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_auto_target_needs_vision, test_auto_target_skips_ghost, test_bot_state_filtered, test_view_state_filtered, test_hidden_shooter_not_in_view, test_first_wave_goes_to_unchecked_start, test_scout_heads_for_unchecked_start, test_released_scout_returns_home, test_first_wave_attacks_what_scout_lit, test_no_scout_from_builders_and_collectors, test_only_a_vehicle_scouts, test_wave_goes_to_last_seen_unit, test_wave_goes_to_longest_unlit_pile, test_same_commands_same_fog, test_grey_deadline_is_hashed, test_passenger_adds_no_disc, test_enemy_passenger_not_in_bot_state, test_last_seen_is_hashed, test_defence_attack_on_destroyed_ghost_accepted, test_hidden_attacker_does_not_pull_guards, test_order_grace_edge, test_masked_ghost_attack_skipped, test_hidden_footprint_not_in_nav, test_bot_commands_ignore_the_hidden_enemy_start, test_blind_bot_ignores_scrambled_hidden_enemy, test_fogged_pile_shows_last_seen_amount, test_pile_removed_in_fog_stays_until_lit, test_bot_state_has_no_live_piles, test_pile_freezes_at_the_amount_seen_last]
+	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_foundation_lights_nothing, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_unit_visibility_outcomes, test_one_lit_footprint_cell_is_visible, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_order_grace_at_execute, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_auto_target_needs_vision, test_auto_target_skips_ghost, test_bot_state_filtered, test_view_state_filtered, test_hidden_shooter_not_in_view, test_first_wave_goes_to_unchecked_start, test_scout_heads_for_unchecked_start, test_released_scout_returns_home, test_first_wave_attacks_what_scout_lit, test_no_scout_from_builders_and_collectors, test_only_a_vehicle_scouts, test_wave_goes_to_last_seen_unit, test_wave_goes_to_longest_unlit_pile, test_same_commands_same_fog, test_grey_deadline_is_hashed, test_passenger_adds_no_disc, test_enemy_passenger_not_in_bot_state, test_last_seen_is_hashed, test_defence_attack_on_ghost_judged_by_range, test_hidden_attacker_does_not_pull_guards, test_order_grace_edge, test_masked_ghost_attack_becomes_move, test_masked_ghost_attack_walks_to_the_cell, test_defence_attack_on_masked_ghost_judged_by_range, test_joining_bot_searches_with_the_wave, test_team_view_map_equals_reference, test_hidden_footprint_not_in_nav, test_bot_commands_ignore_the_hidden_enemy_start, test_blind_bot_ignores_scrambled_hidden_enemy, test_fogged_pile_shows_last_seen_amount, test_pile_removed_in_fog_stays_until_lit, test_bot_state_has_no_live_piles, test_pile_freezes_at_the_amount_seen_last]
 
 func world() -> RefCounted:
 	var sim = Simulation.new([], SIZE)
@@ -805,11 +806,11 @@ func test_passenger_adds_no_disc(runner) -> bool:
 	sim.step()
 	var edge := Vector2i(25, 10)
 	var shared := Vector2i(22, 10)
-	runner.check(cell_value(sim, TA, edge) >= 3 and cell_value(sim, TA, shared) >= 4, "FOG17 fixture: the rifleman's 16-cell disc lights the cell 15 cells from the car, and both discs count on the cell 12 cells away")
-	runner.check(load_as(sim, 1, rifle, car), "FOG17 fixture: the rifleman boards the car")
-	runner.check(cell_value(sim, TA, edge) == 2, "FOG17 a loaded unit gives up its disc: the cell only the rifleman lit has no viewer, got %d" % cell_value(sim, TA, edge))
-	runner.check(cell_value(sim, TA, shared) == 3, "FOG17 the transport looks with its own sight alone: one viewer on the cell 12 cells from the car, got %d" % cell_value(sim, TA, shared))
-	runner.check(sim.fog_mismatches() == 0, "FOG17 the rebuild from live objects agrees with the grid through boarding, got %d mismatches" % sim.fog_mismatches())
+	runner.check(cell_value(sim, TA, edge) >= 3 and cell_value(sim, TA, shared) >= 4, "FOG17b fixture: the rifleman's 16-cell disc lights the cell 15 cells from the car, and both discs count on the cell 12 cells away")
+	runner.check(load_as(sim, 1, rifle, car), "FOG17b fixture: the rifleman boards the car")
+	runner.check(cell_value(sim, TA, edge) == 2, "FOG17b a loaded unit gives up its disc: the cell only the rifleman lit has no viewer, got %d" % cell_value(sim, TA, edge))
+	runner.check(cell_value(sim, TA, shared) == 3, "FOG17b the transport looks with its own sight alone: one viewer on the cell 12 cells from the car, got %d" % cell_value(sim, TA, shared))
+	runner.check(sim.fog_mismatches() == 0, "FOG17b the rebuild from live objects agrees with the grid through boarding, got %d mismatches" % sim.fog_mismatches())
 	return true
 
 func test_enemy_passenger_not_in_bot_state(runner) -> bool:
@@ -820,10 +821,10 @@ func test_enemy_passenger_not_in_bot_state(runner) -> bool:
 	var other: int = sim.spawn(2, Vector2(32.5, 33.5), "usa_rifle_infantry")
 	sim.step()
 	var before: Array = sim.bot_state(1).entities.map(func(row: Dictionary) -> int: return row.id)
-	runner.check(before.has(car) and before.has(rifle) and before.has(other), "FOG18 fixture: the team sees the car and both riflemen before boarding, got %s" % str(before))
-	runner.check(load_as(sim, 2, rifle, car), "FOG18 fixture: the enemy rifleman boards the car")
+	runner.check(before.has(car) and before.has(rifle) and before.has(other), "FOG18b fixture: the team sees the car and both riflemen before boarding, got %s" % str(before))
+	runner.check(load_as(sim, 2, rifle, car), "FOG18b fixture: the enemy rifleman boards the car")
 	var after: Array = sim.bot_state(1).entities.map(func(row: Dictionary) -> int: return row.id)
-	runner.check(after.has(car) and after.has(other) and not after.has(rifle), "FOG18 an enemy passenger is absent from bot_state(1).entities while its car and the other rifleman stay, got %s" % str(after))
+	runner.check(after.has(car) and after.has(other) and not after.has(rifle), "FOG18b an enemy passenger is absent from bot_state(1).entities while its car and the other rifleman stay, got %s" % str(after))
 	return true
 
 func test_last_seen_is_hashed(runner) -> bool:
@@ -841,23 +842,9 @@ func test_last_seen_is_hashed(runner) -> bool:
 		stepped(sim, 8 - leave_step)
 		runs.append(sim)
 	Registry.clear_test_kinds()
-	runner.check(grid(runs[0], TA) == grid(runs[1], TA) and grid(runs[0], TB) == grid(runs[1], TB), "FOG19 fixture: both runs read the same counters at tick 8")
-	runner.check(runs[0].snapshot().fog[0].last_seen != runs[1].snapshot().fog[0].last_seen, "FOG19 fixture: the last-seen tick of the removed enemy differs by one")
-	runner.check(StateHash.digest(runs[0].snapshot()) != StateHash.digest(runs[1].snapshot()), "FOG19 the digest differs when only a last-seen tick differs, or peers would disagree on the order grace")
-	return true
-
-func test_defence_attack_on_destroyed_ghost_accepted(runner) -> bool:
-	var state: Dictionary = ghost_world(runner, "FOG23")
-	if state.is_empty(): return true
-	var sim = state.sim
-	Fixture.add_completed(sim, 1, "usa_power_plant", Vector2i(1, 40))
-	var defence: int = Fixture.add_completed(sim, 1, "usa_defence", Vector2i(12, 30))
-	sim.remove_object(state.building)
-	sim.step()
-	var sent: Dictionary = send_at(sim, 1, {"type": "defence_attack", "building_id": defence, "target_id": state.building})
-	runner.check(sent.ok, "FOG23 a defence_attack on the ghost of a destroyed building is accepted, so the refusal does not tell the player it died, got %s" % str(sent))
-	stepped(sim, 3)
-	runner.check(Fixture.object(sim, defence).combat.target_id == null, "FOG23 the defence drops the dead target on its next tick")
+	runner.check(grid(runs[0], TA) == grid(runs[1], TA) and grid(runs[0], TB) == grid(runs[1], TB), "FOG19c fixture: both runs read the same counters at tick 8")
+	runner.check(runs[0].snapshot().fog[0].last_seen != runs[1].snapshot().fog[0].last_seen, "FOG19c fixture: the last-seen tick of the removed enemy differs by one")
+	runner.check(StateHash.digest(runs[0].snapshot()) != StateHash.digest(runs[1].snapshot()), "FOG19c the digest differs when only a last-seen tick differs, or peers would disagree on the order grace")
 	return true
 
 func hidden_attacker_world(seen: bool) -> Dictionary:
@@ -917,7 +904,7 @@ func test_order_grace_edge(runner) -> bool:
 	runner.check(rows.has(1) and rows[1].ok == false and rows[1].error == NOT_VISIBLE, "FOG10b an order that runs %d ticks after the last sighting is refused with '%s', got %s" % [GRACE + 1, NOT_VISIBLE, str(rows.get(1))])
 	return true
 
-func test_masked_ghost_attack_skipped(runner) -> bool:
+func hole_world(runner, tag: String) -> Dictionary:
 	var sim = world()
 	Fixture.add_completed(sim, 2, "usa_command_center", Vector2i(40, 40))
 	var barracks: int = Fixture.add_completed(sim, 2, "frc_barracks", Vector2i(30, 10))
@@ -927,18 +914,161 @@ func test_masked_ghost_attack_skipped(runner) -> bool:
 	var hole: int = -1
 	for row: Dictionary in sim.snapshot().buildings:
 		if row.has("rebuild"): hole = row.id
-	runner.check(hole >= 0 and visibility(sim, 1, hole) == "visible", "FOG25 fixture: the team sees the hole the destroyed barracks left")
+	runner.check(hole >= 0 and visibility(sim, 1, hole) == "visible", "%s fixture: the team sees the hole the destroyed barracks left" % tag)
 	sim.remove_object(scout)
 	var tank: int = sim.spawn(1, Vector2(12.5, 30.5), "usa_tank")
 	while hole >= 0 and Fixture.object(sim, hole).get("rebuild", {}).get("worker_id", null) == null and sim.tick() < 900: sim.step()
-	runner.check(visibility(sim, 1, hole) == "ghost" and Fixture.object(sim, hole).rebuild.worker_id != null, "FOG25 fixture: the hole is a ghost and its laborer works it, got %s" % visibility(sim, 1, hole))
-	var sent: Dictionary = send_at(sim, 1, {"type": "attack", "entity_ids": [tank], "target_id": hole})
+	runner.check(visibility(sim, 1, hole) == "ghost" and Fixture.object(sim, hole).rebuild.worker_id != null, "%s fixture: the hole is a ghost and its laborer works it, got %s" % [tag, visibility(sim, 1, hole)])
+	return {"sim": sim, "hole": hole, "tank": tank}
+
+func test_masked_ghost_attack_becomes_move(runner) -> bool:
+	var state: Dictionary = hole_world(runner, "FOG25")
+	var sim = state.sim
+	var tank: int = state.tank
+	var sent: Dictionary = send_at(sim, 1, {"type": "attack", "entity_ids": [tank], "target_id": state.hole})
 	runner.check(sent.ok, "FOG25 an attack on a remembered hole that is being worked is accepted at send, got %s" % str(sent))
 	var rows: Array = []
 	for index in range(10):
 		sim.step()
 		for outcome: Dictionary in sim.command_results(): rows.append(outcome.duplicate())
-	runner.check(rows.all(func(outcome: Dictionary) -> bool: return outcome.ok) and target_of(sim, tank) == null, "FOG25 at execute the order is skipped without an error and the tank takes no target, got %s, target %s" % [str(rows), str(target_of(sim, tank))])
+	runner.check(rows.all(func(outcome: Dictionary) -> bool: return outcome.ok) and target_of(sim, tank) == null, "FOG25 at execute the order becomes a move without an error and the tank takes no target, got %s, target %s" % [str(rows), str(target_of(sim, tank))])
+	return true
+
+func test_masked_ghost_attack_walks_to_the_cell(runner) -> bool:
+	var state: Dictionary = hole_world(runner, "FOG33")
+	var sim = state.sim
+	var ghost: Dictionary = sim.ghosts(TA).filter(func(row: Dictionary) -> bool: return row.id == state.hole)[0]
+	var cell := Vector2(ghost.origin[0], ghost.origin[1])
+	var start: Array = Fixture.object(sim, state.tank).position
+	send_at(sim, 1, {"type": "attack", "entity_ids": [state.tank], "target_id": state.hole})
+	stepped(sim, 90)
+	var now: Array = Fixture.object(sim, state.tank).position
+	runner.check(Vector2(now[0], now[1]).distance_to(cell) < Vector2(start[0], start[1]).distance_to(cell) - 1.0, "FOG33 an attack on the ghost of a hole whose laborer respawned in the fog becomes a move to the ghost cell, not a dropped order: from %s to %s, ghost at %s" % [str(start), str(now), str(cell)])
+	return true
+
+func blind_defence_world(runner, tag: String, spot: Vector2i) -> Dictionary:
+	var row: Dictionary = Registry.kind("usa_defence").duplicate(true)
+	row.sight = 1.0
+	row.vision = 1.0
+	Registry.add_test_kind("x_blind_defence", row)
+	var state: Dictionary = ghost_world(runner, tag)
+	if state.is_empty(): return {}
+	Fixture.add_completed(state.sim, 1, "usa_power_plant", Vector2i(1, 40))
+	state.defence = Fixture.add_completed(state.sim, 1, "x_blind_defence", spot)
+	return state
+
+func defence_order(state: Dictionary) -> Dictionary:
+	return send_at(state.sim, 1, {"type": "defence_attack", "building_id": state.defence, "target_id": state.building})
+
+func test_defence_attack_on_ghost_judged_by_range(runner) -> bool:
+	var near: Dictionary = blind_defence_world(runner, "FOG23", Vector2i(24, 12))
+	if near.is_empty():
+		Registry.clear_test_kinds()
+		return true
+	runner.check(visibility(near.sim, 1, near.building) == "ghost", "FOG23 fixture: a defence in range of the ghost, with sight 1, does not light it")
+	runner.check(defence_order(near).ok, "FOG23 a defence_attack on a remembered building in weapon range is accepted")
+	near.sim.remove_object(near.building)
+	near.sim.step()
+	var sent: Dictionary = defence_order(near)
+	runner.check(sent.ok, "FOG23 the same order after the building died is accepted too, so the refusal does not tell the player it died, got %s" % str(sent))
+	stepped(near.sim, 3)
+	runner.check(Fixture.object(near.sim, near.defence).combat.target_id == null, "FOG23 the defence drops the dead target on its next tick")
+	var far: Dictionary = blind_defence_world(runner, "FOG23b", Vector2i(12, 30))
+	if far.is_empty():
+		Registry.clear_test_kinds()
+		return true
+	var live: Dictionary = defence_order(far)
+	far.sim.remove_object(far.building)
+	far.sim.step()
+	var dead: Dictionary = defence_order(far)
+	runner.check(not live.ok and live.error == "Target out of range" and dead.error == live.error, "FOG23b a ghost out of weapon range is refused the same way living or dead, got %s and %s" % [str(live), str(dead)])
+	Registry.clear_test_kinds()
+	return true
+
+func test_defence_attack_on_masked_ghost_judged_by_range(runner) -> bool:
+	var row: Dictionary = Registry.kind("usa_defence").duplicate(true)
+	row.sight = 1.0
+	row.vision = 1.0
+	Registry.add_test_kind("x_blind_defence", row)
+	var state: Dictionary = hole_world(runner, "FOG35")
+	var sim = state.sim
+	Fixture.add_completed(sim, 1, "usa_power_plant", Vector2i(1, 44))
+	var near: int = Fixture.add_completed(sim, 1, "x_blind_defence", Vector2i(24, 12))
+	var far: int = Fixture.add_completed(sim, 1, "x_blind_defence", Vector2i(12, 34))
+	var sent: Dictionary = send_at(sim, 1, {"type": "defence_attack", "building_id": near, "target_id": state.hole})
+	var away: Dictionary = send_at(sim, 1, {"type": "defence_attack", "building_id": far, "target_id": state.hole})
+	runner.check(visibility(sim, 1, state.hole) == "ghost" and sent.ok and not away.ok and away.error == "Target out of range", "FOG35 a defence order on a worked hole's ghost is judged from the last-seen cell: in range accepted, out of range refused with the range error, got %s and %s" % [str(sent), str(away)])
+	Registry.clear_test_kinds()
+	return true
+
+func search_team_world() -> RefCounted:
+	var sim = Skirmish.create(false, "human", {1: "usa", 2: "usa", 3: "usa"}, ASHFALL, [1, 3, 4] as Array[int], 3, [11, 12, 12] as Array[int])
+	for row: Dictionary in sim.snapshot().entities + sim.snapshot().buildings:
+		if row.owner == 1: sim.remove_object(row.id)
+	return sim
+
+func test_joining_bot_searches_with_the_wave(runner) -> bool:
+	var sim = search_team_world()
+	while sim.tick() < Skirmish.FIRST_WAVE_TICK - 30: sim.step()
+	var armies: Dictionary = {2: [], 3: []}
+	for seat: int in armies:
+		for shift in 4: armies[seat].append(spawn_near(sim, seat, "usa_tank", shift * 3 + 3))
+	var ordered: Dictionary = {}
+	var limit: int = Skirmish.FIRST_WAVE_TICK + 4000
+	while sim.tick() < limit and ordered.size() < 2:
+		Skirmish.issue_opponents(sim, [2, 3])
+		for command: Dictionary in sim.snapshot().pending_commands:
+			if command.type == "attack_move" and command.player in armies and command.get("entity_ids", []).any(func(id: int) -> bool: return armies[command.player].has(id)): ordered[command.player] = command
+		sim.step()
+	runner.check(ordered.has(2) and ordered.has(3), "FOG34 both bots of a team send their army to search a start spot when no enemy building is known, the joiner too, got orders for seats %s" % str(ordered.keys()))
+	return true
+
+func view_reference(sim, team: int) -> Array:
+	var all: Dictionary = sim.view_state(-1)
+	var drop: Dictionary = {}
+	for row: Dictionary in all.buildings:
+		for cell: Vector2i in Construction.cells(row.kind, cell_of(row.origin)): drop[cell] = true
+	for source: Dictionary in all.sources:
+		for cell: Vector2i in Construction.block(Registry.source_footprint(source), cell_of(source.origin)): drop[cell] = true
+	var cells: Array[Vector2i] = []
+	for pair: Array in all.map.blocked_cells:
+		if not drop.has(cell_of(pair)): cells.append(cell_of(pair))
+	for row: Dictionary in sim.view_state(team).buildings: cells.append_array(Construction.cells(row.kind, cell_of(row.origin)))
+	for source: Dictionary in all.sources: cells.append_array(Construction.block(Registry.source_footprint(source), cell_of(source.origin)))
+	cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+	var pairs: Array = []
+	for cell: Vector2i in cells:
+		if pairs.is_empty() or pairs.back() != [cell.x, cell.y]: pairs.append([cell.x, cell.y])
+	return pairs
+
+func test_team_view_map_equals_reference(runner) -> bool:
+	var sim = Fixture.check_fog(Simulation.new([Vector2i(5, 5), Vector2i(5, 6), Vector2i(6, 5)], SIZE))
+	sim.add_player(1, 0, "human", TA)
+	sim.add_player(2, 0, "human", TB)
+	sim.add_supply_source(Vector2i(20, 20), 10, Registry.SOURCE_FOOTPRINT, false)
+	Fixture.add_completed(sim, 1, "usa_barracks", Vector2i(8, 8))
+	var shown: int = Fixture.add_completed(sim, 2, "usa_barracks", Vector2i(30, 10))
+	var hidden: int = Fixture.add_completed(sim, 2, "usa_power_plant", Vector2i(40, 40))
+	var dead: int = Fixture.add_completed(sim, 2, "usa_barracks", Vector2i(30, 30))
+	var scouts: Array = [sim.spawn(1, Vector2(29.5, 11.5), SCOUT), sim.spawn(1, Vector2(29.5, 31.5), SCOUT)]
+	stepped(sim, 3)
+	sim.remove_object(scouts[1])
+	var scout: int = scouts[0]
+	stepped(sim, PERSIST + 1)
+	runner.check(visibility(sim, 1, dead) == "ghost" and sim.view_state(TA).map.blocked_cells == view_reference(sim, TA), "FOG36 a hidden live building with a ghost keeps the cells of its ghost row in the team's map")
+	sim.remove_object(dead)
+	sim.step()
+	var map: Array = sim.view_state(TA).map.blocked_cells
+	runner.check(visibility(sim, 1, shown) == "visible" and visibility(sim, 1, hidden) == "hidden" and visibility(sim, 1, dead) == "ghost", "FOG36 fixture: one enemy building shown, one hidden, one remembered after its death, got %s %s %s" % [visibility(sim, 1, shown), visibility(sim, 1, hidden), visibility(sim, 1, dead)])
+	runner.check(map.has([30, 10]) and map.has([30, 30]) and map.has([20, 20]) and map.has([5, 5]) and not map.has([40, 40]), "FOG36 the team's map blocks the shown building, the ghost, the pile and the terrain, and leaves the hidden building out")
+	runner.check(map == view_reference(sim, TA), "FOG36 the team's view map equals terrain, piles and shown buildings sorted, %d cells against %d" % [map.size(), view_reference(sim, TA).size()])
+	sim.remove_object(scout)
+	stepped(sim, 2)
+	runner.check(sim.view_state(TA).map.blocked_cells == view_reference(sim, TA), "FOG36 the map still equals the reference after a change")
+	var ashfall = Skirmish.create(false, "human", {1: "usa", 2: "usa"}, ASHFALL, [1, 3] as Array[int], 2, [11, 12] as Array[int])
+	stepped(ashfall, 3)
+	var other: Array = ashfall.view_state(TA).map.blocked_cells
+	runner.check(other == view_reference(ashfall, TA) and other.size() < ashfall.view_state(-1).map.blocked_cells.size(), "FOG36 on Ashfall the team's map equals the reference and omits the hidden enemy base")
 	return true
 
 func blocks(sim, team: int, cell: Vector2i) -> bool:

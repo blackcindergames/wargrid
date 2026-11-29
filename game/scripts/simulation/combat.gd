@@ -456,10 +456,12 @@ static func defence_attack_error(sim: Simulation, command: Dictionary) -> String
 	if building.is_empty() or building.owner != command.player or not building.completed or not building.has("combat"): return "Invalid owned defence"
 	var outcome: String = sim.order_visibility(command.player, command.target_id) if sim.team_of(command.player) > 0 else "visible"
 	if outcome == "hidden": return Simulation.NOT_VISIBLE
-	if outcome == "ghost" and record(sim, command.target_id).is_empty(): return "" # the ghost of a destroyed building: accepted, cleared next tick
-	if not valid_target(sim, command.player, command.target_id): return "Invalid attack target"
+	var target: Dictionary = record(sim, command.target_id)
+	# A ghost is judged from what the team last saw, so a dead or masked one answers like a live one.
+	if outcome == "ghost": target = sim.ghosts(sim.team_of(command.player)).filter(func(row: Dictionary) -> bool: return row.id == command.target_id)[0]
+	elif not valid_target(sim, command.player, command.target_id): return "Invalid attack target"
 	var weapon: Dictionary = CombatDefinitions.weapon(CombatDefinitions.profile(building.kind).weapon)
-	return "" if _defence_in_reach(building, record(sim, command.target_id), weapon.range) else "Target out of range"
+	return "" if _defence_in_reach(building, target, weapon.range) else "Target out of range"
 
 static func _defence_target_valid(sim: Simulation, building: Dictionary) -> bool:
 	var id: Variant = building.combat.target_id

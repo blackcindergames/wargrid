@@ -860,21 +860,37 @@ func _view_map(team: int, buildings: Array) -> Dictionary:
 	for row: Dictionary in buildings: shown.append_array(Construction.cells(row.kind,Vector2i(row.origin[0],row.origin[1])))
 	var cached: Dictionary = _view_maps.get(team,{})
 	if not cached.is_empty() and is_same(cached.full,full) and cached.shown == shown: return cached.map
-	var cells: Array[Vector2i] = _terrain_cells.duplicate()
-	for source: Dictionary in _sources.values(): cells.append_array(Construction.block(Registry.source_footprint(source),Vector2i(source.origin[0],source.origin[1])))
-	cells.append_array(shown)
-	cells.sort_custom(func(a: Vector2i,b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+	var hidden: Dictionary = {}
+	for building: Dictionary in _buildings.values():
+		if _shown(team,building): continue
+		for cell: Vector2i in Construction.cells(building.kind,Vector2i(building.origin[0],building.origin[1])): hidden[cell] = true
+	for cell: Vector2i in shown: hidden.erase(cell)
 	var pairs: Array = []
-	for cell: Vector2i in cells:
-		if not pairs.is_empty() and pairs.back()[0] == cell.x and pairs.back()[1] == cell.y: continue
-		var pair: Array = [cell.x,cell.y]
-		pair.make_read_only()
-		pairs.append(pair)
+	for pair: Array in full.blocked_cells:
+		if not hidden.has(Vector2i(pair[0],pair[1])): pairs.append(pair)
+	var remembered: Array[Vector2i] = []
+	for row: Dictionary in buildings:
+		if row.has("ghost") and not _buildings.has(row.id): remembered.append_array(Construction.cells(row.kind,Vector2i(row.origin[0],row.origin[1])))
+	if not remembered.is_empty(): pairs = _with_cells(pairs,remembered)
 	pairs.make_read_only()
 	var map: Dictionary = {"size": full.size, "blocked_cells": pairs}
 	map.make_read_only()
 	_view_maps[team] = {"full": full, "shown": shown, "map": map}
 	return map
+
+# A destroyed building's remembered cells are free in the full map; rare, so merged by sorting.
+func _with_cells(pairs: Array, cells: Array[Vector2i]) -> Array:
+	var all: Array[Vector2i] = []
+	for pair: Array in pairs: all.append(Vector2i(pair[0],pair[1]))
+	all.append_array(cells)
+	all.sort_custom(func(a: Vector2i,b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+	var merged: Array = []
+	for cell: Vector2i in all:
+		if not merged.is_empty() and merged.back()[0] == cell.x and merged.back()[1] == cell.y: continue
+		var pair: Array = [cell.x,cell.y]
+		pair.make_read_only()
+		merged.append(pair)
+	return merged
 
 func _view_rows(team: int) -> RefCounted:
 	var ids: Array = _entities.keys()
@@ -969,12 +985,28 @@ func _shown_buildings(team: int) -> Array:
 	return rows
 
 func _ghost_to_move(command: Dictionary) -> void:
-	if not Combat.record(self,command.target_id).is_empty(): return
+	if Combat.valid_target(self,command.player,command.target_id): return
 	var ghost: Array = _fog.ghost_rows(team_of(command.player)).filter(func(row: Dictionary) -> bool: return row.id == command.target_id)
 	if ghost.is_empty(): return
-	var centre: Vector2 = Vector2(ghost[0].origin[0],ghost[0].origin[1]) + Vector2(Definitions.building(ghost[0].kind).footprint) * 0.5
+	var goal: Vector2 = _ghost_goal(ghost[0])
 	command.type = "move"
-	command.target = [centre.x,centre.y]
+	command.target = [goal.x,goal.y]
+
+# The footprint centre, or the walkable cell nearest to it when a live building (a worked rebuild hole) still blocks the footprint.
+func _ghost_goal(ghost: Dictionary) -> Vector2:
+	var size: Vector2i = Definitions.building(ghost.kind).footprint
+	var origin := Vector2(ghost.origin[0],ghost.origin[1])
+	var centre: Vector2 = origin + Vector2(size) * 0.5
+	if _navigation.is_walkable(centre): return centre
+	var best: Vector2 = centre
+	var best_gap: float = INF
+	for dy in range(-1,size.y + 1):
+		for dx in range(-1,size.x + 1):
+			var point: Vector2 = origin + Vector2(dx + 0.5,dy + 0.5)
+			if _navigation.is_walkable(point) and point.distance_squared_to(centre) < best_gap:
+				best = point
+				best_gap = point.distance_squared_to(centre)
+	return best
 
 func _building_centre(building: Dictionary) -> Vector2i:
 	var footprint: Vector2i = Definitions.building(building.kind).footprint

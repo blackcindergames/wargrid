@@ -569,8 +569,13 @@ static func _add_to_wave(ctx: Dictionary, state: Dictionary, bot: Dictionary, mi
 	var limit: int = ready.size() if clock.left_units < 0 else maxi(clock.left_units / remaining, clock.left_units - after.size())
 	var take: Array = _take(ready, mine, share, limit)
 	if take.is_empty(): return
-	var objective: Variant = _follow(clock, _centre(take, mine), enemies)
-	if objective == null or not _send(ctx, {"type": "attack", "entity_ids": take, "target_id": objective, "group_speed": true}): return
+	var centre: Vector2 = _centre(take, mine)
+	var objective: Variant = _follow(clock, centre, enemies)
+	var search: Variant = _search_goal(ctx, state, clock, _mean_rally(ctx, live)) if objective == null else null
+	if objective == null and search == null: return
+	var order := {"type": "attack", "entity_ids": take, "target_id": objective, "group_speed": true}
+	if search != null: order = _search_order(take, search)
+	if not _send(ctx, order): return
 	bot.waves.append(_new_wave(take, objective, mine))
 	clock.left_cost = maxi(clock.left_cost - _cost_sum(take.map(func(id: int) -> String: return mine[id].kind)), 0)
 	if clock.left_units >= 0: clock.left_units -= take.size()
