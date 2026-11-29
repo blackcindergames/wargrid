@@ -62,7 +62,7 @@ Sources:
 **Randomness:** none. **Cost:** a player upgrade's completion touches every unit of the player once; nothing runs per tick.
 
 **Departures worth recording:**
-- Zero Hour ignores power for upgrade build time, while Wargrid production slows with low power (open as [D4](../questions/next-zh-mechanics.md) Q6).
+- Zero Hour ignores power for upgrade build time, while Wargrid production slows with low power (answered: research slows at the same rate, [D4](../questions/next-zh-mechanics.md) Q6, user, 2026-11-29).
 - Zero Hour routes an upgrade to "the current selection" (`Core/GameEngine/Source/GameLogic/System/GameLogicDispatch.cpp:1784-1794` ignores the producer id it is sent). Wargrid's command names its building or units, because the simulation holds no selection.
 
 ## S2 Timed status effects
