@@ -386,7 +386,7 @@ func TestDemoSceneIsServedFromTheEmbeddedStatic(t *testing.T) {
 	a := newShippedApp(t)
 	wantStatus(t, a.get("/static/demo/scene.html"), 200)
 	body := a.get("/r/demo-controls/4?x-view=row&owner=2").Body.String()
-	mustContain(t, "scene", body, `src="/static/demo/scene.html#shot=1&amp;glyph=flat&amp;ground=sand&amp;zoom=1&amp;you=b04a3a&amp;heading=0&amp;view=row&amp;cam=middle&amp;pair=usa-china&amp;names=on"`)
+	mustContain(t, "scene", body, `src="/static/demo/scene.html#shot=1&amp;glyph=flat&amp;ground=sand&amp;zoom=1&amp;you=d6120c&amp;heading=0&amp;view=row&amp;cam=middle&amp;pair=usa-china&amp;names=on"`)
 }
 
 func TestQueryKeepsOnlyKnownControlsAndCarriesThem(t *testing.T) {

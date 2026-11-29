@@ -11,6 +11,7 @@ Researched questions for the user's design wizard: one short question at a time,
 | [next-m75-art-world.md](next-m75-art-world.md) | Art pass world: terrain, fog, effects (M7.5) | Q2-Q5, Q8, Q12 answered 2026-11-09; Q1, Q6, Q7, Q9-Q11, Q13 wait for the in-game art lab |
 | [next-batch-a.md](next-batch-a.md) | Ground batch A | answered 2026-11-09 (all Zero Hour defaults) |
 | [next-batch-b.md](next-batch-b.md) | Ground batch B | open |
+| [next-zh-mechanics.md](next-zh-mechanics.md) | Zero Hour mechanics: design points from the systems note and the look rounds (Q1-Q11, Q23) and placement of unmapped catalogue lines (Q12-Q22) | answered 2026-11-29 (all recommendations; Q4 with a committed deploy) |
 | [next-m76-hud.md](next-m76-hud.md) | HUD (M7.6) | answered 2026-11-09; HUD v2 mock-up review points open for M7.6 planning |
 | [hud-modern-recheck.md](hud-modern-recheck.md) | HUD answers re-checked against modern RTS (M7.6) | answered 2026-11-09 (click page) |
 | [next-m8-bot-economy.md](next-m8-bot-economy.md) | Bot economy (M8) | open |
@@ -25,7 +26,7 @@ Researched questions for the user's design wizard: one short question at a time,
 | [playtest-repair-bots.md](playtest-repair-bots.md) | Playtest: repair, bots | Q13 open |
 | [playtest-controls.md](playtest-controls.md), [playtest-placement.md](playtest-placement.md) | Playtest follow-ups | answers in the design answers (friend's playtest, controls, repair); not checked question by question |
 | [avoidance-zh.md](avoidance-zh.md), [avoidance-other-engines.md](avoidance-other-engines.md), [avoidance-wargrid.md](avoidance-wargrid.md) | Unit avoidance research | answers in the design answers (unit avoidance scope and behaviour); spike on tag `archive/spike-avoidance` |
-| [zoom-levels.md](zoom-levels.md) | Zoom levels (steps or continuous, window size) | open, findings only; questions to be researched (user, 2026-11-25) |
+| [zoom-levels.md](zoom-levels.md) | Zoom levels (steps or continuous, window size) | answered: package P24 (user, 2026-11-29) |
 | [later-ux-experiments.md](later-ux-experiments.md) | Parked UX experiments (preview, alerts, selection lens, workload, order intent) | parked 2026-11-15; command wheel and formation drag rejected |
 | [movement-pathing-brief.md](movement-pathing-brief.md) | Movement and pathing (finer grid, any angle, navmesh, flow fields) | wizard run 2026-11-10: grid size, unit size (size classes), order, feel and priority answered; base method waits for the timing spike |
 

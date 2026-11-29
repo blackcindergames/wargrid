@@ -7,41 +7,41 @@ Status: **UPDATE 2026-11-11 (PERFORMANCE NEXT, see the History rows at the end):
 
 | Area | Status | Budget used | vs last run | As of |
 | --- | --- | --- | --- | --- |
-| **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 218% | ➖ same | 2026-11-28 |
+| **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 216% | 🔻 3% better | 2026-11-29 |
+| **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 196% | 🔻 3% better | 2026-11-29 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 188% | 🆕 first run | 2026-11-22 |
-| **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 178% | 🔻 1% better | 2026-11-28 |
-| **Combat, huge battles** | 🔴 Over | ██████████▶ 161% | 🔻 1% better | 2026-11-28 |
-| **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 147% | ➖ same | 2026-11-28 |
-| **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 147% | 🔻 1% better | 2026-11-28 |
-| **3v3 match, background upkeep (real 3v3)** | 🔴 Over | ██████████▶ 127% | 🔻 1% better | 2026-11-28 |
+| **Combat, huge battles** | 🔴 Over | ██████████▶ 163% | 🔻 2% better | 2026-11-29 |
+| **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 159% | 🔻 3% better | 2026-11-29 |
+| **3v3 match, background upkeep (real 3v3)** | 🔴 Over | ██████████▶ 149% | 🔻 3% better | 2026-11-29 |
+| **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 148% | 🔻 3% better | 2026-11-29 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 108% | 🆕 first run | 2026-11-22 |
-| Drawing the screen, big map (Ashfall) | 🟢 OK | ███████░░░ 77% | 🔻 2% better | 2026-11-28 |
-| Combat, normal fights | 🟢 OK | ███████░░░ 74% | 🔻 2% better | 2026-11-28 |
-| Drawing the screen | 🟢 OK | ███████░░░ 72% | 🔻 10% better | 2026-11-28 |
-| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 58% | 🔻 2% better | 2026-11-28 |
-| Unit movement | 🟢 OK | ████░░░░░░ 44% | ➖ same | 2026-11-28 |
-| Unit movement, slowest moments | 🟢 OK | ██░░░░░░░░ 25% | ➖ same | 2026-11-28 |
-| Online play overhead | 🟢 OK | █░░░░░░░░░ 11% | 🔺 1% worse | 2026-11-28 |
+| Drawing the screen | 🟢 OK | ████████░░ 83% | 🔺 2% worse | 2026-11-29 |
+| Drawing the screen, big map (Ashfall) | 🟢 OK | ███████░░░ 76% | 🔺 5% worse | 2026-11-29 |
+| Combat, normal fights | 🟢 OK | ███████░░░ 72% | 🔻 3% better | 2026-11-29 |
+| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 53% | 🔻 1% better | 2026-11-29 |
+| Unit movement | 🟢 OK | ████░░░░░░ 46% | 🔺 1% worse | 2026-11-29 |
+| Unit movement, slowest moments | 🟢 OK | ████░░░░░░ 42% | 🔻 3% better | 2026-11-29 |
+| Online play overhead | 🟢 OK | █░░░░░░░░░ 11% | 🔻 10% better | 2026-11-29 |
 
 Percent of the limit for a low-end device, estimated from this Mac, except the Steam Deck rows, which are measured on the Deck (see the ledger for how). 🔺 = used more of the limit than last run. Small changes can be run-to-run noise. As of = when that area was last measured; areas drawn from rendered runs update only at milestone gates.
 
 Details:
 
-- movement p95: 44% of budget (auto 2871d40e, 2026-11-28), unchanged vs auto 0ccb5a32 (worst vs worst); run-to-run spread up to 50%
-- movement p99: 25% of budget (auto 2871d40e, 2026-11-28), unchanged vs auto 0ccb5a32 (worst vs worst); run-to-run spread up to 50%
-- combat gated p95: 74% of budget (auto 2871d40e, 2026-11-28), 2% faster than auto 0ccb5a32 (worst vs worst); run-to-run spread up to 58%
-- combat gated p99: 58% of budget (auto 2871d40e, 2026-11-28), 2% faster than auto 0ccb5a32 (worst vs worst); run-to-run spread up to 58%
-- combat stress p95: 161% of budget, exceeded (auto 2871d40e, 2026-11-28), 1% faster than auto 0ccb5a32 (worst vs worst); run-to-run spread up to 41%
-- plumbing, movement layouts: 147% of budget, exceeded (auto 2871d40e, 2026-11-28), unchanged vs auto 0ccb5a32 (worst vs worst); run-to-run spread not measured
-- plumbing, horde: 218% of budget, exceeded (auto 2871d40e, 2026-11-28), unchanged vs auto 0ccb5a32 (worst vs worst); run-to-run spread not measured
-- rendered tick-frame p95: 72% of budget (auto 2871d40e rendered, 2026-11-28), 10% faster than Sim boundary SB5b (worst vs worst); run-to-run spread not measured
-- Ashfall tick-frame p95: 77% of budget (auto 2871d40e rendered, 2026-11-28), 2% faster than Sim boundary SB5b (worst vs worst); run-to-run spread not measured
-- lockstep p99: 11% of budget (auto 2871d40e, 2026-11-28), 1% slower than auto 0ccb5a32 (worst vs worst); run-to-run spread not measured
+- movement p95: 46% of budget (auto c6c196b9, 2026-11-29), 1% slower than P23 merge (worst vs worst); run-to-run spread up to 50%
+- movement p99: 42% of budget (auto c6c196b9, 2026-11-29), 3% faster than P23 merge (worst vs worst); run-to-run spread up to 50%
+- combat gated p95: 72% of budget (auto c6c196b9, 2026-11-29), 3% faster than P23 merge (worst vs worst); run-to-run spread up to 58%
+- combat gated p99: 53% of budget (auto c6c196b9, 2026-11-29), 1% faster than P23 merge (worst vs worst); run-to-run spread up to 58%
+- combat stress p95: 163% of budget, exceeded (auto c6c196b9, 2026-11-29), 2% faster than P23 merge (worst vs worst); run-to-run spread up to 41%
+- plumbing, movement layouts: 148% of budget, exceeded (auto c6c196b9, 2026-11-29), 3% faster than P23 merge (worst vs worst); run-to-run spread not measured
+- plumbing, horde: 216% of budget, exceeded (auto c6c196b9, 2026-11-29), 3% faster than P23 merge (worst vs worst); run-to-run spread not measured
+- rendered tick-frame p95: 83% of budget (P23 and F68 merges rendered, 2026-11-29), 2% slower than P23 straight routes (worst vs worst); run-to-run spread not measured
+- Ashfall tick-frame p95: 76% of budget (P23 and F68 merges rendered, 2026-11-29), 5% slower than P23 straight routes (worst vs worst); run-to-run spread not measured
+- lockstep p99: 11% of budget (auto c6c196b9, 2026-11-29), 10% faster than P23 merge (worst vs worst); run-to-run spread not measured
 - deck frame p95: 188% of budget, exceeded (Deck frame goal main, 2026-11-22), no previous run; run-to-run spread not measured
 - deck frame p99: 108% of budget, exceeded (Deck frame goal main, 2026-11-22), no previous run; run-to-run spread not measured
-- 3v3 upkeep: 127% of budget, exceeded (auto 2871d40e, 2026-11-28), 1% faster than auto 0ccb5a32 (worst vs worst); run-to-run spread not measured
-- 3v3 sim p95: 147% of budget, exceeded (auto 2871d40e, 2026-11-28), 1% faster than auto 0ccb5a32 (worst vs worst); run-to-run spread not measured
-- 3v3 bots + sim p95: 178% of budget, exceeded (auto 2871d40e, 2026-11-28), 1% faster than auto 0ccb5a32 (worst vs worst); run-to-run spread not measured
+- 3v3 upkeep: 149% of budget, exceeded (auto c6c196b9, 2026-11-29), 3% faster than P23 merge (worst vs worst); run-to-run spread not measured
+- 3v3 sim p95: 159% of budget, exceeded (auto c6c196b9, 2026-11-29), 3% faster than P23 merge (worst vs worst); run-to-run spread not measured
+- 3v3 bots + sim p95: 196% of budget, exceeded (auto c6c196b9, 2026-11-29), 3% faster than P23 merge (worst vs worst); run-to-run spread not measured
 <!-- perf-charts:end -->
 
 ## Target device (measured 2026-11-06)
@@ -243,6 +243,8 @@ Spread of the 24 single-pair ratios per row (sd, min-max): open p95 0.0069 (0.98
 
 **Sensitivity** (Task 5, 2026-11-18): a 90 µs busy-wait per hordes300 tick (+3.0 %, p95 median 1.0300, p99 1.0302) fails the gate on `hordes300:p95` and `hordes300:p99`; open and dense pass.
 
+**P23 straight routes (user, 2026-11-29):** ships with `hordes300:p99` exceeded (median 1.0664 at the night run, 1.0799 at hardening, limit 1.025 kept); cause and the movement benchmark cost in the [P23 verification](p23-verification.md#benchmark-status).
+
 **Host under load breaks A/A.** Runs with a busy second workload on the host are not in the table: one A/A gate went red at dense p95 median 1.0301 (2026-11-19 09:37), and two day attempts with 1-minute loads up to 8.4 gave single ratios of 0.58-0.82 on the reference side. Pairs cancel steady load but not bursts that land on one side; the gate needs a host without another heavy job, like every benchmark here.
 
 ## Machine-independent counters
@@ -367,7 +369,7 @@ python3 -I tools/serve_web_bench.py build/web-bench build/web-results         # 
 
 The `wargrid_bench` feature tag (presets `Web Bench`, `macOS Bench`, `Linux Bench`) swaps the main loop to `WargridBenchRunner`, which runs the movement, combat and team-match workloads in 30-tick chunks per frame and prints the benchmark summary lines; the web build posts them to the server's `/result`, which writes one log per run. On another device, copy the export and the server there and open the page on its own localhost (cross-origin isolation needs a secure context).
 
-**Steam Deck as a test device (user, 2026-11-06).** The user's Deck is available for Linux x86_64 and browser (WebAssembly) runs: SSH as `deck@<address>` with the Mac's key (no password prompt); ask the user for the current address (DHCP), to switch to Desktop Mode and to plug it in (check `/sys/class/power_supply/ACAD/online` is `1`). `sshd` is left running but only survives a reboot if the user enabled it. Install the pinned Godot Linux build checked against the CI SHA-256, work in one folder under `~`, and on cleanup remove only what the run created (`~/.local/share/godot` also holds another project's data). Firefox is installed as a flatpak; start it with `systemd-run --user flatpak run org.mozilla.firefox <url>`, and run servers as `systemd-run --user` units, because plain background processes die with the SSH session. Opening a window on the Deck needs the user's OK like any visible check.
+**Steam Deck as a test device (user, 2026-11-06).** The user's Deck is available for Linux x86_64 and browser (WebAssembly) runs: SSH with `ssh steamdeck-agent`, a host alias in the Mac's SSH config (user, 2026-11-29; formerly `deck@<address>` with the address asked each time); ask the user to switch to Desktop Mode and to plug it in (check `/sys/class/power_supply/ACAD/online` is `1`). `sshd` is left running but only survives a reboot if the user enabled it. Install the pinned Godot Linux build checked against the CI SHA-256, work in one folder under `~`, and on cleanup remove only what the run created (`~/.local/share/godot` also holds another project's data). Firefox is installed as a flatpak; start it with `systemd-run --user flatpak run org.mozilla.firefox <url>`, and run servers as `systemd-run --user` units, because plain background processes die with the SSH session. Opening a window on the Deck needs the user's OK like any visible check.
 
 ## Post-M7 performance spike (2026-11)
 

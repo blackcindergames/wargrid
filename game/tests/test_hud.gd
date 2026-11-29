@@ -2438,9 +2438,10 @@ func test_cancel_flashes(runner) -> bool:
 	cell = _cell(main, ROTARY)
 	_right_click_in(port, _centre(cell))
 	await runner.create_timer(0.2).timeout
+	var first_fade: Tween = cell.get_meta("flash")
 	_right_click_in(port, _centre(cell))
-	await _frames(runner)
-	runner.check(cell.modulate.r > 1.4, "CF2 a second cancel 0.2 s into the fade flashes in full, got %s" % cell.modulate)
+	# Checked at once and by tween state: a wall-clock fade let slow runners fail (F69).
+	runner.check(cell.modulate.r > 1.4 and not first_fade.is_valid(), "CF2 a second cancel 0.2 s into the fade flashes in full and stops the first fade, got %s" % cell.modulate)
 	_end_port(scene)
 	return true
 
