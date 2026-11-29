@@ -92,6 +92,7 @@ func adopt(value: Simulation) -> void:
 	if pump != null: pump.stop()
 	_stopped = false
 	pump = SimPump.new(value, SimSettings.request(), false)
+	pump.view_team = value.team_of(_seat)
 	first_note = pump.start(true)
 	_last = first_note
 	_next_tick = first_note.tick

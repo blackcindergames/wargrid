@@ -29,6 +29,8 @@ class Job:
 	var want_bot_lines: bool = false
 	var preview: Dictionary = {}
 	var stamp_sequence: bool = false
+	# 0 shows every object; a team id shows that team's fogged view.
+	var view_team: int = 0
 
 class PlanRecorder extends CommandRecorder:
 	func issue_command(command: Dictionary) -> Dictionary:
@@ -79,6 +81,8 @@ var _failure: String = ""
 var _mode: String
 var frame_source: Callable = Engine.get_physics_frames
 var clock: Callable = Time.get_ticks_msec
+# Set on main; each posted job carries the value it had when posted.
+var view_team: int = 0
 
 var _mutex := Mutex.new()
 var _work := Semaphore.new()
@@ -140,6 +144,7 @@ func start(with_digest: bool = false) -> Note:
 	var job := Job.new()
 	job.step = false
 	job.want_digest = with_digest
+	job.view_team = view_team
 	_current = Slot.new()
 	var note: Note = _run_owned(job, _current)
 	if note == null: return _failed_start()
@@ -151,7 +156,7 @@ func start(with_digest: bool = false) -> Note:
 
 func _failed_start() -> Note:
 	_current.tick = _sim.tick()
-	_current.view = _sim.view_state()
+	_current.view = _sim.view_state(view_team)
 	_fail("start")
 	var note := Note.new()
 	note.tick = _current.tick
@@ -159,6 +164,7 @@ func _failed_start() -> Note:
 
 func post(job: Job) -> bool:
 	if _stopped or _starting or not _failure.is_empty(): return false
+	job.view_team = view_team
 	if _mode == "worker": return _post_queued(job)
 	var slot := Slot.new()
 	var note: Note = _run_owned(job, slot)
@@ -686,7 +692,7 @@ static func run_job(sim: Simulation, command_recorder: CommandRecorder, job: Job
 	if job.want_bot_lines: note.bot_lines = Skirmish.debug_lines(sim, job.bots)
 	if slot != null:
 		slot.tick = sim.tick()
-		slot.view = sim.view_state()
+		slot.view = sim.view_state(job.view_team)
 		_attach_targets(note.events, slot.view.buildings)
 	note.over = sim.match_over()
 	note.survivors = sim.survivors()

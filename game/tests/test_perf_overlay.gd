@@ -105,10 +105,10 @@ func test_step_and_counts_shown(runner) -> bool:
 	var main = await _scene(runner, Skirmish)
 	_f3(main)
 	BaseScene.tick(main)
-	var snapshot: Dictionary = main.driver.pump.live().snapshot()
+	var shown: Dictionary = main.driver.current().view
 	main.get_node("HUD/PerfOverlay").refresh_text()
 	var text: String = main.get_node("HUD/PerfOverlay").text
-	runner.check(text.contains("Units %d | Buildings %d | Tick %d" % [snapshot.entities.size(), snapshot.buildings.size(), snapshot.tick]), "PO4 counts and tick from the live state")
+	runner.check(text.contains("Units %d | Buildings %d | Tick %d" % [shown.units.size(), shown.buildings.size(), shown.tick]), "PO4 counts and tick from the shown (fogged) view")
 	runner.check(main.get_node("HUD/PerfOverlay")._step_count == 1, "PO4 physics step was timed")
 	main.free()
 	return true

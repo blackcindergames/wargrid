@@ -30,6 +30,8 @@ var _own_hit: Dictionary = {}
 var _allied_hit: Dictionary = {}
 var _alert: String = ""
 var _alert_tick: int = -1
+# Ids with a death in the step being consumed: only they may be read from the last view.
+var _died: Dictionary = {}
 var announcer := Announcer.new()
 
 func _init(local_player: int, rng: RandomNumberGenerator = null) -> void:
@@ -128,7 +130,8 @@ func reset() -> void:
 
 func _records(state: Dictionary) -> Dictionary:
 	var records: Dictionary = {}
-	for building: Dictionary in state.get("buildings", []): records[building.id] = _building_record(building)
+	for building: Dictionary in state.get("buildings", []):
+		if not building.get("ghost", false): records[building.id] = _building_record(building)
 	return records
 
 static func _building_record(building: Dictionary) -> Dictionary:
@@ -139,6 +142,8 @@ func _lookup(id: int, current: Dictionary) -> Dictionary:
 	if current.has(id): return current[id]
 	var unit: Dictionary = _unit_record(_rows, id)
 	if not unit.is_empty(): return unit
+	# An object that left the view without dying went into fog (P22).
+	if not _died.has(id): return {}
 	if _previous.has(id): return _previous[id]
 	return _unit_record(_previous_rows, id)
 
@@ -149,6 +154,9 @@ func _unit_record(rows: RefCounted, id: int) -> Dictionary:
 	return {"kind": rows.kinds[rows.kind[i]], "owner": rows.owner[i], "position": Vector2(rows.x[i], rows.y[i]), "tier": rows.tier[i], "building": false, "completed": true, "hole": false, "site": false, "queue": []}
 
 func _consume(step: Dictionary, current: Dictionary, teams: Dictionary, requests: Array[Dictionary]) -> void:
+	_died = {}
+	for event: Dictionary in step.events:
+		if event.type == "death": _died[event.object_id] = true
 	for event: Dictionary in step.events:
 		if event.type == "shot": _shot(event, current, teams, requests)
 		elif event.type == "death": _death(event, current, requests)

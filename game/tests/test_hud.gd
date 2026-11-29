@@ -963,6 +963,8 @@ func test_esc_inspection_layer(runner) -> bool:
 	var saved: String = overlays._begin()
 	var main = await _esc_main(runner, overlays)
 	var enemy: int = main.driver.pump.live().snapshot().entities.filter(func(unit: Dictionary) -> bool: return unit.owner == 2)[0].id
+	Fixture.reveal(main.driver.pump.live())
+	BaseScene.publish(main)
 	main.orders.selected_ids.clear()
 	main.orders.inspected_id = enemy
 	main._refresh()
@@ -3354,7 +3356,7 @@ func test_counter_lines_match_damage(runner) -> bool:
 # 3-12: the counter line sits on the cell card only, never in the one-unit or inspected-enemy panel.
 func _no_counter_in_panels(runner) -> void:
 	var main = await SkirmishTests.new()._setup(runner)
-	var sim = Fixture.make_world(50000)
+	var sim = Fixture.reveal(Fixture.make_world(50000))
 	sim.add_player(2, 1000)
 	var own: int = sim.spawn(1, Vector2(8.5, 8.5), "usa_tank")
 	var enemy: int = sim.spawn(2, Vector2(20.5, 20.5), "china_light_vehicle")
@@ -3648,7 +3650,7 @@ func test_panel_values(runner) -> bool:
 # OFFLINE · LOW POWER for any owner's powered defence while that owner is short (director round, user 2026-11-19).
 func _offline_label(runner) -> bool:
 	var main = await SkirmishTests.new()._setup(runner)
-	var sim = Fixture.make_world(50000)
+	var sim = Fixture.reveal(Fixture.make_world(50000))
 	sim.add_player(2, 1000)
 	var tower: int = Fixture.add_completed(sim, 1, "china_defence", Vector2i(8, 10))
 	var depot: int = Fixture.add_completed(sim, 1, "usa_supply_center", Vector2i(12, 10))
@@ -4934,7 +4936,7 @@ func test_ping_in_leave_tick_applies(runner) -> bool:
 func test_ping_esc_backs_out_one_layer(runner) -> bool:
 	var online: Dictionary = await _ping_match(runner)
 	var main = online.main
-	var other: int = main.driver.pump.live().snapshot().entities.filter(func(unit: Dictionary) -> bool: return unit.owner != main.local_player)[0].id
+	var other: int = main.driver.pump.live().snapshot().entities.filter(func(unit: Dictionary) -> bool: return unit.owner == main.driver.teammate())[0].id
 	main.orders.selected_ids.clear()
 	main.orders.inspected_id = other
 	main._refresh()

@@ -27,6 +27,7 @@ const MatchSettings = preload("res://scripts/match_settings.gd")
 const SimPump = preload("res://scripts/match/sim_pump.gd")
 const ViewCaps = preload("res://scripts/presentation/view_caps.gd")
 const PingMarks = preload("res://scripts/presentation/ping_marks.gd")
+const FogLayer = preload("res://scripts/presentation/fog_layer.gd")
 const AUTO_FRAMES: int = 120
 const AUTO_SKIP_FRAMES: int = 60
 const EDGE_BAND: float = 3.0
@@ -693,9 +694,31 @@ func _result_text(match_state: Variant) -> String:
 	return ResultPanel.result_text(match_state, _local_team())
 
 func _local_team() -> int:
+	return _team_of(local_player)
+
+func _team_of(player_id: int) -> int:
 	for player: Dictionary in shown_state.players:
-		if player.id == local_player: return player.team
+		if player.id == player_id: return player.team
 	return 0
+
+# P22 dev keys, offline only, so the owner can compare looks and judge the bot's fairness: F5 brightness, F6 edge, F7 the bot team's fog.
+func fog_key(code: Key) -> bool:
+	if code not in [KEY_F5, KEY_F6, KEY_F7] or not driver is OfflineDriver: return false
+	var fog: FogLayer = _view.fog
+	match code:
+		KEY_F5:
+			var levels: Array[float] = FogLayer.BRIGHTNESS
+			_view.set_fog_look(levels[(levels.find(fog.brightness) + 1) % levels.size()], fog.soft)
+			hud.show_note("Fog brightness %.2f" % fog.brightness)
+		KEY_F6:
+			_view.set_fog_look(fog.brightness, not fog.soft)
+			hud.show_note("Fog edge " + ("soft" if fog.soft else "hard"))
+		KEY_F7:
+			if driver.bot_players().is_empty(): return true
+			var own: int = _local_team()
+			driver.set_view_team(_team_of(driver.bot_players()[0]) if driver.view_team() == own else own)
+			hud.show_note("Fog view: " + ("your team" if driver.view_team() == own else "bot team"))
+	return true
 
 func _show_hint(payload: Dictionary) -> void:
 	var point: Variant = orders._hint_point(payload)

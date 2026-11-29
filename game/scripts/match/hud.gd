@@ -413,8 +413,11 @@ func alert(text: String) -> void:
 	_alert_line.visible = true
 
 func group_saved(slot: int, count: int) -> void:
+	show_note("Group %d · %d unit%s" % [slot, count, "" if count == 1 else "s"])
+
+func show_note(text: String) -> void:
 	_grouped_at = now_msec.call()
-	_group_text.text = "Group %d · %d unit%s" % [slot, count, "" if count == 1 else "s"]
+	_group_text.text = text
 	_group_line.visible = true
 
 func refuse(raw_error: String) -> void:

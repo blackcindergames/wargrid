@@ -16,6 +16,7 @@ const GraphicsSettings = preload("res://scripts/presentation/graphics_settings.g
 const Director = preload("res://scripts/presentation/visual_director.gd")
 const Palette = preload("res://scripts/presentation/palette.gd")
 const ViewRows = preload("res://scripts/simulation/view_rows.gd")
+const FogLayer = preload("res://scripts/presentation/fog_layer.gd")
 var _preview_cells: Array[Vector2i] = []
 var _preview_valid: bool = false
 var _state: Dictionary = {}
@@ -33,6 +34,7 @@ var _biome: int = Palette.DEFAULT_BIOME
 var _terrain: Node2D = Terrain.new()
 var _structures: Node2D = StructureLayer.new()
 var _bodies: Node2D = BodyLayer.new()
+var fog := FogLayer.new()
 var _batch := WorldBatch.new()
 var _structure_key: Array = []
 var _visuals: Director
@@ -80,6 +82,8 @@ func _init() -> void:
 	_structures.name = "Structures"
 	_structures.show_behind_parent = true
 	add_child(_structures)
+	# Over the ground and footprints only: bodies are dimmed one by one (ghosts, piles in fog), so no roof is cut by a cell edge.
+	add_child(fog)
 	# A ground mark: over the footprints, under buildings and units (the round's picture, user 2026-11-23).
 	_arrival_layer.name = "Arrival"
 	_arrival_layer.show_behind_parent = true
@@ -150,6 +154,13 @@ func set_ground_colors(colors: Dictionary) -> void:
 	_biome = -1
 	_terrain.set_palette(colors)
 
+func set_fog_look(brightness: float, soft: bool) -> void:
+	fog.set_look(brightness, soft)
+	if _batch.fog_brightness == brightness: return
+	_batch.fog_brightness = brightness
+	Palette.colour_version += 1
+	_rebuild_batch()
+
 func set_biome(biome: int) -> void:
 	if biome == _biome: return
 	_biome = biome
@@ -209,6 +220,7 @@ func set_view(view: Dictionary, selected_ids: Array[int]) -> void:
 	_selection = {}
 	for id in selected_ids: _selection[id] = true
 	_terrain.set_map(_state.get("map", {}))
+	if _state.has("map"): fog.set_mask(WorldBatch.mask_of(_state), Vector2i(_state.map.size[0], _state.map.size[1]))
 	_prune_hints()
 	var zone: int = Profiler.begin()
 	_order = WorldBatch.depth_order(_rows)
@@ -349,7 +361,8 @@ func set_hovered(id: int) -> void:
 static func building_label(building: Dictionary) -> String:
 	if building.completed: return ""
 	var label: String = "%d%%" % (building.work * 100 / (Definitions.building(building.kind).ticks * 1000))
-	return label + " paused" if building.builder_id == null else label
+	# A ghost row carries no builder.
+	return label + " paused" if building.get("builder_id", 0) == null else label
 
 static func text_height() -> float:
 	return ThemeDB.fallback_font.get_height(MAP_LABEL_SIZE)
