@@ -510,6 +510,6 @@ Written 2026-11-28 from `python3 tools/zh_generals.py port <Object>` for the 17 
 
 Scope and taste only.
 
-1. Is the data-driven command card part of T1, or a HUD package of its own before it?
-2. Within each faction gate, which signature comes first? Recommendations: the Paladin laser for USA, Overlord add-ons for China, salvage tiers for the FRC.
-3. Look rounds: one per visual family across all factions (fewer rounds, earlier), or per faction with its gate (later, more context)?
+1. Is the data-driven command card part of T1, or a HUD package of its own before it? **Answered:** part of T1, built with the `upgrade` and `ability` commands that first need it (user, 2026-11-29).
+2. Within each faction gate, which signature comes first? **Answered:** the Paladin laser for USA, Overlord add-ons for China, salvage tiers for the FRC (user, 2026-11-29).
+3. Look rounds: one per visual family across all factions (fewer rounds, earlier), or per faction with its gate (later, more context)? **Answered:** one per visual family across all factions (user, 2026-11-29).
