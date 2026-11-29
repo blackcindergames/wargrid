@@ -820,6 +820,7 @@ func test_defence_attack_scene(runner) -> bool:
 	var defence: int = Fixture.add_completed(sim, 1, "usa_defence", Vector2i(10, 10))
 	var enemy: int = sim.spawn(2, Vector2(15.5, 10.5), "usa_tank")
 	var distant: int = sim.spawn(2, Vector2(30.5, 30.5), "usa_tank")
+	sim.spawn(1, Vector2(28.5, 30.5), "usa_rifle_infantry")
 	sim.start_match([1, 2] as Array[int])
 	main.driver.adopt(sim)
 	main.orders.selected_ids.clear()

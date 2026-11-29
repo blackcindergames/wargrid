@@ -116,7 +116,7 @@ static func next_decision(tick: int, player: int) -> int:
 	return tick + 1 + posmod(player - tick - 1, DECISION_TICKS)
 
 static func decide(sim: RefCounted, player: int, attack_tick: int = FIRST_WAVE_TICK) -> void:
-	_decide(sim, player, attack_tick, _real(sim).bot_state())
+	_decide(sim, player, attack_tick, _real(sim).bot_state(player))
 
 # A seat wrapper or command recorder is rebuilt every decision; memory and state live on the simulation.
 static func _real(seat_or_sim: RefCounted) -> RefCounted:
@@ -688,8 +688,8 @@ static func debug_lines(sim: RefCounted, players: Array[int]) -> PackedStringArr
 	var lines := PackedStringArray()
 	var real: RefCounted = _real(sim)
 	if not real.has_meta(BOT_META) or not real.has_meta(BOT_TEAM_META): return lines
-	var state: Dictionary = real.bot_state()
 	for player: int in players:
+		var state: Dictionary = real.bot_state(player)
 		var line: String = _debug_line(_context(real, player, state), state)
 		if not line.is_empty(): lines.append(line)
 	return lines

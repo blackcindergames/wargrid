@@ -202,7 +202,7 @@ func _world(credits: int) -> RefCounted:
 	sim.add_player(2, credits)
 	sim.spawn(2, Vector2(43.5, 14.5), "usa_builder")
 	Economy.add_completed(sim, 2, "usa_command_center", Vector2i(0, 28))
-	return sim
+	return Economy.reveal(sim)
 
 func _army(sim: RefCounted) -> Array:
 	var ids: Array = []
@@ -226,7 +226,7 @@ func _bot_until_attack(sim: RefCounted, army: Array, limit: int, player: int = 2
 		sim.step()
 
 func test_opponent_attack_policy(runner) -> bool:
-	var sim = Skirmish.create(false)
+	var sim = Economy.reveal(Skirmish.create(false))
 	Economy.build(runner, sim, "usa_power_plant", Skirmish.origin("usa_power_plant", 1))
 	var depot: int = Economy.build(runner, sim, "usa_supply_center", Skirmish.origin("usa_supply_center", 1))
 	var barracks: int = Economy.build(runner, sim, "usa_barracks", Skirmish.origin("usa_barracks", 1))
@@ -272,6 +272,7 @@ func _wave_world(rifle_at: Vector2) -> Array:
 	Economy.add_completed(sim, 2, "usa_power_plant", Vector2i(0, 29))
 	var building: int = Economy.add_completed(sim, 1, "usa_supply_center", Vector2i(150, 10))
 	var rifle: int = sim.spawn(1, rifle_at, "usa_rifle_infantry")
+	Economy.reveal(sim)
 	return [sim, _army(sim), building, rifle]
 
 func test_unhit_wave_targets_base(runner) -> bool:
@@ -348,6 +349,7 @@ func test_wave_ignores_far_unit_beside_building(runner) -> bool:
 	sim.add_player(2, 10000)
 	Economy.add_completed(sim, 2, "usa_power_plant", Vector2i(0, 29))
 	var building: int = Economy.add_completed(sim, 1, "usa_power_plant", Vector2i(53, 10))
+	Economy.reveal(sim)
 	sim.spawn(1, Vector2(43.5, 25.5), "usa_tank")
 	var army: Array = _army(sim)
 	_to_tick(sim, Skirmish.FIRST_WAVE_TICK)
@@ -356,7 +358,7 @@ func test_wave_ignores_far_unit_beside_building(runner) -> bool:
 	return true
 
 func _defence_world(runner) -> Array:
-	var sim = Skirmish.create(false)
+	var sim = Economy.reveal(Skirmish.create(false))
 	Economy.build(runner, sim, "usa_power_plant", Skirmish.origin("usa_power_plant", 1))
 	var edge: float = Skirmish.origin("usa_power_plant", 1).x + Definitions.building("usa_power_plant").footprint.x
 	return [sim, edge]

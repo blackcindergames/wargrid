@@ -1297,7 +1297,7 @@ func test_pump_bot_first_wave_at_5400(runner) -> bool:
 	return _each_mode(runner, _pump_bot_first_wave_at_5400)
 
 func _pump_bot_first_wave_at_5400(runner, mode: String) -> void:
-	var sim = _sim()
+	var sim = Fixture.reveal(_sim())
 	var pump = _make(sim, mode)
 	var rally: Vector2 = Vector2(pump.start().starts[2]) + Vector2(0.5, 0.5)
 	var tanks: Array = []

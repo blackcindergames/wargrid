@@ -24,7 +24,7 @@ func _frc_world() -> RefCounted:
 	sim.add_player(1, 50000)
 	sim.spawn(1, Vector2(4.5, 4.5), "frc_builder")
 	sim.add_player(2, 0)
-	return sim
+	return Fixture.reveal(sim)
 
 func _tanks(sim, count: int, x: float, y: float, owner: int = 2) -> Array:
 	var ids: Array = []

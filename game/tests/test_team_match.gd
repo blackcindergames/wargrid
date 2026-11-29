@@ -12,7 +12,7 @@ const SeatFixture = preload("res://tests/seat_fixture.gd")
 const PREFIX_TICKS: int = 20000
 const PAIR_TICKS: int = 3000
 const TRACE_INTERVAL: int = 200
-const FINAL_DIGEST: String = "c9bdc710874637a5"
+const FINAL_DIGEST: String = "0486c911874637a5"
 const BUILD_CHECK_TICK: int = 3000
 const TEAM_CORE_SERIES: int = 1689024008192241881
 const DUO_TICK_CAP: int = 45000
@@ -64,7 +64,7 @@ func test_dead_seat_bot_is_silent(runner) -> bool:
 	return true
 
 func test_team_match_prefix(runner) -> bool:
-	var sim = TeamMatch.create()
+	var sim = Economy.reveal(TeamMatch.create())
 	var rows: PackedStringArray = []
 	var series: int = 0
 	var tanks: bool = false
@@ -89,8 +89,8 @@ func test_team_match_prefix(runner) -> bool:
 	return true
 
 func test_team_match_pair(runner) -> bool:
-	var a = TeamMatch.create()
-	var b = TeamMatch.create()
+	var a = Economy.reveal(TeamMatch.create())
+	var b = Economy.reveal(TeamMatch.create())
 	var diverged: int = -1
 	var compared: int = 0
 	for tick in range(PAIR_TICKS + 1):
@@ -121,7 +121,7 @@ func _completed_buildings(sim: RefCounted) -> Dictionary:
 	return counts
 
 func test_team2v2_trace(runner) -> bool:
-	var sim = SeatFixture.sim(SeatFixture.QUAD_TEAMS)
+	var sim = Economy.reveal(SeatFixture.sim(SeatFixture.QUAD_TEAMS))
 	var seats: Array[int] = [1, 2, 3, 4]
 	var series: int = 0
 	var terminal: int = -1

@@ -28,6 +28,10 @@ static func radius(kind: String) -> float:
 static func vision(kind: String) -> float:
 	return Registry.kind(kind).get("vision", 0.0)
 
+# Zero Hour max(ShroudClearingRange, VisionRange) / 25 per kind (INIZH.big object INIs), never below the acquire range.
+static func sight(kind: String) -> float:
+	return maxf(float(Registry.kind(kind).get("sight", 0.0)), vision(kind))
+
 static func armor_percent(armor: String, damage_type: String) -> int:
 	return Shared.ARMOR.get(armor, {}).get(damage_type, 0)
 

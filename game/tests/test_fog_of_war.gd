@@ -31,7 +31,7 @@ func world() -> RefCounted:
 	sim.add_player(2, 0, "human", TB)
 	sim.add_player(3, 0, "ai", TC)
 	sim.add_player(4, 0, "human", TA)
-	return sim
+	return Fixture.check_fog(sim)
 
 func has_all(runner, sim, tag: String, names: Array) -> bool:
 	var ok := true
@@ -477,7 +477,7 @@ func shell_world(runner, tag: String, ghost: bool, lit: bool) -> Dictionary:
 	runner.check(tank > 0 and decoy > 0 and target > 0, "%s fixture spawns the tank, the decoy and the target" % tag)
 	if lit: sim.spawn(1, light_at, "usa_light_vehicle")
 	runner.check(send_at(sim, 1, {"type": "attack_move", "entity_ids": [tank], "target": [46.5, tank_at.y]}).ok, "%s fixture: attack-move accepted" % tag)
-	stepped(sim, 3)
+	stepped(sim, 12)
 	runner.check(target_of(sim, tank) == decoy, "%s fixture: the tank engages the decoy in reach, got %s" % [tag, str(target_of(sim, tank))])
 	var expected: String = "visible" if lit else ("ghost" if ghost else "hidden")
 	runner.check(visibility(sim, 1, target) == expected, "%s fixture: the target reads %s for team 11, got %s" % [tag, expected, visibility(sim, 1, target)])

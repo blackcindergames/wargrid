@@ -4,6 +4,7 @@ extends RefCounted
 const Skirmish = preload("res://scripts/simulation/skirmish.gd")
 const ScriptedHuman = preload("res://scripts/simulation/scripted_human.gd")
 const StateHash = preload("res://scripts/simulation/state_hash.gd")
+const Economy = preload("res://tests/economy_fixture.gd")
 
 const TICK_LIMIT: int = 18000
 const TERMINAL_TICK: int = 9765
@@ -145,7 +146,7 @@ const FRC_TERMINAL_TICK: int = 28171
 const FRC_WINNER: int = 2
 
 func test_frc_skirmish_match(runner) -> bool:
-	var sim = Skirmish.create(true, "ai", {1: "frc", 2: "usa"})
+	var sim = Economy.reveal(Skirmish.create(true, "ai", {1: "frc", 2: "usa"}))
 	var seen := {"delivery": false, "hub_pair": false, "crate": false}
 	var cargo_before := {}
 	var known := {}

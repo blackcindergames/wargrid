@@ -323,6 +323,7 @@ static func _nearest(sim: Simulation, unit: Dictionary, grid: Dictionary, radius
 	var unit_radius: float = CombatDefinitions.radius(unit.kind) if edge else 0.0
 	var window: float = radius + unit_radius + MAX_TARGET_RADIUS if edge else radius
 	var limit: float = radius + EDGE_EPS if edge else radius * radius
+	var team: int = sim.team_of(unit.owner)
 	for owner: int in grid:
 		if not hostile(sim, unit.owner, owner): continue
 		var cells: Dictionary = grid[owner][0]
@@ -344,11 +345,17 @@ static func _nearest(sim: Simulation, unit: Dictionary, grid: Dictionary, radius
 						distance = position.distance_squared_to(Vector2(clampf(position.x, rec[6], rec[8]), clampf(position.y, rec[7], rec[9])))
 					else:
 						distance = position.distance_squared_to(rec[5])
-					if distance > limit: continue
+					if distance > limit or not _sighted(sim, team, rec): continue
 					if distance < best_distance or (distance == best_distance and rec[0] < best):
 						best = rec[0]
 						best_distance = distance
 	return best
+
+# Automatic targeting never reaches into fog; a record is [id, cx, cy, radius, is_building, position, x0, y0, x1, y1].
+static func _sighted(sim: Simulation, team: int, rec: Array) -> bool:
+	if team <= 0: return true
+	if rec[4]: return sim._fog.building_lit(team, [int(rec[6]), int(rec[7])], sim._buildings[rec[0]].kind)
+	return sim._fog.unit_lit(team, rec[1], rec[2])
 
 static func fire(sim: Simulation, unit_ids: Array[int], moved_ids: Array[int]) -> void:
 	var shots: Array[Dictionary] = []
@@ -447,6 +454,7 @@ static func _defence_in_reach(building: Dictionary, target: Dictionary, weapon_r
 static func defence_attack_error(sim: Simulation, command: Dictionary) -> String:
 	var building: Dictionary = sim._buildings.get(command.building_id, {})
 	if building.is_empty() or building.owner != command.player or not building.completed or not building.has("combat"): return "Invalid owned defence"
+	if sim.team_of(command.player) > 0 and sim.order_visibility(command.player, command.target_id) == "hidden": return Simulation.NOT_VISIBLE
 	if not valid_target(sim, command.player, command.target_id): return "Invalid attack target"
 	var weapon: Dictionary = CombatDefinitions.weapon(CombatDefinitions.profile(building.kind).weapon)
 	return "" if _defence_in_reach(building, record(sim, command.target_id), weapon.range) else "Target out of range"
@@ -462,7 +470,7 @@ static func _defence_pick(sim: Simulation, building: Dictionary, weapon: Diction
 	var best_gap: float = INF
 	for pool: Variant in [sim._entities, sim._buildings]:
 		for target: Dictionary in pool.values():
-			if not valid_target(sim, building.owner, target.id): continue
+			if not valid_target(sim, building.owner, target.id) or not sim._shown(sim.team_of(building.owner), target): continue
 			sim._combat_work += 1
 			var gap: float = _defence_gap(building, target)
 			if gap > weapon.range - RANGE_SLACK + EDGE_EPS: continue

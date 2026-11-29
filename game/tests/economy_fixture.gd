@@ -20,6 +20,16 @@ static func make_world(credits: int = 10000, size: Vector2i = Vector2i(32,32)) -
 	sim.spawn(1,Vector2(4.5,4.5),"usa_builder")
 	return sim
 
+# For tests that are not about fog: every enemy reads visible.
+static func reveal(sim: RefCounted) -> RefCounted:
+	sim._fog.revealed = true
+	return sim
+
+# Rebuilds the fog counters from the viewers every tick and counts disagreements.
+static func check_fog(sim: RefCounted) -> RefCounted:
+	sim._check_fog = true
+	return sim
+
 static func send(sim: RefCounted, payload: Dictionary) -> Dictionary:
 	var state: Dictionary = sim.snapshot()
 	var command: Dictionary = payload.duplicate(true)
