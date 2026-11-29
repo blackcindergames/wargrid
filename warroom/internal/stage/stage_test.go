@@ -1,7 +1,9 @@
 package stage
 
 import (
+	"os"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -168,5 +170,30 @@ func TestParamsKeepYAMLOrderAndHudLayerEscapesLikeJS(t *testing.T) {
 	}
 	if got := uriComponent("a b+c&(d)*"); got != "a%20b%2Bc%26(d)*" {
 		t.Fatalf("uriComponent = %s", got)
+	}
+}
+
+func paletteColours(t *testing.T, name string) []string {
+	t.Helper()
+	src, err := os.ReadFile("../../../game/scripts/presentation/palette.gd")
+	if err != nil {
+		t.Fatal(err)
+	}
+	block := regexp.MustCompile(`(?s)const ` + name + `: Array\[Color\] = \[(.*?)\]`).FindSubmatch(src)
+	if block == nil {
+		t.Fatalf("palette.gd has no %s array", name)
+	}
+	var hexes []string
+	for _, m := range regexp.MustCompile(`Color\("([0-9a-f]{6})"\)`).FindAllSubmatch(block[1], -1) {
+		hexes = append(hexes, string(m[1]))
+	}
+	return hexes
+}
+
+func TestOwnerSetsMatchThePaletteScript(t *testing.T) {
+	for set, name := range map[string]string{"default": "OWNER_BASE", "neon": "OWNER_BRIGHT"} {
+		if got, want := ownerSets[set], paletteColours(t, name); !slices.Equal(got, want) {
+			t.Errorf("ownerSets[%q] = %v, palette.gd %s = %v", set, got, name, want)
+		}
 	}
 }
