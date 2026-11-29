@@ -7,10 +7,10 @@ const StateHash = preload("res://scripts/simulation/state_hash.gd")
 const Economy = preload("res://tests/economy_fixture.gd")
 
 const TICK_LIMIT: int = 18000
-const TERMINAL_TICK: int = 9765
+const TERMINAL_TICK: int = 12102
 const WINNER: int = 1
 
-const S1_CORE_SERIES: int = 8946823222927603917
+const S1_CORE_SERIES: int = 3280525822893520569
 
 func cases() -> Array[Callable]:
 	return [test_mirror_match_script, test_skirmish_core_series, test_china_skirmish_match, test_frc_skirmish_match]
@@ -104,7 +104,7 @@ func test_mirror_match_script(runner) -> bool:
 	return true
 
 const CHINA_TICK_CAP: int = 45000
-const CHINA_TERMINAL_TICK: int = 29122
+const CHINA_TERMINAL_TICK: int = 18461
 const CHINA_WINNER: int = 1
 
 func test_china_skirmish_match(runner) -> bool:

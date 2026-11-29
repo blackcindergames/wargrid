@@ -687,10 +687,10 @@ func test_bot_builds_on_chosen_start(runner) -> bool:
 func test_bot_rally_follows_chosen_start(runner) -> bool:
 	var ashfall := MapData.load(ASHFALL)
 	var sim = _chosen_sim()
-	sim.spawn(1, Vector2(MapData.start_cell(ashfall, 3)) + Vector2(0.5, 0.5), "usa_rifle_infantry")
+	for shift in 2: sim.spawn(1, Vector2(MapData.start_cell(ashfall, 3)) + Vector2(0.5 + shift, 0.5), "usa_rifle_infantry")
 	Skirmish.decide(sim, 1, 0)
 	var seat5 := Vector2(MapData.start_cell(ashfall, 5)) + Vector2(0.5, 0.5)
-	var moves: Array = sim.snapshot().pending_commands.filter(func(c: Dictionary) -> bool: return c.type == "move" and c.player == 1)
+	var moves: Array = sim.snapshot().pending_commands.filter(func(c: Dictionary) -> bool: return c.type == "move" and c.player == 1 and c.target == [seat5.x, seat5.y])
 	runner.check(moves.size() == 1 and moves[0].target == [seat5.x, seat5.y], "SK-S3 player 1's wave rally is seat 5's start cell, got %s" % str(moves))
 	return true
 

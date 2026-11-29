@@ -143,6 +143,7 @@ static func _decide(sim: RefCounted, player: int, attack_tick: int, state: Dicti
 	_build(ctx, state, buildings, faction)
 	_produce(ctx, state, buildings, faction, wave_clock)
 	var defending: Dictionary = _defend(ctx, state, buildings)
+	_scout(ctx, state, _bot(sim, player), wave_clock, defending)
 	if wave_clock.wave > 0 or state.tick >= wave_clock.due: _attack(ctx, state, defending, wave_clock)
 	# Only a live seat's decision is a team decision for released_by.
 	if buildings.any(func(building: Dictionary) -> bool: return Registry.kind(building.kind).counts_for_victory): wave_clock.prev = state.tick
@@ -299,7 +300,7 @@ static func _bot(seat_or_sim: RefCounted, player: int) -> Dictionary:
 
 # left_units is -1 after wave 0: only the first wave has a unit cap.
 static func _team_entry(seat_or_sim: RefCounted, team: int, first_due: int) -> Dictionary:
-	return _memory(seat_or_sim, BOT_TEAM_META).get_or_add(team, {"wave": 0, "due": first_due, "prev": -1, "released_by": "", "launched_at": -1, "objective": null, "attacked_at": {}, "left_cost": 0, "left_units": 0, "joiners": [], "checked": {}, "enemy_cell": null, "pile_lit": {}})
+	return _memory(seat_or_sim, BOT_TEAM_META).get_or_add(team, {"wave": 0, "due": first_due, "prev": -1, "released_by": "", "launched_at": -1, "objective": null, "attacked_at": {}, "left_cost": 0, "left_units": 0, "joiners": [], "checked": {}, "enemy_cell": null, "pile_lit": {}, "scout": null, "scout_wave": -1, "scout_goal": null})
 
 static func _drive_waves(ctx: Dictionary, state: Dictionary, bot: Dictionary, mine: Dictionary, enemies: Array, skip: Dictionary, clock: Dictionary) -> void:
 	var live: Array = []
@@ -476,9 +477,7 @@ static func _observe(ctx: Dictionary, state: Dictionary, clock: Dictionary) -> v
 			clock.enemy_cell = Vector2i(floori(unit.position[0]), floori(unit.position[1]))
 			break
 
-# Unchecked enemy start spots, nearest first; then the cell of the last enemy unit seen; then the pile lit longest ago.
-static func _search_goal(ctx: Dictionary, state: Dictionary, clock: Dictionary, from: Vector2) -> Variant:
-	if not state.has("fog"): return null
+static func _unchecked_start(ctx: Dictionary, clock: Dictionary, from: Vector2) -> Variant:
 	var map: Dictionary = _map_of(ctx.sim)
 	var best: Variant = null
 	for start: Dictionary in map.starts:
@@ -486,6 +485,42 @@ static func _search_goal(ctx: Dictionary, state: Dictionary, clock: Dictionary, 
 		if not ctx.teams.has(seat) or not _hostile(ctx, seat) or clock.checked.has(seat): continue
 		var spot: Vector2 = Vector2(MapData.start_cell(map, seat)) + Vector2(0.5, 0.5)
 		if best == null or from.distance_squared_to(spot) < from.distance_squared_to(best): best = spot
+	return best
+
+# Q2 b: until a team knows an enemy building, one of its fast units visits the unchecked start spots, nearest first, then rejoins normal duty.
+# A scout that dies is not replaced until the next wave forms.
+static func _scout(ctx: Dictionary, state: Dictionary, bot: Dictionary, clock: Dictionary, skip: Dictionary) -> void:
+	if not state.has("fog"): return
+	var scout: Variant = clock.scout
+	if scout != null and not state.entities.any(func(unit: Dictionary) -> bool: return unit.id == scout): scout = null
+	var mine: Dictionary = _own_units(ctx, state)
+	if scout != null and not mine.has(scout):
+		clock.scout = scout
+		return
+	var known: bool = state.buildings.any(func(building: Dictionary) -> bool: return _hostile(ctx, building.owner) and not Combat.masked(building))
+	var from: Vector2 = Vector2(mine[scout].position[0], mine[scout].position[1]) if scout != null else _rally(ctx.sim, ctx.player)
+	var goal: Variant = null if known else _unchecked_start(ctx, clock, from)
+	if goal == null: scout = null
+	elif scout == null and clock.scout_wave < clock.wave:
+		scout = _fastest(mine, _waving(bot), skip)
+		if scout != null: clock.scout_wave = clock.wave
+	clock.scout = scout
+	if scout == null: return
+	skip[scout] = true
+	if goal != clock.scout_goal and _send(ctx, {"type": "move", "entity_ids": [scout], "target": [goal.x, goal.y]}): clock.scout_goal = goal
+
+static func _fastest(mine: Dictionary, waving: Dictionary, skip: Dictionary) -> Variant:
+	var best: Variant = null
+	for id: int in mine:
+		if waving.has(id) or skip.has(id) or not _is_army(mine[id].kind): continue
+		if best == null or Registry.kind(mine[id].kind).get("speed", 0.0) > Registry.kind(mine[best].kind).get("speed", 0.0): best = id
+	return best
+
+# Unchecked enemy start spots, nearest first; then the cell of the last enemy unit seen; then the pile lit longest ago.
+static func _search_goal(ctx: Dictionary, state: Dictionary, clock: Dictionary, from: Vector2) -> Variant:
+	if not state.has("fog"): return null
+	var map: Dictionary = _map_of(ctx.sim)
+	var best: Variant = _unchecked_start(ctx, clock, from)
 	if best != null: return best
 	if clock.enemy_cell != null: return Vector2(clock.enemy_cell) + Vector2(0.5, 0.5)
 	var stale: int = -1

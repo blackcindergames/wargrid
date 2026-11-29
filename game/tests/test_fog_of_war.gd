@@ -24,7 +24,7 @@ const TC := 13
 const GUARD_SCAN := 13.2
 
 func cases() -> Array[Callable]:
-	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_foundation_lights_nothing, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_unit_visibility_outcomes, test_one_lit_footprint_cell_is_visible, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_order_grace_at_execute, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_auto_target_needs_vision, test_auto_target_skips_ghost, test_bot_state_filtered, test_view_state_filtered, test_hidden_shooter_not_in_view, test_first_wave_goes_to_unchecked_start, test_wave_goes_to_last_seen_unit, test_wave_goes_to_longest_unlit_pile, test_same_commands_same_fog, test_grey_deadline_is_hashed, test_passenger_adds_no_disc, test_enemy_passenger_not_in_bot_state, test_last_seen_is_hashed, test_defence_attack_on_destroyed_ghost_accepted, test_hidden_attacker_does_not_pull_guards, test_order_grace_edge, test_masked_ghost_attack_skipped, test_hidden_footprint_not_in_nav]
+	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_foundation_lights_nothing, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_unit_visibility_outcomes, test_one_lit_footprint_cell_is_visible, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_order_grace_at_execute, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_auto_target_needs_vision, test_auto_target_skips_ghost, test_bot_state_filtered, test_view_state_filtered, test_hidden_shooter_not_in_view, test_first_wave_goes_to_unchecked_start, test_scout_heads_for_unchecked_start, test_first_wave_attacks_what_scout_lit, test_no_scout_from_builders_and_collectors, test_wave_goes_to_last_seen_unit, test_wave_goes_to_longest_unlit_pile, test_same_commands_same_fog, test_grey_deadline_is_hashed, test_passenger_adds_no_disc, test_enemy_passenger_not_in_bot_state, test_last_seen_is_hashed, test_defence_attack_on_destroyed_ghost_accepted, test_hidden_attacker_does_not_pull_guards, test_order_grace_edge, test_masked_ghost_attack_skipped, test_hidden_footprint_not_in_nav]
 
 func world() -> RefCounted:
 	var sim = Simulation.new([], SIZE)
@@ -594,7 +594,7 @@ func first_wave_orders(sim, army: Array) -> Array:
 	while sim.tick() < limit and found.is_empty():
 		Skirmish.issue_opponent(sim, 2)
 		if Skirmish.decides(sim.tick(), 2):
-			found = sim.snapshot().pending_commands.filter(func(command: Dictionary) -> bool: return command.player == 2 and command.type in ["attack", "attack_move"] and command.entity_ids.any(func(id: int) -> bool: return army.has(id)))
+			found = sim.snapshot().pending_commands.filter(func(command: Dictionary) -> bool: return command.player == 2 and command.type in ["attack", "attack_move"] and command.get("entity_ids", []).any(func(id: int) -> bool: return army.has(id)))
 		sim.step()
 	return found
 
@@ -638,9 +638,17 @@ func test_wave_goes_to_longest_unlit_pile(runner) -> bool:
 	runner.check(goal != null and goal.distance_to(Vector2(44.0, 6.5)) <= 2.0, "FOG22c with every start spot checked and no enemy unit seen, the first wave attack-moves to the supply pile lit longest ago (near 44, 6.5; its own pile is lit by its collectors), got %s" % str(goal))
 	return true
 
+func lose_scout(sim) -> void:
+	while sim.tick() % Skirmish.DECISION_TICKS != 2 - 1: sim.step()
+	var scout: int = spawn_near(sim, 2, "usa_light_vehicle", 0)
+	sim.step()
+	Skirmish.issue_opponent(sim, 2)
+	sim.remove_object(scout)
+
 func test_first_wave_goes_to_unchecked_start(runner) -> bool:
 	var sim = Skirmish.create(false, "human", {1: "usa", 2: "usa"}, Skirmish.MAP_PATH, [] as Array[int], 2, [11, 12] as Array[int])
 	if not has_all(runner, sim, "FOG22", ["visibility"]): return true
+	lose_scout(sim)
 	while sim.tick() < Skirmish.FIRST_WAVE_TICK - 30: sim.step()
 	var army: Array = []
 	for at in [Vector2(30.5, 10.5), Vector2(30.5, 12.5), Vector2(32.5, 10.5)]: army.append(sim.spawn(2, at, "usa_rifle_infantry"))
@@ -654,6 +662,66 @@ func test_first_wave_goes_to_unchecked_start(runner) -> bool:
 	var spot: Vector2 = Vector2(MapData.start_cell(sim.map_data(), 1)) + Vector2(0.5, 0.5)
 	var goes_there: bool = order.type == "attack_move" and Vector2(order.target[0], order.target[1]).distance_to(spot) <= 8.0
 	runner.check(goes_there, "FOG22 the first wave attack-moves to the enemy start spot its team has not checked (near %s), got %s" % [str(spot), str(order)])
+	return true
+
+func scout_world() -> RefCounted:
+	return Skirmish.create(false, "human", {1: "usa", 2: "usa"}, Skirmish.MAP_PATH, [] as Array[int], 2, [11, 12] as Array[int])
+
+func rally_of(sim, player: int) -> Vector2:
+	return Vector2(MapData.start_cell(sim.map_data(), player)) + Vector2(0.5, 0.5)
+
+func spawn_near(sim, player: int, kind: String, shift: int) -> int:
+	for step in 12:
+		var id: int = sim.spawn(player, rally_of(sim, player) + Vector2(shift + step, shift), kind)
+		if id >= 0: return id
+	return -1
+
+func decide_for(sim, player: int, ticks: int, keep: Callable) -> Array:
+	var found: Array = []
+	for step in ticks:
+		Skirmish.issue_opponent(sim, player)
+		if Skirmish.decides(sim.tick(), player): found.append_array(sim.snapshot().pending_commands.filter(keep))
+		sim.step()
+	return found
+
+func test_scout_heads_for_unchecked_start(runner) -> bool:
+	var sim = scout_world()
+	if not has_all(runner, sim, "FOG22d", ["visibility"]): return true
+	while sim.tick() < 600: sim.step()
+	var car: int = spawn_near(sim, 2, "usa_light_vehicle", 0)
+	var spot: Vector2 = rally_of(sim, 1)
+	var moves: Array = decide_for(sim, 2, 90, func(command: Dictionary) -> bool: return command.player == 2 and command.get("entity_ids", []).has(car) and command.get("target", []).size() == 2 and Vector2(command.target[0], command.target[1]).distance_to(spot) <= 2.0)
+	runner.check(not moves.is_empty() and moves[0].type == "move", "FOG22d before the first wave a bot with a light vehicle moves it to the nearest unchecked enemy start spot (%s), got %s" % [str(spot), str(moves)])
+	return true
+
+func test_first_wave_attacks_what_scout_lit(runner) -> bool:
+	var sim = scout_world()
+	if not has_all(runner, sim, "FOG22e", ["visibility"]): return true
+	while sim.tick() < Skirmish.FIRST_WAVE_TICK - 1200: sim.step()
+	spawn_near(sim, 2, "usa_light_vehicle", 0)
+	var army: Array = []
+	for shift in 4: army.append(spawn_near(sim, 2, "usa_tank", shift * 3 + 3))
+	var orders: Array = []
+	while sim.tick() < Skirmish.FIRST_WAVE_TICK + 4000 and orders.is_empty():
+		orders = decide_for(sim, 2, 1, func(command: Dictionary) -> bool: return command.player == 2 and command.type in ["attack", "attack_move"] and command.get("entity_ids", []).any(func(id: int) -> bool: return army.has(id)))
+	runner.check(not orders.is_empty(), "FOG22e fixture: the bot sends its first wave within 4000 ticks of FIRST_WAVE_TICK")
+	if orders.is_empty(): return true
+	var target: Variant = orders[0].get("target_id")
+	var owner: int = -1
+	for building: Dictionary in sim.snapshot().buildings:
+		if building.id == target: owner = building.owner
+	runner.check(orders[0].type == "attack" and owner == 1, "FOG22e once the scout has lit the enemy base the first wave attacks an enemy building, not a start-spot search; got %s" % str(orders[0]))
+	return true
+
+func test_no_scout_from_builders_and_collectors(runner) -> bool:
+	var sim = scout_world()
+	if not has_all(runner, sim, "FOG22f", ["visibility"]): return true
+	while sim.tick() < 600: sim.step()
+	spawn_near(sim, 2, "usa_builder", 0)
+	spawn_near(sim, 2, "usa_collector", 3)
+	var spot: Vector2 = rally_of(sim, 1)
+	var trips: Array = decide_for(sim, 2, 90, func(command: Dictionary) -> bool: return command.player == 2 and command.get("target", []).size() == 2 and Vector2(command.target[0], command.target[1]).distance_to(spot) <= 8.0)
+	runner.check(trips.is_empty(), "FOG22f a bot with only builders and collectors sends nothing toward the enemy start spot, got %s" % str(trips))
 	return true
 
 func scripted_run() -> RefCounted:
