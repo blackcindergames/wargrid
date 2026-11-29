@@ -884,6 +884,7 @@ func bot_state(player: int = -1) -> Dictionary:
 		if unit.has("container_id"): row.container_id = unit.container_id
 		entities.append(row)
 	var result := {"tick": _tick, "entities": entities, "buildings": _shown_buildings(team), "players": _sorted_copies(_players), "last_sequences": _sequence_rows()}
+	if team > 0 and not _fog.revealed: result.fog = _fog.mask(team)
 	Profiler.end(&"bot_state", zone)
 	return result
 

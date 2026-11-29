@@ -23,7 +23,7 @@ const TC := 13
 const GUARD_SCAN := 13.2
 
 func cases() -> Array[Callable]:
-	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_foundation_lights_nothing, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_unit_visibility_outcomes, test_one_lit_footprint_cell_is_visible, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_order_grace_at_execute, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_auto_target_needs_vision, test_auto_target_skips_ghost, test_bot_state_filtered, test_view_state_filtered, test_hidden_shooter_not_in_view, test_first_wave_goes_to_unchecked_start, test_same_commands_same_fog, test_grey_deadline_is_hashed]
+	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_foundation_lights_nothing, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_unit_visibility_outcomes, test_one_lit_footprint_cell_is_visible, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_order_grace_at_execute, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_auto_target_needs_vision, test_auto_target_skips_ghost, test_bot_state_filtered, test_view_state_filtered, test_hidden_shooter_not_in_view, test_first_wave_goes_to_unchecked_start, test_wave_goes_to_last_seen_unit, test_wave_goes_to_longest_unlit_pile, test_same_commands_same_fog, test_grey_deadline_is_hashed]
 
 func world() -> RefCounted:
 	var sim = Simulation.new([], SIZE)
@@ -596,6 +596,46 @@ func first_wave_orders(sim, army: Array) -> Array:
 			found = sim.snapshot().pending_commands.filter(func(command: Dictionary) -> bool: return command.player == 2 and command.type in ["attack", "attack_move"] and command.entity_ids.any(func(id: int) -> bool: return army.has(id)))
 		sim.step()
 	return found
+
+func hunt_world() -> RefCounted:
+	var sim = Skirmish.create(false, "human", {1: "usa", 2: "usa"}, Skirmish.MAP_PATH, [2, 1] as Array[int], 2, [11, 12] as Array[int])
+	var state: Dictionary = sim.snapshot()
+	for row: Dictionary in state.entities + state.buildings:
+		if row.owner == 1: sim.remove_object(row.id)
+	return sim
+
+func bot_looks(sim, at: Vector2, other: Array = []) -> void:
+	while sim.tick() % Skirmish.DECISION_TICKS != 2 - 1: sim.step()
+	var scouts: Array = [sim.spawn(2, at, SCOUT)]
+	for spot: Vector2 in other: scouts.append(sim.spawn(1, spot, SCOUT))
+	sim.step()
+	Skirmish.issue_opponent(sim, 2)
+	for id: int in scouts: sim.remove_object(id)
+
+func first_wave_goal(sim) -> Variant:
+	while sim.tick() < Skirmish.FIRST_WAVE_TICK - 30: sim.step()
+	var army: Array = []
+	for at in [Vector2(7.5, 16.5), Vector2(5.5, 16.5), Vector2(3.5, 16.5), Vector2(1.5, 16.5)]: army.append(sim.spawn(2, at, "usa_tank"))
+	var orders: Array = first_wave_orders(sim, army)
+	if orders.is_empty() or orders[0].type != "attack_move": return null
+	return Vector2(orders[0].target[0], orders[0].target[1])
+
+func test_wave_goes_to_last_seen_unit(runner) -> bool:
+	var sim = hunt_world()
+	if not has_all(runner, sim, "FOG22b", ["visibility"]): return true
+	bot_looks(sim, Vector2(41.5, 14.5), [Vector2(35.5, 14.5)])
+	var goal: Variant = first_wave_goal(sim)
+	runner.check(goal != null and goal.distance_to(Vector2(35.5, 14.5)) <= 3.0, "FOG22b with the enemy start checked and no building known, the first wave attack-moves to the cell where the team last saw an enemy unit (35.5, 14.5), got %s" % str(goal))
+	return true
+
+func test_wave_goes_to_longest_unlit_pile(runner) -> bool:
+	var sim = hunt_world()
+	if not has_all(runner, sim, "FOG22c", ["visibility"]): return true
+	bot_looks(sim, Vector2(41.5, 14.5))
+	bot_looks(sim, Vector2(44.5, 7.5))
+	var goal: Variant = first_wave_goal(sim)
+	runner.check(goal != null and goal.distance_to(Vector2(44.0, 6.5)) <= 2.0, "FOG22c with every start spot checked and no enemy unit seen, the first wave attack-moves to the supply pile lit longest ago (near 44, 6.5; its own pile is lit by its collectors), got %s" % str(goal))
+	return true
 
 func test_first_wave_goes_to_unchecked_start(runner) -> bool:
 	var sim = Skirmish.create(false, "human", {1: "usa", 2: "usa"}, Skirmish.MAP_PATH, [] as Array[int], 2, [11, 12] as Array[int])
