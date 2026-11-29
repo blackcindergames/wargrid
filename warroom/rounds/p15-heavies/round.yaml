@@ -1,4 +1,5 @@
 # yaml-language-server: $schema=../round.schema.json
+closed: 2026-11-29
 title: 'P15 Heavy tanks: one silhouette per faction'
 intro: >-
   Pick the body of each faction's heavy tank before P15's first slice is built (15-13, user,
