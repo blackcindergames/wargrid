@@ -6,6 +6,8 @@ Re-pin record for the route straightening on branch `p23-straight-routes` (code 
 
 `_assign_route` in `game/scripts/simulation/simulation.gd` now straightens each A* route (`route_straightener.gd`), so a unit follows long straight segments instead of grid lines (mean segment about 1 cell before, about 6.8 cells after on the 2v2 match). The only simulation change; every moved value below moved because routes straightened. The view-rows test samples the hordes scene at tick 1100 instead of 1500.
 
+Decided at build (the one page leaves both open): non-strict at exactly the radius, so a segment whose gap to a blocked cell equals `r` passes (`_gap_squared < r²`, no test pins the boundary); no segment-length cap. Cost on a 256 by 256 open map, cross-map route of 456 grid waypoints, dev machine, host under load: 1.1 ms (infantry) to 1.6 ms (tank) per route, about 30 times the A* search; the budget is still charged the A* count. Hardening replaced the per-cell `is_walkable(Vector2)` with an integer `is_cell_open` (output-identical, 15-30 % faster). The rest is the bisect phase's full-length probes; a cheaper search changes which waypoint is kept and is not done here.
+
 ## Owner rulings
 
 - VR2 `vr2_states` hordes sample tick 1500 -> 1100 (user, 2026-11-28).
@@ -32,7 +34,7 @@ Re-pin record for the route straightening on branch `p23-straight-routes` (code 
 | `TEAM_PIN` (tick 6000) | `tools/run_netplay.sh` | `3f515e4b795fc678` | `255bc28909643658` |
 | team match line | `tools/run_team_match.sh` | `won tick=40182 winner=2 units_peak=314` | `won tick=29150 winner=1 units_peak=298` |
 
-Not moved: `SS6_PINNED`, `IC1_ROWS`, `IC2_ROWS`, VR2. The S1 core series is the value over the new length (`TERMINAL_TICK + 1` ticks), not the one measured over the old length in the diagnosis run.
+Not moved: `SS6_PINNED`, `IC1_ROWS`, `IC2_ROWS`; VR2's checks are unchanged once its sample tick moved (battle ends by about tick 1400 now). The S1 core series is the value over the new length (`TERMINAL_TICK + 1` ticks), not the one measured over the old length in the diagnosis run.
 
 ## Winners
 

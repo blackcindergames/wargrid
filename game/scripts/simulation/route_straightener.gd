@@ -47,7 +47,7 @@ static func _clear(navigation: Navigation, ax: float, ay: float, end: Array, rad
 		var y_low: float = minf(ay, by) if dx == 0.0 else ay + (by - ay) * (low - ax) / dx
 		var y_high: float = maxf(ay, by) if dx == 0.0 else ay + (by - ay) * (high - ax) / dx
 		for cy in range(floori(minf(y_low, y_high) - radius), floori(maxf(y_low, y_high) + radius) + 1):
-			if not navigation.is_walkable(Vector2(cx + 0.5, cy + 0.5)) and _gap_squared(ax, ay, bx, by, cx, cy) < reach:
+			if not navigation.is_cell_open(cx, cy) and _gap_squared(ax, ay, bx, by, cx, cy) < reach:
 				return false
 	return true
 

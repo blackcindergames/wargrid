@@ -1,6 +1,6 @@
 # 6. Movement
 
-Three small scripts turn "send these tanks over there" into positions that change every tick: a grid pathfinder, a locomotion step that models heading and speed, and a destination allocator that gives each unit of a group its own end cell. The design is simple on purpose: units are points, the grid is four-way, nothing collides. **The movement and pathing milestone, planned and not started, rewrites this** (rectangle navmesh, size classes, any-angle paths; proposed, not built, see the end), so this chapter spends its words on the ideas and their known limits, not on every branch.
+Four small scripts turn "send these tanks over there" into positions that change every tick: a grid pathfinder, a straightener that turns its staircase routes into straight lines where the unit's body fits, a locomotion step that models heading and speed, and a destination allocator that gives each unit of a group its own end cell. The design is simple on purpose: the search routes points on a four-way grid, only the straightener knows a unit's radius, nothing collides. **The movement and pathing milestone, planned and not started, rewrites this** (rectangle navmesh, size classes, any-angle paths; proposed, not built, see the end), so this chapter spends its words on the ideas and their known limits, not on every branch.
 
 Unit avoidance, units going around each other, exists only on the tag `archive/spike-avoidance` and is not part of this chapter; chapter 12 covers it as proposed work.
 
@@ -12,7 +12,7 @@ A move order passes through four steps. The first and last run inside the order'
 flowchart TD
     A["Allocation.assign<br/>one goal cell per unit<br/>(order application)"] --> B
     B["path queue<br/>384 route cells per tick"] --> C
-    C["GridNavigation.route<br/>four-way A* on cells"] --> D
+    C["GridNavigation.route<br/>four-way A* on cells,<br/>then straightened"] --> D
     D["Locomotion.step<br/>heading, speed, distance"] --> E
     E["_advance<br/>walk the waypoints"]
     classDef sim fill:#2f5d8a,stroke:#7fb3e6,color:#ffffff
@@ -21,6 +21,7 @@ flowchart TD
 ```
 
 - **Grid navigation** (`grid_navigation.gd`) wraps Godot's `AStarGrid2D` over the map's cells ([chapter 2](02-world.md)). It also labels connected regions of open cells (**components**), so "can this unit reach that cell at all" is an array lookup.
+- **Straightening** (`route_straightener.gd`) drops grid waypoints a body of the unit's radius can drive past without touching a blocked cell or the map edge.
 - **Locomotion** (`locomotion.gd`) is a static function that, per tick, turns the unit's heading, updates its speed and returns the distance it may travel. It knows nothing about the grid.
 - **Destination allocation** (`destination_allocation.gd`) picks, for every ground unit of an order, a distinct goal cell near the clicked point. It needs only navigation's components and a list of cells to avoid.
 - `simulation.gd` glues them: one function allocates and queues, one routes, one walks (names in "Where in the code").
@@ -38,27 +39,31 @@ A one-off headless script at the commit named at the end of this chapter: an ope
 4. So tank 1 gets the clicked point exactly, tank 2 the cell above it, tank 3 the left, tank 4 the right, tank 5 below, tank 6 the upper left diagonal. Ids decide, not where the tank stands: tank 6 starts lowest on the map and gets an upper-left slot.
 5. Each tank gets status `path_pending` and joins the queue. Six routes of a few dozen cells fit under the budget of 384 route cells, so all six are routed in phase 6 of the same tick.  
    `_assign_move → _path_queue; _service_paths → _assign_route`
-6. The route is a list of cell centres from the tank's cell to the goal, ending on the exact goal point. The routes here are 31, 28, 26, 30, 30 and 33 waypoints long: Manhattan distance, since diagonal moves are off.  
+6. The grid search returns a list of cell centres from the tank's cell to the goal, ending on the exact goal point: 31, 28, 26, 30, 30 and 33 waypoints, Manhattan distance, since diagonal moves are off. Each is an L or a staircase.  
    `_assign_route → GridNavigation.route → AStarGrid2D.get_id_path`
-7. Tanks 1 to 3 already face east and start rolling on tick 2, the two-tick start delay after standing still. Tanks 4 to 6 face east too, but their first waypoint is straight up, a 90 degree turn. A tank stops completely while it points more than 45 degrees off, so they turn for eight ticks (6 degrees each) and begin rolling on tick 8.  
+7. The straightener then drops every waypoint the tank's body can drive past. On open ground nothing is in the way, so each route shrinks to one waypoint: the goal itself, a straight line at whatever angle.  
+   `_assign_route → RouteStraightener.straighten`
+8. All six face east and their goals lie at most about 15 degrees off, under the 45 degrees at which a tank stops to turn, so all six start rolling on tick 2, the two-tick start delay after standing still, and turn while they roll.  
    `Locomotion.step → heading_factor, turn`
-8. From then on a tank rolls at 1.2 cells per second, 0.04 cells per tick, except at its one corner: a 90 degree turn stops it for 8 ticks and costs about 12 in all (arithmetic from the heading factor and the 6 degree step). The six arrive on ticks 651, 713, 773, 773, 788 and 848.  
+9. A tank rolls at 1.2 cells per second, 0.04 cells per tick. With no corner to stop at, the six arrive on ticks 651, 675, 677, 681, 684 and 703.  
    `_advance → Locomotion.step; unit.status = "arrived"`
 
-| tank | goal cell | route waypoints | first moves | arrives |
+| tank | goal cell | grid waypoints | after straightening | arrives |
 |---|---|---|---|---|
-| 1 | (30.5, 8.5), the exact click | 31 | tick 2 | 788 |
-| 2 | (30.5, 7.5) | 28 | tick 2 | 713 |
-| 3 | (29.5, 8.5) | 26 | tick 2 | 651 |
-| 4 | (31.5, 8.5) | 30 | tick 8 | 773 |
-| 5 | (30.5, 9.5) | 30 | tick 8 | 773 |
-| 6 | (29.5, 7.5) | 33 | tick 8 | 848 |
+| 1 | (30.5, 8.5), the exact click | 31 | 1 | 684 |
+| 2 | (30.5, 7.5) | 28 | 1 | 677 |
+| 3 | (29.5, 8.5) | 26 | 1 | 651 |
+| 4 | (31.5, 8.5) | 30 | 1 | 703 |
+| 5 | (30.5, 9.5) | 30 | 1 | 681 |
+| 6 | (29.5, 7.5) | 33 | 1 | 675 |
 
-The group arrives spread over about 200 ticks (6.6 s). The causes are visible in the table: slots assigned by id, not by distance; four-way routes, here an L with one corner, instead of a straight line; and a stand-still turn at the start or at the corner. The first leg differs between tanks because many four-way routes have equal length. Godot's search prefers, among equal estimates, the cell farther from the start (`SortPoints` in Godot 4.7.2's `core/math/a_star_grid_2d.h`), so it tends to run one leg out before it turns. Which of two equally good cells comes first is heap order, which Godot does not document. Tank 4's route runs along row 8.5 and, around tick 723 (arithmetic from the table), straight through tank 3, which has been parked on its goal since tick 651. Nothing checks for collisions.
+The group arrives spread over 52 ticks (1.7 s); before straightening the same order spread over about 200 ticks (651 to 848), because every L-shaped route had a corner that stopped its tank for 8 ticks. What remains is the allocation: slots assigned by id, not by distance, so tank 4, which starts below the middle, drives to the farthest slot and arrives last. Its straight line passes about 0.14 cells beside tank 3's goal (arithmetic), where tank 3 has been parked since tick 651: the two bodies overlap. Nothing checks for collisions.
 
 ## How each piece works
 
-**Grid navigation.** `AStarGrid2D` is configured with square cells, the Manhattan heuristic, no diagonals and no jumping. Blocked cells are solid points. `route` returns cell centres, drops the start point if the unit already stands on it, and appends the exact target. The grid has no unit size: a route is valid for a point. It is built at match start and updated when the blocked cells change. A change takes the cheap path only when it is a rectangle that cannot split the open area, or a rectangle removed beside a single component; otherwise every component is relabelled. The map size is capped at 256 cells per side by an assert in the constructor.
+**Grid navigation.** `AStarGrid2D` is configured with square cells, the Manhattan heuristic, no diagonals and no jumping. Blocked cells are solid points. `route` returns cell centres, drops the start point if the unit already stands on it, and appends the exact target. The grid has no unit size: a route is valid for a point. It is built at match start and updated when the blocked cells change. Godot's search prefers, among equal estimates, the cell farther from the start (`SortPoints` in Godot 4.7.2's `core/math/a_star_grid_2d.h`), so a grid route tends to run one leg out before it turns; which of two equally good cells comes first is heap order, which Godot does not document.
+
+**Straightening.** `RouteStraightener.straighten` turns the grid route into long straight segments for one body radius (`CombatDefinitions.radius(kind)`: about 0.72 cells for a tank, 0.28 for infantry). From the unit's position it keeps the next waypoint unconditionally, then probes later waypoints at doubling distances (2, 4, 8 waypoints ahead) and bisects between the last pass and the first failure; the passing waypoint becomes the next anchor. A segment passes when the capsule around it, the segment widened by the radius, overlaps no blocked cell and no cell outside the map; it checks only the cells near the segment. Touching a blocked cell at exactly the radius still passes. Because the search jumps, it can skip a waypoint that hugs a wall when the waypoint itself fails as an endpoint but a later one passes: a tank then cuts past that waypoint on a line that keeps its radius. The goal point always stays last. The path budget is still charged the grid search's waypoint count, so straightening changes no queue order. On a cross-map tank route it costs about 0.76 ms (P23 night ledger, private). The tests (`SR1` to `SR6` in `test_straight_routes.gd`) pin a straight diagonal in the open, the radius kept at a building corner, a tank kept on the grid in a one-cell corridor where infantry straightens, the unchanged blocked and same-cell results, and the budget charge. A change takes the cheap path only when it is a rectangle that cannot split the open area, or a rectangle removed beside a single component; otherwise every component is relabelled. The map size is capped at 256 cells per side by an assert in the constructor.
 
 **Locomotion.** Every ground kind carries a speed, an acceleration, a braking rate and a locomotor type (legs, treads or wheels) in its definition row ([chapter 3](03-entities.md)). Per tick:
 
@@ -73,7 +78,7 @@ Every per-second rate is divided by a literal 30, the tick rate ([chapter 4](04-
 
 ## Trade-offs and limits
 
-**Points on a four-way grid.** The first movement milestone chose this for a single vehicle, and the [movement](../reference/movement.md) note still labels it provisional: four-way zigzag routes, no footprint clearance. Its list of gaps was "no unit collision, dynamic blockers or group destination allocation"; allocation has since been added. A tank's `radius` in its definition does not enter navigation. A tank will route through a one-cell gap because the point fits.
+**Points on a four-way grid, straightened afterwards.** The first movement milestone chose a four-way grid for a single vehicle, and the [movement](../reference/movement.md) note still labels it provisional. Its list of gaps was "no unit collision, dynamic blockers or group destination allocation"; allocation has since been added. The search itself still routes a point: a tank will route through a one-cell gap because the point fits. Only the straightening step knows the radius, and it only removes waypoints: where a straight line would bring the body closer than its radius to a blocked cell, the unit keeps the grid route, so in that one-cell gap a tank follows the cell centres and its body overlaps the walls.
 
 **Units overlap in transit by design.** Temporary overlap during travel with distinct reserved goals was chosen ([group movement](../reference/group-movement.md)), so units never deadlock at a choke; the cost is that a group looks like a stream of overlapping sprites, and at the end it relies on goals being distinct. Units going around each other is a stated requirement; the avoidance branch explores it ([design answers](../reference/design-answers-2026-11-08.md#unit-avoidance-behaviour)).
 
@@ -86,17 +91,18 @@ Every per-second rate is divided by a literal 30, the tick rate ([chapter 4](04-
 
 Two smaller limits are written in the code. A `shortcut:` comment in `destination_allocation.gd` says the pool is re-sorted per ring, "fine while pools stay small", with a merge as the upgrade. Locomotion measures the remaining route every tick, but stops walking the waypoints once the braking cap can no longer bind.
 
-**Compared with Zero Hour.** Zero Hour also gives each unit of a group its own adjusted goal and queues path requests, but under a per-frame budget of searched cells, with eight-neighbour search and path optimisation; Wargrid budgets in route cells, allocates canonical cells and routes four-way. The group note holds the source links; no formation or spacing parity is claimed ([group movement](../reference/group-movement.md), [movement gaps](../reference/zero-hour-movement-gaps.md)). M6 aligned the wheeled turning of the builder (`usa_builder`) with a retail parity trace ([M6 verification](../reference/m6-verification.md)); the blueprint asks for the same check on each new unit.
+**Compared with Zero Hour.** Zero Hour also gives each unit of a group its own adjusted goal and queues path requests, but under a per-frame budget of searched cells, with eight-neighbour search and path optimisation; Wargrid budgets in route cells, allocates canonical cells, routes four-way and then straightens for the body radius. The group note holds the source links; no formation or spacing parity is claimed ([group movement](../reference/group-movement.md), [movement gaps](../reference/zero-hour-movement-gaps.md)). M6 aligned the wheeled turning of the builder (`usa_builder`) with a retail parity trace ([M6 verification](../reference/m6-verification.md)); the blueprint asks for the same check on each new unit.
 
-**What comes next (proposed, not built).** The movement and pathing milestone is provisionally decided as: a rectangle navmesh (the finer grid stays as the reference), three size classes, body-safe straightening, individual routes first, 8 routes per tick kept and measured, a 2 by 2 pathing grid per map cell and the 256-cell cap raised ([design answers](../reference/design-answers-2026-11-08.md#movement-and-pathing-user-2026-11-10)). Priority there: units not getting stuck and good performance, both ahead of exact Zero Hour parity. Its timing spike lives on the branch `spike-pathing`. Locomotion's weight (per-kind turn rates, rolling wheel turns) is meant to stay.
+**What comes next (proposed, not built).** The movement and pathing milestone is provisionally decided as: a rectangle navmesh (the finer grid stays as the reference), three size classes, body-safe straightening (built on the grid in P23, [one page](../superpowers/specs/2026-11-28-p23-straight-routes.md)), individual routes first, 8 routes per tick kept and measured, a 2 by 2 pathing grid per map cell and the 256-cell cap raised ([design answers](../reference/design-answers-2026-11-08.md#movement-and-pathing-user-2026-11-10)). Priority there: units not getting stuck and good performance, both ahead of exact Zero Hour parity. Its timing spike lives on the branch `spike-pathing`. Locomotion's weight (per-kind turn rates, rolling wheel turns) is meant to stay.
 
 ## Where in the code
 
 - `game/scripts/simulation/grid_navigation.gd` — `route`, `is_walkable`, `component_at`, `replace_blocked_cells`, `blocks_locally`, `_single_neighbor_label`; wraps `AStarGrid2D`.
+- `game/scripts/simulation/route_straightener.gd` — `straighten`, `_farthest` (doubling then bisect), `_clear` (capsule test).
 - `game/scripts/simulation/locomotion.gd` — `step`, `turn`, `heading_factor`, `angle_between`, `_wheel_turn`, `_route_length_until`.
 - `game/scripts/simulation/destination_allocation.gd` — `assign`, `_add_ring`, `_settled`, `_before`; `last_cells_examined`.
 - `game/scripts/simulation/simulation.gd` — `_assign_move`, `_unavailable_cells`, `_service_paths`, `_assign_route`, `_advance`, `_replace_union`; constants `PATH_CELLS_PER_TICK`, `START_DELAY_TICKS`.
-- `game/tests/test_allocation.gd`, `test_groups.gd`, `test_locomotion.gd`, `test_movement.gd`, `test_navigation.gd`, `test_navigation_incremental.gd` — behaviour tests per piece.
+- `game/tests/test_allocation.gd`, `test_groups.gd`, `test_locomotion.gd`, `test_movement.gd`, `test_navigation.gd`, `test_navigation_incremental.gd`, `test_straight_routes.gd` — behaviour tests per piece.
 
 ## Further reading
 
@@ -107,4 +113,4 @@ Two smaller limits are written in the code. A `shortcut:` comment in `destinatio
 - Previous: [5. Presentation](05-presentation.md). Next: [7. Economy](07-economy.md).
 
 ---
-Checked against `d78b564`; the avoidance sentence against the tag `archive/spike-avoidance` (2026-11-20). Files: `game/scripts/simulation/grid_navigation.gd`, `game/scripts/simulation/locomotion.gd`, `game/scripts/simulation/destination_allocation.gd`, `game/scripts/simulation/simulation.gd`, `game/scripts/simulation/definitions/usa.gd`, `game/tests/test_allocation.gd`
+Checked against the P23 hardening working tree over `fe79110a` (branch `p23-straight-routes`, 2026-11-29) for the six-tank example (rerun), straightening and the four-way grid limit; the rest against `d78b564`; the avoidance sentence against the tag `archive/spike-avoidance` (2026-11-20). Files: `game/scripts/simulation/grid_navigation.gd`, `game/scripts/simulation/locomotion.gd`, `game/scripts/simulation/destination_allocation.gd`, `game/scripts/simulation/route_straightener.gd`, `game/scripts/simulation/simulation.gd`, `game/scripts/simulation/definitions/usa.gd`, `game/tests/test_straight_routes.gd`, `game/tests/test_allocation.gd`

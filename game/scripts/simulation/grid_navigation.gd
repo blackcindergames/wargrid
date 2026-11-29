@@ -105,6 +105,9 @@ func is_walkable(point: Vector2) -> bool:
 		return false
 	return not _grid.is_point_solid(Vector2i(point.floor()))
 
+func is_cell_open(x: int, y: int) -> bool:
+	return x >= 0 and y >= 0 and x < _map_size.x and y < _map_size.y and not _grid.is_point_solid(Vector2i(x, y))
+
 func route(from: Vector2, to: Vector2) -> Array[Vector2]:
 	var points: Array[Vector2] = []
 	if not is_walkable(from) or not is_walkable(to):

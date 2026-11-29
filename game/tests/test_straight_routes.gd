@@ -11,7 +11,7 @@ const INFANTRY_RADIUS := 0.28
 const EPSILON := 1e-9
 
 func cases() -> Array[Callable]:
-	return [test_open_ground_diagonal, test_corner_segments_keep_radius, test_tank_keeps_grid_in_corridor, test_infantry_straightens_beside_wall, test_unchanged_results, test_charge_is_astar_count]
+	return [test_open_ground_diagonal, test_corner_segments_keep_radius, test_tank_keeps_grid_in_corridor, test_infantry_straightens_beside_wall, test_unchanged_results, test_charge_is_astar_count, test_terrain_reroute_straightens]
 
 func _building() -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
@@ -153,9 +153,10 @@ func test_infantry_straightens_beside_wall(runner) -> bool:
 	var blocked: Array[Vector2i] = _wall_row(6, 0, 11)
 	var from := Vector2(1.5, 5.5)
 	var to := Vector2(9.5, 5.5)
-	var infantry: Dictionary = _unit(_ordered(blocked, INFANTRY, from, to))
+	for kind: String in [INFANTRY, "china_rifle_infantry"]:
+		var infantry: Dictionary = _unit(_ordered(blocked, kind, from, to))
+		runner.check(infantry.route == [[9.5, 5.5]], "SR4 %s beside a wall drives one segment (body radius, not horde radius): %s" % [kind, infantry.route])
 	var tank: Dictionary = _unit(_ordered(blocked, TANK, from, to))
-	runner.check(infantry.route == [[9.5, 5.5]], "SR4 infantry beside a wall drives one segment: %s" % [infantry.route])
 	runner.check(tank.route == _grid_route(blocked, from, to) and tank.route.size() == 8, "SR4 a tank beside the same wall keeps the grid waypoints: %s" % [tank.route])
 	return true
 
@@ -171,9 +172,11 @@ func test_unchanged_results(runner) -> bool:
 	var same: Dictionary = _unit(_ordered([], TANK, Vector2(2.5, 2.5), Vector2(2.5, 2.5)))
 	runner.check(same.status == "arrived" and same.route == [] and same.order == null, "SR5 a move to the unit's own position arrives with no route")
 	var closed: Array[Vector2i] = [Vector2i(10, 10)]
-	var sim = _ordered(closed, INFANTRY, Vector2(2.5, 2.5), Vector2(10.5, 10.5))
-	var refused: bool = _unit(sim).status == "blocked" or _unit(sim).route == []
-	runner.check(refused, "SR5 a target inside a blocked cell leaves no route")
+	var sim = Simulation.new(closed, Vector2i(16, 16))
+	var id: int = sim.spawn(1, Vector2(2.5, 2.5), INFANTRY)
+	var answer: Dictionary = sim.issue_command({"tick": sim.tick(), "player": 1, "sequence": 0, "type": "move", "entity_ids": [id], "target": [10.5, 10.5]})
+	sim.step()
+	runner.check(not answer.ok and _unit(sim).status == "idle" and _unit(sim).route == [], "SR5 a target inside a blocked cell is refused and leaves no route: %s" % [answer])
 	return true
 
 func test_charge_is_astar_count(runner) -> bool:
@@ -184,4 +187,16 @@ func test_charge_is_astar_count(runner) -> bool:
 		var sim = _ordered(blocked, kind, from, to)
 		var count: int = Navigation.new(blocked).route(from, to).size()
 		runner.check(count > 4 and sim.path_cells() == count, "SR6 %s is charged the A* point count %d, charged %d" % [kind, count, sim.path_cells()])
+	return true
+
+func test_terrain_reroute_straightens(runner) -> bool:
+	var sim = _ordered([], TANK, Vector2(2.5, 2.5), Vector2(13.5, 13.5))
+	var wall: Array[Vector2i] = []
+	for i in range(4, 12):
+		wall.append(Vector2i(i, 15 - i))
+	runner.check(sim.replace_blocked_cells(wall).ok, "SR7 the wall across the route is placed")
+	sim.step()
+	var unit: Dictionary = _unit(sim)
+	var result: Dictionary = _clearance(wall, unit.position, unit.route)
+	runner.check(unit.status == "moving" and result.straightened > 0 and result.worst >= TANK_RADIUS - EPSILON, "SR7 the re-route around a new wall is straightened and keeps the radius: %s %s" % [result, unit.route])
 	return true
