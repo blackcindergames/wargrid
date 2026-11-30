@@ -553,11 +553,13 @@ func _sb3_preview_answer(runner, mode: String) -> void:
 	runner.check(_drain(pump)[0].preview == {}, "SB3 no preview, no answer")
 
 const GAP := Vector2i(8, 10)
+const OTHER_GAP := Vector2i(8, 16)
 
 func _gap_world():
 	var sim = Fixture.make_world()
-	Fixture.add_completed(sim, 1, "usa_barracks", GAP - Vector2i(2, 0))
-	Fixture.add_completed(sim, 1, "usa_barracks", GAP + Vector2i(2, 0))
+	for gap in [GAP, OTHER_GAP]:
+		Fixture.add_completed(sim, 1, "usa_barracks", gap - Vector2i(2, 0))
+		Fixture.add_completed(sim, 1, "usa_barracks", gap + Vector2i(2, 0))
 	return sim
 
 func _build_at(builder: int, origin: Vector2i) -> Dictionary:
@@ -587,6 +589,16 @@ func _standing_preview_one_grid(runner, mode: String) -> void:
 	var request: Dictionary = {"player": 1, "builder_id": builder, "kind": "usa_power_plant", "origin": GAP}
 	var held: int = _builds_after(pump, 60, request)
 	runner.check(held == 1, "SBR1 a ghost resting 60 ticks on a gap-closing footprint builds one grid, got %d" % held)
+	var moved: Dictionary = request.duplicate()
+	moved.origin = OTHER_GAP
+	var slid: int = _builds_after(pump, 1, moved)
+	var job = _job()
+	job.preview = moved
+	_post_when_room(pump, job)
+	var answer: Dictionary = _drain(pump)[0].preview
+	var fresh: Dictionary = pump.live().preview_build(1, builder, "usa_power_plant", OTHER_GAP)
+	runner.check(slid == 1 and answer.ok == fresh.ok and answer.error == fresh.error, "SBR1 a ghost slid to another gap builds its own grid and answers like a fresh preview, got %d grids, %s against %s" % [slid, answer, fresh])
+	_post_ticks(pump, 1, request)
 	var changed: int = _builds_after(pump, 10, request, [_build_at(builder, Vector2i(20, 20))])
 	runner.check(changed == 1, "SBR1 a placement elsewhere changes the navigation, so the ghost builds one new grid, got %d" % changed)
 	var placed: int = _builds_after(pump, 10, request, [_build_at(builder, GAP)])
@@ -606,7 +618,7 @@ func _standing_preview_keeps_digest(runner, mode: String) -> void:
 		_post_ticks(pump, 20, request, [_build_at(builder, Vector2i(20, 20))])
 		_post_ticks(pump, 120, request, [_build_at(builder, GAP)])
 		_idle(pump)
-		runner.check(pump.live().snapshot().buildings.size() == 4, "SBR2 fixture: both power plants were placed (previewing %s)" % previewing)
+		runner.check(pump.live().snapshot().buildings.size() == 6, "SBR2 fixture: both power plants were placed (previewing %s)" % previewing)
 		digests.append(StateHash.digest(pump.live().snapshot()))
 	runner.check(digests[0] == digests[1], "SBR2 a standing preview on every job leaves the digest unchanged")
 
