@@ -48,8 +48,8 @@ Aimed at what the match shows: the camera limit about a quarter screen past the 
 
 ## Out
 
-Full-map view in a match; farther zoom for observers and replays (later, user, 2026-11-29); camera rotation and pitch; camera spots; keyboard zoom keys; keyboard pan while busy, minimap, H, Space and the alert jump (P3); pan speed (already divided by zoom); sight range and fog brightness; pile and construction labels (P2.5); a rate limit for web trackpads.
+Full-map view in a match; farther zoom for observers and replays (later, user, 2026-11-29); camera rotation and pitch; camera spots; keyboard zoom keys; keyboard pan while busy, minimap, H, Space and the alert jump (P3); pan speed (already divided by zoom); sight range and fog brightness; pile and construction labels (P2.5).
 
 ## Decided for you
 
-Stop ratio 2^(1/6) so the old steps stay exact; geometric stops, not continuous; the 150 ms ease and cursor anchor kept although Zero Hour zooms on the view centre; a notch mid-ease retargets; one stop per wheel event with no rate limit; pinch accumulates; zoom changes in the match record; cursors as a second slice; camera limit and sound earshot after the match.
+Stop ratio 2^(1/6) so the old steps stay exact; geometric stops, not continuous; the 150 ms ease and cursor anchor kept although Zero Hour zooms on the view centre; a notch mid-ease retargets; one stop per wheel event with no rate limit (after the match: wheel bursts add up to one stop each, see the codebase guide, chapter 5); pinch accumulates; zoom changes in the match record; cursors as a second slice; camera limit and sound earshot after the match.
