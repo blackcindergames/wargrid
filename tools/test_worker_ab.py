@@ -133,6 +133,13 @@ class WorkerAbTest(unittest.TestCase):
         ):
             self.assertIn("VERDICT DROP", _run("decide", flag, value, str(self.root)), flag)
 
+    def test_the_verdict_line_names_the_unset_guards(self) -> None:
+        _write(self.root)
+        every = "refusal_share, pace_worst_2s_tps, refusal_streak_max, job_ms.p99, tick_rate_tolerance"
+        self.assertIn(f"VERDICT GO (unset: {every})", _run("decide", str(self.root)))
+        text = _run("decide", "--max-refusal-share", "0.5", "--min-worst-pace", "29", str(self.root))
+        self.assertIn("VERDICT GO (unset: refusal_streak_max, job_ms.p99, tick_rate_tolerance)", text)
+
     def test_a_missing_field_is_no_verdict_and_report_survives(self) -> None:
         _write(self.root)
         path = self.root / "web-team-threads.log"
@@ -260,7 +267,7 @@ class WorkerAbTest(unittest.TestCase):
                 self.assertIn("VERDICT PARK", text)
                 path.write_text(original)
 
-    def test_job_p99_boundary_and_median(self) -> None:
+    def test_job_p99_boundary_and_worst_run(self) -> None:
         loads = {**BASE, "late_game_3v3": 14.0}
         _write(self.root, loads=loads)
         path = self.root / "web-team-threads.log"
@@ -269,7 +276,7 @@ class WorkerAbTest(unittest.TestCase):
         self.assertIn("VERDICT PARK", _run("decide", "--max-job-p99", "33.3", str(self.root)))
         _write(self.root, loads=loads)
         _patch(path, arm="worker", run=3, set={"job_ms": {**edge, "p99": 40.0}})
-        self.assertIn("VERDICT GO", _run("decide", "--max-job-p99", "33.3", str(self.root)))
+        self.assertIn("VERDICT PARK", _run("decide", "--max-job-p99", "33.3", str(self.root)))
 
     def test_job_p99_on_skirmish_is_report_only_and_late_rows_are_required(self) -> None:
         slow = {"n": 1800, "p50": 4.0, "p95": 6.0, "p99": 40.0, "max": 41.0}
@@ -277,7 +284,7 @@ class WorkerAbTest(unittest.TestCase):
         _patch(self.root / "web-skirmish3v3-threads.log", arm="worker", set={"job_ms": slow})
         text = _run("decide", "--max-job-p99", "33.3", str(self.root))
         self.assertIn("VERDICT GO", text)
-        self.assertIn("guard job_ms.p99: ok (report-only, worker 40.00)", text)
+        self.assertIn("guard job_ms.p99: ok (report-only, worker worst 40.00)", text)
         for gone in self.root.glob("*late_game*"):
             gone.unlink()
         text = _run("decide", "--max-job-p99", "33.3", str(self.root))
@@ -349,7 +356,7 @@ class WorkerAbTest(unittest.TestCase):
         self.assertIn("duplicate run block", text)
         self.assertNotIn("VERDICT GO", text)
 
-    def test_independent_files_with_identical_numbers_are_go(self) -> None:
+    def test_independent_files_with_identical_numbers_are_a_copied_capture(self) -> None:
         for load, base in BASE.items():
             for export, arm, p95 in (
                 ("threads", "inline", base),
@@ -361,8 +368,18 @@ class WorkerAbTest(unittest.TestCase):
                         _page([_row(load, export, arm, 1, p95)])
                     )
         text = _run("decide", str(self.root))
-        self.assertIn("VERDICT GO", text)
-        self.assertNotIn("duplicate", text)
+        self.assertIn("NO VERDICT", text)
+        self.assertIn("same measurements as", text)
+        self.assertNotIn("VERDICT GO", text)
+
+    def test_a_neighbour_copied_into_a_hung_pages_place_is_no_verdict(self) -> None:
+        _write(self.root)
+        path = self.root / "web-team-threads.log"
+        copy = self.root / "web-team-threads-copy.log"
+        copy.write_text(path.read_text())
+        text = _run("decide", str(self.root))
+        self.assertIn("NO VERDICT", text)
+        self.assertIn("same measurements as", text)
 
     def test_page_metadata_is_required_and_agrees_with_the_rows(self) -> None:
         for old, new, needle in (
@@ -400,8 +417,9 @@ class WorkerAbTest(unittest.TestCase):
         for each in self.root.glob("*.log"):
             _patch(each, set={"start_tick": 600.0, "end_tick": 2400.0})
         self.assertIn("VERDICT GO", _run("decide", str(self.root)))
-        zero = {"n": 5000, "p50": 0.0, "p95": 0.0, "p99": 0.0, "max": 0.0}
-        _patch(self.root / "web-team-threads.log", arm="inline", set={"cpu_ms": zero})
+        for i in (1, 2, 3):
+            zero = {"n": 5000, "p50": 0.0, "p95": 0.0, "p99": 0.0, "max": float(i)}
+            _patch(self.root / "web-team-threads.log", arm="inline", run=i, set={"cpu_ms": zero})
         text = _run("decide", str(self.root))
         self.assertIn("cpu_ms.p95): n/a", text)
         self.assertIn("AB DONE", text)
@@ -443,11 +461,14 @@ class WorkerAbTest(unittest.TestCase):
         self.assertIn("NO VERDICT", text)
         self.assertIn("team: quality_used differs", text)
 
-    def test_cadence_digests(self) -> None:
+    def test_cadence_digests_and_cadence_rows_are_report_only(self) -> None:
         _write(self.root, common={"online_cadence": True})
         text = _run("decide", str(self.root))
         self.assertIn("DIGESTS EQUAL team (9 runs)", text)
-        self.assertIn("VERDICT GO", text)
+        self.assertIn("NO VERDICT", text)
+        self.assertIn("online_cadence rows are report-only", text)
+        self.assertNotIn("VERDICT GO", text)
+        self.assertIn("DIGESTS EQUAL team (9 runs)", _run("report", str(self.root)))
         for each in self.root.glob("*.log"):
             lines = each.read_text().splitlines()
             keep = [x for x in lines if not x.startswith("DIGEST ") or int(x.split("=")[1].split()[0]) % 300 == 0]
@@ -455,8 +476,14 @@ class WorkerAbTest(unittest.TestCase):
         text = _run("decide", str(self.root))
         self.assertIn("DIGESTS DIFFER", text)
         self.assertIn("every 30", text)
-        self.assertIn("NO VERDICT", text)
-        self.assertNotIn("VERDICT GO", text)
+
+    def test_reasons_name_the_page_folder_and_file(self) -> None:
+        page = self.root / "page-7"
+        page.mkdir()
+        (page / "web-team-threads.log").write_text(_page([_row("team", "threads", "worker", 1, 9.0)]))
+        _patch(page / "web-team-threads.log", set={}, drop=("depth_max",))
+        text = _run("decide", str(page))
+        self.assertIn("page-7/web-team-threads.log team/threads/worker run 1: field depth_max missing", text)
 
     def test_no_files(self) -> None:
         text, rc = _run_rc("report", str(self.root))
@@ -491,7 +518,8 @@ class SelfTest(unittest.TestCase):
         text = self.decide()
         self.assertIn("VERDICT GO", text)
         self.assertNotIn("NO VERDICT", text)
-        self.assertIn("guard refusal_streak_max: ok (worker", text)
+        self.assertIn("guard refusal_streak_max: ok (worker worst", text)
+        self.assertNotIn("unset", text)
 
     def test_an_inline_row_relabelled_worker(self) -> None:
         _patch(self.team, arm="inline", run=3, set={"arm": "worker"})
@@ -589,12 +617,23 @@ class SelfTest(unittest.TestCase):
             _patch(each, set={"end_tick": 600})
         self.reject("window")
 
-    def test_gap_one_long_streak_between_healthy_runs_still_passes(self) -> None:
-        # Gap for the owner: the streak guard takes the median per arm, so one 40-frame stall in three runs is not seen.
-        _patch(self.team, arm="worker", run=2, set={"refusal_streak_max": 40})
-        self.assertIn("VERDICT GO", self.decide())
-        _patch(self.team, arm="worker", run=1, set={"refusal_streak_max": 40})
-        self.assertIn("guard refusal_streak_max: FAIL", self.decide())
+    def test_one_bad_worker_run_between_healthy_runs_fails_its_guard(self) -> None:
+        # Owner rule (user, 2026-11-30): the limit guards judge the worst worker run, not the median.
+        stall = {"n": 1800, "p50": 4.0, "p95": 6.0, "p99": 99.0, "max": 100.0}
+        for guard, changes in (
+            ("refusal_streak_max", {"refusal_streak_max": 900}),
+            ("refusal_share", {"room_refusals": 900}),
+            ("pace_worst_2s_tps", {"pace_worst_2s_tps": 3.0}),
+            ("job_ms.p99", {"job_ms": stall}),
+            ("tick_rate", {"tick_rate": 15.0}),
+        ):
+            with self.subTest(guard=guard):
+                original = self.team.read_text()
+                _patch(self.team, arm="worker", run=2, set=changes)
+                text = self.decide()
+                self.assertIn(f"guard {guard}: FAIL", text)
+                self.assertNotIn("VERDICT GO", text)
+                self.team.write_text(original)
 
 
 if __name__ == "__main__":

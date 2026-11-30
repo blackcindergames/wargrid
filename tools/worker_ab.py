@@ -3,6 +3,9 @@
 Reads the match bench's logs (WORKER RUN, DIGEST lines). Folders give their web-*.log and *bench*.log, not
 recursive. The refusal, refusal-streak, worst-pace, job-p99 and tick-rate-tolerance guards are unset by default: their
 values are the owner's before SB6. The tick-rate floor is never below the spec's 29.7.
+
+Limit guards judge the worst worker run, not the median (user, 2026-11-30). Threat model: accidents in our own
+captures (a stalled run, a copied folder), not forged logs.
 """
 
 import argparse
@@ -43,6 +46,7 @@ COUNTS = ("frames", "window_ticks", "depth_max", "room_refusals", "posts_attempt
 SHARES = ("missed_share", "depth_at_cap_share")
 IDENTITY = ("load", "arm", "export", "run", "start_tick", "end_tick", "isolated")
 TIMED = ("job_ms", "age_ms", "handoff_ms")
+ROW_ORIGIN = ("run", "file", "digests", "head", "run_header")
 
 
 def files_of(paths: Iterable[str]) -> list[str]:
@@ -122,6 +126,9 @@ class Group:
 
     def med(self, key: str) -> float:
         return statistics.median(self.vals(key))
+
+    def worst(self, key: str, *, high: bool) -> float:
+        return (max if high else min)(self.vals(key))
 
     def rng(self, key: str) -> float:
         vals = self.vals(key)
@@ -213,8 +220,12 @@ def _valid(key: str, value: Any) -> bool:
     return not _absurd(value)
 
 
+def _where(file: str) -> str:
+    return f"{Path(file).parent.name}/{Path(file).name}"
+
+
 def _tag(r: Row) -> str:
-    return f"{r.get('load')}/{r.get('export')}/{r.get('arm')} run {r.get('run')}"
+    return f"{_where(r['file'])} {r.get('load')}/{r.get('export')}/{r.get('arm')} run {r.get('run')}"
 
 
 def _label_faults(r: Row) -> list[str]:
@@ -304,15 +315,20 @@ def validity(runs: list[Row], problems: list[str]) -> tuple[list[Row], list[str]
     """Returns (rows without a fault, every reason the set cannot decide)."""
     bad, good = list(problems), []
     seen: set[Any] = set()
+    payloads: dict[str, str] = {}
     for r in runs:
         faults = row_faults(r)
         key = (r["file"], r["load"], r["export"], r["arm"], r["run"])
+        payload = json.dumps({k: v for k, v in r.items() if k not in ROW_ORIGIN}, sort_keys=True)
         if not faults and key in seen:
             faults = [f"{_tag(r)}: duplicate run block in {r['file']}"]
+        elif not faults and payload in payloads:
+            faults = [f"{_tag(r)}: same measurements as {payloads[payload]}, a copied capture"]
         if faults:
             bad += faults
         else:
             seen.add(key)
+            payloads[payload] = _tag(r)
             good.append(r)
     for load in {r["load"] for r in good}:
         builds = {r["build"] for r in good if r["load"] == load}
@@ -343,20 +359,20 @@ def run_requirements(groups: Groups, args: argparse.Namespace) -> list[str]:
 
 
 def not_isolated(runs: list[Row]) -> list[str]:
-    return [f"{r['load']}/{r['export']}/{r['arm']} run {r['run']} not isolated" for r in runs if not r["isolated"]]
+    return [f"{_tag(r)} not isolated" for r in runs if not r["isolated"]]
 
 
 def _limit_guard(value: float, limit: float | None, *, below: bool, strict: bool = False) -> tuple[bool, str]:
     if limit is None:
-        return True, f"unset, worker {value:.2f}"
+        return True, f"unset, worker worst {value:.2f}"
     ok = (value < limit if strict else value <= limit) if below else value >= limit
-    return ok, f"worker {value:.2f} vs {limit}"
+    return ok, f"worker worst {value:.2f} vs {limit}"
 
 
 def job_p99_guard(w: Group, limit: float | None, gating: bool) -> tuple[bool, str]:
-    p99 = w.med("job_ms.p99")
+    p99 = w.worst("job_ms.p99", high=True)
     if limit is not None and not gating:
-        return True, f"report-only, worker {p99:.2f}"
+        return True, f"report-only, worker worst {p99:.2f}"
     return _limit_guard(p99, limit, below=True, strict=True)
 
 
@@ -383,25 +399,37 @@ def compare(
     for k in ("cpu_ms.p99", "missed_share"):
         lim = b.med(k) + max(b.rng(k), w.rng(k))
         guards[k] = (w.med(k) <= lim, f"worker {w.med(k):.3f} vs limit {lim:.3f}")
-    shares = [r["room_refusals"] / max(1, r["posts_attempted"]) for r in w.runs]
-    worst = statistics.median(shares)
-    if args.max_refusal_share is None:
-        guards["refusal_share"] = (True, f"unset, worker {worst:.4f}")
-    else:
-        guards["refusal_share"] = (worst <= args.max_refusal_share, f"worker {worst:.4f} vs {args.max_refusal_share}")
-    pace = w.med("pace_worst_2s_tps")
-    if args.min_worst_pace is None:
-        guards["pace_worst_2s_tps"] = (True, f"unset, worker {pace:.2f}")
-    else:
-        guards["pace_worst_2s_tps"] = (pace >= args.min_worst_pace, f"worker {pace:.2f} vs {args.min_worst_pace}")
-    guards["refusal_streak_max"] = _limit_guard(w.med("refusal_streak_max"), args.max_refusal_streak, below=True)
+    worst_share = max(r["room_refusals"] / max(1, r["posts_attempted"]) for r in w.runs)
+    guards["refusal_share"] = _limit_guard(worst_share, args.max_refusal_share, below=True)
+    guards["pace_worst_2s_tps"] = _limit_guard(
+        w.worst("pace_worst_2s_tps", high=False), args.min_worst_pace, below=False
+    )
+    guards["refusal_streak_max"] = _limit_guard(
+        w.worst("refusal_streak_max", high=True), args.max_refusal_streak, below=True
+    )
     guards["job_ms.p99"] = job_p99_guard(w, args.max_job_p99, load == "team")
-    rate = w.med("tick_rate")
     tolerance = args.tick_rate_tolerance
     inline = groups[(load, "threads", "inline")].med("tick_rate")
     floor = TICK_RATE_REFERENCE if tolerance is None else max(inline - tolerance, TICK_RATE_REFERENCE)
-    guards["tick_rate"] = (rate >= floor, f"worker {rate:.2f} vs floor {floor:.2f}")
+    rate = w.worst("tick_rate", high=False)
+    guards["tick_rate"] = (rate >= floor, f"worker worst {rate:.2f} vs floor {floor:.2f}")
     return gain, spread, guards
+
+
+def unset_guards(args: argparse.Namespace) -> list[str]:
+    flags = (
+        ("refusal_share", args.max_refusal_share),
+        ("pace_worst_2s_tps", args.min_worst_pace),
+        ("refusal_streak_max", args.max_refusal_streak),
+        ("job_ms.p99", args.max_job_p99),
+        ("tick_rate_tolerance", args.tick_rate_tolerance),
+    )
+    return [name for name, value in flags if value is None]
+
+
+def cadence_reasons(runs: list[Row]) -> list[str]:
+    files = sorted({_where(r["file"]) for r in runs if r.get("online_cadence")})
+    return [f"{f}: online_cadence rows are report-only" for f in files]
 
 
 def verdict_lines(groups: Groups, args: argparse.Namespace) -> tuple[str, list[str]]:
@@ -481,14 +509,14 @@ def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="worker_ab.py", description=__doc__.splitlines()[0] if __doc__ else "")
     p.add_argument("mode", choices=("decide", "report"))
     p.add_argument("paths", nargs="+")
-    p.add_argument("--max-refusal-share", type=_finite, help="worker room_refusals / posts_attempted, median per arm")
-    p.add_argument("--max-refusal-streak", type=_finite, help="worker refusal_streak_max, median per arm, at most this")
+    p.add_argument("--max-refusal-share", type=_finite, help="worker room_refusals / posts_attempted, worst run")
+    p.add_argument("--max-refusal-streak", type=_finite, help="worker refusal_streak_max, worst run, at most this")
+    p.add_argument("--max-job-p99", type=_finite, help="worker job_ms.p99, worst run, below this (team, late_game_3v3)")
+    p.add_argument("--min-worst-pace", type=_finite, help="worker pace_worst_2s_tps, worst run")
     p.add_argument(
-        "--max-job-p99", type=_finite, help="worker job_ms.p99, median per arm, below this (team, late_game_3v3)"
-    )
-    p.add_argument("--min-worst-pace", type=_finite, help="worker pace_worst_2s_tps, median per arm")
-    p.add_argument(
-        "--tick-rate-tolerance", type=_finite, help="worker tick_rate may trail the threaded inline median by this"
+        "--tick-rate-tolerance",
+        type=_finite,
+        help="worst worker tick_rate may trail the threaded inline median by this",
     )
     return p
 
@@ -527,7 +555,7 @@ def main(argv: list[str]) -> int:
             table(groups)
         print("AB DONE")
         return 0
-    reasons += run_requirements(groups, args)
+    reasons += run_requirements(groups, args) + cadence_reasons(runs)
     if not reasons:
         reasons = [f"{x} (not isolated)" for x in not_isolated(runs)]
     for line in digest_notes(runs)[0] + refuter_lines(runs):
@@ -540,7 +568,8 @@ def main(argv: list[str]) -> int:
     verdict, lines = verdict_lines(groups, args)
     print("\n".join(lines))
     print("no-threads inline runs are not interleaved with the threaded page")
-    print(f"VERDICT {verdict}")
+    unset = unset_guards(args)
+    print(f"VERDICT {verdict}" + (f" (unset: {', '.join(unset)})" if verdict == "GO" and unset else ""))
     print("AB DONE")
     return 0
 
