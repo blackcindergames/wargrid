@@ -54,7 +54,7 @@ func _run(directory: String) -> void:
 	_main._refresh()
 	var own := Vector2(MapData.start_cell(sim.map_data(), 1))
 	var size: Array = sim.map_data().size
-	_main.change_zoom(-1)
+	_main.snap_zoom(-6)
 	_main._camera.position = Iso.world_to_plane(own.lerp(Vector2(size[0], size[1]) / 2.0, 0.35))
 	_main._view.blend(1.0)
 	for shot: Array in [["b055-soft", 0.55], ["b065-soft", 0.65], ["b075-soft", 0.75]]:
