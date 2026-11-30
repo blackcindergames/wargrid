@@ -15,7 +15,11 @@ class TeamFog:
 	var due: Dictionary = {}
 	var ghosts: Dictionary = {}
 	var seen: Dictionary = {}
+	# Enemy units on a lit cell at the last pass; last_seen holds only the others, so a lit unit costs nothing per tick.
+	var lit_units: Dictionary = {}
 	var last_seen: Dictionary = {}
+	# Cells that turned lit or dark since the last pass.
+	var flipped := PackedInt32Array()
 	# Display-only, outside the snapshot like match stats: no rule or bot reads it.
 	var piles: Dictionary = {}
 
@@ -27,13 +31,15 @@ var _persist: int
 var _grace: int
 var _teams: Dictionary = {}
 var _blank: TeamFog
-# Viewer id -> [team, centre x, centre y, radius, pass stamp].
+# Viewer id -> [team, centre x, centre y, radius].
 var _looks: Dictionary = {}
 var _discs: Dictionary = {}
 var _radii: Dictionary = {}
-var _stamp: int = 0
-var _stamped: int = 0
 var _tick: int = 0
+var _tracked: int = 0
+# Every uncontained unit by cell, kept from the dirty objects of each pass.
+var _unit_cells: Dictionary = {}
+var _cell_of: Dictionary = {}
 var _writes: int = 0
 var _mismatches: int = 0
 
@@ -76,20 +82,15 @@ func clear_writes() -> void:
 
 func begin(tick: int) -> void:
 	_tick = tick
-	_stamp += 1
-	_stamped = 0
 
 func look(id: int, team_id: int, kind: String, cx: int, cy: int) -> void:
 	var radius: int = _radius(kind)
 	if radius < 0: return
 	var old: Array = _looks.get(id, [])
 	if old.is_empty():
-		_stamped += 1
-		_looks[id] = [team_id, cx, cy, radius, _stamp]
+		_looks[id] = [team_id, cx, cy, radius]
 		_relook(team(team_id), [], _looks[id])
 		return
-	if old[4] != _stamp: _stamped += 1
-	old[4] = _stamp
 	if old[1] == cx and old[2] == cy and old[3] == radius: return
 	var before: Array = old.duplicate()
 	old[1] = cx
@@ -97,17 +98,14 @@ func look(id: int, team_id: int, kind: String, cx: int, cy: int) -> void:
 	old[3] = radius
 	_relook(team(old[0]), before, old)
 
+func drop(id: int) -> void:
+	if not _looks.has(id): return
+	_relook(team(_looks[id][0]), _looks[id], [])
+	_looks.erase(id)
+
 func finish() -> void:
-	if _stamped < _looks.size(): _drop_unseen_viewers()
 	for team_id: int in _teams:
 		_expire(_teams[team_id])
-
-func _drop_unseen_viewers() -> void:
-	for id: int in _looks.keys():
-		var gone: Array = _looks[id]
-		if gone[4] == _stamp: continue
-		_relook(team(gone[0]), gone, [])
-		_looks.erase(id)
 
 func fog_grid(team_id: int) -> PackedInt32Array:
 	return _seen_by(team_id).grid.duplicate()
@@ -172,16 +170,20 @@ func pile_rows(team_id: int, sources: Dictionary) -> Array:
 	return rows
 
 func seen_within_grace(team_id: int, id: int, tick: int) -> bool:
-	var last_seen: Dictionary = _seen_by(team_id).last_seen
-	return last_seen.has(id) and tick - last_seen[id] <= _grace
+	var fog: TeamFog = _seen_by(team_id)
+	if fog.lit_units.has(id): return tick - _tracked <= _grace
+	return fog.last_seen.has(id) and tick - fog.last_seen[id] <= _grace
 
-func track(sim: Simulation, tick: int) -> void:
+# dirty: the objects whose cell, viewer status or existence changed since the last pass.
+func track(sim: Simulation, tick: int, dirty: Dictionary) -> void:
+	_index_units(sim, dirty)
 	for team_id: int in _teams:
 		var fog: TeamFog = _teams[team_id]
 		_drop_lit_ghosts(fog, team_id)
 		_track_buildings(sim, fog, team_id, tick)
-		_track_units(sim, fog, team_id, tick)
+		_track_units(sim, fog, team_id, tick, dirty)
 		_track_piles(sim, fog, team_id)
+	_tracked = tick
 
 func snapshot() -> Array:
 	var ids: Array = _teams.keys()
@@ -199,7 +201,16 @@ func verify(sim: Simulation) -> void:
 		var radius: int = _radius(kind)
 		if radius >= 0: _count_disc(counts[team_id], [team_id, cx, cy, radius]))
 	for team_id: int in _teams:
-		if not _agrees(_teams[team_id], counts[team_id]): _mismatches += 1
+		if not _agrees(_teams[team_id], counts[team_id]) or not _lit_units_agree(sim, team_id): _mismatches += 1
+
+func _lit_units_agree(sim: Simulation, team_id: int) -> bool:
+	var lit: int = 0
+	var known: Dictionary = _teams[team_id].lit_units
+	for unit: Dictionary in sim._entities.values():
+		if not unit.has("container_id") and sim.team_of(unit.owner) != team_id and unit_lit(team_id, unit.position[0], unit.position[1]):
+			if not known.has(unit.id): return false
+			lit += 1
+	return lit == known.size()
 
 func _team_snapshot(team_id: int) -> Dictionary:
 	var fog: TeamFog = _teams[team_id]
@@ -208,9 +219,11 @@ func _team_snapshot(team_id: int) -> Dictionary:
 	cells.sort()
 	for cell: int in cells: deadlines.append([cell, fog.deadlines[cell]])
 	var recent: Array = []
-	var ids: Array = fog.last_seen.keys()
+	var seen: Dictionary = fog.last_seen.duplicate()
+	for id: int in fog.lit_units: seen[id] = _tracked
+	var ids: Array = seen.keys()
 	ids.sort()
-	for id: int in ids: recent.append([id, fog.last_seen[id]])
+	for id: int in ids: recent.append([id, seen[id]])
 	return {"team": team_id, "deadlines": deadlines, "ghosts": ghost_rows(team_id), "last_seen": recent}
 
 func _agrees(fog: TeamFog, counts: PackedInt32Array) -> bool:
@@ -260,6 +273,7 @@ func _relook(fog: TeamFog, before: Array, after: Array) -> void:
 	var grid: PackedInt32Array = fog.grid
 	var lit_mask: PackedByteArray = fog.mask
 	var deadlines: Dictionary = fog.deadlines
+	var flipped: PackedInt32Array = fog.flipped
 	var grey: int = _tick + _persist
 	var due: Array = fog.due.get_or_add(grey, [])
 	var bx: int = before[1] if not before.is_empty() else 0
@@ -302,13 +316,17 @@ func _relook(fog: TeamFog, before: Array, after: Array) -> void:
 			written += 1
 			var value: int = grid[base + x]
 			if value == 2: deadlines.erase(base + x)
-			elif value == 1: lit_mask[base + x] = 1
+			elif value == 1:
+				lit_mask[base + x] = 1
+				flipped.append(base + x)
 			grid[base + x] = 3 if value < 3 else value + 1
 		for x in range(maxi(nlo, whi + 1), nhi + 1):
 			written += 1
 			var value: int = grid[base + x]
 			if value == 2: deadlines.erase(base + x)
-			elif value == 1: lit_mask[base + x] = 1
+			elif value == 1:
+				lit_mask[base + x] = 1
+				flipped.append(base + x)
 			grid[base + x] = 3 if value < 3 else value + 1
 	_writes += written
 
@@ -325,6 +343,7 @@ func _expire(fog: TeamFog) -> void:
 		fog.deadlines.erase(index)
 		fog.grid[index] = 1
 		fog.mask[index] = 0
+		fog.flipped.append(index)
 		_writes += 1
 	fog.due.erase(_tick)
 
@@ -350,16 +369,41 @@ func _track_buildings(sim: Simulation, fog: TeamFog, team_id: int, tick: int) ->
 func _remember(fog: TeamFog, building: Dictionary, tick: int) -> void:
 	fog.ghosts[building.id] = {"id": building.id, "kind": building.kind, "owner": building.owner, "origin": [building.origin[0], building.origin[1]], "hp": building.hp, "max_hp": building.max_hp, "completed": building.completed, "work": building.work, "seen_tick": tick}
 
-func _track_units(sim: Simulation, fog: TeamFog, team_id: int, tick: int) -> void:
-	var fresh: int = 0
-	for unit: Dictionary in sim._entities.values():
-		if unit.has("container_id") or sim.team_of(unit.owner) == team_id: continue
-		if unit_lit(team_id, unit.position[0], unit.position[1]):
-			fog.last_seen[unit.id] = tick
-			fresh += 1
-	if fresh == fog.last_seen.size(): return
+func _index_units(sim: Simulation, dirty: Dictionary) -> void:
+	for id: int in dirty:
+		var unit: Dictionary = sim._entities.get(id, {})
+		var cell: int = -1 if unit.is_empty() or unit.has("container_id") else floori(unit.position[1]) * _width + floori(unit.position[0])
+		var was: int = _cell_of.get(id, -1)
+		if cell == was: continue
+		if was >= 0:
+			_unit_cells[was].erase(id)
+			if _unit_cells[was].is_empty(): _unit_cells.erase(was)
+		if cell < 0:
+			_cell_of.erase(id)
+			continue
+		_cell_of[id] = cell
+		_unit_cells.get_or_add(cell, []).append(id)
+
+# Only units on a flipped cell or dirty can change lit; a unit going dark keeps the tick of the last pass that lit it.
+func _track_units(sim: Simulation, fog: TeamFog, team_id: int, tick: int, dirty: Dictionary) -> void:
+	for cell: int in fog.flipped:
+		for id: int in _unit_cells.get(cell, []): _see(sim, fog, team_id, id)
+	fog.flipped.clear()
+	for id: int in dirty: _see(sim, fog, team_id, id)
+	if fog.last_seen.is_empty(): return
 	for id: int in fog.last_seen.keys():
 		if tick - fog.last_seen[id] > _grace: fog.last_seen.erase(id)
+
+func _see(sim: Simulation, fog: TeamFog, team_id: int, id: int) -> void:
+	var cell: int = _cell_of.get(id, -1)
+	var lit: bool = cell >= 0 and sim.team_of(sim._entities[id].owner) != team_id and (revealed or fog.grid[cell] >= 2)
+	if lit == fog.lit_units.has(id): return
+	if lit:
+		fog.lit_units[id] = true
+		fog.last_seen.erase(id)
+	else:
+		fog.lit_units.erase(id)
+		fog.last_seen[id] = _tracked
 
 func _track_piles(sim: Simulation, fog: TeamFog, team_id: int) -> void:
 	for id: int in fog.piles.keys():

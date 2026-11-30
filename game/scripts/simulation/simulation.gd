@@ -33,6 +33,8 @@ var _fog: Fog
 # Tests only: the full rebuild each tick costs a scan of every cell.
 var _check_fog: bool = false
 var _fog_next_id: int = 0
+# Objects whose cell, viewer status or existence changed since the last vision pass.
+var _fog_dirty: Dictionary = {}
 
 var _players: Dictionary = {}
 # Display only, outside the snapshot and the hash ring like bot memory.
@@ -824,6 +826,7 @@ func _advance(unit: Dictionary) -> void:
 			x += dx / distance * remaining
 			y += dy / distance * remaining
 			break
+	if floori(x) != floori(position[0]) or floori(y) != floori(position[1]): _fog_dirty[unit.id] = true
 	unit.position = [x, y]
 	if route.is_empty():
 		if not Containers.entering(unit): unit.order = null
@@ -1017,22 +1020,33 @@ func _building_centre(building: Dictionary) -> Vector2i:
 # Only objects made since the last vision pass look: the others keep the vision of the end of the last tick.
 func _light_new() -> void:
 	if _next_entity_id == _fog_next_id: return
-	var first: int = _fog_next_id
-	_fog_next_id = _next_entity_id
 	_fog.begin(_tick)
-	_each_viewer(func(id: int, team: int, kind: String, x: int, y: int) -> void:
-		if id >= first: _fog.look(id, team, kind, x, y))
+	for id in range(_fog_next_id, _next_entity_id):
+		_fog_dirty[id] = true
+		_look_at(id)
+	_fog_next_id = _next_entity_id
 
+# Only objects marked dirty look again (Zero Hour re-looks on a partition cell change too); Fog.verify rebuilds from every viewer.
 func _vision_pass() -> void:
 	_fog.begin(_tick)
-	_look_all()
+	for id in range(_fog_next_id, _next_entity_id): _fog_dirty[id] = true
+	_fog_next_id = _next_entity_id
+	for id: int in _fog_dirty: _look_at(id)
 	_fog.finish()
-	_fog.track(self,_tick)
+	_fog.track(self,_tick,_fog_dirty)
+	_fog_dirty.clear()
 	if _check_fog: _fog.verify(self)
 
-func _look_all() -> void:
-	_fog_next_id = _next_entity_id
-	_each_viewer(_fog.look)
+func _look_at(id: int) -> void:
+	var unit: Dictionary = _entities.get(id, {})
+	var building: Dictionary = _buildings.get(id, {})
+	if not unit.is_empty() and team_of(unit.owner) > 0 and not unit.has("container_id"):
+		_fog.look(id,team_of(unit.owner),unit.kind,floori(unit.position[0]),floori(unit.position[1]))
+	elif not building.is_empty() and team_of(building.owner) > 0 and building.completed:
+		var centre: Vector2i = _building_centre(building)
+		_fog.look(id,team_of(building.owner),building.kind,centre.x,centre.y)
+	else:
+		_fog.drop(id)
 
 func _each_viewer(visit: Callable) -> void:
 	for unit: Dictionary in _entities.values():
@@ -1160,6 +1174,7 @@ func preview_build(player: int, builder_id: int, kind: String, origin: Vector2i)
 	return result
 
 func remove_object(id: int) -> Dictionary:
+	_fog_dirty[id] = true
 	if _entities.has(id):
 		RebuildHoles.unit_removed(self,_entities[id])
 		_units_removed = true

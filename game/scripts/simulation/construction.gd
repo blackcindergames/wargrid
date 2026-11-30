@@ -155,6 +155,7 @@ static func step(sim: Simulation, rates: Dictionary) -> void:
 		building.work = mini(required,building.work + rates[building.owner])
 		if building.work == required:
 			building.completed = true
+			sim._fog_dirty[id] = true
 			var rebuilt: bool = building.has("hole_id")
 			if not rebuilt: sim._spawn_on_complete(building)
 			var combat: Variant = CombatDefinitions.initial_combat(building.kind)
