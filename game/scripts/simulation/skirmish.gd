@@ -174,19 +174,23 @@ static func _build(ctx: Dictionary, state: Dictionary, buildings: Array, faction
 	var site: Vector2i = _slot(ctx.sim, kind, ctx.player)
 	if ctx.credits < cost: return
 	if not _site_lit(ctx, state, kind, site):
-		var goal: Vector2 = _beside(kind, site, _row(state.entities, builder).position)
+		var goal: Vector2 = build_spot(_map_of(ctx.sim), kind, site, _row(state.entities, builder).position)
 		_send(ctx, {"type": "move", "entity_ids": [builder], "target": [goal.x, goal.y]})
 		return
 	if _send(ctx, {"type": "build", "builder_id": builder, "building_kind": kind, "origin": [site.x, site.y]}): ctx.credits -= cost
 
 # A build is placed only on lit ground (P22), so the builder walks to a fogged site first, to a cell beside it: one inside would block the site.
-static func _beside(kind: String, site: Vector2i, position: Array) -> Vector2:
+static func build_spot(map: Dictionary, kind: String, site: Vector2i, position: Array) -> Vector2:
 	var from := Vector2(position[0], position[1])
 	var best := Vector2.INF
 	for cell: Vector2i in Construction.perimeter(kind, site):
+		if not _open(map, cell): continue
 		var centre := Vector2(cell) + Vector2(0.5, 0.5)
 		if best == Vector2.INF or centre.distance_squared_to(from) < best.distance_squared_to(from): best = centre
-	return best
+	return best if best != Vector2.INF else Vector2(site) + Vector2(0.5, 0.5)
+
+static func _open(map: Dictionary, cell: Vector2i) -> bool:
+	return cell.y >= 0 and cell.y < map.cells.size() and cell.x >= 0 and cell.x < map.cells[cell.y].length() and map.cells[cell.y][cell.x] == "."
 
 static func _site_lit(ctx: Dictionary, state: Dictionary, kind: String, site: Vector2i) -> bool:
 	if not state.has("fog"): return true
@@ -563,8 +567,7 @@ static func pile_goal(map: Dictionary, source: Dictionary) -> Vector2:
 	var size := Vector2(Registry.source_footprint(source))
 	var sides: Array[Vector2] = [corner + Vector2(size.x / 2.0, size.y + 0.5), corner + Vector2(size.x / 2.0, -0.5), corner + Vector2(size.x + 0.5, size.y / 2.0), corner + Vector2(-0.5, size.y / 2.0)]
 	for side: Vector2 in sides:
-		var cell := Vector2i(side.floor())
-		if cell.y >= 0 and cell.y < map.cells.size() and cell.x >= 0 and cell.x < map.cells[cell.y].length() and map.cells[cell.y][cell.x] == ".": return side
+		if _open(map, Vector2i(side.floor())): return side
 	return sides[0]
 
 static func _search_order(ids: Array, goal: Vector2) -> Dictionary:

@@ -12,9 +12,9 @@ const SeatFixture = preload("res://tests/seat_fixture.gd")
 const PREFIX_TICKS: int = 20000
 const PAIR_TICKS: int = 3000
 const TRACE_INTERVAL: int = 200
-const FINAL_DIGEST: String = "5c78e2d67780f9e4"
+const FINAL_DIGEST: String = "a18cba645e7a6bf4"
 const BUILD_CHECK_TICK: int = 3000
-const TEAM_CORE_SERIES: int = 8147557950903801954
+const TEAM_CORE_SERIES: int = 6645461400823907596
 const DUO_TICK_CAP: int = 45000
 const DUO_TERMINAL_TICK: int = 27109
 const DUO_WINNER: int = 1
@@ -63,8 +63,9 @@ func test_dead_seat_bot_is_silent(runner) -> bool:
 	runner.check(issued == 0, "TB2 a seat without objects issues nothing")
 	return true
 
+# Fog on, so the CI trace compare covers team scouting and fogged search across platforms.
 func test_team_match_prefix(runner) -> bool:
-	var sim = Economy.reveal(TeamMatch.create())
+	var sim = TeamMatch.create()
 	var rows: PackedStringArray = []
 	var series: int = 0
 	var tanks: bool = false
@@ -89,8 +90,8 @@ func test_team_match_prefix(runner) -> bool:
 	return true
 
 func test_team_match_pair(runner) -> bool:
-	var a = Economy.reveal(TeamMatch.create())
-	var b = Economy.reveal(TeamMatch.create())
+	var a = TeamMatch.create()
+	var b = TeamMatch.create()
 	var diverged: int = -1
 	var compared: int = 0
 	for tick in range(PAIR_TICKS + 1):
