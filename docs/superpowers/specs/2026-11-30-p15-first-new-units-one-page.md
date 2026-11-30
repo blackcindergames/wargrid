@@ -44,6 +44,10 @@ Already ruled out by data: the 0.9-radius Twin-Gun leaves the factory, follows t
 
 FRC against a China bot on Dry Wells. "turret grow is visible and looks good." The bot won by building many rocket troopers. Whether the China bot built the Twin-Gun Tank was not watched; the second match checks it. Asks: "scrap piles must have better visualization" (an owner mock-up of a scrap pile, private) and "scrap tank should also say in the UI which upgrade tier it has". Both go to a War Room round (the crate look is the question, so it blocks its build): the crate in FRC's own look, no Zero Hour emblem, as the owner's mock-up direction beside a compact heap a salvager drives over; the tier in the HUD for every weapon salvager.
 
+## Owner match 2 (user, 2026-11-30)
+
+USA against a China bot. The bot fielded the Twin-Gun Tank. The laser beam was not visible: a rocket aimed at the Heavy Tank itself was cut at the tank's centre, so the beam had no length (fixed: the cut is where the line enters laser range). The owner asked for a rocket look of its own and a different beam colour; after a director, player-experience and accessibility pass: rockets are a white head with a flame and a smoke tail, every streak has a dark edge, the beam is white with a dark edge and lights when the rocket streak arrives (weapon families by shape and timing, user, 2026-11-15). Owner on that build: "the rocket style is okay, but the laser is terrible"; the laser look goes to a War Room art round. Also seen: a bot Twin-Gun chased retreating units past the owner's defence tower and ignored it, and infantry-only armies beat today's bot; both go to P25 Bots that fight back, after P15.
+
 ## Out
 
 Further units, asked after the match; transports, the Rocket Buggy and other ground batch A units; Zero Hour's bot wave templates for the heavies (own package); generals' points (the heavy building replaces them); a wider pathing class (decided before Emperor-sized units and P6); a second muzzle flash for the Twin-Gun's second barrel; redrawing the line tanks (P2.4); balance tuning before the match.
