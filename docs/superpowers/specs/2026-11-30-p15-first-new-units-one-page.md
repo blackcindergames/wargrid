@@ -36,7 +36,9 @@ Already ruled out by data: the 0.9-radius Twin-Gun leaves the factory, follows t
 
 **Slice 2, after the match: the point-defence laser** (user, 2026-11-30, replacing the plan to ship it after P15). Shots are instant in Wargrid, so nothing is in flight to shoot down: an enemy `infantry_missile` shot whose line from shooter to target passes within 2.6 cells of a ready Heavy Tank, with the target within 4.8 cells of it, is cancelled (no damage, no splash) and a laser beam drawn instead, then that laser waits 1 s; with several ready lasers the lowest id fires (Zero Hour `americavehicle.ini:1971-1976`, `weapon.ini:378-392`: scan 500 ms, range 120, one shot per 1000 ms). New simulation code, test-first, with a short USA match after it. When travelling shots land (ground batch A1) it becomes a real interception. Zero Hour's secondary infantry zap (100 damage within 2.6 cells) is left out, a recorded departure.
 
-**Slice 3:** the Sapper (15-6 to 15-9).
+**Slice 3, salvage (user, 2026-11-30, after match 1):** idle or guarding salvagers with tier room fetch a crate within about 3 cells and return, any order cancels it, bots included through the same rule; a crate goes first to a weapon salvager below its top tier, then by lowest id; the crate look and tier display from the War Room round, with a pickup flash and sound.
+
+**Slice 4:** the Sapper (15-6 to 15-9).
 
 ## Owner match 1 (user, 2026-11-30)
 
