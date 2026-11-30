@@ -16,8 +16,8 @@ Status: **UPDATE 2026-11-11 (PERFORMANCE NEXT, see the History rows at the end):
 | **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 176% | 🔺 19% worse (busy host) | 2026-11-30 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 108% | 🆕 first run | 2026-11-22 |
 | Combat, normal fights | 🟡 Close | ████████░░ 86% | 🔺 19% worse (busy host) | 2026-11-30 |
-| Drawing the screen | 🟢 OK | ████████░░ 83% | 🔺 2% worse | 2026-11-29 |
-| Drawing the screen, big map (Ashfall) | 🟢 OK | ███████░░░ 76% | 🔺 5% worse | 2026-11-29 |
+| Drawing the screen | 🟢 OK | ███████░░░ 74% | 🔻 11% better | 2026-11-30 |
+| Drawing the screen, big map (Ashfall) | 🟢 OK | ███████░░░ 73% | 🔻 3% better | 2026-11-30 |
 | Combat, normal fights, slowest moments | 🟢 OK | ██████░░░░ 63% | 🔺 18% worse (busy host) | 2026-11-30 |
 | Unit movement | 🟢 OK | ████░░░░░░ 49% | 🔺 6% worse (busy host) | 2026-11-30 |
 | Unit movement, slowest moments | 🟢 OK | ████░░░░░░ 44% | 🔺 5% worse (busy host) | 2026-11-30 |
@@ -34,8 +34,8 @@ Details:
 - combat stress p95: 195% of budget, exceeded (auto d9ab5d72, 2026-11-30), 20% slower than auto c6c196b9 (worst vs worst); run-to-run spread up to 41%, busy host (load 6.2)
 - plumbing, movement layouts: 176% of budget, exceeded (auto d9ab5d72, 2026-11-30), 19% slower than auto c6c196b9 (worst vs worst); run-to-run spread not measured, busy host (load 6.2)
 - plumbing, horde: 244% of budget, exceeded (auto d9ab5d72, 2026-11-30), 13% slower than auto c6c196b9 (worst vs worst); run-to-run spread not measured, busy host (load 6.2)
-- rendered tick-frame p95: 83% of budget (P23 and F68 merges rendered, 2026-11-29), 2% slower than P23 straight routes (worst vs worst); run-to-run spread not measured
-- Ashfall tick-frame p95: 76% of budget (P23 and F68 merges rendered, 2026-11-29), 5% slower than P23 straight routes (worst vs worst); run-to-run spread not measured
+- rendered tick-frame p95: 74% of budget (F51 merge rendered, 2026-11-30), 11% faster than P23 and F68 merges rendered (worst vs worst); run-to-run spread not measured
+- Ashfall tick-frame p95: 73% of budget (F51 merge rendered, 2026-11-30), 3% faster than P23 and F68 merges rendered (worst vs worst); run-to-run spread not measured
 - lockstep p99: 12% of budget (auto d9ab5d72, 2026-11-30), 14% slower than auto c6c196b9 (worst vs worst); run-to-run spread not measured, busy host (load 6.2)
 - deck frame p95: 188% of budget, exceeded (Deck frame goal main, 2026-11-22), no previous run; run-to-run spread not measured
 - deck frame p99: 108% of budget, exceeded (Deck frame goal main, 2026-11-22), no previous run; run-to-run spread not measured
