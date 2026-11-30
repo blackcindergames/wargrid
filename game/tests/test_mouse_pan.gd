@@ -12,7 +12,7 @@ const Iso = preload("res://scripts/presentation/isometric.gd")
 const AT := Vector2(640, 300)
 
 func cases() -> Array[Callable]:
-	return [test_wheel_zooms_during_placement_and_a_drag_box, test_zoom_mid_drag_box_still_selects, test_middle_click_returns_to_the_default_stop, test_still_right_click_orders_on_release, test_right_drag_sends_nothing_and_keeps_selection, test_right_drag_keeps_placement, test_right_drag_keeps_attack_move, test_right_drag_pans_faster_further_out, test_middle_drag_grabs_the_map, test_drag_box_holds_a_right_press, test_drag_box_holds_a_middle_grab, test_grab_holds_edge_scroll, test_menu_and_left_click_end_a_pan, test_zoom_mid_grab_does_not_jump, test_lost_release_frees_the_next_click, test_open_menu_holds_order_and_grab, test_trackpad_scroll_pans_and_pinch_zooms]
+	return [test_wheel_zooms_during_placement_and_a_drag_box, test_zoom_mid_drag_box_still_selects, test_middle_click_returns_to_the_default_stop, test_zoom_mid_drag_keeps_the_press_on_the_ground, test_still_right_click_orders_on_release, test_right_drag_sends_nothing_and_keeps_selection, test_right_drag_keeps_placement, test_right_drag_keeps_attack_move, test_right_drag_pans_faster_further_out, test_middle_drag_grabs_the_map, test_drag_box_holds_a_right_press, test_drag_box_holds_a_middle_grab, test_grab_holds_edge_scroll, test_menu_and_left_click_end_a_pan, test_zoom_mid_grab_does_not_jump, test_lost_release_frees_the_next_click, test_open_menu_holds_order_and_grab, test_trackpad_scroll_pans_and_pinch_zooms]
 
 func _drag(port: SubViewport, button: MouseButton, to: Vector2, release: bool = true) -> void:
 	SkirmishTests._push_move(port, AT)
@@ -348,6 +348,11 @@ func test_middle_click_returns_to_the_default_stop(runner) -> bool:
 	main.snap_zoom(3)
 	_drag(port, MOUSE_BUTTON_MIDDLE, AT + Vector2(30, 0))
 	runner.check(main.zoom_stop == 3, "MP13 a middle drag keeps the stop, got %d" % main.zoom_stop)
+	_drag(port, MOUSE_BUTTON_MIDDLE, AT, false)
+	main.mouse_pan._middle_msec -= 200
+	SkirmishTests._push_button(port, AT, MOUSE_BUTTON_MIDDLE, false)
+	main.ease_zoom(1.0)
+	runner.check(main.zoom_stop == 3, "MP13 a still press held past 170 ms keeps the stop, got %d" % main.zoom_stop)
 	var at: Vector2 = camera.position
 	_drag(port, MOUSE_BUTTON_MIDDLE, AT)
 	main.ease_zoom(1.0)
@@ -377,6 +382,35 @@ func test_zoom_mid_drag_box_still_selects(runner) -> bool:
 	runner.check(main.orders.is_selecting() and main.zoom_stop == 1, "MP14 a zoom mid-drag keeps the drag alive")
 	SkirmishTests._push_button(port, tank + Vector2(10, 10), MOUSE_BUTTON_LEFT, false)
 	runner.check(not main.orders.is_selecting() and main.orders.selected_ids == [scene[2].tanks[0]], "MP14 the box selects the unit under it after the zoom, got %s" % [main.orders.selected_ids])
+	port.free()
+	overlays._end(saved)
+	return true
+
+func test_zoom_mid_drag_keeps_the_press_on_the_ground(runner) -> bool:
+	var overlays = OverlayTests.new()
+	var saved: String = overlays._begin()
+	var scene: Array = await EdgeTests.new()._scene(runner, overlays, BaseScene.HUD_SIZES[0])
+	var port: SubViewport = scene[0]
+	var main = scene[1]
+	var view: Node2D = main.get_node("WorldView")
+	var camera: Camera2D = main.get_node("Camera2D")
+	camera.position = Iso.world_to_plane(Vector2(9.0, 6.5))
+	camera.force_update_scroll()
+	main.orders.selected_ids.clear()
+	var press: Vector2 = view.get_global_transform_with_canvas() * Iso.world_to_plane(Vector2(8.5, 6.5)) + Vector2(0, -8)
+	var corner: Vector2 = press + Vector2(200, 120)
+	var ground: Vector2 = view.make_canvas_position_local(press)
+	SkirmishTests._push_move(port, press)
+	SkirmishTests._push_button(port, press, MOUSE_BUTTON_LEFT, true)
+	SkirmishTests._push_move(port, corner)
+	for notch in 3: SkirmishTests._push_button(port, corner, MOUSE_BUTTON_WHEEL_UP, true)
+	main.ease_zoom(1.0)
+	var start: Vector2 = view.get_global_transform_with_canvas() * ground
+	runner.check(start.distance_to(press) > 40.0, "MP15 the zoom moved the press point on screen, by %.1f px" % start.distance_to(press))
+	var box: ReferenceRect = main._selection_box
+	runner.check(box.visible and box.position.is_equal_approx(Vector2(minf(start.x, corner.x), minf(start.y, corner.y))), "MP15 the box start follows the ground under the press, wanted from %s, got %s size %s" % [start, box.position, box.size])
+	SkirmishTests._push_button(port, corner, MOUSE_BUTTON_LEFT, false)
+	runner.check(main.orders.selected_ids.has(scene[2].tanks[0]), "MP15 the unit under the press stays selected after a zoom at the box's moving corner, got %s" % [main.orders.selected_ids])
 	port.free()
 	overlays._end(saved)
 	return true

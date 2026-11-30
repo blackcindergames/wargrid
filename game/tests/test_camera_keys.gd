@@ -490,6 +490,8 @@ func test_zoom_stops_clamp_and_restart_resets(runner) -> bool:
 	main.ease_zoom(0.05)
 	var part: float = camera.zoom.x
 	main.change_zoom(1)
+	main.ease_zoom(0.002)
+	runner.check(absf(camera.zoom.x - part) < 0.02, "CK14 the second notch restarts from the zoom on screen, %s then %s a moment later" % [part, camera.zoom.x])
 	main.ease_zoom(1.0)
 	runner.check(part > 1.0 and part < main.stop_zoom(1) and is_equal_approx(camera.zoom.x, main.stop_zoom(2)), "CK14 a notch mid-ease moves the target on from the zoom on screen, got %s then %s" % [part, camera.zoom.x])
 	var saved: int = MatchScreen.default_stop
@@ -503,12 +505,14 @@ func test_zoom_stops_clamp_and_restart_resets(runner) -> bool:
 
 func test_zoom_changes_reach_the_record(runner) -> bool:
 	var main = (await _world(runner))[0]
+	for i in 3: BaseScene.tick(main)
 	main.change_zoom(1)
 	main.change_zoom(-1)
 	main.change_zoom(-1)
 	var tick: int = main.shown_state.tick
 	runner.check(main.zoom_changes == [[tick, 1], [tick, 0], [tick, -1]], "CK15 each target change is a [tick, stop] pair, got %s" % [main.zoom_changes])
-	runner.check(main.playtest_match().get("zoom_changes") == main.zoom_changes, "CK15 the match record carries them")
+	runner.check(tick > 0, "CK15 the match is past tick 0, got %d" % tick)
+	runner.check(main.playtest_match().get("zoom_changes") == main.zoom_changes and main.playtest_match().get("zoom_start") == MatchScreen.default_stop, "CK15 the match record carries them and the starting stop")
 	main.free()
 	return true
 

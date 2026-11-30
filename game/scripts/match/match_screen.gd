@@ -262,7 +262,7 @@ func _map_id() -> String:
 
 func _match_record(header: Dictionary, lines: PackedStringArray) -> Dictionary:
 	var record: Dictionary = driver.record()
-	var played: Dictionary = _header(header).merged({"end_tick": record.tick, "end_digest": record.digest, "result": _result_text(record.match), "commands": lines, "accidental_cancels": orders.accidental_cancels, "zoom_changes": zoom_changes, "next_clicks": hud.next_clicks})
+	var played: Dictionary = _header(header).merged({"end_tick": record.tick, "end_digest": record.digest, "result": _result_text(record.match), "commands": lines, "accidental_cancels": orders.accidental_cancels, "zoom_start": default_stop, "zoom_changes": zoom_changes, "next_clicks": hud.next_clicks})
 	if record.has("tick_hashes"): played.tick_hashes = record.tick_hashes
 	return played
 
@@ -623,10 +623,12 @@ func _apply_zoom(zoom: float) -> void:
 	if _glide_left > 0.0:
 		# The dock offset is in screen px, so the glide lands for the zoom on screen; it owns the position.
 		_glide_to = _landing(_glide_world)
+		orders.camera_moved()
 	else:
 		var centre: Vector2 = get_viewport().get_visible_rect().size / 2.0
+		var before: Vector2 = _camera.position
 		_move_camera(_camera.position + (_ease_cursor - centre) * (1.0 / old - 1.0 / zoom))
-	orders.camera_moved()
+		if _camera.position == before: orders.camera_moved() # the zoom alone moved the picture
 
 func _unhandled_input(event: InputEvent) -> void:
 	# A field passes on shortcuts it does not use (Cmd+S, Ctrl+1); orders ignore modifiers, so they would fire.
