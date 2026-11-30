@@ -1313,3 +1313,23 @@ Candidate: `e1ed18c7` (branch `sim-boundary-sb5b`, clean tree, `config/version="
 | Device / browser | F3 through match and rematch | Music and overlapping combat heard | Silence, delay or crackle | Private browsing reload | Result |
 |---|---|---|---|---|---|
 | | | | | | Pending |
+
+## SB6
+
+Plan: [SB6 decision rows](../superpowers/plans/2026-11-29-sim-boundary-sb6.md) (branch `sb6-plan`). Task 1 and Task 3 only so far.
+
+```text
+Resume record (updated 2026-11-30 night, B4)
+Branch / base commit / working-tree state: sim-boundary-sb6 / 1b5ed323 / Task 3 uncommitted (tools/worker_ab.py, tools/test_worker_ab.py)
+Last green task / next incomplete task: Task 1 and Task 3 / Task 2 (Web bench pages)
+Next exact action: the owner's answers for Task 2 (For the owner 4 and 5), then Task 2
+```
+
+**Task 1, entry checks (2026-11-30, base `1b5ed323`):**
+
+- Worker digests on the base: `WORKER DIGESTS MATCHED 4`, exit 0.
+- Name map: every field of the go rule and the sketch is emitted in `game/scripts/debug/match_bench_screen.gd` (`_bench_result`: `cpu_ms`, `missed_share`, `tick_rate`, `pace_worst_2s_tps`, `isolated`, `build`, `sim_mode`, `online_cadence`, `quality_used`, `long_per_s`, `frames_per_s`, `scripted_inputs`, `start_ms`; `_queue_rows`: `age_ms`, `job_ms`, `handoff_ms`) or `game/scripts/match/sim_pump.gd` (`queue_stats`: `room_refusals`, `posts_attempted`, `refusal_streak_max`, `depth_at_cap_share`, `queue_cap`, `main_wait_max_ms`, `start_frames`, `start_ms`); `online_cadence` is also read in `match_bench.gd`. `start_ms` is the clash of the plan's Target revision (frame-start summary wins in `merged`); `start_handshake_ms` is not emitted anywhere yet (Task 2). `queue_cap`, `start_frames`, `scripted_inputs`, `long_per_s`, `frames_per_s` are not read by `worker_ab.py`.
+- Export templates for 4.7.2.stable: `web_release.zip`, `web_nothreads_release.zip`, `linux_release.x86_64` all present.
+- GO prerequisites from SB5b: `rg -c 'Pending|Fail'` on the SB5b section gives 3 lines (the candidate sentence naming the gate, and two Pending rows of the attended tables: web handoff and listen check); GO prerequisites for G4, not stops.
+
+**Task 3, `worker_ab.py` guards:** the existing `test_unset_guards_say_so_and_set_guards_bite` fixture changed as the plan says: worker `tick_rate` 25.0 to 29.8 and `--tick-rate-tolerance` 1 to 0.1, because the floor is now never below the spec's 29.7 (enforced bar, not a loosened test).
