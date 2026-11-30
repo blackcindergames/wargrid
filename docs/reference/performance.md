@@ -220,6 +220,8 @@ A milestone exit gate is not met until: `sh tools/run_benchmark.sh` passes, the 
 
 ## Pair gate (benchmark pair gate, 2026-11-19)
 
+**P22 fog exception (user, 2026-11-30).** The owner accepted fog of war's per-tick cost for the P22 merge instead of the 1.020 / 1.025 limit; `MAX_RATIO` stays. The vision-pass spike cut the pass three to five times without moving a digest, and a probe that repeats `run_combat.gd` against `main` `cd1096e5` put the branch at open 1.083 / 1.098, dense 1.085 / 1.092, hordes300 1.056 / 1.050 (p95 / p99, median of 3 alternating runs, **measured**, probe not the gate). The floor rules the limit out: the same tree with every fog cell write removed measured 1.020 / 1.028, 1.032 / 1.037, 1.023 / 1.014, and the writes are pinned behaviour. After the merge `main` carries fog, so later branches compare against fogged references and the limit applies unchanged. The gate's own numbers follow in the P22 benchmark row.
+
 **Status: approved, `MAX_RATIO` p95 1.020, p99 1.025 (user, 2026-11-19).** A/A calibration of the pair gate ([plan](../superpowers/plans/2026-11-18-benchmark-pair-gate.md), Task 6): `PERF_REF=HEAD sh tools/run_bench_pairs.sh` on branch `benchmark-pair-gate`, so reference and branch are the same `game/` tree (`6fa910e`; the night gates ran at that commit, the day gates at `1a3527f`, which changes only `tools/` and docs). Host: the Mac mini (development machine). Two sessions: four gates in a quiet night slot (2026-11-18, 23:56-00:07), four in an ordinary day slot with the desktop in use (2026-11-19, 11:06-11:17). Each gate is 3 alternating pairs; the value is the median of the 3 pair ratios branch/reference.
 
 | Gate | 1-min load at the runs | open p95 / p99 | dense p95 / p99 | hordes300 p95 / p99 |
