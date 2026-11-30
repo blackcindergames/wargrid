@@ -6,5 +6,11 @@ if commit=$(git -C "$repo_root" rev-parse --short HEAD 2>/dev/null); then
 	# Written whole, so a second window launched at the same moment never reads half a build id.
 	printf '%s\n' "$commit" > "$repo_root/game/build_commit.txt.tmp" && mv "$repo_root/game/build_commit.txt.tmp" "$repo_root/game/build_commit.txt"
 fi
+# A new worktree has no licensed sounds (gitignored), and every cue would fall back to its placeholder.
+licensed_src="${WARGRID_LICENSED_AUDIO:-$HOME/projects/wargrid-private/audio}"
+if [ ! -s "$repo_root/game/audio/licensed/sfx/impact.wav" ] && [ -d "$licensed_src" ]; then
+	mkdir -p "$repo_root/game/audio/licensed" && cp -R "$licensed_src/." "$repo_root/game/audio/licensed/" && echo "run_game: copied licensed audio from $licensed_src" >&2
+fi
+[ -s "$repo_root/game/audio/licensed/sfx/impact.wav" ] || echo "run_game: no licensed audio; placeholder sounds will play" >&2
 [ "$#" -eq 0 ] && set -- res://scenes/launcher.tscn
 exec "${GODOT_BIN:-godot}" --path "$repo_root/game" "$@"
