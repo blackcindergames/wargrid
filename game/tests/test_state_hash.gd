@@ -3,7 +3,7 @@ extends RefCounted
 
 const Replay = preload("res://tests/test_replay.gd")
 const StateHash = preload("res://scripts/simulation/state_hash.gd")
-const PINNED: String = "aa756f7c4bdd4dfb"
+const PINNED: String = "711c93034bdd4dfb"
 
 func cases() -> Array[Callable]:
 	return [test_pinned_digest, test_digest_sensitivity, test_core_check_scope, test_nonfinite_stable]

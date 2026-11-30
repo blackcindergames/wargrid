@@ -219,7 +219,8 @@ team_oracle() {
 [ -z "$remote" ] || [ "$scenario" = match ] || fail "WARGRID_RELAY_URL supports only match"
 match_wait=${WARGRID_MATCH_WAIT:-180}
 # Moves with every simulation tune that changes a 2v2 match; re-read it from the oracle line, never edit it to pass.
-TEAM_PIN=255bc28909643658
+# P22 fog plus P23 movement (2026-11-30).
+TEAM_PIN=5faf6d6bd20edf3a
 
 case $scenario in
   match|proxy-clean|proxy-burst)
