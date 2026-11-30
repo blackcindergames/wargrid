@@ -116,11 +116,11 @@ Performance against the low-end budget (generated):
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 108% | 🆕 first run | 2026-11-22 |
 | Drawing the screen, big map (Ashfall) | 🟢 OK | ███████░░░ 78% | 🔺 6% worse | 2026-11-30 |
 | Drawing the screen | 🟢 OK | ███████░░░ 77% | 🔺 4% worse | 2026-11-30 |
-| Combat, normal fights | 🟢 OK | ███████░░░ 76% | 🔻 11% better (busy host) | 2026-11-30 |
-| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 55% | 🔻 12% better (busy host) | 2026-11-30 |
-| Unit movement | 🟢 OK | ████░░░░░░ 49% | 🔺 1% worse (busy host) | 2026-11-30 |
-| Unit movement, slowest moments | 🟢 OK | ████░░░░░░ 42% | 🔻 3% better (busy host) | 2026-11-30 |
-| Online play overhead | 🟢 OK | █░░░░░░░░░ 12% | ➖ same (busy host) | 2026-11-30 |
+| Combat, normal fights | 🟢 OK | ███████░░░ 75% | 🔻 1% better | 2026-11-30 |
+| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 55% | ➖ same | 2026-11-30 |
+| Unit movement | 🟢 OK | ████░░░░░░ 47% | 🔻 5% better | 2026-11-30 |
+| Unit movement, slowest moments | 🟢 OK | ████░░░░░░ 42% | 🔻 1% better | 2026-11-30 |
+| Online play overhead | 🟢 OK | █░░░░░░░░░ 11% | 🔻 9% better | 2026-11-30 |
 
 Percent of the limit for a low-end device, estimated from this Mac, except the Steam Deck rows, which are measured on the Deck (see the ledger for how). 🔺 = used more of the limit than last run. Small changes can be run-to-run noise. As of = when that area was last measured; areas drawn from rendered runs update only at milestone gates.
 
@@ -132,16 +132,14 @@ These areas are over their limit and no known change brings them under it yet, s
 
 | Area | Latest on this Mac | Recent runs → | vs recent runs | As of |
 | --- | --- | --- | --- | --- |
-| Background upkeep, huge crowds (stress) | mean 2.10 ms | ▄▄▄▄▄▄▆▅ | 🔺 4% slower | 2026-11-30 |
-| Combat, huge battles (stress) | p95 3.13 ms | ▄▄▄▄▄▄█▅ | ➖ same, +4% (noise ±41%) | 2026-11-30 |
-| Background upkeep, armies on the move (stress) | mean 1.47 ms | ▄▄▄▄▅▄█▆ | 🔺 6% slower | 2026-11-30 |
-| Combat, big armies in the open (stress) | p95 2.00 ms | ▄▆▄▃▃▃▄▅ | ➖ same, +8% (noise ±41%) | 2026-11-30 |
-| Combat, big armies packed close (stress) | p95 1.89 ms | ▇▅▅▃▄▃▄▅ | ➖ same, +8% (noise ±41%) | 2026-11-30 |
-| 3v3 match, background upkeep (real 3v3) | mean 1.14 ms | ▄▄▃▇▇▇█▃ | 🔻 19% faster | 2026-11-30 |
-| 3v3 match, simulation (real 3v3) | p95 2.83 ms | ▄▃▃▆▅▅█▄ | 🔻 6% faster | 2026-11-30 |
-| 3v3 match, bots and simulation (real 3v3) | p95 3.17 ms | ▄▃▃▆▆▅█▃ | 🔻 14% faster | 2026-11-30 |
-
-The latest run of every tracked area was on a busy host.
+| Background upkeep, huge crowds (stress) | mean 2.09 ms | ▄▄▄▄▄▆▅▅ | 🔻 1% faster | 2026-11-30 |
+| Combat, huge battles (stress) | p95 3.13 ms | ▄▄▄▄▄█▅▅ | ➖ same | 2026-11-30 |
+| Background upkeep, armies on the move (stress) | mean 1.40 ms | ▄▄▄▅▄█▆▅ | 🔻 5% faster | 2026-11-30 |
+| Combat, big armies in the open (stress) | p95 1.99 ms | ▆▄▃▃▃▄▅▅ | ➖ same, +5% (noise ±41%) | 2026-11-30 |
+| Combat, big armies packed close (stress) | p95 1.86 ms | ▅▅▃▄▃▄▅▅ | ➖ same, +4% (noise ±41%) | 2026-11-30 |
+| 3v3 match, background upkeep (real 3v3) | mean 1.10 ms | ▄▄██▇█▄▃ | 🔻 19% faster | 2026-11-30 |
+| 3v3 match, simulation (real 3v3) | p95 2.77 ms | ▃▃▆▅▅█▄▄ | 🔻 5% faster | 2026-11-30 |
+| 3v3 match, bots and simulation (real 3v3) | p95 3.10 ms | ▄▄▇▆▆█▃▃ | 🔻 13% faster | 2026-11-30 |
 
 Details: [performance ledger](docs/reference/performance.md).
 <!-- perf-table:end -->
