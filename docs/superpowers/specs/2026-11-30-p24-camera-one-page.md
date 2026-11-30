@@ -53,3 +53,12 @@ Full-map view in a match; farther zoom for observers and replays (later, user, 2
 ## Decided for you
 
 Stop ratio 2^(1/6) so the old steps stay exact; geometric stops, not continuous; the 150 ms ease and cursor anchor kept although Zero Hour zooms on the view centre; a notch mid-ease retargets; one stop per wheel event with no rate limit (after the match: wheel bursts add up to one stop each, see the codebase guide, chapter 5); pinch accumulates; zoom changes in the match record; cursors as a second slice; camera limit and sound earshot after the match.
+
+## Gate answers (user, 2026-11-30)
+
+- **Range: the reference engines' standard, not Zero Hour alone.** The P24 range was placed from a comparison that read Zero Hour's terrain squares as Wargrid cells (corrected in the [zoom question](../../questions/zoom-levels.md)). Compared by infantry height at each engine's farthest normal zoom on a 1080p screen (inferred from source, ±30 %): Warzone 2100 about 9 px, 0 A.D. about 10, OpenRA about 18, Zero Hour about 47, Beyond All Reason an 8 px icon over a whole-map view. The owner asked to follow that standard (user, 2026-11-30): the farthest stop moved from 0.445 to 0.63 (`STOP_FARTHEST` -4, 11 stops, 32 diamonds across), where a rifleman is about 15 px tall, the median of the four. The closest stop stays 2.0: 3.2 times the farthest, against 2 to 4 in the references.
+- **Wide screens:** kept as is. OpenRA, Beyond All Reason, 0 A.D. and Warzone 2100 all show more width in a wider window; only Zero Hour fixes the horizontal field (`W3DView.cpp:232`).
+- **Corner starts:** accepted; at 0.63 Broken Crown opens on 20 to 22 % canvas. Zero Hour instead keeps the camera about half a screen inside the playable area and draws real terrain past it; recorded as a Later candidate.
+- **Earshot:** the raise to the screen corners was dropped with the narrower range (1166 px against 1145 at 0.63).
+- **Far-view infantry:** shipped; a minimum click size or icons are a Later candidate if friends' matches ask for it.
+- **Web trackpad:** two stops per gesture, sometimes three, in Safari on the owner's MacBook; Firefox and Chrome not reported.

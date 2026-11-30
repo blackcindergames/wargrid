@@ -178,7 +178,7 @@ func test_camera(runner) -> bool:
 	for i in range(20):
 		main.change_zoom(-1)
 		main.ease_zoom(1.0)
-	runner.check(is_equal_approx(camera.zoom.x, main.stop_zoom(-7)) and main.zoom_stop == -7, "S4 min zoom")
+	runner.check(is_equal_approx(camera.zoom.x, main.stop_zoom(-4)) and main.zoom_stop == -4, "S4 min zoom")
 	main.pan_camera(Vector2.ONE, 100)
 	runner.check(camera.position.is_equal_approx(centre), "S4 a map smaller than the camera limit holds the camera on its centre, got %s" % camera.position)
 	runner.check(main.driver.pump.live().snapshot() == before and main.driver.queued().is_empty(), "S4 camera cannot change simulation")

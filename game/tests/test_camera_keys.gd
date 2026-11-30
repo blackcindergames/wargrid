@@ -505,11 +505,11 @@ func test_zoom_stops_clamp_and_restart_resets(runner) -> bool:
 	main.ease_zoom(0.05)
 	runner.check(main._view._zoom == 2.0 and main.zoom_easing(), "CK18 the detail swaps to the new stop at the midpoint, got %s" % main._view._zoom)
 	main.ease_zoom(1.0)
-	main.snap_zoom(-6)
+	main.snap_zoom(-3)
 	main.change_zoom(-1)
 	main.change_zoom(-1)
 	main.ease_zoom(1.0)
-	runner.check(main.zoom_stop == -7 and is_equal_approx(camera.zoom.x, 0.4454493), "CK18 the farthest stop is zoom 0.445, got stop %d zoom %s" % [main.zoom_stop, camera.zoom.x])
+	runner.check(main.zoom_stop == -4 and is_equal_approx(camera.zoom.x, 0.6299605), "CK18 the farthest stop is zoom 0.63, got stop %d zoom %s" % [main.zoom_stop, camera.zoom.x])
 	main.snap_zoom(0)
 	main.change_zoom(1)
 	main.ease_zoom(0.05)
@@ -523,7 +523,7 @@ func test_zoom_stops_clamp_and_restart_resets(runner) -> bool:
 	MatchScreen.default_stop = MatchScreen.STOP_FARTHEST
 	main.change_zoom(1)
 	main._restart_world()
-	runner.check(main.zoom_stop == -7 and not main.zoom_easing() and is_equal_approx(camera.zoom.x, main.stop_zoom(-7)) and main.zoom_changes.is_empty(), "CK18 a restart returns to the default stop and ends the ease, got stop %d" % main.zoom_stop)
+	runner.check(main.zoom_stop == -4 and not main.zoom_easing() and is_equal_approx(camera.zoom.x, main.stop_zoom(-4)) and main.zoom_changes.is_empty(), "CK18 a restart returns to the default stop and ends the ease, got stop %d" % main.zoom_stop)
 	MatchScreen.default_stop = saved
 	main.free()
 	return true

@@ -1,6 +1,6 @@
 [
  {"id": "p24-camera", "title": "Zoom in small steps",
-  "new": ["The wheel (or a trackpad pinch) zooms in small eased steps toward the pointer, from about 45 cells across to 10.", "A match starts at the farthest view, the same for every player.", "A short middle click eases back out to that start view; a middle-drag still drags the map.", "The wheel also zooms while you place a building or drag a selection box.", "The camera stops about a quarter screen past the map edge."],
+  "new": ["The wheel (or a trackpad pinch) zooms in small eased steps toward the pointer, from about 32 cells across to 10.", "A match starts at the farthest view, the same for every player.", "A short middle click eases back out to that start view; a middle-drag still drags the map.", "The wheel also zooms while you place a building or drag a selection box.", "The camera stops about a quarter screen past the map edge."],
   "try": [
    {"id": "steps", "text": "Zoom in and out with the wheel over different spots and see whether the point under the pointer stays put"},
    {"id": "reset", "text": "Middle-click to zoom out to the start view"},

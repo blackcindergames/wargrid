@@ -397,7 +397,7 @@ func test_middle_click_returns_to_the_default_stop(runner) -> bool:
 	var at: Vector2 = camera.position
 	_drag(port, MOUSE_BUTTON_MIDDLE, AT)
 	main.ease_zoom(1.0)
-	runner.check(main.zoom_stop == -7 and is_equal_approx(camera.zoom.x, main.stop_zoom(-7)), "MP13 a short middle click eases back to the default stop, got %d" % main.zoom_stop)
+	runner.check(main.zoom_stop == -4 and is_equal_approx(camera.zoom.x, main.stop_zoom(-4)), "MP13 a short middle click eases back to the default stop, got %d" % main.zoom_stop)
 	runner.check(camera.position.is_equal_approx(at), "MP13 the click does not move the look-at point, moved %s" % camera.position.distance_to(at))
 	MatchScreen.default_stop = 0
 	port.free()
