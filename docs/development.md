@@ -20,7 +20,7 @@ Developed with AI coding agents (Claude Code). [AGENTS.md](../AGENTS.md), the [b
 - [Map art reference](reference/map-art-shapes.md) and [map art round 6 verification](reference/map-art-round-6-verification.md): picked shapes, colours and marks per package P2.3a to P2.6, with the checks behind them.
 - [Agent instructions](../AGENTS.md): development and verification rules.
 - [Installation reference](reference/installation.md): available game data, archive hashes and unresolved version questions.
-- [Performance ledger](reference/performance.md): low-end and browser target, derived budgets, measurement history; every milestone adds a row.
+- [Performance ledger](reference/performance.md): low-end and browser target, derived budgets; measurement history in its [archive](reference/performance-archive.md#history), where every milestone adds a row.
 - [Zero Hour verification plan](reference/zero-hour-verification.md), [parity harness](reference/zero-hour-parity-harness.md) and [parity harness spike](reference/zero-hour-parity-spike.md): how Wargrid's mechanics are measured against the original.
 - [Relay scaling](reference/relay-scaling.md) and [Relay](#relay): the relay and its multi-machine proposal.
 - Finished work, design, plan and evidence (state lives in [Status](STATUS.md)):

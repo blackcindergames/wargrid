@@ -303,11 +303,6 @@ CAPTION = (
     "\U0001f53a = used more of the limit than last run. Small changes can be run-to-run noise. "
     "As of = when that area was last measured; areas drawn from rendered runs update only at milestone gates."
 )
-DECK_NOTE = (
-    "The two Steam Deck rows are one goal. The 3v3 match ran at 58 frames per second there on 2026-11-22, "
-    "but the CPU work behind a frame must fit in 16.7 ms on most frames (p95) and 33.3 ms on the slowest (p99); "
-    "the planned worker thread is the route to that, not yet measured on this build."
-)
 BAR_CELLS = 10
 CLOSE_PCT = 85
 
@@ -369,97 +364,176 @@ def _ledger_block(rows: list[dict[str, str]]) -> str:
 F = 5.5
 TICK_MS, FRAME_MS = 33.33, 16.67
 FRAME_TITLES = frozenset({"rendered tick-frame p95", "Ashfall tick-frame p95", "deck frame p95", "deck frame p99"})
+# F was measured for the simulation only, so the README gives drawing rows no target estimate and no verdict.
+DRAWING_TITLES = frozenset({"rendered tick-frame p95", "Ashfall tick-frame p95"})
+PASS_FAIL = tuple(x for x in LINES if x.title not in {t.title for t in TRENDS})
+CHECKED = tuple(x for x in PASS_FAIL if x.title not in DRAWING_TITLES)
+
+
+class DeckRates(NamedTuple):
+    date: str
+    fps: float
+    long_per_s: float
+
+
+# shortcut: perf-history.csv has no column for frames per second, so the median of 3 from the archive History row
+# (main d5a60035) is kept here and shown only while the latest Deck row has its date; upgrade with a CSV column.
+DECK_RATES = DeckRates("2026-11-22", 58.15, 0.62)
+PLANNED_FIX = "threads, so the simulation leaves the render thread (lever 2 in the ledger); not in these rows yet"
 INTRO = (
-    "Performance in milliseconds (generated). The times are measured on this Mac. "
-    f'"On target" is that time times {F:g}, the measured slowdown of Firefox on a Steam Deck, the low-end device, so an estimate; '
-    "the Steam Deck rows are measured there. Limits are the adopted budgets in the ledger. "
-    "Simulation parts and the drawn frame are listed apart and are not added up. "
-    "\U0001f7e2 under 85% of the limit, \U0001f7e1 close, \U0001f534 over."
+    "Performance in milliseconds (generated). This Mac is the developer's Mac (Apple M6). "
+    f'"On target" is the Mac time times F, about {F:g}, the slowdown measured for the simulation in Firefox on a Steam Deck, '
+    "the low-end device, so an estimate; no factor was measured for drawing, so drawing rows show the Mac time only. "
+    "The Steam Deck rows are measured on the Deck. Simulation and the drawn frame are listed apart and never added up. "
+    "\U0001f7e2 under 85% of the limit, \U0001f7e1 close, \U0001f534 over; the bar fills against the same limit, ▶ = over."
+)
+KEY = (
+    "p95: 19 of 20 ticks or frames are faster than this; p99: 99 of 100; mean: the average. "
+    "Recent runs: one bar per run, oldest first, each step about 5%. "
+    '"Same" means the change against the median of the last 3 runs is inside the usual run-to-run spread (noise ±%).'
 )
 CARDS_HEAD = "**Budgets**"
 CARDS = "\n".join(
     [
-        "| | Simulation tick | Rendering frame |",
+        "| | Simulation tick | Drawn frame |",
         "| --- | --- | --- |",
-        f"| Time available | {TICK_MS:g} ms (30 ticks per second) | {FRAME_MS:g} ms (60 frames per second) |",
-        f"| Adopted limit for the slowest 1% (p99), on target | {SIM_P99.target_ms:g} ms (movement) | {DECK_P99.target_ms:g} ms (CPU time, Steam Deck) |",
-        "| Proposed P99 target (a proposal, not adopted) | under 15 to 20 ms | under 12 ms |",
+        f"| Time available | {TICK_MS:g} ms (30 ticks a second) | {FRAME_MS:g} ms (60 frames a second) |",
+        f"| Adopted limit for the slowest 1 in 100 (p99), on target | {SIM_P99.target_ms:g} ms | {DECK_P99.target_ms:g} ms (Steam Deck, CPU time) |",
+        "| Proposed p99 target (a proposal, not adopted) | under 15 to 20 ms | under 12 ms |",
     ]
 )
+LONG_FRAME_NOTE = (
+    f"The frame's p99 limit is two frames ({DECK_P99.target_ms:g} ms): a frame slower than that is a long frame, "
+    f"a visible hitch, while 19 of 20 frames must fit in one ({DECK_P95.target_ms:g} ms)."
+)
 SIM_HEAD = f"**Simulation, one tick ({TICK_MS:g} ms available)**"
-FRAME_HEAD = f"**Rendering, one frame ({FRAME_MS:g} ms available)**"
+TREND_HEAD = "**Tracked, no known way under the limit yet**"
+TREND_INTRO = (
+    "No known change brings these areas under their limit yet, so by the owner's rule they show no colour and no percent, "
+    "only how they move ([D1](docs/reference/design-answers-2026-11-08.md#low-end-report-loose-ends-user-2026-11-20), user, 2026-11-21: "
+    '"a row gets a pass/fail colour only where a known route to green exists"). '
+    "Stress = far more units than a real match; real 3v3 = a 3v3 team match measured on this Mac. Their limits are in the ledger."
+)
+FRAME_HEAD = f"**Drawn frame ({FRAME_MS:g} ms available)**"
 UNMEASURED = (
-    "Not measured yet: how one tick splits into pathfinding, movement, bot decisions, combat, snapshot, spatial index and economy. "
-    "The profiler times zones inside a tick, but `perf_record.py` records only three (the simulation step, bots plus step, upkeep), "
-    "so a split needs new benchmark output; it is listed in the ledger, not built."
+    "Not measured yet: how one tick splits into pathfinding, movement, bot decisions, combat and the rest; "
+    "it needs new benchmark output and is listed in the ledger."
 )
 BUSY_NOTE = "The latest run of every area above was on a busy host."
+NONE = "\u2013"
 
 
 def _ms_bar(ms: float, span_ms: float) -> str:
     if ms >= span_ms:
-        return f"{'\u2588' * BAR_CELLS}\u25b6"
+        return f"{'█' * BAR_CELLS}▶"
     filled = round(ms / span_ms * BAR_CELLS)
     filled = max(1, filled) if ms > 0 else 0
-    return f"{'\u2588' * filled}{'\u2591' * (BAR_CELLS - filled)}"
+    return f"{'█' * filled}{'░' * (BAR_CELLS - filled)}"
+
+
+def _truncated(ms: float) -> str:
+    # Truncated, never rounded up, so a value printed at the limit is always over it, as its colour says.
+    return f"{math.floor(ms * 100 + 1e-6) / 100:.2f}"
 
 
 def _header(first: str) -> str:
-    return f"| {first} | Stat | This Mac | On target | Limit | Of the time available | Recent runs \u2192 | vs recent runs |"
+    return (
+        f"| {first} | This Mac | On target | Limit | Of the limit | Recent runs → | vs median of last 3 runs | As of |"
+    )
 
 
-def _component_row(rows: list[dict[str, str]], line: Line, span_ms: float) -> tuple[float, str] | None:
+def _component_row(rows: list[dict[str, str]], line: Line) -> tuple[float, str] | None:
     points = series(rows, line)
     cells = trend_cells(rows, line)
     if not points or cells is None:
         return None
     pct = points[-1].worst_pct
-    mac = pct * line.budget.dev_ms / 100
     on_deck = line.machine == DECK_FF
-    target = mac if on_deck else mac * F
-    name = f"**{line.name}**" if pct >= 100 else line.name
-    mac_cell = "measured on the Deck" if on_deck else f"{mac:.2f} ms"
-    cols = [
-        name,
-        line.budget.stat,
-        mac_cell,
-        f"{target:.2f} ms {_status(pct)[0]}",
-        f"{line.budget.target_ms:g} ms",
-        _ms_bar(target, span_ms),
-        cells[1],
-        cells[2],
-    ]
-    return target, f"| {' | '.join(cols)} |"
+    limit = f"{line.budget.target_ms:g} ms ({line.budget.stat})"
+    mac_cell = NONE if on_deck else f"{pct * line.budget.dev_ms / 100:.2f} ms"
+    if line.title in DRAWING_TITLES:
+        cols = [line.name, mac_cell, "not measured", limit, NONE]
+        key = -1.0
+    else:
+        target = pct * line.budget.target_ms / 100
+        mark = _status(pct)[0] + (" measured" if on_deck else "")
+        name = f"**{line.name}**" if pct >= 100 else line.name
+        cols = [name, mac_cell, f"{_truncated(target)} ms {mark}", limit, _ms_bar(target, line.budget.target_ms)]
+        key = pct
+    return key, f"| {' | '.join([*cols, cells[1], cells[2], points[-1].date])} |"
 
 
-def _component_table(rows: list[dict[str, str]], lines: list[Line], first: str, span_ms: float) -> list[str]:
-    built = [b for b in (_component_row(rows, line, span_ms) for line in lines) if b is not None]
+def _component_table(rows: list[dict[str, str]], lines: list[Line], first: str) -> list[str]:
+    built = [b for b in (_component_row(rows, line) for line in lines) if b is not None]
     return [
         _header(first),
         "| --- | --- | --- | --- | --- | --- | --- | --- |",
-        *(r for _, r in sorted(built, reverse=True)),
+        *(r for _, r in sorted(built, key=lambda b: b[0], reverse=True)),
     ]
 
 
+def _tracked_table(rows: list[dict[str, str]]) -> list[str]:
+    out = [
+        "| Area | Latest on this Mac | Recent runs → | vs median of last 3 runs | As of |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for line in TRENDS:
+        cells = trend_cells(rows, line)
+        if cells is not None:
+            out.append(f"| {line.name} | {' | '.join(cells)} | {series(rows, line)[-1].date} |")
+    return out
+
+
+def _answer(rows: list[dict[str, str]]) -> str | None:
+    p95 = next(x for x in LINES if x.title == "deck frame p95")
+    points = series(rows, p95)
+    if not points:
+        return None
+    latest = points[-1]
+    ms = latest.worst_pct * p95.budget.target_ms / 100
+    where = "on a Steam Deck in Firefox, the low-end target"
+    if latest.date == DECK_RATES.date:
+        rates = (
+            f"{where}, a 3v3 match ran at {DECK_RATES.fps:.0f} frames per second with {DECK_RATES.long_per_s:g} long frames "
+            f"(over {DECK_P99.target_ms:g} ms) a second (measured {latest.date}, median of 3 runs)"
+        )
+    else:
+        rates = f"{where}, a 3v3 match was measured on {latest.date}; its frames per second are in the ledger"
+    verdict = "over" if latest.worst_pct >= 100 else "inside"
+    return (
+        f"**Does it run smoothly?** {rates[0].upper()}{rates[1:]}. The CPU work behind a frame is still {verdict} its limit: "
+        f"{_truncated(ms)} ms on 19 of 20 frames in the worst run, against {p95.budget.target_ms:g} ms. "
+        f"Planned fix: {PLANNED_FIX}."
+    )
+
+
 def _readme_block(rows: list[dict[str, str]]) -> str:
-    entries = _sorted_entries(rows, LINES)
+    entries = _sorted_entries(rows, CHECKED)
     over = _over(entries)
-    head = f"**{over} of {len(entries)} areas over budget**" if over else "**Nothing over budget**"
-    sim = _component_table(rows, [x for x in LINES if x.title not in FRAME_TITLES], "Component", TICK_MS)
-    frame = _component_table(rows, [x for x in LINES if x.title in FRAME_TITLES], "Area", FRAME_MS)
-    has_deck = any(line.machine == DECK_FF for line, _, _ in entries)
-    body = [*sim[2:], *frame[2:]]
-    busy = bool(body) and all(r.endswith(" (busy host) |") for r in body)
+    head = (
+        f"**Checked against the limit: {over} of {len(entries)} areas over budget**"
+        if over
+        else "**Checked against the limit: nothing over budget**"
+    )
+    sim = _component_table(rows, [x for x in CHECKED if x.title not in FRAME_TITLES], "Component")
+    tracked = _tracked_table(rows)
+    frame = _component_table(rows, [x for x in PASS_FAIL if x.title in FRAME_TITLES], "Area")
+    body = [*sim[2:], *tracked[2:], *frame[2:]]
+    busy = bool(body) and all(" (busy host) |" in r for r in body)
+    answer = _answer(rows)
     parts = [
+        *([answer] if answer else []),
         INTRO,
+        KEY,
         CARDS_HEAD,
         CARDS,
+        LONG_FRAME_NOTE,
         head,
         SIM_HEAD,
         "\n".join(sim),
+        *([TREND_HEAD, TREND_INTRO, "\n".join(tracked)] if tracked[2:] else []),
         FRAME_HEAD,
         "\n".join(frame),
-        *([DECK_NOTE] if has_deck else []),
         UNMEASURED,
         *([BUSY_NOTE] if busy else []),
         "Details: [performance ledger](docs/reference/performance.md).",

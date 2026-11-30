@@ -20,7 +20,7 @@ Covers `game/scripts/presentation/sound_*.gd`, `announcer.gd`, `music_player.gd`
 
 ## Performance
 
-Read [performance next](reference/performance-next.md) and the user's answers in [design answers](reference/design-answers-2026-11-08.md#performance-next-user-2026-11-11) (user, 2026-11-11), including "After performance next" for the order of work. Goal row: a 210-unit 3v3; hordes300 is a stress row. Measuring host: the Mac mini, no Steam Deck for now. Follow-up on the post-M7 spike: read the [performance ledger](reference/performance.md) and the [2026-11-05 spike](reference/performance-spike.md) fully.
+Read [performance next](reference/performance-next.md) and the user's answers in [design answers](reference/design-answers-2026-11-08.md#performance-next-user-2026-11-11) (user, 2026-11-11), including "After performance next" for the order of work. Goal row: a 210-unit 3v3; hordes300 is a stress row. Measuring host: the Mac mini, no Steam Deck for now. Follow-up on the post-M7 spike: read the [performance ledger](reference/performance.md), its archive's [post-M7 spike section](reference/performance-archive.md#post-m7-performance-spike-2026-11) and the [2026-11-05 spike](reference/performance-spike.md) fully.
 
 ## Unit avoidance (P5, P6)
 
