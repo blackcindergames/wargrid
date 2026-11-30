@@ -96,3 +96,12 @@ Next exact action: none for R1; later releases follow [development notes > Relea
 - Live: relay and web `/health` 200, `https://wargrid.pdstuber.dev/` 200. Hand-written player notes set with `gh release edit v0.14.0 --notes-file` (user, 2026-11-20), with F17 as a known issue.
 - After: `main` set to `0.15.0-dev`, full suite CASES 1239 CHECKS 152709 FAILURES 0, TESTS PASSED.
 - Unverified: the live site opened by a player after the deploy, the desktop zips on any machine, an online match on the live build, `--probe-relay` against the live relay.
+
+## 0.19.0 release (2026-11-30, tag `v0.19.0` on `748bf4ca`)
+
+- P20 lobby, P21 faction guide, P23 straight routes, P22 fog of war, F51 and the later `main` work since 0.18.1. Before the release, `main` `3d5348f6` on the test app passed an online fog match in Firefox and Safari (user, 2026-11-30).
+- Branch `release-0.19.0`: the first CI run went red on BI1 only (Linux and Windows suites, Linux exported suite): the test forced a prerelease launcher at a release version and expected the commit in the hello, which `hello_build` adds only on `-dev`. Fixed test-only in `748bf4ca`, green locally at `0.19.0` and `0.19.0-dev`; branch CI run 46415000890 green; `main` fast-forwarded to it.
+- Release run 46417480607 on `748bf4ca`: all jobs green; production Environment approved by the owner; the release has the Linux, macOS and Windows zips.
+- Live: web and relay `/health` 200. Hand-written player notes set with `gh release edit v0.19.0 --notes-file`, after a player-experience review.
+- After: `main` set to `0.20.0-dev`, full suite CASES 1942 CHECKS 166533 FAILURES 0, TESTS PASSED.
+- Unverified: the live site opened by a player after the deploy, the desktop zips on any machine, an online match on the live build.
