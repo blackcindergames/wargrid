@@ -953,7 +953,7 @@ Questions for the user (each **moves traces, needs a decision**; not proposed as
 
 ## 15 results (2026-11-08, c364e90 plus the Task 15 working tree, Apple M6, headless; nothing committed)
 
-Applies the approved T3 defaults ([Gate proposals](performance.md#gate-proposals-t3-2026-11-08)); no budget, F, BM6, Ashfall guard or sim and presentation code changed (`git diff --stat` touches only `game/benchmarks/run_movement.gd`, `game/benchmarks/run_combat.gd`, `game/tests/test_benchmark.gd`, `tools/run_benchmark.sh` and docs).
+Applies the approved T3 defaults ([Gate proposals](performance-archive.md#gate-proposals-t3-2026-11-08)); no budget, F, BM6, Ashfall guard or sim and presentation code changed (`git diff --stat` touches only `game/benchmarks/run_movement.gd`, `game/benchmarks/run_combat.gd`, `game/tests/test_benchmark.gd`, `tools/run_benchmark.sh` and docs).
 
 - Movement: `BUDGET_P95_MS` 1.82 / `BUDGET_P99_MS` 3.64 and a static `within` helper in `run_movement.gd`; a FAIL now returns false (exit 1). `run_benchmark.sh` counts `^BUDGET PASS ` = 2. Failing direction: scratch copy with p95 limit 0.1, `BUDGET FAIL open simulation_only`, `Movement budget exceeded for open`, exit 1.
 - Combat: `STRESS_CEILING` open 2.10 / 2.59, dense 2.64 / 3.95, hordes300 3.07 / 4.05 (dense is the rule value; the trimmed 1.93 / 2.27 stays the user's option). transports, defences, docks, ramp and frc call `_budget_ok` in their own branch (before their validity checks, so defences' 0 window chases and docks' 0 deaths do not hit the shared tail); hordes300 calls `_stress_ok`. `COMBAT BUDGET PASS` count 2 -> 7 in `run_benchmark.sh` (verified by running).

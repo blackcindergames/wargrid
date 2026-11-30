@@ -251,9 +251,6 @@ def trend_cells(rows: list[dict[str, str]], line: Line) -> tuple[str, str, str] 
     return value, _sparkline(same_method), _trend_vs(points, line) + busy
 
 
-PASS_FAIL = tuple(x for x in LINES if x.title not in {t.title for t in TRENDS})
-
-
 def areas(rows: list[dict[str, str]], lines: tuple[Line, ...] = LINES) -> list[tuple[Line, Point, Change]]:
     out = []
     for line in lines:
@@ -369,53 +366,106 @@ def _ledger_block(rows: list[dict[str, str]]) -> str:
     return f"{status_table(rows)}\n\nDetails:\n\n{details}"
 
 
-TREND_HEAD = "**Tracked, no route under the limit yet**"
-TREND_INTRO = (
-    "These areas are over their limit and no known change brings them under it yet, so they show only how they move: "
-    "the last run against the median of the three runs before it, with a change inside the run-to-run spread shown as same. "
-    "Recent runs: one bar per run, oldest first; each step is about 5% above or below those runs' median. "
-    "Stress = far more units than a real match; real 3v3 = a 3v3 team match measured on this Mac. Every limit is in the ledger."
+F = 5.5
+TICK_MS, FRAME_MS = 33.33, 16.67
+FRAME_TITLES = frozenset({"rendered tick-frame p95", "Ashfall tick-frame p95", "deck frame p95", "deck frame p99"})
+INTRO = (
+    "Performance in milliseconds (generated). The times are measured on this Mac. "
+    f'"On target" is that time times {F:g}, the measured slowdown of Firefox on a Steam Deck, the low-end device, so an estimate; '
+    "the Steam Deck rows are measured there. Limits are the adopted budgets in the ledger. "
+    "Simulation parts and the drawn frame are listed apart and are not added up. "
+    "\U0001f7e2 under 85% of the limit, \U0001f7e1 close, \U0001f534 over."
 )
+CARDS_HEAD = "**Budgets**"
+CARDS = "\n".join(
+    [
+        "| | Simulation tick | Rendering frame |",
+        "| --- | --- | --- |",
+        f"| Time available | {TICK_MS:g} ms (30 ticks per second) | {FRAME_MS:g} ms (60 frames per second) |",
+        f"| Adopted limit for the slowest 1% (p99), on target | {SIM_P99.target_ms:g} ms (movement) | {DECK_P99.target_ms:g} ms (CPU time, Steam Deck) |",
+        "| Proposed P99 target (a proposal, not adopted) | under 15 to 20 ms | under 12 ms |",
+    ]
+)
+SIM_HEAD = f"**Simulation, one tick ({TICK_MS:g} ms available)**"
+FRAME_HEAD = f"**Rendering, one frame ({FRAME_MS:g} ms available)**"
+UNMEASURED = (
+    "Not measured yet: how one tick splits into pathfinding, movement, bot decisions, combat, snapshot, spatial index and economy. "
+    "The profiler times zones inside a tick, but `perf_record.py` records only three (the simulation step, bots plus step, upkeep), "
+    "so a split needs new benchmark output; it is listed in the ledger, not built."
+)
+BUSY_NOTE = "The latest run of every area above was on a busy host."
 
 
-def _tracked_rows(rows: list[dict[str, str]]) -> list[str]:
-    out = []
-    for line in TRENDS:
-        cells = trend_cells(rows, line)
-        if cells is not None:
-            out.append(f"| {line.name} | {' | '.join(cells)} | {series(rows, line)[-1].date} |")
-    return out
+def _ms_bar(ms: float, span_ms: float) -> str:
+    if ms >= span_ms:
+        return f"{'\u2588' * BAR_CELLS}\u25b6"
+    filled = round(ms / span_ms * BAR_CELLS)
+    filled = max(1, filled) if ms > 0 else 0
+    return f"{'\u2588' * filled}{'\u2591' * (BAR_CELLS - filled)}"
+
+
+def _header(first: str) -> str:
+    return f"| {first} | Stat | This Mac | On target | Limit | Of the time available | Recent runs \u2192 | vs recent runs |"
+
+
+def _component_row(rows: list[dict[str, str]], line: Line, span_ms: float) -> tuple[float, str] | None:
+    points = series(rows, line)
+    cells = trend_cells(rows, line)
+    if not points or cells is None:
+        return None
+    pct = points[-1].worst_pct
+    mac = pct * line.budget.dev_ms / 100
+    on_deck = line.machine == DECK_FF
+    target = mac if on_deck else mac * F
+    name = f"**{line.name}**" if pct >= 100 else line.name
+    mac_cell = "measured on the Deck" if on_deck else f"{mac:.2f} ms"
+    cols = [
+        name,
+        line.budget.stat,
+        mac_cell,
+        f"{target:.2f} ms {_status(pct)[0]}",
+        f"{line.budget.target_ms:g} ms",
+        _ms_bar(target, span_ms),
+        cells[1],
+        cells[2],
+    ]
+    return target, f"| {' | '.join(cols)} |"
+
+
+def _component_table(rows: list[dict[str, str]], lines: list[Line], first: str, span_ms: float) -> list[str]:
+    built = [b for b in (_component_row(rows, line, span_ms) for line in lines) if b is not None]
+    return [
+        _header(first),
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+        *(r for _, r in sorted(built, reverse=True)),
+    ]
 
 
 def _readme_block(rows: list[dict[str, str]]) -> str:
-    entries = _sorted_entries(rows, PASS_FAIL)
+    entries = _sorted_entries(rows, LINES)
     over = _over(entries)
-    head = (
-        f"**Checked against the limit: {over} of {len(entries)} areas over budget**"
-        if over
-        else "**Checked against the limit: nothing over budget**"
-    )
-    tracked_rows, busy_note = _tracked_rows(rows), []
-    if tracked_rows and all(" (busy host)" in r for r in tracked_rows):
-        tracked_rows = [r.replace(" (busy host)", "") for r in tracked_rows]
-        busy_note = ["The latest run of every tracked area was on a busy host."]
-    tracked = [
-        "| Area | Latest on this Mac | Recent runs → | vs recent runs | As of |",
-        "| --- | --- | --- | --- | --- |",
-        *tracked_rows,
-    ]
+    head = f"**{over} of {len(entries)} areas over budget**" if over else "**Nothing over budget**"
+    sim = _component_table(rows, [x for x in LINES if x.title not in FRAME_TITLES], "Component", TICK_MS)
+    frame = _component_table(rows, [x for x in LINES if x.title in FRAME_TITLES], "Area", FRAME_MS)
+    has_deck = any(line.machine == DECK_FF for line, _, _ in entries)
+    body = [*sim[2:], *frame[2:]]
+    busy = bool(body) and all(r.endswith(" (busy host) |") for r in body)
     parts = [
-        "Performance against the low-end budget (generated):",
-        "\n".join([head, "", *_table_rows(entries)]),
-        CAPTION,
-        *([DECK_NOTE] if any(line.machine == DECK_FF for line, _, _ in entries) else []),
-        TREND_HEAD,
-        TREND_INTRO,
-        "\n".join(tracked),
-        *busy_note,
+        INTRO,
+        CARDS_HEAD,
+        CARDS,
+        head,
+        SIM_HEAD,
+        "\n".join(sim),
+        FRAME_HEAD,
+        "\n".join(frame),
+        *([DECK_NOTE] if has_deck else []),
+        UNMEASURED,
+        *([BUSY_NOTE] if busy else []),
         "Details: [performance ledger](docs/reference/performance.md).",
     ]
-    return "\n\n".join(parts)
+    text = "\n\n".join(parts)
+    return text.replace(" (busy host) |", " |") if busy else text
 
 
 def write_all(files: list[tuple[Path, str]]) -> None:

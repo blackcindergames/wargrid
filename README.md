@@ -106,40 +106,46 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 <!-- roadmap:end -->
 
 <!-- perf-table:begin -->
-Performance against the low-end budget (generated):
+Performance in milliseconds (generated). The times are measured on this Mac. "On target" is that time times 5.5, the measured slowdown of Firefox on a Steam Deck, the low-end device, so an estimate; the Steam Deck rows are measured there. Limits are the adopted budgets in the ledger. Simulation parts and the drawn frame are listed apart and are not added up. 🟢 under 85% of the limit, 🟡 close, 🔴 over.
 
-**Checked against the limit: 2 of 9 areas over budget**
+**Budgets**
 
-| Area | Status | Budget used | vs last run | As of |
-| --- | --- | --- | --- | --- |
-| **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 188% | 🆕 first run | 2026-11-22 |
-| **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 108% | 🆕 first run | 2026-11-22 |
-| Drawing the screen | 🟢 OK | ████████░░ 82% | 🔻 4% better | 2026-11-30 |
-| Drawing the screen, big map (Ashfall) | 🟢 OK | ███████░░░ 77% | 🔻 2% better | 2026-11-30 |
-| Combat, normal fights | 🟢 OK | ███████░░░ 76% | 🔺 1% worse | 2026-11-30 |
-| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 55% | ➖ same | 2026-11-30 |
-| Unit movement | 🟢 OK | ████░░░░░░ 48% | 🔺 3% worse | 2026-11-30 |
-| Unit movement, slowest moments | 🟢 OK | ████░░░░░░ 42% | 🔺 1% worse | 2026-11-30 |
-| Online play overhead | 🟢 OK | █░░░░░░░░░ 11% | ➖ same | 2026-11-30 |
+| | Simulation tick | Rendering frame |
+| --- | --- | --- |
+| Time available | 33.33 ms (30 ticks per second) | 16.67 ms (60 frames per second) |
+| Adopted limit for the slowest 1% (p99), on target | 20 ms (movement) | 33.3 ms (CPU time, Steam Deck) |
+| Proposed P99 target (a proposal, not adopted) | under 15 to 20 ms | under 12 ms |
 
-Percent of the limit for a low-end device, estimated from this Mac, except the Steam Deck rows, which are measured on the Deck (see the ledger for how). 🔺 = used more of the limit than last run. Small changes can be run-to-run noise. As of = when that area was last measured; areas drawn from rendered runs update only at milestone gates.
+**8 of 15 areas over budget**
+
+**Simulation, one tick (33.33 ms available)**
+
+| Component | Stat | This Mac | On target | Limit | Of the time available | Recent runs → | vs recent runs |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Combat, huge battles** | p95 | 3.20 ms | 17.61 ms 🔴 | 10 ms | █████░░░░░ | ▃▃▄▄█▅▅▅ | ➖ same, +2% (noise ±41%) |
+| **3v3 match, bots and simulation (real 3v3)** | p95 | 3.17 ms | 17.44 ms 🔴 | 10 ms | █████░░░░░ | ▄▇▇▆█▄▃▄ | ➖ same |
+| **3v3 match, simulation (real 3v3)** | p95 | 2.84 ms | 15.60 ms 🔴 | 10 ms | █████░░░░░ | ▃▅▅▄█▄▄▄ | ➖ same |
+| **Background upkeep, huge crowds** | mean | 2.05 ms | 11.29 ms 🔴 | 5 ms | ███░░░░░░░ | ▄▃▄▃▆▅▅▄ | 🔻 2% faster |
+| Combat, normal fights, slowest moments | p99 | 2.03 ms | 11.14 ms 🟢 | 20 ms | ███░░░░░░░ | ▅▃▃▃▇▄▄▄ | ➖ same |
+| Unit movement, slowest moments | p99 | 1.55 ms | 8.51 ms 🟢 | 20 ms | ███░░░░░░░ | ▁▄▅▄▅▄▄▄ | ➖ same, -1% (noise ±50%) |
+| **Background upkeep, armies on the move** | mean | 1.41 ms | 7.76 ms 🔴 | 5 ms | ██░░░░░░░░ | ▃▃▄▃▇▅▄▄ | 🔻 4% faster |
+| Combat, normal fights | p95 | 1.38 ms | 7.61 ms 🟢 | 10 ms | ██░░░░░░░░ | ▄▄▄▃▇▄▄▄ | ➖ same |
+| **3v3 match, background upkeep (real 3v3)** | mean | 1.11 ms | 6.09 ms 🔴 | 5 ms | ██░░░░░░░░ | ▄██▇█▄▃▃ | 🔻 2% faster |
+| Unit movement | p95 | 0.89 ms | 4.87 ms 🟢 | 10 ms | █░░░░░░░░░ | ▃▃▄▄▅▆▄▅ | ➖ same, -1% (noise ±50%) |
+| Online play overhead | p99 | 0.07 ms | 0.37 ms 🟢 | 3.3 ms | █░░░░░░░░░ | ▄▃▅▃▆▆▄▄ | 🔻 9% faster |
+
+**Rendering, one frame (16.67 ms available)**
+
+| Area | Stat | This Mac | On target | Limit | Of the time available | Recent runs → | vs recent runs |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | p99 | measured on the Deck | 35.86 ms 🔴 | 33.3 ms | ██████████▶ | ▄ | 🆕 first run |
+| **Steam Deck in Firefox, 3v3 match: CPU time per frame** | p95 | measured on the Deck | 31.32 ms 🔴 | 16.7 ms | ██████████▶ | ▄ | 🆕 first run |
+| Drawing the screen | p95 | 2.50 ms | 13.75 ms 🟢 | 16.7 ms | ████████░░ | ▄▂▄▅▂▃▅▄ | 🔺 5% slower |
+| Drawing the screen, big map (Ashfall) | p95 | 2.37 ms | 13.04 ms 🟢 | 16.7 ms | ████████░░ | ▄▄▃▄▃▄▅▄ | 🔻 1% faster |
 
 The two Steam Deck rows are one goal. The 3v3 match ran at 58 frames per second there on 2026-11-22, but the CPU work behind a frame must fit in 16.7 ms on most frames (p95) and 33.3 ms on the slowest (p99); the planned worker thread is the route to that, not yet measured on this build.
 
-**Tracked, no route under the limit yet**
-
-These areas are over their limit and no known change brings them under it yet, so they show only how they move: the last run against the median of the three runs before it, with a change inside the run-to-run spread shown as same. Recent runs: one bar per run, oldest first; each step is about 5% above or below those runs' median. Stress = far more units than a real match; real 3v3 = a 3v3 team match measured on this Mac. Every limit is in the ledger.
-
-| Area | Latest on this Mac | Recent runs → | vs recent runs | As of |
-| --- | --- | --- | --- | --- |
-| Background upkeep, huge crowds (stress) | mean 2.05 ms | ▄▃▄▃▆▅▅▄ | 🔻 2% faster | 2026-11-30 |
-| Combat, huge battles (stress) | p95 3.20 ms | ▃▃▄▄█▅▅▅ | ➖ same, +2% (noise ±41%) | 2026-11-30 |
-| Background upkeep, armies on the move (stress) | mean 1.41 ms | ▃▃▄▃▇▅▄▄ | 🔻 4% faster | 2026-11-30 |
-| Combat, big armies in the open (stress) | p95 1.96 ms | ▄▃▃▃▄▅▅▅ | ➖ same, -2% (noise ±41%) | 2026-11-30 |
-| Combat, big armies packed close (stress) | p95 1.87 ms | ▅▃▄▃▄▅▅▅ | ➖ same, +1% (noise ±41%) | 2026-11-30 |
-| 3v3 match, background upkeep (real 3v3) | mean 1.11 ms | ▄██▇█▄▃▃ | 🔻 2% faster | 2026-11-30 |
-| 3v3 match, simulation (real 3v3) | p95 2.84 ms | ▃▅▅▄█▄▄▄ | ➖ same | 2026-11-30 |
-| 3v3 match, bots and simulation (real 3v3) | p95 3.17 ms | ▄▇▇▆█▄▃▄ | ➖ same | 2026-11-30 |
+Not measured yet: how one tick splits into pathfinding, movement, bot decisions, combat, snapshot, spatial index and economy. The profiler times zones inside a tick, but `perf_record.py` records only three (the simulation step, bots plus step, upkeep), so a split needs new benchmark output; it is listed in the ledger, not built.
 
 Details: [performance ledger](docs/reference/performance.md).
 <!-- perf-table:end -->

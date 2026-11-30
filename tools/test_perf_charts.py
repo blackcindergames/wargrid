@@ -210,7 +210,7 @@ class PerfChartTest(unittest.TestCase):
             self.assertIn("| Unit movement |", ledger_text)
             self.assertIn("Details:", ledger_text)
             self.assertIn("movement p95:", ledger_text)
-            self.assertIn("Performance against the low-end budget (generated):", readme_text)
+            self.assertIn("Performance in milliseconds (generated).", readme_text)
             self.assertIn("| Unit movement |", readme_text)
             self.assertTrue(readme_text.startswith("top\n") and readme_text.endswith("bottom\n"))
             self.assertEqual(perf_chart.main(args), 0)
@@ -234,91 +234,97 @@ class PerfChartTest(unittest.TestCase):
         self.assertEqual(perf_chart.status_table([mv("a", "1.0")]).splitlines()[0], "**Nothing over budget**")
         self.assertIn(perf_chart.CAPTION, perf_chart.status_table(rows))
 
-    def test_readme_checked_rows_are_the_nine(self) -> None:
-        self.assertEqual(
-            [x.name for x in perf_chart.PASS_FAIL],
-            [
-                "Unit movement",
-                "Unit movement, slowest moments",
-                "Combat, normal fights",
-                "Combat, normal fights, slowest moments",
-                "Drawing the screen",
-                "Drawing the screen, big map (Ashfall)",
-                "Online play overhead",
-                "Steam Deck in Firefox, 3v3 match: CPU time per frame",
-                "Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments",
-            ],
-        )
+    def sim_table(self, rows: list[dict[str, str]]) -> list[str]:
+        return self.section(perf_chart._readme_block(rows), perf_chart.SIM_HEAD)
 
-    def test_readme_block_layout(self) -> None:
+    def section(self, block: str, head: str) -> list[str]:
+        parts = block.split("\n\n")
+        at = parts.index(head)
+        return parts[at + 1].splitlines()
+
+    def test_readme_block_is_one_generated_page_in_ms(self) -> None:
+        block = perf_chart._readme_block([mv("a", "0.707")])
+        self.assertTrue(block.startswith("Performance in milliseconds (generated)."))
+        self.assertTrue(block.endswith("Details: [performance ledger](docs/reference/performance.md)."))
+        for banned in ("Budget used", "% of budget", "\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588"):
+            self.assertNotIn(banned, block)
+
+    def test_budget_cards_show_both_budgets_and_proposals(self) -> None:
+        cards = self.section(perf_chart._readme_block([mv("a", "1.0")]), perf_chart.CARDS_HEAD)
+        text = "\n".join(cards)
+        self.assertIn("33.33 ms", text)
+        self.assertIn("16.67 ms", text)
+        self.assertIn("under 15 to 20 ms", text)
+        self.assertIn("under 12 ms", text)
+        self.assertIn("proposal", text.lower())
+        self.assertIn("not adopted", text.lower())
+
+    def test_component_row_reads_ms_on_this_mac_and_on_target(self) -> None:
+        sim = self.sim_table([mv("a", "0.707")])
+        self.assertEqual(sim[0], perf_chart._header("Component"))
+        cells = [c.strip() for c in sim[2].strip("|").split("|")]
+        self.assertEqual(cells[:5], ["Unit movement", "p95", "0.71 ms", "3.89 ms \U0001f7e2", "10 ms"])
+        self.assertRegex(cells[5], r"^\u2588+\u2591+$")
+        self.assertEqual(len(cells[5]), perf_chart.BAR_CELLS)
+
+    def test_component_over_limit_is_marked_and_sorted_first(self) -> None:
+        rows = [mv("a", "0.5"), row(label="a", metric="step", scenario="team_match:profile", p95_ms="2.176")]
+        sim = self.sim_table(rows)
+        self.assertTrue(
+            sim[2].startswith("| **3v3 match, simulation (real 3v3)** | p95 | 2.18 ms | 11.97 ms \U0001f534 |")
+        )
+        self.assertTrue(sim[3].startswith("| Unit movement |"))
+
+    def test_sim_and_frame_rows_are_apart(self) -> None:
         rows = [
-            mv("a", "2.73"),
-            row(label="a", metric="combat_tick", scenario="hordes300", p95_ms="2.9"),
-            row(label="a", metric="plumbing", scenario="combat_hordes300:profile", mean_ms="1.93"),
+            mv("a", "0.707"),
+            row(label="a", metric="tick_frame", scenario="open", p95_ms="2.4", method="tick-frame"),
+            deck("d", "30.88", "35.86"),
         ]
-        lines = perf_chart._readme_block(rows).splitlines()
-        expected = [
-            "Performance against the low-end budget (generated):",
-            "**Checked against the limit: 1 of 1 areas over budget**",
-            "| Area | Status | Budget used | vs last run | As of |",
-        ]
-        self.assertEqual([x for x in lines if x][:3], expected)
-        keep = [x for x in lines if x]
-        at = keep.index(perf_chart.CAPTION) - 1
-        self.assertTrue(keep[at].startswith("| **Unit movement** |"))
-        self.assertEqual(
-            keep[at + 1 : at + 5],
-            [
-                perf_chart.CAPTION,
-                perf_chart.TREND_HEAD,
-                perf_chart.TREND_INTRO,
-                "| Area | Latest on this Mac | Recent runs → | vs recent runs | As of |",
-            ],
-        )
-        tracked = keep[at + 6 : -1]
-        self.assertEqual(len(tracked), 2)
-        self.assertTrue(tracked[0].startswith("| Background upkeep, huge crowds (stress) |"))
-        self.assertTrue(tracked[1].startswith("| Combat, huge battles (stress) |"))
-        self.assertEqual(keep[-1], "Details: [performance ledger](docs/reference/performance.md).")
-        for text in keep[at + 1 :]:
-            for banned in ("\U0001f534", "% of"):
-                self.assertNotIn(banned, text)
+        block = perf_chart._readme_block(rows)
+        sim, frame = "\n".join(self.sim_table(rows)), "\n".join(self.section(block, perf_chart.FRAME_HEAD))
+        self.assertIn("Unit movement", sim)
+        self.assertNotIn("Drawing the screen", sim)
+        self.assertNotIn("Steam Deck", sim)
+        self.assertIn("| Drawing the screen | p95 | 2.40 ms | 13.20 ms \U0001f7e2 | 16.7 ms |", frame)
+        self.assertNotIn("Unit movement", frame)
 
-    def test_readme_block_names_a_busy_host_once_when_every_tracked_run_was_busy(self) -> None:
+    def test_deck_rows_are_measured_on_the_deck_not_scaled(self) -> None:
+        rows = [deck("d", "30.88", "35.86")]
+        frame = self.section(perf_chart._readme_block(rows), perf_chart.FRAME_HEAD)
+        p95 = next(r for r in frame if "CPU time per frame**" in r and "slowest" not in r)
+        cells = [c.strip() for c in p95.strip("|").split("|")]
+        self.assertEqual(cells[2:5], ["measured on the Deck", "30.88 ms \U0001f534", "16.7 ms"])
+        self.assertIn(perf_chart.DECK_NOTE, perf_chart._readme_block(rows))
+        self.assertNotIn(perf_chart.DECK_NOTE, perf_chart._readme_block([mv("a", "1.0")]))
+
+    def test_ms_bar(self) -> None:
+        self.assertEqual(perf_chart.BAR_CELLS, 10)
+        self.assertEqual(perf_chart._ms_bar(0.0, 33.33), "\u2591" * 10)
+        self.assertEqual(perf_chart._ms_bar(0.1, 33.33), "\u2588" + "\u2591" * 9)
+        self.assertEqual(perf_chart._ms_bar(16.665, 33.33), "\u2588" * 5 + "\u2591" * 5)
+        self.assertEqual(perf_chart._ms_bar(33.33, 33.33), "\u2588" * 10 + "\u25b6")
+        self.assertEqual(perf_chart._ms_bar(80.0, 33.33), "\u2588" * 10 + "\u25b6")
+
+    def test_readme_headline_counts_areas_over(self) -> None:
+        rows = [mv("a", "2.73"), row(label="a", metric="combat_tick", scenario="contact", p95_ms="0.1")]
+        self.assertIn("**1 of 2 areas over budget**", perf_chart._readme_block(rows))
+        self.assertIn("**Nothing over budget**", perf_chart._readme_block([mv("a", "0.1")]))
+
+    def test_readme_names_a_busy_host_once_when_every_row_was_busy(self) -> None:
         busy = [
-            row(label="a", metric="combat_tick", scenario="hordes300", p95_ms="2.9", load="3.0"),
-            row(label="a", metric="plumbing", scenario="combat_hordes300:profile", mean_ms="1.93", load="3.0"),
+            mv("a", "1.0", load="3.0"),
+            row(label="a", metric="combat_tick", scenario="contact", p95_ms="1.0", load="3.0"),
         ]
         self.assertEqual(perf_chart._readme_block(busy).count("busy host"), 1)
         mixed = [busy[0], {**busy[1], "load": "1.0"}]
-        self.assertNotIn("every tracked area", perf_chart._readme_block(mixed))
+        self.assertGreater(perf_chart._readme_block(mixed).count("busy host"), 0)
+        self.assertNotIn("every area", perf_chart._readme_block(mixed))
 
-    def test_deck_rows_feed_only_the_deck_lines(self) -> None:
-        p95, p99 = (next(x for x in perf_chart.LINES if x.title == t) for t in ("deck frame p95", "deck frame p99"))
-        rows = [deck("d", "30.88", "35.86"), mv("a", "1.0")]
-        self.assertEqual([x.worst_pct for x in perf_chart.series(rows, p95)], [30.88 / 16.7 * 100])
-        self.assertEqual([x.worst_pct for x in perf_chart.series(rows, p99)], [35.86 / 33.3 * 100])
-        on_dev = row(label="x", metric="frame_cpu", scenario="team", p95_ms="1.0", p99_ms="1.0")
-        self.assertEqual(perf_chart.series([on_dev], p95), [])
-        on_deck = {**mv("d", "9.0"), "machine": perf_chart.DECK_FF}
-        self.assertEqual(perf_chart.series([on_deck], perf_chart.LINES[0]), [])
-
-    def test_deck_lines_are_checked_and_counted(self) -> None:
-        rows = [deck("d", "30.88", "35.86")]
-        name = "Steam Deck in Firefox, 3v3 match: CPU time per frame"
-        self.assertTrue(self.table_row(rows, name).startswith(f"| **{name}** | \U0001f534 Over |"))
-        self.assertTrue(self.table_row(rows, f"{name}, slowest moments").startswith("| **"))
-        self.assertEqual(perf_chart.status_table(rows).splitlines()[0], "**2 of 2 areas over budget**")
-        block = perf_chart._readme_block(rows)
-        self.assertIn("**Checked against the limit: 2 of 2 areas over budget**", block)
-        self.assertNotIn("Not measured yet", block)
-        self.assertIn(perf_chart.DECK_NOTE, block)
-        without_deck = perf_chart._readme_block([mv("a", "1.0")])
-        self.assertNotIn("Not measured yet", without_deck)
-        self.assertNotIn(perf_chart.DECK_NOTE, without_deck)
-
-    def test_readme_headline_when_nothing_checked_is_over(self) -> None:
-        self.assertIn("**Checked against the limit: nothing over budget**", perf_chart._readme_block([mv("a", "1.0")]))
+    def test_readme_lists_what_is_not_measured(self) -> None:
+        block = perf_chart._readme_block([mv("a", "1.0")])
+        self.assertIn(perf_chart.UNMEASURED, block)
+        self.assertIn("pathfinding", perf_chart.UNMEASURED)
 
     def test_ledger_keeps_every_verdict(self) -> None:
         rows = [
