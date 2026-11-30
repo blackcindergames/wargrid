@@ -17,7 +17,7 @@ const DEUTAN: Array = [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.0
 const MIN_DELTA_E: float = 20.0
 
 func cases() -> Array[Callable]:
-	return [test_sort_key_orders_layers_then_depth, test_unit_in_front_of_factory_draws_later, test_unit_behind_factory_draws_earlier, test_air_kind_draws_above_ground, test_build_one_submission, test_empty_state, test_rise_from_work, test_damage_stage_edges, test_building_rises_with_work, test_supply_stack_shrinks, test_small_pile_inside_footprint, test_shadow_only_with_flag, test_lab_roles_mapped, test_back_to_front_across_objects, test_lifts_clear_unit_height, test_top_lift_by_role, test_golden_output, test_shot_dash, test_laser_beam, test_depth_order_matches_sorted, test_unit_item_rewrite_leaves_nothing_stale, test_structure_items_follow_units, test_scrap_tier_picks_the_turret, test_team_colours_by_player, test_team_colours_delta_e, test_colour_remap_reset_between_matches, test_one_v_one_colours_unchanged]
+	return [test_sort_key_orders_layers_then_depth, test_unit_in_front_of_factory_draws_later, test_unit_behind_factory_draws_earlier, test_air_kind_draws_above_ground, test_build_one_submission, test_empty_state, test_rise_from_work, test_damage_stage_edges, test_building_rises_with_work, test_supply_stack_shrinks, test_small_pile_inside_footprint, test_shadow_only_with_flag, test_lab_roles_mapped, test_back_to_front_across_objects, test_lifts_clear_unit_height, test_top_lift_by_role, test_golden_output, test_shot_dash, test_rocket_streak, test_laser_beam, test_depth_order_matches_sorted, test_unit_item_rewrite_leaves_nothing_stale, test_structure_items_follow_units, test_scrap_tier_picks_the_turret, test_team_colours_by_player, test_team_colours_delta_e, test_colour_remap_reset_between_matches, test_one_v_one_colours_unchanged]
 
 func _find(items: Array[Dictionary], id: int) -> Dictionary:
 	for item in items:
@@ -206,14 +206,14 @@ func test_top_lift_by_role(runner) -> bool:
 	runner.check(WorldBatch.top_lift("usa_power_plant") > WorldBatch.top_lift("usa_barracks"), "WB17 the power plant's drums rise above a barracks")
 	return true
 
-const GOLDEN_COLORS := "6ff9d5c19226508f85f1f8fddaab6044daee82b0743b3641b2dbf4e68469affe"
+const GOLDEN_COLORS := "89be5dc8673c15a0e4b16d5dd1da1b918d6c7754a8eeeec657d0f68ab7846895"
 const GOLDEN_SHAPES: Array = [
-	[4584, 2528189.76562917, 5371744.51082993], [4604, 2531852.61645162, 5384153.84062195],
-	[4906, 2767805.7649883, 5693632.51105881], [4926, 2771468.61581075, 5706041.84085083],
-	[5282, 2913652.69561863, 6057168.74044418], [5302, 2917315.54644108, 6069578.07023621],
-	[5604, 3153268.69497776, 6379056.74067307], [5624, 3156931.54580021, 6391466.07046509],
-	[5928, 3260397.92613751, 6677565.4582634], [5948, 3264060.77695996, 6689974.78805542],
-	[6250, 3500013.92549664, 6999453.45849228], [6270, 3503676.77631909, 7011862.7882843],
+	[4584, 2528189.76562917, 5371744.51082993], [4606, 2532730.33077657, 5385621.2691803],
+	[4906, 2767805.7649883, 5693632.51105881], [4928, 2772346.3301357, 5707509.26940918],
+	[5282, 2913652.69561863, 6057168.74044418], [5304, 2918193.26076603, 6071045.49879456],
+	[5604, 3153268.69497776, 6379056.74067307], [5626, 3157809.26012516, 6392933.49902344],
+	[5928, 3260397.92613751, 6677565.4582634], [5950, 3264938.49128491, 6691442.21661377],
+	[6250, 3500013.92549664, 6999453.45849228], [6272, 3504554.49064404, 7013330.21684265],
 ]
 const SUM_TOLERANCE := 0.01 # libm trig differs by 1 ulp across platforms (1.5e-5 px, CI run 43101932602)
 
@@ -312,12 +312,34 @@ func test_shot_dash(runner) -> bool:
 	var later := WorldBatch.new()
 	first.build([], {}, 0, false, [{"type": &"dash", "anchor": Vector2(2, 2), "to": Vector2(6, 2), "age": 0, "id": 1}])
 	later.build([], {}, 0, false, [{"type": &"dash", "anchor": Vector2(2, 2), "to": Vector2(6, 2), "age": 4, "id": 1}])
-	runner.check(first.triangle_count == 2 and later.triangle_count == 2, "W7 a dash is one quad (2 triangles), got %d" % first.triangle_count)
-	var reach: float = 0.0
-	for a: Vector2 in first.points:
-		for b: Vector2 in first.points: reach = maxf(reach, a.distance_to(b))
-	runner.check(reach > 11.0 and reach < 14.0, "W7 the dash is about 12 px long, got %f" % reach)
+	runner.check(first.triangle_count == 4 and later.triangle_count == 4 and first.colors[0] == WorldBatch.EDGE_COLOR and first.colors[6] == WorldBatch.DASH_COLOR, "W7 a dash is a light quad over a dark edge, got %d triangles" % first.triangle_count)
+	var reach: float = _reach(first.points)
+	runner.check(reach > 13.0 and reach < 16.0, "W7 the dash is about 14 px long with its edge, got %f" % reach)
 	runner.check(first.points != later.points and (later.points[0].x - first.points[0].x) > 0.0, "W7 the dash flies toward the target")
+	return true
+
+func _reach(points: PackedVector2Array) -> float:
+	var reach: float = 0.0
+	for a: Vector2 in points:
+		for b: Vector2 in points: reach = maxf(reach, a.distance_to(b))
+	return reach
+
+func test_rocket_streak(runner) -> bool:
+	var director = Director.new()
+	var none: Array[Dictionary] = []
+	var objects: Array[Dictionary] = _objects()
+	objects[0].kind = "usa_rocket_infantry"
+	objects[1].kind = "usa_rifle_infantry"
+	director.update(objects)
+	director.collect_step(1, _shot(1, 2) + _shot(2, 1), none)
+	director.update(objects)
+	var dashes: Array = director.effects().filter(func(effect: Dictionary) -> bool: return effect.type == &"dash")
+	var rockets: Array = dashes.map(func(effect: Dictionary) -> bool: return effect.rocket)
+	runner.check(dashes.size() == 2 and rockets == [true, false], "W9 a Rocket Trooper's shot is a rocket, a Rifleman's is not, got %s" % [dashes])
+	var rocket := WorldBatch.new()
+	rocket.build([], {}, 0, false, [{"type": &"dash", "anchor": Vector2(2, 2), "to": Vector2(6, 2), "age": 4, "id": 1, "rocket": true}])
+	runner.check(rocket.triangle_count == 8 and rocket.colors.has(WorldBatch.BEAM_CORE) and rocket.colors.has(WorldBatch.ROCKET_FLAME) and rocket.colors.has(Color(WorldBatch.EDGE_COLOR, 0.0)), "W9 a rocket is a white head, a flame and a fading smoke tail, got %d triangles" % rocket.triangle_count)
+	runner.check(_reach(rocket.points) > 18.0, "W9 the rocket with its tail is longer than a bullet streak, got %f" % _reach(rocket.points))
 	return true
 
 func test_laser_beam(runner) -> bool:
@@ -337,15 +359,15 @@ func test_laser_beam(runner) -> bool:
 	runner.check(not director.effects().any(func(effect: Dictionary) -> bool: return effect.type == &"hit") and director.effects().any(func(effect: Dictionary) -> bool: return effect.type == &"muzzle"), "W8 the muzzle flash shows and no hit flash lands on the target")
 	for i in Director.BEAM_TICKS: director.update(objects)
 	runner.check(not director.effects().any(func(effect: Dictionary) -> bool: return effect.type == &"beam"), "W8 the beam is gone after %d ticks" % Director.BEAM_TICKS)
-	var batch := WorldBatch.new()
-	batch.build([], {}, 0, false, [{"type": &"beam", "anchor": Vector2(6, 4), "to": Vector2(5, 2), "age": 0, "id": 3}])
-	var reach: float = 0.0
-	for a: Vector2 in batch.points:
-		for b: Vector2 in batch.points: reach = maxf(reach, a.distance_to(b))
-	runner.check(batch.triangle_count == 4 and reach > 20.0 and batch.colors[0] == Color(WorldBatch.BEAM_COLOR, WorldBatch.BEAM_GLOW_ALPHA), "W8 a beam is a long magenta glow around a bright core, got %d triangles, reach %f" % [batch.triangle_count, reach])
+	var early := WorldBatch.new()
+	early.build([], {}, 0, false, [{"type": &"beam", "anchor": Vector2(6, 4), "to": Vector2(5, 2), "age": Director.DASH_TICKS - 2, "id": 3}])
+	runner.check(early.triangle_count == 0, "W8 nothing shows before the streak reaches the cut point, got %d triangles" % early.triangle_count)
 	var arrived := WorldBatch.new()
 	arrived.build([], {}, 0, false, [{"type": &"beam", "anchor": Vector2(6, 4), "to": Vector2(5, 2), "age": Director.DASH_TICKS - 1, "id": 3}])
-	runner.check(arrived.triangle_count == 6, "W8 when the streak reaches the cut point a burst shows there, got %d triangles" % arrived.triangle_count)
+	runner.check(arrived.triangle_count == 12 and _reach(arrived.points) > 20.0 and arrived.colors.has(WorldBatch.BEAM_CORE) and arrived.colors.has(WorldBatch.EDGE_COLOR), "W8 then a long white beam with a dark edge, a burst and a puff, got %d triangles, reach %f" % [arrived.triangle_count, _reach(arrived.points)])
+	var after := WorldBatch.new()
+	after.build([], {}, 0, false, [{"type": &"beam", "anchor": Vector2(6, 4), "to": Vector2(5, 2), "age": Director.BEAM_TICKS - 1, "id": 3}])
+	runner.check(after.triangle_count == 2, "W8 the smoke puff outlasts the beam, got %d triangles" % after.triangle_count)
 	return true
 
 func test_depth_order_matches_sorted(runner) -> bool:

@@ -25,12 +25,12 @@ const RING_SEGMENTS := 8
 const RING_FILL_ALPHA := 0.25
 const RING_LINE_ALPHA := 0.9
 const DASH_COLOR := Color("fff2b0")
-# Zero Hour's point-defence beam colour (InnerColor 255, 0, 180): no shot or flash uses it.
-const BEAM_COLOR := Color("ff00b4")
-const BEAM_CORE := Color("ffd9f2")
-const BEAM_GLOW_ALPHA := 0.55
-const BEAM_GLOW_HALF_WIDTH := 3.0
-const BEAM_CORE_HALF_WIDTH := 0.9
+# Weapon families differ by shape and timing, not hue (user, 2026-11-15); the dark edge keeps light effects readable on sand.
+const EDGE_COLOR := Color("2b2620")
+const BEAM_COLOR := Color("fff4dc")
+const BEAM_CORE := Color("ffffff")
+const ROCKET_FLAME := Color("ffb347")
+const ROCKET_TAIL := 20.0
 const DASH_HALF_LENGTH := 6.0
 const DASH_HALF_WIDTH := 1.0
 const DASH_FROM_LIFT := 16.0
@@ -283,27 +283,49 @@ func _append_effect(effect: Dictionary) -> void:
 		&"hit": _append_quad(at + Vector2(0, -8), 3.0 + age, _quad_colors_for(Color(HIT_COLOR, 1.0 - age / 6.0)))
 		&"fade": _append_quad(at, 9.0, _quad_colors_for(Color(FADE_COLOR, 0.6 * (1.0 - age / Director.FADE_TICKS))))
 		&"beam": _append_beam(at + Vector2(0, -DASH_FROM_LIFT), Iso.world_to_plane(effect.to) + Vector2(0, -DASH_TO_LIFT), age)
-		&"dash": _append_dash(at + Vector2(0, -DASH_FROM_LIFT), Iso.world_to_plane(effect.to) + Vector2(0, -DASH_TO_LIFT), (age + 1.0) / (Director.DASH_TICKS + 1))
+		&"dash": _append_dash(at + Vector2(0, -DASH_FROM_LIFT), Iso.world_to_plane(effect.to) + Vector2(0, -DASH_TO_LIFT), (age + 1.0) / (Director.DASH_TICKS + 1), effect.get("rocket", false))
 
-# A short bright streak on its way from the attacker to the target, as one quad.
-func _append_dash(from: Vector2, to: Vector2, along: float) -> void:
+# A short bright streak with a dark edge on its way from the attacker to the target; a rocket is a white head with a flame and a smoke tail.
+func _append_dash(from: Vector2, to: Vector2, along: float, rocket: bool) -> void:
 	var centre: Vector2 = from.lerp(to, along)
 	var direction: Vector2 = (to - from).normalized()
-	var half: Vector2 = direction * DASH_HALF_LENGTH
-	var side: Vector2 = direction.orthogonal() * DASH_HALF_WIDTH
-	var a: Vector2 = centre - half - side
-	var b: Vector2 = centre + half - side
-	var c: Vector2 = centre + half + side
-	var d: Vector2 = centre - half + side
-	points.append_array(PackedVector2Array([a, b, c, a, c, d]))
-	colors.append_array(_quad_colors_for(DASH_COLOR))
+	if rocket:
+		_append_rocket(from, centre, direction)
+		return
+	_append_box(centre, direction, DASH_HALF_LENGTH + 1.0, DASH_HALF_WIDTH + 1.0, EDGE_COLOR)
+	_append_box(centre, direction, DASH_HALF_LENGTH, DASH_HALF_WIDTH, DASH_COLOR)
 
-# A magenta glow around a bright core from the laser to the cut point, and a burst there once the streak arrives.
+func _append_rocket(from: Vector2, head: Vector2, direction: Vector2) -> void:
+	var back: Vector2 = head - direction * minf(ROCKET_TAIL, from.distance_to(head))
+	var wide: Vector2 = direction.orthogonal() * 1.5
+	var thin: Vector2 = direction.orthogonal() * 0.5
+	var smoke := Color(EDGE_COLOR, 0.9)
+	var gone := Color(EDGE_COLOR, 0.0)
+	points.append_array(PackedVector2Array([head - wide, head + wide, back + thin, head - wide, back + thin, back - thin]))
+	colors.append_array(PackedColorArray([smoke, smoke, gone, smoke, gone, gone]))
+	_append_box(head - direction * 3.0, direction, 3.0, 1.5, ROCKET_FLAME)
+	_append_quad(head, 3.0, _quad_colors_for(EDGE_COLOR))
+	_append_quad(head, 2.0, _quad_colors_for(BEAM_CORE))
+
+func _append_box(centre: Vector2, direction: Vector2, half_length: float, half_width: float, color: Color) -> void:
+	var half: Vector2 = direction * half_length
+	var side: Vector2 = direction.orthogonal() * half_width
+	points.append_array(PackedVector2Array([centre - half - side, centre + half - side, centre + half + side, centre - half - side, centre + half + side, centre - half + side]))
+	colors.append_array(_quad_colors_for(color))
+
+# Once the streak reaches the cut point: a white beam with a dark edge from the laser, a white burst there, then a smoke puff.
 func _append_beam(from: Vector2, to: Vector2, age: float) -> void:
-	var alpha: float = 1.0 - age / Director.BEAM_TICKS
-	_append_line(from, to, BEAM_GLOW_HALF_WIDTH, Color(BEAM_COLOR, BEAM_GLOW_ALPHA * alpha))
-	_append_line(from, to, BEAM_CORE_HALF_WIDTH, Color(BEAM_CORE, alpha))
-	if age >= Director.DASH_TICKS - 1: _append_quad(to, 3.0 + 2.0 * (age - Director.DASH_TICKS + 1), _quad_colors_for(Color(BEAM_COLOR, alpha)))
+	var lit: float = age - (Director.DASH_TICKS - 1)
+	if lit < 0.0: return
+	_append_quad(to, 5.0, _quad_colors_for(Color(EDGE_COLOR, 0.8 * (1.0 - lit / Director.PUFF_TICKS))))
+	var alpha: float = clampf((10.0 - lit) / 6.0, 0.0, 1.0)
+	if alpha > 0.0:
+		_append_line(from, to, 4.0, Color(EDGE_COLOR, alpha))
+		_append_line(from, to, 2.0, Color(BEAM_COLOR, alpha))
+		_append_line(from, to, 1.0, Color(BEAM_CORE, alpha))
+	if lit < 4.0:
+		_append_quad(to, 3.5 + lit, _quad_colors_for(EDGE_COLOR))
+		_append_quad(to, 2.0 + lit, _quad_colors_for(BEAM_CORE))
 
 func _append_line(from: Vector2, to: Vector2, half_width: float, color: Color) -> void:
 	var side: Vector2 = (to - from).normalized().orthogonal() * half_width
