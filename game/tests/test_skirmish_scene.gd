@@ -71,7 +71,7 @@ func test_far_view_picks_a_rifleman(runner) -> bool:
 	camera.force_update_scroll()
 	var box: Rect2 = view._pick_bounds(view._rows.index_of(ids.infantry))
 	var screen: Rect2 = view.get_global_transform_with_canvas() * box
-	runner.check(screen.size.x >= 15.0 and screen.size.y >= 7.0, "CK16 a rifleman's pick box at the farthest stop is about 16 x 8 screen px, got %s" % screen.size)
+	runner.check(screen.size.x >= 15.0 and screen.size.y >= 7.0, "CK20 a rifleman's pick box at the farthest stop is about 16 x 8 screen px, got %s" % screen.size)
 	var helper := BaseScene.new()
 	var inset: Vector2 = Vector2.ONE / camera.zoom.x
 	# The left half only: the arena's tank one cell to the right is drawn in front and wins the overlap.
@@ -79,7 +79,7 @@ func test_far_view_picks_a_rifleman(runner) -> bool:
 		main.orders.selected_ids.clear()
 		helper.pointer(main, point, MOUSE_BUTTON_LEFT, true)
 		helper.pointer(main, point, MOUSE_BUTTON_LEFT, false)
-		runner.check(main.orders.selected_ids == [ids.infantry], "CK16 a click 1 screen px inside the rifleman's box at the farthest stop selects it, at %s got %s" % [point, main.orders.selected_ids])
+		runner.check(main.orders.selected_ids == [ids.infantry], "CK20 a click 1 screen px inside the rifleman's box at the farthest stop selects it, at %s got %s" % [point, main.orders.selected_ids])
 	main.free()
 	return true
 

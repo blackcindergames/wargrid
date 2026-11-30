@@ -90,7 +90,7 @@ func follow(event: InputEvent) -> void:
 		return
 	var button := event as InputEventMouseButton
 	if button == null or button.pressed: return
-	if button.button_index == MOUSE_BUTTON_MIDDLE: _release_middle()
+	if button.button_index == MOUSE_BUTTON_MIDDLE: _release_middle(button.position)
 	if button.button_index != MOUSE_BUTTON_RIGHT or _press == null: return
 	var press: InputEventMouseButton = _press
 	_press = null
@@ -98,10 +98,11 @@ func follow(event: InputEvent) -> void:
 	# A release far from the press with no motion between is a drag too.
 	elif button.position.distance_to(press.position) <= SLOP and not _screen.menu_open() and not _screen.input_over(): _screen.orders.handle(press)
 
-func _release_middle() -> void:
+# A release far from the press with no motion between is a drag too.
+func _release_middle(at: Vector2) -> void:
 	if not _grabbing: return
 	_grabbing = false
-	if not _middle_far and Time.get_ticks_msec() - _middle_msec < CLICK_MSEC and not _screen.menu_open() and not _screen.input_over(): _screen.reset_zoom()
+	if not _middle_far and at.distance_to(_middle_press.position) <= CLICK_PX and Time.get_ticks_msec() - _middle_msec < CLICK_MSEC and not _screen.menu_open() and not _screen.input_over(): _screen.reset_zoom()
 
 func drop() -> void:
 	_press = null

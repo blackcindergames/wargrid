@@ -32,6 +32,9 @@ var _ctrl: bool = false
 var _alt: bool = false
 # Native macOS sends trackpad scrolls as pan gestures, so its wheel events are notches with a small accelerated factor.
 var wheel_notches: bool = OS.get_name() == "macOS"
+# A browser's pixel-mode notch is factor 3 (100 px x 0.03), so a web burst needs that much per stop.
+var wheel_step: float = 3.0 if OS.has_feature("web") else 1.0
+var now_msec: Callable = Time.get_ticks_msec
 var _wheel_msec: int = -WHEEL_QUIET_MSEC
 var _wheel_direction: int = 0
 var _wheel_sum: float = 0.0
@@ -84,12 +87,12 @@ func _wheel_zoom(event: InputEvent) -> bool:
 	var wheel := event as InputEventMouseButton
 	if wheel == null or not wheel.pressed or not wheel.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: return false
 	var direction: int = 1 if wheel.button_index == MOUSE_BUTTON_WHEEL_UP else -1
-	var now: int = Time.get_ticks_msec()
+	var now: int = now_msec.call()
 	var quiet: bool = now - _wheel_msec >= WHEEL_QUIET_MSEC or direction != _wheel_direction
 	_wheel_msec = now
 	_wheel_direction = direction
 	_wheel_sum = 0.0 if quiet else _wheel_sum + wheel.factor
-	if not (quiet or wheel_notches or _wheel_sum >= 1.0): return true
+	if not (quiet or wheel_notches or _wheel_sum >= wheel_step): return true
 	_wheel_sum = 0.0
 	_screen.change_zoom(direction, wheel.position)
 	return true

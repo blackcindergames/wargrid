@@ -118,7 +118,7 @@ func _ready() -> void:
 	view_player = local_player
 	# The launcher may have seen the focus-out during the scene load; headless has no window focus to read.
 	_focused = DisplayServer.get_name() == "headless" or DisplayServer.window_is_focused()
-	get_viewport().size_changed.connect(func() -> void: _pointer_in = false) # the cached pointer is in the old picture's coordinates
+	get_viewport().size_changed.connect(_resized)
 	if driver == null: driver = OfflineDriver.new(local_player)
 	_result_panel = ResultPanel.new()
 	_result_panel.play_again_pressed.connect(_play_again)
@@ -223,6 +223,10 @@ func _place_floor() -> void:
 
 func _place_perf() -> void:
 	_perf.place(_playtest.slot_for(_perf.size))
+
+func _resized() -> void:
+	_pointer_in = false # the cached pointer is in the old picture's coordinates
+	if map_size != Vector2.ZERO: _move_camera(_camera.position) # a wider window needs a wider margin
 
 func _reset_camera() -> void:
 	_jump_back = null

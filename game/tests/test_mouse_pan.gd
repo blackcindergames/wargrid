@@ -313,6 +313,8 @@ func test_trackpad_scroll_pans_and_pinch_zooms(runner) -> bool:
 	_pinch(port, 1.0 / 1.3)
 	main.ease_zoom(1.0)
 	runner.check(main.zoom_stop == stop + 2 and is_equal_approx(camera.zoom.x, main.stop_zoom(stop + 2)), "MP11 a pinch in reverse steps back, got %d" % main.zoom_stop)
+	_pinch(port, 0.0)
+	runner.check(main.zoom_stop == stop + 2, "MP11 a zero pinch factor returns at once and keeps the stop, got %d" % main.zoom_stop)
 	port.free()
 	overlays._end(saved)
 	return true
@@ -343,20 +345,25 @@ func test_wheel_bursts_step_once_per_notch_worth(runner) -> bool:
 	var scene: Array = await EdgeTests.new()._scene(runner, overlays, BaseScene.HUD_SIZES[0])
 	var port: SubViewport = scene[0]
 	var main = scene[1]
+	var clock: Array[int] = [1000]
+	main.orders.now_msec = func() -> int: return clock[0]
 	main.orders.wheel_notches = false
 	var stop: int = main.zoom_stop
 	for event in 30: _push_wheel(port, MOUSE_BUTTON_WHEEL_UP, 0.1)
 	runner.check(main.zoom_stop - stop in [2, 3], "MP16 a trackpad burst of 30 wheel events of factor 0.1 steps at most three stops, got %d" % (main.zoom_stop - stop))
 	stop = main.zoom_stop
-	for notch in 2:
-		main.orders._wheel_msec -= Orders.WHEEL_QUIET_MSEC
-		_push_wheel(port, MOUSE_BUTTON_WHEEL_DOWN, 0.03)
-	runner.check(main.zoom_stop == stop - 2, "MP16 a small notch after a quiet pause steps once each, got %d from %d" % [main.zoom_stop, stop])
+	_push_wheel(port, MOUSE_BUTTON_WHEEL_DOWN, 0.03)
+	runner.check(main.zoom_stop == stop - 1, "MP16 a reversal inside the burst steps at once, got %d from %d" % [main.zoom_stop, stop])
+	_push_wheel(port, MOUSE_BUTTON_WHEEL_DOWN, 0.03)
+	runner.check(main.zoom_stop == stop - 1, "MP16 a small event straight after adds up and waits, got %d from %d" % [main.zoom_stop, stop])
+	clock[0] += Orders.WHEEL_QUIET_MSEC
+	_push_wheel(port, MOUSE_BUTTON_WHEEL_DOWN, 0.03)
+	runner.check(main.zoom_stop == stop - 2, "MP16 a small notch after a quiet pause steps, got %d from %d" % [main.zoom_stop, stop])
 	_push_wheel(port, MOUSE_BUTTON_WHEEL_DOWN, 3.0)
 	runner.check(main.zoom_stop == stop - 3, "MP16 one big wheel event steps one stop, got %d from %d" % [main.zoom_stop, stop])
 	main.orders.wheel_notches = true
-	for notch in 3: _push_wheel(port, MOUSE_BUTTON_WHEEL_UP, 0.03)
-	runner.check(main.zoom_stop == stop, "MP16 native macOS wheel events step once each however small, got %d from %d" % [main.zoom_stop, stop])
+	_push_wheel(port, MOUSE_BUTTON_WHEEL_DOWN, 0.03)
+	runner.check(main.zoom_stop == stop - 4, "MP16 native macOS wheel events step once each however small, got %d from %d" % [main.zoom_stop, stop])
 	port.free()
 	overlays._end(saved)
 	return true
@@ -379,6 +386,9 @@ func test_middle_click_returns_to_the_default_stop(runner) -> bool:
 	main.snap_zoom(3)
 	_drag(port, MOUSE_BUTTON_MIDDLE, AT + Vector2(30, 0))
 	runner.check(main.zoom_stop == 3, "MP13 a middle drag keeps the stop, got %d" % main.zoom_stop)
+	SkirmishTests._push_button(port, AT, MOUSE_BUTTON_MIDDLE, true)
+	SkirmishTests._push_button(port, AT + Vector2(30, 0), MOUSE_BUTTON_MIDDLE, false)
+	runner.check(main.zoom_stop == 3, "MP13 a quick release far from the press with no motion between is a drag, got %d" % main.zoom_stop)
 	_drag(port, MOUSE_BUTTON_MIDDLE, AT, false)
 	main.mouse_pan._middle_msec -= 400
 	SkirmishTests._push_button(port, AT, MOUSE_BUTTON_MIDDLE, false)
