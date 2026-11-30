@@ -9,6 +9,6 @@ code=$?
 cat "$log_dir/match.log"
 [ "$code" -eq 0 ] || exit 1
 if grep -E 'ERROR:|SCRIPT ERROR:' "$log_dir/match.log"; then exit 1; fi
-# Pinned outcome: equal team mirror; it ends again since gate fix round 2's joiner share (the end bar stays waived, user 2026-11-22).
-grep -Eq '^TEAM MATCH won tick=29150 winner=1 units_peak=298$' "$log_dir/match.log" || exit 1
+# Pinned outcome: equal team mirror under fog, re-pinned after P22's wave search and fogged build sites (owner ruling 2026-11-30); the seat lean is a finding of its own.
+grep -Eq '^TEAM MATCH won tick=31775 winner=2 units_peak=288$' "$log_dir/match.log" || exit 1
 grep -Eq '^TEAM PATHS PASS ' "$log_dir/match.log" || exit 1

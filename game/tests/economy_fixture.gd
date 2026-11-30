@@ -18,6 +18,17 @@ static func make_world(credits: int = 10000, size: Vector2i = Vector2i(32,32)) -
 	var sim = Simulation.new([],size)
 	sim.add_player(1,credits)
 	sim.spawn(1,Vector2(4.5,4.5),"usa_builder")
+	# Its tests place buildings anywhere on the map; fog tests build their own worlds.
+	return reveal(sim)
+
+# For tests that are not about fog: every enemy reads visible.
+static func reveal(sim: RefCounted) -> RefCounted:
+	sim._fog.revealed = true
+	return sim
+
+# Rebuilds the fog counters from the viewers every tick and counts disagreements.
+static func check_fog(sim: RefCounted) -> RefCounted:
+	sim._check_fog = true
 	return sim
 
 static func send(sim: RefCounted, payload: Dictionary) -> Dictionary:
@@ -57,6 +68,10 @@ static func add_completed(sim: RefCounted, owner: int, kind: String, origin: Vec
 	if combat != null: sim._buildings[id].combat = combat
 	sim._replace_union(sim._union_cells())
 	return id
+
+static func set_hp(sim: RefCounted, id: int, hp: int) -> void:
+	var row: Dictionary = sim._entities[id] if sim._entities.has(id) else sim._buildings[id]
+	row.hp = hp
 
 static func object(sim: RefCounted, id: int) -> Dictionary:
 	var state: Dictionary = sim.snapshot()

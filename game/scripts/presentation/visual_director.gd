@@ -28,7 +28,9 @@ func collect_step(tick: int, events: Array[Dictionary], _results: Array[Dictiona
 func update(objects: Array[Dictionary]) -> void:
 	_previous = _anchors
 	_anchors = {}
-	for object: Dictionary in objects: _anchors[object.id] = object.anchor
+	# A ghost stands where the real building may no longer be, so no effect anchors on it.
+	for object: Dictionary in objects:
+		if not object.get("ghost", false): _anchors[object.id] = object.anchor
 	_age()
 	for step: Dictionary in _pending:
 		_consume(step)
@@ -67,25 +69,32 @@ func _life(type: StringName) -> int:
 
 func _consume(step: Dictionary) -> void:
 	var seen := {}
+	var died := {}
+	for event: Dictionary in step.events:
+		if event.type == "death": died[event.object_id] = true
 	for event: Dictionary in step.events:
 		if event.type == "shot":
-			_add_once(seen, &"muzzle", event.attacker_id, 0)
-			_add_once(seen, &"hit", event.target_id, 1)
-			_add_dash(seen, event)
+			_add_once(seen, died, &"muzzle", event.attacker_id, 0)
+			_add_once(seen, died, &"hit", event.target_id, 1)
+			_add_dash(seen, died, event)
 		elif event.type == "death":
-			_add_once(seen, &"fade", event.object_id, 2)
+			_add_once(seen, died, &"fade", event.object_id, 2)
 
-func _add_once(seen: Dictionary, type: StringName, id: int, slot: int) -> void:
+# The last view's anchor only for an object that died in the step; one that left the view went into fog (P22).
+func _anchor(id: int, died: Dictionary) -> Variant:
+	return _anchors.get(id, _previous.get(id) if died.has(id) else null)
+
+func _add_once(seen: Dictionary, died: Dictionary, type: StringName, id: int, slot: int) -> void:
 	var key: int = id * 4 + slot
-	var anchor: Variant = _anchors.get(id, _previous.get(id))
+	var anchor: Variant = _anchor(id, died)
 	if seen.has(key) or anchor == null: return
 	seen[key] = true
 	_effects.append({"type": type, "anchor": anchor, "age": 0, "id": id})
 
-func _add_dash(seen: Dictionary, event: Dictionary) -> void:
+func _add_dash(seen: Dictionary, died: Dictionary, event: Dictionary) -> void:
 	var key: int = event.attacker_id * 4 + 3
-	var from: Variant = _anchors.get(event.attacker_id, _previous.get(event.attacker_id))
-	var to: Variant = _anchors.get(event.target_id, _previous.get(event.target_id))
+	var from: Variant = _anchor(event.attacker_id, died)
+	var to: Variant = _anchor(event.target_id, died)
 	if seen.has(key) or from == null or to == null: return
 	seen[key] = true
 	_effects.append({"type": &"dash", "anchor": from, "to": to, "age": 0, "id": event.attacker_id})

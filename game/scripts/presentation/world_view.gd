@@ -16,6 +16,7 @@ const GraphicsSettings = preload("res://scripts/presentation/graphics_settings.g
 const Director = preload("res://scripts/presentation/visual_director.gd")
 const Palette = preload("res://scripts/presentation/palette.gd")
 const ViewRows = preload("res://scripts/simulation/view_rows.gd")
+const FogLayer = preload("res://scripts/presentation/fog_layer.gd")
 var _preview_cells: Array[Vector2i] = []
 var _preview_valid: bool = false
 var _state: Dictionary = {}
@@ -34,6 +35,7 @@ var _biome: int = Palette.DEFAULT_BIOME
 var _terrain: Node2D = Terrain.new()
 var _structures: Node2D = StructureLayer.new()
 var _bodies: Node2D = BodyLayer.new()
+var fog := FogLayer.new()
 var _batch := WorldBatch.new()
 var _structure_key: Array = []
 var _visuals: Director
@@ -80,6 +82,8 @@ func _init() -> void:
 	_structures.name = "Structures"
 	_structures.show_behind_parent = true
 	add_child(_structures)
+	# Over the ground and footprints only: bodies are dimmed one by one (ghosts, piles in fog), so no roof is cut by a cell edge.
+	add_child(fog)
 	# A ground mark: over the footprints, under buildings and units (the round's picture, user 2026-11-23).
 	_arrival_layer.name = "Arrival"
 	_arrival_layer.show_behind_parent = true
@@ -95,6 +99,10 @@ static func owner_color(owner_id: int, bright: bool = false) -> Color:
 
 func _tint(owner_id: int) -> Color:
 	return owner_color(owner_id, _bright)
+
+# A ghost's health is last seen, not live, so its bar takes the HUD's muted grey.
+static func bar_color(object: Dictionary, fraction: float) -> Color:
+	return ThemeDB.get_project_theme().get_color("muted", &"Tokens") if object.get("ghost", false) else health_color(fraction)
 
 static func health_color(fraction: float) -> Color:
 	var f: float = clampf(fraction, 0.0, 1.0)
@@ -150,6 +158,13 @@ func set_ground_colors(colors: Dictionary) -> void:
 	_biome = -1
 	_terrain.set_palette(colors)
 
+func set_fog_look(brightness: float, soft: bool) -> void:
+	fog.set_look(brightness, soft)
+	if _batch.fog_brightness == brightness: return
+	_batch.fog_brightness = brightness
+	Palette.colour_version += 1
+	_rebuild_batch()
+
 func set_biome(biome: int) -> void:
 	if biome == _biome: return
 	_biome = biome
@@ -198,8 +213,11 @@ func set_view(view: Dictionary, selected_ids: Array[int]) -> void:
 	_selection = {}
 	for id in selected_ids: _selection[id] = true
 	_terrain.set_map(_state.get("map", {}))
-	_prune_hints()
 	var zone: int = Profiler.begin()
+	if _state.has("map"): fog.set_mask(WorldBatch.mask_of(_state), Vector2i(_state.map.size[0], _state.map.size[1]))
+	Profiler.end(&"view.fog", zone)
+	_prune_hints()
+	zone = Profiler.begin()
 	_order = WorldBatch.depth_order(_rows)
 	Profiler.end(&"view.sort", zone)
 	zone = Profiler.begin()
@@ -340,7 +358,8 @@ func set_hovered(id: int) -> void:
 static func building_label(building: Dictionary) -> String:
 	if building.completed: return ""
 	var label: String = "%d%%" % (building.work * 100 / (Definitions.building(building.kind).ticks * 1000))
-	return label + " paused" if building.builder_id == null else label
+	# A ghost row carries no builder.
+	return label + " paused" if building.get("builder_id", 0) == null else label
 
 static func text_height() -> float:
 	return ThemeDB.fallback_font.get_height(MAP_LABEL_SIZE)
@@ -514,7 +533,7 @@ func _draw_health(top_left: Vector2, object: Dictionary, selected: bool) -> void
 	if not _wants_bar(object, selected): return
 	var fraction: float = hp_fraction(object.hp, object.max_hp)
 	_canvas.draw_rect(Rect2(top_left, HEALTH_BAR), Color(0, 0, 0, 0.7))
-	_canvas.draw_rect(Rect2(top_left, Vector2(HEALTH_BAR.x * fraction, HEALTH_BAR.y)), health_color(fraction))
+	_canvas.draw_rect(Rect2(top_left, Vector2(HEALTH_BAR.x * fraction, HEALTH_BAR.y)), bar_color(object, fraction))
 
 func focus_targets() -> Dictionary:
 	var targets := {}
@@ -613,7 +632,10 @@ func pile_lines(source: Dictionary) -> PackedStringArray:
 	return _pile_lines(source, _waiting_counts().get(source.id, 0))
 
 func _pile_lines(source: Dictionary, waiting: int) -> PackedStringArray:
-	return PackedStringArray(["Boxes %d" % source.boxes, "docked %d · waiting %d" % [0 if source.active_collector_id == null else 1, waiting]])
+	var lines := PackedStringArray(["Boxes %d" % source.boxes])
+	# The dock queue is live: a grey pile would show which collectors are there.
+	if not WorldBatch.pile_in_fog(_state, source): lines.append("docked %d · waiting %d" % [0 if source.active_collector_id == null else 1, waiting])
+	return lines
 
 func _waiting_counts() -> Dictionary:
 	var counts := {}

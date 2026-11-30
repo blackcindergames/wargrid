@@ -325,7 +325,7 @@ func test_enemy_selection_read_only(runner) -> bool:
 func test_rally_input_and_marker(runner) -> bool:
 	var helper = BaseScene.new()
 	var main = await _setup(runner)
-	var sim = Skirmish.create()
+	var sim = Fixture.reveal(Skirmish.create())
 	var barracks: int = Fixture.build(runner, sim, "usa_barracks", Vector2i(12, 12))
 	main.driver.adopt(sim)
 	main.orders.selected_ids.clear()
@@ -820,6 +820,7 @@ func test_defence_attack_scene(runner) -> bool:
 	var defence: int = Fixture.add_completed(sim, 1, "usa_defence", Vector2i(10, 10))
 	var enemy: int = sim.spawn(2, Vector2(15.5, 10.5), "usa_tank")
 	var distant: int = sim.spawn(2, Vector2(30.5, 30.5), "usa_tank")
+	sim.spawn(1, Vector2(28.5, 30.5), "usa_rifle_infantry")
 	sim.start_match([1, 2] as Array[int])
 	main.driver.adopt(sim)
 	main.orders.selected_ids.clear()
@@ -1002,7 +1003,7 @@ func test_auto_pick_samples_present_time(runner) -> bool:
 	main.free()
 	return true
 
-const HUD_TEXTS: Array[String] = ["Rifleman · 142 / 180 · ", "Supply Helicopter · 300 / 300 · WAITING AT PILE", "Supply Helicopter · 300 / 300 · LOADING", "Bulldozer · 250 / 250 · ", "Rifleman · 180 / 180 · ", "Headquarters · 5000 / 5000 · "]
+const HUD_TEXTS: Array[String] = ["Rifleman · 148 / 180 · ", "Supply Helicopter · 300 / 300 · WAITING AT PILE", "Supply Helicopter · 300 / 300 · LOADING", "Bulldozer · 250 / 250 · ", "Rifleman · 180 / 180 · ", "Headquarters · 5000 / 5000 · "]
 
 static func _panel_text(main, part: String) -> String:
 	var label: Label = main.get_node("HUD/Hud/SelectionPanel").find_child(part, true, false)
@@ -1069,7 +1070,8 @@ func _ic_box(plane_a: Vector2, plane_b: Vector2, margin: float) -> Array[Vector2
 	return [low, high]
 
 func _ic_world(main) -> Dictionary:
-	var sim = Skirmish.create(false)
+	# The chain places a building out of the builder's sight; it predates fog.
+	var sim = Fixture.reveal(Skirmish.create(false))
 	var ids := {}
 	ids.tank_a = sim.spawn(1, Vector2(10.5, 6.5), "usa_tank")
 	ids.tank_b = sim.spawn(1, Vector2(11.5, 6.5), "usa_tank")

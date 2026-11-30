@@ -81,6 +81,7 @@ var _refused_at: int = 0
 var _group_line: PanelContainer
 var _group_text: Label
 var _grouped_at: int = 0
+var _note_msec: int = 2000
 var _alert_line: PanelContainer
 var _alert_text: Label
 var _alerted_at: int = 0
@@ -413,8 +414,12 @@ func alert(text: String) -> void:
 	_alert_line.visible = true
 
 func group_saved(slot: int, count: int) -> void:
+	show_note("Group %d · %d unit%s" % [slot, count, "" if count == 1 else "s"])
+
+func show_note(text: String, duration_msec: int = 2000) -> void:
+	_note_msec = duration_msec
 	_grouped_at = now_msec.call()
-	_group_text.text = "Group %d · %d unit%s" % [slot, count, "" if count == 1 else "s"]
+	_group_text.text = text
 	_group_line.visible = true
 
 func refuse(raw_error: String) -> void:
@@ -430,7 +435,7 @@ func clear_refusal() -> void:
 # The timer only hides the line; `refusal` keeps the words until replaced, cleared or reset.
 func _process(_delta: float) -> void:
 	if _refusal_line.visible and now_msec.call() - _refused_at >= 3000: _refusal_line.visible = false
-	if _group_line.visible and now_msec.call() - _grouped_at >= 2000: _group_line.visible = false
+	if _group_line.visible and now_msec.call() - _grouped_at >= _note_msec: _group_line.visible = false
 	if _alert_line.visible and now_msec.call() - _alerted_at >= 4000: _alert_line.visible = false
 	# Only the 250 ms wait needs the frame; hover and refresh lay out an open card.
 	if _hovered_cell != null and not _cell_card.visible: _show_cell_card()
@@ -1407,8 +1412,8 @@ func _show_panel(row: Dictionary, bright: bool) -> void:
 	right.visible = row.has("right")
 	_tint(right, row.get("right", ""), row.get("warn", false))
 	var body: Node = _panel.get_node("Box/Body")
-	_fill_bar(body.get_node("HealthRow"), row.has("health"), row.get("fraction", 0.0), View.health_color(row.get("fraction", 0.0)), row.get("health", ""))
-	var progress: Color = get_theme_color("muted", &"Tokens") if row.get("paused", false) else _panel_style.border_color
+	_fill_bar(body.get_node("HealthRow"), row.has("health"), row.get("fraction", 0.0), View.bar_color(row, row.get("fraction", 0.0)), row.get("health", ""))
+	var progress: Color = get_theme_color("muted", &"Tokens") if row.get("paused", false) or row.get("ghost", false) else _panel_style.border_color
 	_fill_bar(body.get_node("ProgressRow"), row.has("percent"), row.get("percent", 0) / 100.0, progress, "%d %%" % row.get("percent", 0))
 	body.get_node("KeyRow").visible = row.has("key")
 	body.get_node("KeyRow/Key").text = row.get("key", "")

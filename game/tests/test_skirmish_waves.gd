@@ -19,7 +19,7 @@ func _world() -> RefCounted:
 	sim.add_player(2, 0)
 	sim.spawn(2, Vector2(46.5, 28.5), "usa_builder")
 	Economy.add_completed(sim, 2, "usa_power_plant", Vector2i(0, 29))
-	return sim
+	return Economy.reveal(sim)
 
 func _rally_units(sim: RefCounted, count: int, from: int = 0, kind: String = "usa_rifle_infantry") -> Array:
 	var ids: Array = []

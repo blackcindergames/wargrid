@@ -2,6 +2,7 @@ extends RefCounted
 
 const Simulation = preload("res://scripts/simulation/simulation.gd")
 const Definitions = preload("res://scripts/simulation/economy_definitions.gd")
+const Construction = preload("res://scripts/simulation/construction.gd")
 const Combat = preload("res://scripts/simulation/combat.gd")
 const Profiler = preload("res://scripts/debug/profiler.gd")
 const MapData = preload("res://scripts/simulation/map_data.gd")
@@ -116,7 +117,7 @@ static func next_decision(tick: int, player: int) -> int:
 	return tick + 1 + posmod(player - tick - 1, DECISION_TICKS)
 
 static func decide(sim: RefCounted, player: int, attack_tick: int = FIRST_WAVE_TICK) -> void:
-	_decide(sim, player, attack_tick, _real(sim).bot_state())
+	_decide(sim, player, attack_tick, _real(sim).bot_state(player))
 
 # A seat wrapper or command recorder is rebuilt every decision; memory and state live on the simulation.
 static func _real(seat_or_sim: RefCounted) -> RefCounted:
@@ -137,11 +138,13 @@ static func _decide(sim: RefCounted, player: int, attack_tick: int, state: Dicti
 	var ctx: Dictionary = _context(sim, player, state)
 	_bot(sim, player)
 	var wave_clock: Dictionary = _team_entry(sim, ctx.teams.get(player, player), attack_tick)
+	_observe(ctx, state, wave_clock)
 	var buildings: Array = state.buildings.filter(func(building: Dictionary) -> bool: return building.owner == player)
 	var faction: String = _faction(state, player)
 	_build(ctx, state, buildings, faction)
 	_produce(ctx, state, buildings, faction, wave_clock)
 	var defending: Dictionary = _defend(ctx, state, buildings)
+	_scout(ctx, state, _bot(sim, player), wave_clock, defending)
 	if wave_clock.wave > 0 or state.tick >= wave_clock.due: _attack(ctx, state, defending, wave_clock)
 	# Only a live seat's decision is a team decision for released_by.
 	if buildings.any(func(building: Dictionary) -> bool: return Registry.kind(building.kind).counts_for_victory): wave_clock.prev = state.tick
@@ -169,7 +172,32 @@ static func _build(ctx: Dictionary, state: Dictionary, buildings: Array, faction
 	if kind.is_empty(): return
 	var cost: int = Definitions.building(kind).cost
 	var site: Vector2i = _slot(ctx.sim, kind, ctx.player)
-	if ctx.credits >= cost and _send(ctx, {"type": "build", "builder_id": builder, "building_kind": kind, "origin": [site.x, site.y]}): ctx.credits -= cost
+	if ctx.credits < cost: return
+	if not _site_lit(ctx, state, kind, site):
+		var goal: Vector2 = build_spot(_map_of(ctx.sim), kind, site, _row(state.entities, builder).position)
+		_send(ctx, {"type": "move", "entity_ids": [builder], "target": [goal.x, goal.y]})
+		return
+	if _send(ctx, {"type": "build", "builder_id": builder, "building_kind": kind, "origin": [site.x, site.y]}): ctx.credits -= cost
+
+# A build is placed only on lit ground (P22), so the builder walks to a fogged site first, to a cell beside it: one inside would block the site.
+static func build_spot(map: Dictionary, kind: String, site: Vector2i, position: Array) -> Vector2:
+	var from := Vector2(position[0], position[1])
+	var best := Vector2.INF
+	for cell: Vector2i in Construction.perimeter(kind, site):
+		if not _open(map, cell): continue
+		var centre := Vector2(cell) + Vector2(0.5, 0.5)
+		if best == Vector2.INF or centre.distance_squared_to(from) < best.distance_squared_to(from): best = centre
+	return best if best != Vector2.INF else Vector2(site) + Vector2(0.5, 0.5)
+
+static func _open(map: Dictionary, cell: Vector2i) -> bool:
+	return cell.y >= 0 and cell.y < map.cells.size() and cell.x >= 0 and cell.x < map.cells[cell.y].length() and map.cells[cell.y][cell.x] == "."
+
+static func _site_lit(ctx: Dictionary, state: Dictionary, kind: String, site: Vector2i) -> bool:
+	if not state.has("fog"): return true
+	var width: int = int(_map_of(ctx.sim).size[0])
+	for cell: Vector2i in Construction.cells(kind, site):
+		if state.fog[cell.y * width + cell.x] != 1: return false
+	return true
 
 static func _first_missing(buildings: Array, faction: String) -> String:
 	for kind: String in build_order(faction):
@@ -284,7 +312,7 @@ static func _attack(ctx: Dictionary, state: Dictionary, skip: Dictionary, clock:
 	var enemies: Array = _enemies(ctx, state)
 	var mine: Dictionary = _own_units(ctx, state)
 	var bot: Dictionary = _bot(ctx.sim, ctx.player)
-	_drive_waves(ctx, bot, mine, enemies, skip, clock)
+	_drive_waves(ctx, state, bot, mine, enemies, skip, clock)
 	_gather(ctx, state, bot, mine, enemies, skip, clock)
 
 static func _memory(seat_or_sim: RefCounted, key: StringName) -> Dictionary:
@@ -298,9 +326,9 @@ static func _bot(seat_or_sim: RefCounted, player: int) -> Dictionary:
 
 # left_units is -1 after wave 0: only the first wave has a unit cap.
 static func _team_entry(seat_or_sim: RefCounted, team: int, first_due: int) -> Dictionary:
-	return _memory(seat_or_sim, BOT_TEAM_META).get_or_add(team, {"wave": 0, "due": first_due, "prev": -1, "released_by": "", "launched_at": -1, "objective": null, "attacked_at": {}, "left_cost": 0, "left_units": 0, "joiners": []})
+	return _memory(seat_or_sim, BOT_TEAM_META).get_or_add(team, {"wave": 0, "due": first_due, "prev": -1, "released_by": "", "launched_at": -1, "objective": null, "attacked_at": {}, "left_cost": 0, "left_units": 0, "joiners": [], "checked": {}, "enemy_cell": null, "pile_lit": {}, "scout": null, "scout_wave": -1, "scout_goal": null})
 
-static func _drive_waves(ctx: Dictionary, bot: Dictionary, mine: Dictionary, enemies: Array, skip: Dictionary, clock: Dictionary) -> void:
+static func _drive_waves(ctx: Dictionary, state: Dictionary, bot: Dictionary, mine: Dictionary, enemies: Array, skip: Dictionary, clock: Dictionary) -> void:
 	var live: Array = []
 	for wave: Dictionary in bot.waves:
 		var hurt: Variant = _hurt(wave, mine)
@@ -313,10 +341,12 @@ static func _drive_waves(ctx: Dictionary, bot: Dictionary, mine: Dictionary, ene
 		var hits: Array = enemies.filter(func(enemy: Dictionary) -> bool: return enemy.id == wave.target)
 		var switched: bool = false
 		if wave.detour != null or hits.is_empty() or wave.diverted:
-			var target: Variant = wave.detour if wave.detour != null else _follow(clock, centre, enemies)
+			var target: Variant = wave.detour if wave.detour != null else _follow(clock, centre, enemies, state.has("fog"))
 			wave.diverted = wave.detour != null
-			if target == null: continue
-			switched = not hits.is_empty() and target != wave.target
+			if target == null:
+				if _search(ctx, state, clock, wave, centre, mine, skip): live.append(wave)
+				continue
+			switched = (not hits.is_empty() or wave.target == null) and target != wave.target
 			wave.target = target
 		live.append(wave)
 		var pool: Array = wave.ids.filter(func(id: int) -> bool: return not skip.has(id) and (switched or _idle(mine[id])))
@@ -367,12 +397,13 @@ static func _reach_squared(x: float, y: float, enemy: Dictionary) -> float:
 	return (x - near[0]) * (x - near[0]) + (y - near[1]) * (y - near[1])
 
 # The team objective while it stands; a dead one is replaced once, by the first wave that notices, from the live victims' buildings.
-static func _follow(clock: Dictionary, centre: Vector2, enemies: Array) -> Variant:
+# Under fog a team that knows no building searches instead of chasing the one unit it sees.
+static func _follow(clock: Dictionary, centre: Vector2, enemies: Array, fogged: bool) -> Variant:
 	if enemies.any(func(enemy: Dictionary) -> bool: return enemy.id == clock.objective): return clock.objective
 	var buildings: Array = enemies.filter(_is_building)
 	var victims: Array = _victims(buildings, clock)
 	var standing: Array = buildings.filter(func(building: Dictionary) -> bool: return victims.has(building.owner))
-	var target: Variant = _pick(centre, enemies if standing.is_empty() else standing)
+	var target: Variant = _pick(centre, (buildings if fogged else enemies) if standing.is_empty() else standing)
 	if target != null: clock.objective = target
 	return target
 
@@ -416,7 +447,11 @@ static func _form(ctx: Dictionary, state: Dictionary, bot: Dictionary, mine: Dic
 	# Defences only raise the target, so a wave short of the plain one waits without the scan.
 	if worth < _wave_target(clock.wave, state, live, 0) and not capped: return
 	var scan: Dictionary = _scan_target(ctx, state, enemies, clock, live)
-	if scan.is_empty(): return
+	var search: Variant = null
+	if scan.is_empty():
+		search = _search_goal(ctx, state, clock, _mean_rally(ctx, live))
+		if search == null: return
+		scan = {"objective": search, "guards": 0, "target": _wave_target(clock.wave, state, live, 0)}
 	var objective: Variant = scan.objective
 	var target: int = scan.target
 	if worth < target and not capped: return
@@ -428,12 +463,14 @@ static func _form(ctx: Dictionary, state: Dictionary, bot: Dictionary, mine: Dic
 	var limit: int = maxi(WAVE0_UNITS / live.size(), WAVE0_UNITS - mates.size()) if clock.wave == 0 else ready.size()
 	var take: Array = _take(ready, mine, share, limit)
 	if not take.is_empty():
-		if not _send(ctx, {"type": "attack", "entity_ids": take, "target_id": objective, "group_speed": true}): return
-		bot.waves.append(_new_wave(take, objective, mine))
+		var order: Dictionary = _search_order(take, search) if search != null else {"type": "attack", "entity_ids": take, "target_id": objective, "group_speed": true}
+		if not _send(ctx, order): return
+		bot.waves.append(_new_wave(take, null if search != null else objective, mine))
 	clock.released_by = "wait_cap" if worth < target else ("timer" if clock.prev < clock.due else "size")
 	clock.launched_at = ctx.tick
-	clock.objective = objective
-	clock.attacked_at[_row(scan.buildings, objective).owner] = ctx.tick
+	if search == null:
+		clock.objective = objective
+		clock.attacked_at[_row(scan.buildings, objective).owner] = ctx.tick
 	clock.left_cost = maxi(target - _cost_sum(take.map(func(id: int) -> String: return mine[id].kind)), 0)
 	clock.left_units = WAVE0_UNITS - take.size() if clock.wave == 0 else -1
 	clock.joiners = _joiners(ctx, live)
@@ -451,6 +488,107 @@ static func _scan_target(ctx: Dictionary, state: Dictionary, enemies: Array, clo
 	var guards: int = _guard_count(rally, _row(buildings, objective), defences, false)
 	return {"buildings": buildings, "order": order, "rally": rally, "objective": objective, "defences": defences, "guards": guards, "target": _wave_target(clock.wave, state, live, guards)}
 
+# Q2 a: while no enemy building is known the waves search with what the bot saw itself (fog from bot_state, start spots and piles from public map data).
+static func _observe(ctx: Dictionary, state: Dictionary, clock: Dictionary) -> void:
+	if not state.has("fog"): return
+	var map: Dictionary = _map_of(ctx.sim)
+	var lit: Callable = func(cell: Vector2i) -> bool: return state.fog[cell.y * int(map.size[0]) + cell.x] == 1
+	for cell: Vector2i in MapData.spots(map):
+		if lit.call(cell): clock.checked[cell] = true
+	for index: int in map.sources.size():
+		if lit.call(_cell_of(map.sources[index].origin)): clock.pile_lit[index] = ctx.tick
+	if clock.enemy_cell != null and lit.call(clock.enemy_cell): clock.enemy_cell = null
+	for unit: Dictionary in state.entities:
+		if _hostile(ctx, unit.owner) and not Registry.air_kinds.has(unit.kind) and not unit.has("container_id"):
+			clock.enemy_cell = Vector2i(floori(unit.position[0]), floori(unit.position[1]))
+			break
+
+static func _unchecked_start(ctx: Dictionary, clock: Dictionary, from: Vector2, keep: Variant = null) -> Variant:
+	var map: Dictionary = _map_of(ctx.sim)
+	var best: Variant = null
+	for cell: Vector2i in MapData.spots(map):
+		if clock.checked.has(cell): continue
+		var spot: Vector2 = Vector2(cell) + Vector2(0.5, 0.5)
+		if spot == keep: return spot
+		if best == null or from.distance_squared_to(spot) < from.distance_squared_to(best): best = spot
+	return best
+
+# Q2 b: until a team knows an enemy building, one of its fast units visits the unchecked map start spots (occupied or not), nearest first, then rejoins normal duty.
+# A scout that dies is not replaced until the next wave forms.
+static func _scout(ctx: Dictionary, state: Dictionary, bot: Dictionary, clock: Dictionary, skip: Dictionary) -> void:
+	if not state.has("fog"): return
+	var scout: Variant = clock.scout
+	if scout != null and not state.entities.any(func(unit: Dictionary) -> bool: return unit.id == scout): scout = null
+	var mine: Dictionary = _own_units(ctx, state)
+	if scout != null and not mine.has(scout):
+		clock.scout = scout
+		return
+	var known: bool = state.buildings.any(func(building: Dictionary) -> bool: return _hostile(ctx, building.owner) and not Combat.masked(building))
+	var from: Vector2 = Vector2(mine[scout].position[0], mine[scout].position[1]) if scout != null else _rally(ctx.sim, ctx.player)
+	var goal: Variant = null if known else _unchecked_start(ctx, clock, from, clock.scout_goal if scout != null else null)
+	if goal == null:
+		if scout != null:
+			var home: Vector2 = _rally(ctx.sim, ctx.player)
+			_send(ctx, {"type": "move", "entity_ids": [scout], "target": [home.x, home.y]})
+		scout = null
+	elif scout == null and clock.scout_wave < clock.wave:
+		scout = _fastest(mine, _waving(bot), skip)
+		if scout != null:
+			clock.scout_wave = clock.wave
+			clock.scout_goal = null
+	clock.scout = scout
+	if scout == null: return
+	skip[scout] = true
+	if (goal != clock.scout_goal or _idle(mine[scout])) and _send(ctx, {"type": "move", "entity_ids": [scout], "target": [goal.x, goal.y]}): clock.scout_goal = goal
+
+static func _fastest(mine: Dictionary, waving: Dictionary, skip: Dictionary) -> Variant:
+	var best: Variant = null
+	for id: int in mine:
+		if waving.has(id) or skip.has(id) or not _is_army(mine[id].kind) or not _is_vehicle(mine[id].kind): continue
+		if best == null or Registry.kind(mine[id].kind).get("speed", 0.0) > Registry.kind(mine[best].kind).get("speed", 0.0): best = id
+	return best
+
+# Unchecked map start spots, nearest first; then the cell of the last enemy unit seen; then the pile lit longest ago.
+static func _search_goal(ctx: Dictionary, state: Dictionary, clock: Dictionary, from: Vector2) -> Variant:
+	if not state.has("fog"): return null
+	var map: Dictionary = _map_of(ctx.sim)
+	var best: Variant = _unchecked_start(ctx, clock, from)
+	if best != null: return best
+	if clock.enemy_cell != null: return Vector2(clock.enemy_cell) + Vector2(0.5, 0.5)
+	var stale: int = -1
+	for index: int in map.sources.size():
+		if stale < 0 or clock.pile_lit.get(index, -1) < clock.pile_lit.get(stale, -1): stale = index
+	if stale < 0: return null
+	return pile_goal(map, map.sources[stale])
+
+# Public map terrain only: a live blocker check would tell the bot what stands there.
+static func pile_goal(map: Dictionary, source: Dictionary) -> Vector2:
+	var corner := Vector2(_cell_of(source.origin))
+	var size := Vector2(Registry.source_footprint(source))
+	var sides: Array[Vector2] = [corner + Vector2(size.x / 2.0, size.y + 0.5), corner + Vector2(size.x / 2.0, -0.5), corner + Vector2(size.x + 0.5, size.y / 2.0), corner + Vector2(-0.5, size.y / 2.0)]
+	for side: Vector2 in sides:
+		if _open(map, Vector2i(side.floor())): return side
+	return sides[0]
+
+static func _search_order(ids: Array, goal: Vector2) -> Dictionary:
+	return {"type": "attack_move", "entity_ids": ids, "target": [goal.x, goal.y], "group_speed": true}
+
+# A wave with no building to hit keeps searching: idle units go to the next goal.
+static func _search(ctx: Dictionary, state: Dictionary, clock: Dictionary, wave: Dictionary, centre: Vector2, mine: Dictionary, skip: Dictionary) -> bool:
+	var goal: Variant = _search_goal(ctx, state, clock, centre)
+	if goal == null: return false
+	wave.target = null
+	var pool: Array = wave.ids.filter(func(id: int) -> bool: return not skip.has(id) and _idle(mine[id]))
+	if not pool.is_empty(): _send(ctx, _search_order(pool, goal))
+	return true
+
+static func _map_of(sim: RefCounted) -> Dictionary:
+	var map: Dictionary = sim.map_data()
+	return map if not map.is_empty() else _default_map()
+
+static func _cell_of(cell: Array) -> Vector2i:
+	return Vector2i(int(cell[0]), int(cell[1]))
+
 # A joiner takes its share of what is left and what the joiners after it cannot cover; the last live one takes all of it.
 static func _add_to_wave(ctx: Dictionary, state: Dictionary, bot: Dictionary, mine: Dictionary, enemies: Array, ready: Array, clock: Dictionary, live: Array[int]) -> void:
 	clock.joiners = clock.joiners.filter(func(player: int) -> bool: return live.has(player))
@@ -463,8 +601,11 @@ static func _add_to_wave(ctx: Dictionary, state: Dictionary, bot: Dictionary, mi
 	var limit: int = ready.size() if clock.left_units < 0 else maxi(clock.left_units / remaining, clock.left_units - after.size())
 	var take: Array = _take(ready, mine, share, limit)
 	if take.is_empty(): return
-	var objective: Variant = _follow(clock, _centre(take, mine), enemies)
-	if objective == null or not _send(ctx, {"type": "attack", "entity_ids": take, "target_id": objective, "group_speed": true}): return
+	var objective: Variant = _follow(clock, _centre(take, mine), enemies, state.has("fog"))
+	var search: Variant = _search_goal(ctx, state, clock, _mean_rally(ctx, live)) if objective == null else null
+	if objective == null and search == null: return
+	var order: Dictionary = _search_order(take, search) if search != null else {"type": "attack", "entity_ids": take, "target_id": objective, "group_speed": true}
+	if not _send(ctx, order): return
 	bot.waves.append(_new_wave(take, objective, mine))
 	clock.left_cost = maxi(clock.left_cost - _cost_sum(take.map(func(id: int) -> String: return mine[id].kind)), 0)
 	if clock.left_units >= 0: clock.left_units -= take.size()
@@ -611,8 +752,7 @@ static func _by_cost(ids: Array, mine: Dictionary) -> Array:
 	return order
 
 static func _rally(sim: RefCounted, player: int) -> Vector2:
-	var map: Dictionary = sim.map_data()
-	return Vector2(MapData.start_cell(map if not map.is_empty() else _default_map(), player)) + Vector2(0.5, 0.5)
+	return Vector2(MapData.start_cell(_map_of(sim), player)) + Vector2(0.5, 0.5)
 
 static func _centre(ids: Array, mine: Dictionary) -> Vector2:
 	var sum := Vector2.ZERO
@@ -688,8 +828,8 @@ static func debug_lines(sim: RefCounted, players: Array[int]) -> PackedStringArr
 	var lines := PackedStringArray()
 	var real: RefCounted = _real(sim)
 	if not real.has_meta(BOT_META) or not real.has_meta(BOT_TEAM_META): return lines
-	var state: Dictionary = real.bot_state()
 	for player: int in players:
+		var state: Dictionary = real.bot_state(player)
 		var line: String = _debug_line(_context(real, player, state), state)
 		if not line.is_empty(): lines.append(line)
 	return lines

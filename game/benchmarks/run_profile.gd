@@ -48,13 +48,16 @@ func _run() -> void:
 	done += 1
 	_team_match_pump()
 	done += 1
+	# Team 1's fogged view, as a player's client builds it; no pair gate counts this row.
+	_team_match(1)
+	done += 1
 	_view.free()
 	print("PROFILE COMPLETE ", done)
 	quit(0)
 
 # Mirrors one rendered tick: the scene builds the view state once, then the view sorts and batches it.
-func _frame(sim: Simulation) -> void:
-	_view.set_view(sim.view_state(), _no_selection)
+func _frame(sim: Simulation, team: int = -1) -> void:
+	_view.set_view(sim.view_state(team), _no_selection)
 	Profiler.end_tick()
 
 func _harness(workload: Callable) -> Variant:
@@ -132,7 +135,8 @@ func _large() -> void:
 	var remove := func() -> void: sim._replace_union(sim._union_cells())
 	_fixed("large_196", sim, {600: add, 1200: remove})
 
-func _team_match() -> void:
+func _team_match(team: int = -1) -> void:
+	var label: String = "team_match" if team < 0 else "team_match_fog"
 	var sim: Simulation = TeamMatch.create()
 	Profiler.reset()
 	Profiler.enabled = true
@@ -140,22 +144,23 @@ func _team_match() -> void:
 	var capped: int = 0
 	var max_cells: int = 0
 	while not sim.match_over() and sim.tick() < TeamMatch.TEAM_TICK_CAP:
-		if sim.tick() == WARMUP: _phase("team_match", true)
+		if sim.tick() == WARMUP: _phase(label, true)
 		var zone: int = Profiler.begin()
 		TeamMatch.step(sim)
 		Profiler.end(&"team.tick", zone)
-		_frame(sim)
+		_frame(sim, team)
 		peak = maxi(peak, sim._entities.size())
 		if sim.tick() > WARMUP:
 			max_cells = maxi(max_cells, sim.path_cells())
 			if sim.path_cells() >= Simulation.PATH_CELLS_PER_TICK: capped += 1
-	_direct_ms = _zone_mean(&"team.tick") + _zone_mean(&"view_state")
-	_direct_end_tick = sim.tick()
-	_direct_status = sim.snapshot().match.status
-	_phase("team_match", false)
+	if team < 0:
+		_direct_ms = _zone_mean(&"team.tick") + _zone_mean(&"view_state")
+		_direct_end_tick = sim.tick()
+		_direct_status = sim.snapshot().match.status
+	_phase(label, false)
 	Profiler.enabled = false
-	print("PROFILE_PATHS team_match capped_ticks=", capped, " max_cells=", max_cells, " budget=", Simulation.PATH_CELLS_PER_TICK)
-	print("PROFILE_END team_match ticks=", sim.tick(), " status=", sim.snapshot().match.status, " peak_entities=", peak)
+	print("PROFILE_PATHS ", label, " capped_ticks=", capped, " max_cells=", max_cells, " budget=", Simulation.PATH_CELLS_PER_TICK)
+	print("PROFILE_END ", label, " ticks=", sim.tick(), " status=", sim.snapshot().match.status, " peak_entities=", peak)
 
 func _zone_mean(zone: StringName) -> float:
 	var total: float = 0.0

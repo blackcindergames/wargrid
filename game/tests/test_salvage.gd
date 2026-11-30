@@ -5,9 +5,24 @@ const Fixture = preload("res://tests/combat_fixture.gd")
 const EconomyFixture = preload("res://tests/economy_fixture.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const CombatDefinitions = preload("res://scripts/simulation/combat_definitions.gd")
+const Simulation = preload("res://scripts/simulation/simulation.gd")
 
 func cases() -> Array[Callable]:
-	return [test_weapon_tiers_share_range, test_crate_drop_rules, test_killer_is_first_lethal_shot, test_crate_expires, test_weapon_salvager_tiers, test_money_salvagers, test_salvage_same_tick_cases, test_pickup_splash_vs_infantry, test_crate_drops_when_killer_dies_same_volley]
+	return [test_weapon_tiers_share_range, test_crate_drop_rules, test_killer_is_first_lethal_shot, test_crate_expires, test_weapon_salvager_tiers, test_money_salvagers, test_salvage_same_tick_cases, test_pickup_splash_vs_infantry, test_crate_drops_when_killer_dies_same_volley, test_crate_in_fog_not_in_view]
+
+# P22: a crate on a grey cell stays out of the team's view, or the fog would show where a vehicle died.
+func test_crate_in_fog_not_in_view(runner) -> bool:
+	var sim = EconomyFixture.check_fog(Simulation.new([], Vector2i(48, 48)))
+	sim.add_player(1, 0, "human", 11)
+	sim.add_player(2, 0, "human", 12)
+	sim.spawn(1, Vector2(10.5, 10.5), "usa_builder")
+	sim.step()
+	sim._crates.append({"cell": [10, 11], "until": 500})
+	sim._crates.append({"cell": [40, 40], "until": 500})
+	var cells: Array = sim.view_state(11).get("crates", []).map(func(crate: Dictionary) -> Array: return crate.cell)
+	runner.check(cells == [[10, 11]], "Sv7 the team's view lists only the crate on a lit cell, got %s" % [cells])
+	runner.check(sim.view_state().crates.size() == 2 and not sim.view_state(12).has("crates"), "Sv7 the unfiltered view keeps both; a team that sees neither gets no crates key")
+	return true
 
 func _world() -> RefCounted:
 	var sim = Fixture.world()

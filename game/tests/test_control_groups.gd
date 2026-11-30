@@ -338,7 +338,7 @@ func test_save_line(runner) -> bool:
 	var ids: Dictionary = world[1]
 	var now: Array = [10000]
 	main.hud.now_msec = func() -> int: return now[0]
-	runner.check(not main.get_node(LINE).visible, "CG10 no line before a save")
+	runner.check(not main.get_node(LINE).visible or _line(main).text == main.FOG_NOTE, "CG10 no line before a save but the start's fog note, got '%s'" % _line(main).text)
 	HudTests._select(main, ids.tanks)
 	_key(main, 1, true)
 	runner.check(main.get_node(LINE).visible and _line(main).text == "Group 1 · 2 units", "CG10 the line reads Group 1 · 2 units, got '%s'" % _line(main).text)

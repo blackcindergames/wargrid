@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Which start note explains the fog?
+why: >-
+  The map starts revealed but darkened, which read as "whole map visible" in your match. The note
+  shows once when the match screen opens, in the note line (the one control groups and the fog dev
+  keys use), for 6 s (Zero Hour's message line holds 7.5 s), and only in a fogged match. A rematch
+  or restart does not show it again. A is your wording, as built. B is the player-experience
+  reviewer's proposal: the fog over the map is a dark olive, while the off-map canvas is a neutral
+  grey, so "Grey" may point a newcomer at the canvas.
+look: The dark note bottom centre, between the selection panel and the command card.
+rec: A
+neutral: Neither
+options:
+  A:
+    name: Grey = fog (as built)
+    img: docs/images/p22-fog-looks-round/start-note.webp
+    sees: Zoom 1 (a newcomer's view), the first frame of an offline match on Dry Wells.
+    notes: Your wording from the match; the extra shows your default farthest zoom.
+    extra:
+    - label: Farthest zoom (your default)
+      img: docs/images/p22-fog-looks-round/start-note-far.webp
+  B:
+    name: Dim ground = fog
+    img: docs/images/p22-fog-looks-round/start-note-b.webp
+    sees: 'The same frame with "Dim ground = fog: enemies there are hidden".'
+    notes: Names what the fog looks like on the map; a longer line.
+    extra:
+    - label: Farthest zoom (your default)
+      img: docs/images/p22-fog-looks-round/start-note-b-far.webp

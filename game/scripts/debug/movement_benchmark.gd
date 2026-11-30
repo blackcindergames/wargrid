@@ -31,6 +31,8 @@ var _profile: bool = OS.get_cmdline_user_args().has("--profile")
 # `-- --sound` runs only the horde layout with a SoundPlayer and reports its cost.
 var _sound_mode: bool = OS.get_cmdline_user_args().has("--sound")
 var _sound: SoundPlayer
+# `-- --fog` draws team2v2 through team 1's fog, as a player sees it; sample team2v2_fog, report-only.
+var _fog_team: int = 1 if OS.get_cmdline_user_args().has("--fog") else -1
 var _visuals := VisualDirector.new()
 var _sound_state: Dictionary = {}
 var _sound_cues: int = 0
@@ -483,7 +485,7 @@ func _finish_horde(state: Dictionary) -> void:
 func _team_tick() -> void:
 	var started: int = Time.get_ticks_usec()
 	TeamMatch.step(_simulation, TeamMatch.SEATS_2V2)
-	var state: Dictionary = _simulation.view_state()
+	var state: Dictionary = _simulation.view_state(_fog_team)
 	_visuals.collect_step(state.tick, _simulation.combat_events(), _simulation.command_results())
 	var no_selection: Array[int] = []
 	$Camera2D.position = team_camera(state.units)
@@ -586,6 +588,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # Only the HUD row is keyed by window size: the same layout at 1280x720 and 2560x1080 is two rows.
 func _sample_name() -> String:
+	if _layout_name() == TEAM_LAYOUT and _fog_team > 0: return TEAM_LAYOUT + "_fog"
 	return _layout_name() + "_" + _size_text(_expected_window) if _layout_name() == HUD_LAYOUT else _layout_name()
 
 func _layout_name() -> String:

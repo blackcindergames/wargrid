@@ -108,6 +108,7 @@ static func _give_up(sim: Simulation, unit: Dictionary) -> void:
 static func _board(sim: Simulation, unit: Dictionary, host: Dictionary) -> void:
 	sim._stop_unit(unit)
 	unit.container_id = host.id
+	sim._fog_dirty[unit.id] = true
 	unit.status = "contained"
 	var at: Vector2 = centre(host)
 	unit.position = [at.x, at.y]
@@ -134,6 +135,7 @@ static func _exit_all(sim: Simulation, host: Dictionary, ids: Array) -> void:
 	for id: int in ids:
 		var unit: Dictionary = sim._entities[id]
 		unit.erase("container_id")
+		sim._fog_dirty[id] = true
 		unit.position = _free_cell(sim, host, taken)
 		unit.status = "arrived"
 		sim._set_intent(unit, "guard")

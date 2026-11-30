@@ -41,6 +41,8 @@ var colors := PackedColorArray()
 var triangle_count: int = 0
 # Neon mode: a brighter set of owner hues.
 var bright_owners: bool = false
+# Ghosts and piles on grey cells are drawn at this brightness (P22); a change needs a Palette.colour_version bump.
+var fog_brightness: float = 0.55
 
 static var _top_lifts: Dictionary = {}
 static var _pick_extents: Dictionary = {}
@@ -132,6 +134,8 @@ static func structure_items(state: Dictionary) -> Array[Dictionary]:
 		var rise: float = 1.0 if building.completed else float(building.work) / (definition.ticks * 1000)
 		found.append(_item(building, building.kind, Shapes.role(building.kind), LAYER_GROUND, Vector2(building.origin[0], building.origin[1]) + Vector2(size) / 2.0, size, 0.0, rise, -1))
 		found[-1].variant = damage_stage(found[-1].hp, found[-1].max_hp)
+		found[-1].ghost = building.get("ghost", false)
+		found[-1].dim = found[-1].ghost
 		var battery: Variant = building.get("combat")
 		if battery != null and battery.target_id != null: found[-1].target_id = battery.target_id
 	for source: Dictionary in state.get("sources", []):
@@ -139,11 +143,28 @@ static func structure_items(state: Dictionary) -> Array[Dictionary]:
 		var item := _item(source, "", &"supply_source", LAYER_GROUND, Vector2(source.origin[0], source.origin[1]) + Vector2(size) / 2.0, size, 0.0, 1.0, -1)
 		item.boxes = source.get("boxes", 0)
 		item.variant = Shapes.source_variant(item.boxes, size)
+		item.dim = pile_in_fog(state, source)
 		found.append(item)
 	return found
 
+static func pile_in_fog(state: Dictionary, source: Dictionary) -> bool:
+	var fog: PackedByteArray = mask_of(state)
+	if fog.is_empty(): return false
+	var size: Vector2i = Registry.source_footprint(source)
+	var width: int = int(state.map.size[0])
+	# Any lit footprint cell, as for buildings and the simulation's frozen amount.
+	for y in range(source.origin[1], source.origin[1] + size.y):
+		for x in range(source.origin[0], source.origin[0] + size.x):
+			if fog[y * width + x] != 0: return false
+	return true
+
+# A view's fog is a byte per cell; a snapshot's `fog` key is the per-team record, not a mask.
+static func mask_of(state: Dictionary) -> PackedByteArray:
+	var fog: Variant = state.get("fog")
+	return fog if fog is PackedByteArray else PackedByteArray()
+
 static func _item(row: Dictionary, kind: String, role: StringName, layer: int, anchor: Vector2, footprint: Vector2i, heading: float, rise: float, target_id: int) -> Dictionary:
-	return {"id": row.id, "kind": kind, "owner": row.get("owner", 0), "role": role, "layer": layer, "anchor": anchor, "footprint": footprint, "heading": heading, "target_id": target_id, "hp": row.get("hp", 0), "max_hp": row.get("max_hp", 0), "rise": rise, "boxes": 0, "variant": 0, "shadow": 0.0, "horde": false}
+	return {"id": row.id, "kind": kind, "owner": row.get("owner", 0), "role": role, "layer": layer, "anchor": anchor, "footprint": footprint, "heading": heading, "target_id": target_id, "hp": row.get("hp", 0), "max_hp": row.get("max_hp", 0), "rise": rise, "boxes": 0, "variant": 0, "shadow": 0.0, "horde": false, "ghost": false, "dim": false}
 
 # Integer percent maths: exactly 70 % and 35 % count as the worse stage.
 static func damage_stage(hp: int, max_hp: int) -> int:
@@ -207,7 +228,7 @@ func _append_body(item: Dictionary, detail: int, turret_angles: Dictionary) -> v
 		for i in lowered.size(): lowered[i].y += lifts[i] * (1.0 - rise)
 		mesh_points = lowered
 	points.append_array(move * mesh_points)
-	colors.append_array(_mesh_colors(body, item.owner))
+	colors.append_array(_mesh_colors(body, item.owner, item.get("dim", false)))
 
 # All parts of one object at one heading, concatenated in draw order.
 static func _body(role: StringName, detail: int, variant: int, bucket: int, turret_bucket: int) -> Dictionary:
@@ -230,14 +251,16 @@ static func _body(role: StringName, detail: int, variant: int, bucket: int, turr
 	return by_role[key]
 
 # Cached on the merged body itself, so a dropped body drops its colours with it.
-func _mesh_colors(mesh: Dictionary, owner: int) -> PackedColorArray:
+func _mesh_colors(mesh: Dictionary, owner: int, dim: bool = false) -> PackedColorArray:
 	if mesh.get("colour_version") != Palette.colour_version:
 		mesh.erase("colors")
 		mesh.colour_version = Palette.colour_version
 	var by_owner: Dictionary = mesh.get_or_add("colors", {})
-	var key: int = owner + (1000 if bright_owners else 0)
+	var key: int = owner + (1000 if bright_owners else 0) + (2000 if dim else 0)
 	if not by_owner.has(key):
 		var palette: PackedColorArray = Palette.owner_colors(owner, bright_owners)
+		if dim:
+			for i in palette.size(): palette[i] = palette[i].darkened(1.0 - fog_brightness)
 		var slots: PackedByteArray = mesh.slots
 		var built := PackedColorArray()
 		built.resize(slots.size())

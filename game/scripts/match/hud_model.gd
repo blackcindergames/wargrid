@@ -313,10 +313,11 @@ static func panel(view: Dictionary, selection: Dictionary, seat: int, faction: S
 	if not object.has("completed"):
 		if not labels.get(object.id, "").is_empty(): row.right = labels[object.id]
 		return row
+	if object.get("ghost", false): return _ghost_row(row, object, view.tick)
 	var own: bool = object.owner == seat
 	if not object.completed:
 		var paused: bool = own and object.builder_id == null
-		return row.merged({"right": PAUSED if paused else SITE, "paused": paused, "percent": object.work * 100 / (Definitions.building(object.kind).ticks * 1000)})
+		return row.merged({"right": PAUSED if paused else SITE, "paused": paused, "percent": _percent(object)})
 	if Registry.kind(object.kind).get("powered", false) and short_of_power(view, object.owner): row.merge({"right": OFFLINE, "warn": true})
 	if not own: return row
 	if not Registry.kind(object.kind).get("produces", []).is_empty():
@@ -326,6 +327,16 @@ static func panel(view: Dictionary, selection: Dictionary, seat: int, faction: S
 	if power > 0: row.merge({"key": "POWER", "value": "+%d" % power})
 	if Registry.can_rally(object.kind): row.footer = RALLY
 	return row
+
+# A remembered building shows only what was seen: its health and build percent then and how long ago, never live power.
+static func _ghost_row(row: Dictionary, ghost: Dictionary, tick: int) -> Dictionary:
+	var seconds: int = floori(float(tick - ghost.seen_tick) / Engine.physics_ticks_per_second)
+	var shown: Dictionary = row.merged({"right": "LAST SEEN %d:%02d" % [floori(seconds / 60.0), seconds % 60], "ghost": true})
+	if not ghost.completed: shown.percent = _percent(ghost)
+	return shown
+
+static func _percent(site: Dictionary) -> int:
+	return site.work * 100 / (Definitions.building(site.kind).ticks * 1000)
 
 # combat.gd's `_short_of_power`, read from the view's player rows.
 static func short_of_power(view: Dictionary, owner: int) -> bool:

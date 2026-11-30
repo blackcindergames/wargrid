@@ -323,6 +323,9 @@ static func _nearest(sim: Simulation, unit: Dictionary, grid: Dictionary, radius
 	var unit_radius: float = CombatDefinitions.radius(unit.kind) if edge else 0.0
 	var window: float = radius + unit_radius + MAX_TARGET_RADIUS if edge else radius
 	var limit: float = radius + EDGE_EPS if edge else radius * radius
+	var team: int = sim.team_of(unit.owner)
+	var lit: PackedInt32Array = sim._fog.lit_counts(team)
+	var width: int = sim._fog.width()
 	for owner: int in grid:
 		if not hostile(sim, unit.owner, owner): continue
 		var cells: Dictionary = grid[owner][0]
@@ -345,10 +348,15 @@ static func _nearest(sim: Simulation, unit: Dictionary, grid: Dictionary, radius
 					else:
 						distance = position.distance_squared_to(rec[5])
 					if distance > limit: continue
+					if not lit.is_empty() and (_building_hidden(sim, team, rec) if rec[4] else lit[floori(rec[2]) * width + floori(rec[1])] < 2): continue
 					if distance < best_distance or (distance == best_distance and rec[0] < best):
 						best = rec[0]
 						best_distance = distance
 	return best
+
+# Automatic targeting never reaches into fog; a record is [id, cx, cy, radius, is_building, position, x0, y0, x1, y1].
+static func _building_hidden(sim: Simulation, team: int, rec: Array) -> bool:
+	return not sim._fog.building_lit(team, [int(rec[6]), int(rec[7])], sim._buildings[rec[0]].kind)
 
 static func fire(sim: Simulation, unit_ids: Array[int], moved_ids: Array[int]) -> void:
 	var shots: Array[Dictionary] = []
@@ -447,9 +455,14 @@ static func _defence_in_reach(building: Dictionary, target: Dictionary, weapon_r
 static func defence_attack_error(sim: Simulation, command: Dictionary) -> String:
 	var building: Dictionary = sim._buildings.get(command.building_id, {})
 	if building.is_empty() or building.owner != command.player or not building.completed or not building.has("combat"): return "Invalid owned defence"
-	if not valid_target(sim, command.player, command.target_id): return "Invalid attack target"
+	var outcome: String = sim.order_visibility(command.player, command.target_id) if sim.team_of(command.player) > 0 else "visible"
+	if outcome == "hidden": return Simulation.NOT_VISIBLE
+	var target: Dictionary = record(sim, command.target_id)
+	# A ghost is judged from what the team last saw, so a dead or masked one answers like a live one.
+	if outcome == "ghost": target = sim._fog.ghost(sim.team_of(command.player), command.target_id)
+	elif not valid_target(sim, command.player, command.target_id): return "Invalid attack target"
 	var weapon: Dictionary = CombatDefinitions.weapon(CombatDefinitions.profile(building.kind).weapon)
-	return "" if _defence_in_reach(building, record(sim, command.target_id), weapon.range) else "Target out of range"
+	return "" if _defence_in_reach(building, target, weapon.range) else "Target out of range"
 
 static func _defence_target_valid(sim: Simulation, building: Dictionary) -> bool:
 	var id: Variant = building.combat.target_id
@@ -465,7 +478,7 @@ static func _defence_pick(sim: Simulation, building: Dictionary, weapon: Diction
 			if not valid_target(sim, building.owner, target.id): continue
 			sim._combat_work += 1
 			var gap: float = _defence_gap(building, target)
-			if gap > weapon.range - RANGE_SLACK + EDGE_EPS: continue
+			if gap > weapon.range - RANGE_SLACK + EDGE_EPS or not sim._shown(sim.team_of(building.owner), target): continue
 			if gap < best_gap or (gap == best_gap and target.id < best):
 				best = target.id
 				best_gap = gap
@@ -493,7 +506,7 @@ static func _killers(shots: Array[Dictionary], hp: Dictionary) -> Dictionary:
 
 static func _hit(shots: Array[Dictionary], damage: Dictionary, sim: Simulation, attacker_id: int, target: Dictionary, weapon: Dictionary, splash: bool) -> void:
 	var amount: int = weapon.damage * CombatDefinitions.armor_percent(CombatDefinitions.profile(target.kind).armor, weapon.damage_type) / 100
-	shots.append({"type": "shot", "tick": sim._tick, "attacker_id": attacker_id, "target_id": target.id, "damage": amount, "splash": splash})
+	shots.append({"type": "shot", "tick": sim._tick, "attacker_id": attacker_id, "target_id": target.id, "damage": amount, "splash": splash, "impact": not weapon.affects.is_empty()})
 	damage[target.id] = damage.get(target.id, 0) + amount
 
 # Against infantry the shell lands at a seeded point (uniform angle and radius) and blasts a wider radius.
@@ -647,6 +660,7 @@ static func _retaliate_trigger(sim: Simulation, shots: Array[Dictionary]) -> voi
 		var attacker: Dictionary = record(sim, shot.attacker_id)
 		if attacker.has("container_id"): attacker = record(sim, attacker.container_id) # a passenger cannot be targeted, its carrier can
 		if victim.is_empty() or attacker.is_empty() or is_ai(sim, victim.owner) or not hostile(sim, victim.owner, attacker.owner): continue
+		if not sim._shown(sim.team_of(victim.owner), attacker): continue
 		if distance_squared(_victim_centre(attacker), victim) > RETALIATION_DISTANCE * RETALIATION_DISTANCE: continue
 		if not built:
 			built = true

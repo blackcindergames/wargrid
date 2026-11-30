@@ -17,12 +17,24 @@ const Navigation = preload("res://scripts/simulation/grid_navigation.gd")
 const RouteStraightener = preload("res://scripts/simulation/route_straightener.gd")
 const Profiler = preload("res://scripts/debug/profiler.gd")
 const ViewRows = preload("res://scripts/simulation/view_rows.gd")
+const Fog = preload("res://scripts/simulation/fog.gd")
 const StateHash = preload("res://scripts/simulation/state_hash.gd")
 const HASH_RING_SIZE: int = 64
 # Route cells stand in for searched cells, which AStarGrid2D does not report; sized so a 300-unit order drains in under twice the 8-request time.
 const PATH_CELLS_PER_TICK: int = 384
 const START_DELAY_TICKS: int = 2
+# Zero Hour UnlookPersistDuration, 5 s at 30 ticks/s.
+const FOG_PERSIST_TICKS: int = 150
+# Online a click on the last picture showing a unit runs input delay + 2 ticks after the sighting, plus one tick of slack.
+const FOG_ORDER_GRACE_TICKS: int = 7
+const NOT_VISIBLE: String = "Target not visible"
 var _navigation: RefCounted
+var _fog: Fog
+# Tests only: the full rebuild each tick costs a scan of every cell.
+var _check_fog: bool = false
+var _fog_next_id: int = 0
+# Objects whose cell, viewer status or existence changed since the last vision pass.
+var _fog_dirty: Dictionary = {}
 
 var _players: Dictionary = {}
 # Display only, outside the snapshot and the hash ring like bot memory.
@@ -32,6 +44,7 @@ var _sources: Dictionary = {}
 var _terrain_cells: Array[Vector2i] = []
 var _terrain_cache: Array = []
 var _terrain_cached: bool = false
+var _view_maps: Dictionary = {}
 var _command_results: Array[Dictionary] = []
 var _next_production_id: int = 1
 var _tick: int = 0
@@ -71,6 +84,7 @@ var _ring_on: bool = true
 func _init(blocked_cells: Array[Vector2i] = [], size: Vector2i = Navigation.SIZE) -> void:
 	_hash_ring.resize(HASH_RING_SIZE)
 	_navigation = Navigation.new(blocked_cells, size)
+	_fog = Fog.new(size, FOG_PERSIST_TICKS, FOG_ORDER_GRACE_TICKS)
 	for cell: Variant in _navigation.snapshot().blocked_cells:
 		_terrain_cells.append(Vector2i(cell[0],cell[1]))
 
@@ -91,6 +105,7 @@ func add_player(player: int, credits: int, controller: String = "human", team: i
 		return {"ok": false, "error": "Invalid or duplicate player"}
 	_players[player] = {"id":player,"credits":credits,"controller":controller,"team":team if team > 0 else player}
 	_match_stats[player] = {"units_built": 0, "units_lost": 0, "buildings_lost": 0}
+	_fog.team(team_of(player))
 	return {"ok":true,"error":""}
 
 func match_stats() -> Array[Dictionary]:
@@ -286,7 +301,9 @@ func _validate(command: Dictionary, due: bool = false) -> String:
 	if command.type in ["attack","attack_move"]:
 		if command.type == "attack_move": return _validate_target(command,due)
 		if _armed(live).is_empty(): return "Attack requires armed units"
-		return "" if Combat.valid_target(self,command.player,command.target_id) else "Invalid attack target"
+		var outcome: String = order_visibility(command.player,command.target_id)
+		if outcome == "hidden" and team_of(command.player) > 0: return NOT_VISIBLE
+		return "" if outcome == "ghost" or Combat.valid_target(self,command.player,command.target_id) else "Invalid attack target"
 	if not _players.has(command.player): return "Player has no economy"
 	# Due builds are checked once by Construction.place, which reuses that preview grid.
 	if command.type == "build": return "" if due else preview_build(command.player,command.builder_id,command.building_kind,Vector2i(command.origin[0],command.origin[1])).error
@@ -444,7 +461,9 @@ func _apply_orders() -> void:
 		if not error.is_empty(): continue
 		if command.has("entity_ids"):
 			command.entity_ids = _commandable(_live_ids(command.player,command.entity_ids))
-			if command.type == "attack": command.entity_ids = _armed(command.entity_ids)
+			if command.type == "attack":
+				command.entity_ids = _armed(command.entity_ids)
+				_ghost_to_move(command)
 		if command.type in ["build","resume_build"]:
 			command.entity_ids = [command.builder_id]
 		if not command.has("entity_ids"): continue
@@ -627,6 +646,8 @@ func step() -> void:
 	_allocation_calls = 0
 	_reserved_allocations = 0
 	_units_removed = false
+	_fog.clear_writes()
+	_light_new()
 	var zone: int = Profiler.begin()
 	_apply_orders()
 	Profiler.end(&"step.apply_orders", zone)
@@ -690,6 +711,9 @@ func step() -> void:
 	zone = Profiler.begin()
 	if _match != null and _match.status == "ongoing": _evaluate_match()
 	Profiler.end(&"step.evaluate_match", zone)
+	zone = Profiler.begin()
+	_vision_pass()
+	Profiler.end(&"step.fog", zone)
 	_tick += 1
 	zone = Profiler.begin()
 	if _ring_on: _hash_ring[_tick % HASH_RING_SIZE] = _tick_hash()
@@ -802,6 +826,7 @@ func _advance(unit: Dictionary) -> void:
 			x += dx / distance * remaining
 			y += dy / distance * remaining
 			break
+	if floori(x) != floori(position[0]) or floori(y) != floori(position[1]): _fog_dirty[unit.id] = true
 	unit.position = [x, y]
 	if route.is_empty():
 		if not Containers.entering(unit): unit.order = null
@@ -814,24 +839,68 @@ func snapshot() -> Dictionary:
 	Profiler.end(&"snapshot", zone)
 	return result
 
-func view_state() -> Dictionary:
+func view_state(team: int = -1) -> Dictionary:
+	if team > 0: _light_new()
 	var zone: int = Profiler.begin()
 	var part: int = Profiler.begin()
-	var units: RefCounted = _view_rows()
+	var units: RefCounted = _view_rows(team)
 	Profiler.end(&"view.rows", part)
 	part = Profiler.begin()
-	var buildings: Array = _sorted_copies(_buildings)
+	var buildings: Array = _shown_buildings(team)
 	Profiler.end(&"view.buildings", part)
-	var result: Dictionary = {"tick": _tick, "map": _navigation.snapshot(), "players": _player_snapshots(true), "buildings": buildings, "sources": _sorted_copies(_sources), "command_results": _command_results.duplicate(true), "match": _match.duplicate(true) if _match != null else null, "units": units}
-	if not _crates.is_empty(): result.crates = _crates.duplicate(true)
+	var result: Dictionary = {"tick": _tick, "map": _view_map(team, buildings), "players": _player_snapshots(true), "buildings": buildings, "sources": _sorted_copies(_sources) if team <= 0 else _fog.pile_rows(team, _sources), "command_results": _command_results.duplicate(true), "match": _match.duplicate(true) if _match != null else null, "units": units}
+	var crates: Array = _crates.filter(func(crate: Dictionary) -> bool: return team <= 0 or _fog.unit_lit(team, crate.cell[0], crate.cell[1]))
+	if not crates.is_empty(): result.crates = crates.duplicate(true)
+	if team > 0: result.fog = _fog.mask(team)
 	Profiler.end(&"view_state", zone)
 	return result
 
-func _view_rows() -> RefCounted:
+# Terrain, source and shown-building blocks only: the full snapshot would draw a never-seen enemy base through the fog.
+func _view_map(team: int, buildings: Array) -> Dictionary:
+	var full: Dictionary = _navigation.snapshot()
+	if team <= 0: return full
+	var shown: Array[Vector2i] = []
+	for row: Dictionary in buildings: shown.append_array(Construction.cells(row.kind,Vector2i(row.origin[0],row.origin[1])))
+	var cached: Dictionary = _view_maps.get(team,{})
+	if not cached.is_empty() and is_same(cached.full,full) and cached.shown == shown: return cached.map
+	var hidden: Dictionary = {}
+	for building: Dictionary in _buildings.values():
+		if _shown(team,building): continue
+		for cell: Vector2i in Construction.cells(building.kind,Vector2i(building.origin[0],building.origin[1])): hidden[cell] = true
+	for cell: Vector2i in shown: hidden.erase(cell)
+	var pairs: Array = []
+	for pair: Array in full.blocked_cells:
+		if not hidden.has(Vector2i(pair[0],pair[1])): pairs.append(pair)
+	var remembered: Array[Vector2i] = []
+	for row: Dictionary in buildings:
+		if row.has("ghost") and not _buildings.has(row.id): remembered.append_array(Construction.cells(row.kind,Vector2i(row.origin[0],row.origin[1])))
+	if not remembered.is_empty(): pairs = _with_cells(pairs,remembered)
+	pairs.make_read_only()
+	var map: Dictionary = {"size": full.size, "blocked_cells": pairs}
+	map.make_read_only()
+	_view_maps[team] = {"full": full, "shown": shown, "map": map}
+	return map
+
+# A destroyed building's remembered cells are free in the full map; rare, so merged by sorting.
+func _with_cells(pairs: Array, cells: Array[Vector2i]) -> Array:
+	var all: Array[Vector2i] = []
+	for pair: Array in pairs: all.append(Vector2i(pair[0],pair[1]))
+	all.append_array(cells)
+	all.sort_custom(func(a: Vector2i,b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+	var merged: Array = []
+	for cell: Vector2i in all:
+		if not merged.is_empty() and merged.back()[0] == cell.x and merged.back()[1] == cell.y: continue
+		var pair: Array = [cell.x,cell.y]
+		pair.make_read_only()
+		merged.append(pair)
+	return merged
+
+func _view_rows(team: int) -> RefCounted:
 	var ids: Array = _entities.keys()
 	ids.sort()
 	var units: Array = []
-	for id: Variant in ids: units.append(_entities[id])
+	for id: Variant in ids:
+		if _shown(team, _entities[id]): units.append(_entities[id])
 	var zone: int = Profiler.begin()
 	var rows: RefCounted = ViewRows.from_units(units)
 	Profiler.end(&"view_rows", zone)
@@ -846,21 +915,148 @@ func _sequence_rows() -> Array:
 	return sequences
 
 # Only what the bots read: a full snapshot per staggered seat would add about 0.1 ms to the mean tick (simulation review §5.8).
-func bot_state() -> Dictionary:
+func bot_state(player: int = -1) -> Dictionary:
 	var zone: int = Profiler.begin()
+	var team: int = team_of(player)
+	if team > 0: _light_new()
 	var ids: Array = _entities.keys()
 	ids.sort()
 	var entities: Array = []
 	for id: Variant in ids:
 		var unit: Dictionary = _entities[id]
+		if not _shown(team, unit): continue
 		var row := {"id": unit.id, "owner": unit.owner, "kind": unit.kind, "position": unit.position.duplicate(), "hp": int(unit.hp), "combat": null}
 		if unit.combat != null: row.combat = {"mode": unit.combat.mode, "target_id": unit.combat.target_id}
 		if unit.has("hole_id"): row.hole_id = unit.hole_id
 		if unit.has("container_id"): row.container_id = unit.container_id
 		entities.append(row)
-	var result := {"tick": _tick, "entities": entities, "buildings": _sorted_copies(_buildings), "players": _sorted_copies(_players), "last_sequences": _sequence_rows()}
+	var result := {"tick": _tick, "entities": entities, "buildings": _shown_buildings(team), "players": _sorted_copies(_players), "last_sequences": _sequence_rows() if team <= 0 else _sequence_rows().filter(func(row: Dictionary) -> bool: return row.player == player)}
+	if team > 0 and not _fog.revealed: result.fog = _fog.mask(team)
 	Profiler.end(&"bot_state", zone)
 	return result
+
+func fog_grid(team: int) -> PackedInt32Array:
+	return _fog.fog_grid(team)
+
+func fog_cell_updates() -> int:
+	return _fog.writes()
+
+func fog_mismatches() -> int:
+	return _fog.mismatches()
+
+func ghosts(team: int) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	rows.assign(_fog.ghost_rows(team))
+	return rows
+
+func visibility(player: int, object_id: int) -> String:
+	_light_new()
+	return _visibility(team_of(player), object_id, false)
+
+# Like visibility, but an enemy unit seen within FOG_ORDER_GRACE_TICKS still counts: the click came from a picture a few ticks old.
+func order_visibility(player: int, object_id: int) -> String:
+	_light_new()
+	return _visibility(team_of(player), object_id, true)
+
+func _visibility(team: int, id: int, graced: bool) -> String:
+	if _fog.revealed: return "visible"
+	var target: Dictionary = Combat.record(self,id)
+	if target.is_empty(): return "ghost" if _fog.has_ghost(team,id) else "hidden"
+	if team == 0 or team_of(target.owner) == team: return "visible"
+	if _fog.sees(team,target) or (graced and not target.has("origin") and not target.has("container_id") and _fog.seen_within_grace(team,id,_tick)): return "visible"
+	return "ghost" if _fog.has_ghost(team,id) else "hidden"
+
+# Own and allied objects, and enemies the team sees; a team of 0 (no player) sees everything.
+func _shown(team: int, target: Dictionary) -> bool:
+	return team <= 0 or team_of(target.owner) == team or _fog.sees(team,target)
+
+func _shown_buildings(team: int) -> Array:
+	if team <= 0: return _sorted_copies(_buildings)
+	var ghosts_by_id: Dictionary = {}
+	for row: Dictionary in _fog.ghost_rows(team): ghosts_by_id[row.id] = row
+	var ids: Array = _buildings.keys()
+	for id: int in ghosts_by_id:
+		if not _buildings.has(id): ids.append(id)
+	ids.sort()
+	var rows: Array = []
+	for id: int in ids:
+		if _buildings.has(id) and _shown(team,_buildings[id]):
+			rows.append(_buildings[id].duplicate(true))
+		elif ghosts_by_id.has(id):
+			ghosts_by_id[id].ghost = true
+			rows.append(ghosts_by_id[id])
+	return rows
+
+func _ghost_to_move(command: Dictionary) -> void:
+	if Combat.valid_target(self,command.player,command.target_id): return
+	var ghost: Dictionary = _fog.ghost(team_of(command.player),command.target_id)
+	if ghost.is_empty(): return
+	var goal: Vector2 = _ghost_goal(ghost)
+	command.type = "move"
+	command.target = [goal.x,goal.y]
+
+# The footprint centre, or the walkable cell nearest to it when a live building (a worked rebuild hole) still blocks the footprint.
+func _ghost_goal(ghost: Dictionary) -> Vector2:
+	var size: Vector2i = Definitions.building(ghost.kind).footprint
+	var origin := Vector2(ghost.origin[0],ghost.origin[1])
+	var centre: Vector2 = origin + Vector2(size) * 0.5
+	if _navigation.is_walkable(centre): return centre
+	var best: Vector2 = centre
+	var best_gap: float = INF
+	for dy in range(-1,size.y + 1):
+		for dx in range(-1,size.x + 1):
+			var point: Vector2 = origin + Vector2(dx + 0.5,dy + 0.5)
+			if _navigation.is_walkable(point) and point.distance_squared_to(centre) < best_gap:
+				best = point
+				best_gap = point.distance_squared_to(centre)
+	return best
+
+func _building_centre(building: Dictionary) -> Vector2i:
+	var footprint: Vector2i = Definitions.building(building.kind).footprint
+	@warning_ignore("integer_division")
+	return Vector2i(building.origin[0] + footprint.x / 2,building.origin[1] + footprint.y / 2)
+
+# Objects added outside a step (a fixture, a setup) light their cells before the first query or step that needs them; only counters change, nothing hashed.
+# Only objects made since the last vision pass look: the others keep the vision of the end of the last tick.
+func _light_new() -> void:
+	if _next_entity_id == _fog_next_id: return
+	_fog.begin(_tick)
+	for id in range(_fog_next_id, _next_entity_id):
+		_fog_dirty[id] = true
+		_look_at(id)
+	_fog_next_id = _next_entity_id
+
+# Only objects marked dirty look again (Zero Hour re-looks on a partition cell change too); Fog.verify rebuilds from every viewer.
+func _vision_pass() -> void:
+	_fog.begin(_tick)
+	for id in range(_fog_next_id, _next_entity_id): _fog_dirty[id] = true
+	_fog_next_id = _next_entity_id
+	for id: int in _fog_dirty: _look_at(id)
+	_fog.finish()
+	_fog.track(self,_tick,_fog_dirty)
+	_fog_dirty.clear()
+	if _check_fog: _fog.verify(self)
+
+func _look_at(id: int) -> void:
+	var unit: Dictionary = _entities.get(id, {})
+	var building: Dictionary = _buildings.get(id, {})
+	if not unit.is_empty() and team_of(unit.owner) > 0 and not unit.has("container_id"):
+		_fog.look(id,team_of(unit.owner),unit.kind,floori(unit.position[0]),floori(unit.position[1]))
+	elif not building.is_empty() and team_of(building.owner) > 0 and building.completed:
+		var centre: Vector2i = _building_centre(building)
+		_fog.look(id,team_of(building.owner),building.kind,centre.x,centre.y)
+	else:
+		_fog.drop(id)
+
+func _each_viewer(visit: Callable) -> void:
+	for unit: Dictionary in _entities.values():
+		var team: int = team_of(unit.owner)
+		if team > 0 and not unit.has("container_id"): visit.call(unit.id,team,unit.kind,floori(unit.position[0]),floori(unit.position[1]))
+	for building: Dictionary in _buildings.values():
+		var team: int = team_of(building.owner)
+		if team > 0 and building.completed:
+			var centre: Vector2i = _building_centre(building)
+			visit.call(building.id,team,building.kind,centre.x,centre.y)
 
 func _snapshot() -> Dictionary:
 	var entities: Array = []
@@ -871,7 +1067,7 @@ func _snapshot() -> Dictionary:
 	var pending: Array = _pending.duplicate(true)
 	pending.sort_custom(_command_before)
 	var result: Dictionary = {"tick": _tick, "next_entity_id": _next_entity_id, "entities": entities,
-		"pending_commands": pending, "last_sequences": _sequence_rows(), "map": _navigation.snapshot(), "path_queue": _path_queue.duplicate(), "players":_player_snapshots(true),"buildings":_sorted_copies(_buildings),"sources":_sorted_copies(_sources),"terrain_cells":_terrain_snapshot(),"next_production_id":_next_production_id,"command_results":_command_results.duplicate(true),"combat_events":_combat_events.duplicate(true),"match":_match.duplicate(true) if _match != null else null,"rng":_rng}
+		"pending_commands": pending, "last_sequences": _sequence_rows(), "map": _navigation.snapshot(), "path_queue": _path_queue.duplicate(), "players":_player_snapshots(true),"buildings":_sorted_copies(_buildings),"sources":_sorted_copies(_sources),"terrain_cells":_terrain_snapshot(),"next_production_id":_next_production_id,"command_results":_command_results.duplicate(true),"combat_events":_combat_events.duplicate(true),"match":_match.duplicate(true) if _match != null else null,"rng":_rng,"fog":_fog.snapshot()}
 	if not _crates.is_empty(): result.crates = _crates.duplicate(true)
 	if not _chases.is_empty(): result.chases = _chase_snapshots()
 	return result
@@ -978,6 +1174,7 @@ func preview_build(player: int, builder_id: int, kind: String, origin: Vector2i)
 	return result
 
 func remove_object(id: int) -> Dictionary:
+	_fog_dirty[id] = true
 	if _entities.has(id):
 		RebuildHoles.unit_removed(self,_entities[id])
 		_units_removed = true

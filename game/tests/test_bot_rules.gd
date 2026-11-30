@@ -26,7 +26,7 @@ func _world() -> RefCounted:
 	sim.spawn(SEAT, Vector2(46.5, 28.5), "usa_builder")
 	Economy.add_completed(sim, SEAT, "usa_command_center", Vector2i(40, 26))
 	Economy.add_completed(sim, 1, "usa_command_center", Vector2i(4, 4))
-	return sim
+	return Economy.reveal(sim)
 
 func _ready(sim: RefCounted, kind: String, count: int) -> Array:
 	return _around(sim, SEAT, RALLY, kind, count)
@@ -51,7 +51,7 @@ static func arena(map_path: String, seats: Array) -> RefCounted:
 		ids.append(entry[0])
 	var sim: RefCounted = MapData.create(MapData.load(map_path), rows)
 	sim.start_match(ids)
-	return sim
+	return Economy.reveal(sim)
 
 func _crown() -> RefCounted:
 	var sim: RefCounted = arena(CROWN, [[1, 1], [2, 1], [A, 2], [B, 2]])
@@ -1265,7 +1265,7 @@ func _br7(credits: int, kinds: Array, riflemen: int, wave_zero: bool = false) ->
 	var rows: Array[Dictionary] = []
 	for entry: Array in [[1, 1, 0], [SEAT, 2, credits], [MATE, 2, 0]]:
 		rows.append({"seat": entry[0], "team": entry[1], "controller": "human", "credits": entry[2], "defer": true})
-	var sim: RefCounted = MapData.create(MapData.load(CROWN), rows)
+	var sim: RefCounted = Economy.reveal(MapData.create(MapData.load(CROWN), rows))
 	sim.start_match([1, SEAT, MATE] as Array[int])
 	Economy.add_completed(sim, 1, "usa_barracks", MapData.slot(sim.map_data(), 1, "usa_barracks"))
 	Economy.add_completed(sim, MATE, "usa_barracks", MapData.slot(sim.map_data(), MATE, "usa_barracks"))
@@ -1477,7 +1477,7 @@ const ARMY_KINDS := ["usa_rifle_infantry", "usa_rocket_infantry", "usa_tank", "u
 const PRODUCER_CODES := {"usa_barracks": "B", "usa_factory": "F"}
 
 func _lone_bot(tanks: int, riflemen: int = 0) -> RefCounted:
-	var sim: RefCounted = Skirmish.create(true, "ai", {1: "usa", 2: "usa"})
+	var sim: RefCounted = Economy.reveal(Skirmish.create(true, "ai", {1: "usa", 2: "usa"}))
 	stock(sim, SEAT, "usa_tank", tanks)
 	stock(sim, SEAT, "usa_rifle_infantry", riflemen)
 	return sim

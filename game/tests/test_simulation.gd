@@ -15,7 +15,7 @@ func equal(runner, actual: Variant, expected: Variant, label: String) -> void:
 
 func test_spawn(runner) -> bool:
 	var sim = Simulation.new()
-	equal(runner, sim.snapshot(), {"tick": 0, "next_entity_id": 1, "entities": [], "pending_commands": [], "last_sequences": [], "map": {"size": [16, 16], "blocked_cells": []}, "path_queue": [], "players":[],"buildings":[],"sources":[],"terrain_cells":[],"next_production_id":1,"command_results":[],"combat_events":[],"match":null,"rng":625341585}, "C1 fresh")
+	equal(runner, sim.snapshot(), {"tick": 0, "next_entity_id": 1, "entities": [], "pending_commands": [], "last_sequences": [], "map": {"size": [16, 16], "blocked_cells": []}, "path_queue": [], "players":[],"buildings":[],"sources":[],"terrain_cells":[],"next_production_id":1,"command_results":[],"combat_events":[],"match":null,"rng":625341585,"fog":[]}, "C1 fresh")
 	equal(runner, sim.spawn(1, Vector2(1, 2)), 1, "C1 first ID")
 	equal(runner, sim.spawn(2, Vector2.ZERO), 2, "C1 second ID")
 	var before: Dictionary = sim.snapshot()
@@ -217,7 +217,7 @@ func test_repeatability(runner) -> bool:
 		"entities": [{"id": 1, "owner": 1, "position": [8.0, 9.0], "order": null, "status": "arrived", "route": [], "destination": [8.0, 9.0],"kind":"usa_light_vehicle","hp":240000,"max_hp":240000,"combat":{"mode":"guard","target_id":null,"goal":null,"next_fire_tick":0,"shots_left":0,"repath_tick":1007,"retarget":false,"until":0},"speed":0.0,"move_after":2,"heading":[0.70689582824707031,0.70731765031814575],"construction_id":null,"collection":null}],
 		"map": {"size": [16, 16], "blocked_cells": []}, "path_queue": [],
 		"pending_commands": [], "last_sequences": [{"player": 1, "sequence": 1}],
-		"players":[],"buildings":[],"sources":[],"terrain_cells":[],"next_production_id":1,"command_results":[],"combat_events":[],"match":null,"rng":625341585,
+		"players":[],"buildings":[],"sources":[],"terrain_cells":[],"next_production_id":1,"command_results":[],"combat_events":[],"match":null,"rng":625341585,"fog":[],
 	}, "C11 full final state")
 	return true
 

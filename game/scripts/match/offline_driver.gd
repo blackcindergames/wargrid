@@ -48,6 +48,7 @@ func adopt(value: Simulation) -> void:
 	if pump != null: pump.stop()
 	value.set_hash_ring(false)
 	pump = SimPump.new(value, SimSettings.request())
+	pump.view_team = value.team_of(_player)
 	first_note = pump.start()
 	_last = first_note
 	_next_tick = first_note.tick
@@ -98,6 +99,13 @@ func drain() -> Array[SimPump.Note]:
 		if not note.tick_hash.is_empty() and note.tick > _last.tick: _tick_hashes.append("%d\t%s" % [note.tick, note.tick_hash])
 		_last = note
 	return notes
+
+# The P22 dev key shows another team's fog; jobs posted from now on carry it.
+func set_view_team(team: int) -> void:
+	pump.view_team = team
+
+func view_team() -> int:
+	return pump.view_team
 
 func bot_line() -> String:
 	return "\n".join(_bot_lines)

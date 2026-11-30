@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'P22 Fog of war looks: ghost panel, start note'
+advisory: true
+intro: >-
+  Advisory: the P22 hardening built both looks after your match (spec, "Answered after the match",
+  user, 2026-11-29); a yes or A keeps them, a change or B goes into P22 before its merge. Nothing
+  waits on this round: an unanswered step ships as built (A). Every picture is an offscreen capture of
+  the real match screen at 1280 x 720, Dry Wells, fog brightness 0.55. Not in P22: a two-cell edge,
+  shot-direction streaks, fading rings, desaturated fog, new sight values.
+steps: [ghost-panel, start-note]
+controls:
+  fit: true

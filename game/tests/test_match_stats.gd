@@ -24,7 +24,7 @@ func _frc_world() -> RefCounted:
 	sim.add_player(1, 50000)
 	sim.spawn(1, Vector2(4.5, 4.5), "frc_builder")
 	sim.add_player(2, 0)
-	return sim
+	return Fixture.reveal(sim)
 
 func _tanks(sim, count: int, x: float, y: float, owner: int = 2) -> Array:
 	var ids: Array = []
@@ -90,7 +90,7 @@ func test_produced_counts(runner) -> bool:
 			appeared = true
 			break
 	runner.check(appeared, "MS2 rifleman produced")
-	var china = Simulation.new([], Vector2i(32, 32))
+	var china = Fixture.reveal(Simulation.new([], Vector2i(32, 32)))
 	china.add_player(1, 20000)
 	china.spawn(1, Vector2(4.5, 4.5), "china_builder")
 	var china_barracks: int = Fixture.build(runner, china, "china_barracks", Vector2i(12, 12))
