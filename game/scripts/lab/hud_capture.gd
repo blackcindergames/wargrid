@@ -1,5 +1,6 @@
 extends SceneTree
 
+const MatchScreen = preload("res://scripts/match/match_screen.gd")
 const LabCapture = preload("res://scripts/lab/lab_capture.gd")
 const HudModel = preload("res://scripts/match/hud_model.gd")
 const ProductionStrip = preload("res://scripts/match/production_strip.gd")
@@ -93,6 +94,7 @@ func _watch(cap: int) -> void:
 	if _frames > cap: _fail("frame cap %d reached" % cap)
 
 func _initialize() -> void:
+	MatchScreen.default_stop = 0 # these shots and crops were framed at zoom 1
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	if args.size() != 1:
 		printerr("usage: godot --path game --script res://scripts/lab/hud_capture.gd -- OUTPUT_DIR")

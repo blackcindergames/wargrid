@@ -84,7 +84,7 @@ func test_double_tap_centres_on_the_centroid(runner) -> bool:
 	HudTests._select(main, ids.tanks)
 	_key(main, 1, true)
 	camera.position = Vector2(-200, 100)
-	var centre: Vector2 = (Iso.world_to_plane(Vector2(9.0, 6.5)) + Vector2(0.0, CameraTests.ABOVE)).clamp(main._camera_bounds.position, main._camera_bounds.end)
+	var centre: Vector2 = main.clamp_camera(Iso.world_to_plane(Vector2(9.0, 6.5)) + Vector2(0.0, CameraTests.ABOVE))
 	_key(main, 1)
 	runner.check(camera.position == Vector2(-200, 100), "CG2 one tap selects and does not move the camera, got %s" % camera.position)
 	now[0] = 667
@@ -190,7 +190,7 @@ func test_dead_drop_contained_stay(runner) -> bool:
 	var rows: RefCounted = main.shown_state.units
 	var x: float = (rows.x[rows.index_of(outside[0])] + rows.x[rows.index_of(outside[1])]) / 2.0
 	var y: float = (rows.y[rows.index_of(outside[0])] + rows.y[rows.index_of(outside[1])]) / 2.0
-	var centre: Vector2 = (Iso.world_to_plane(Vector2(x, y)) + Vector2(0.0, CameraTests.ABOVE)).clamp(main._camera_bounds.position, main._camera_bounds.end)
+	var centre: Vector2 = main.clamp_camera(Iso.world_to_plane(Vector2(x, y)) + Vector2(0.0, CameraTests.ABOVE))
 	runner.check(camera.position.is_equal_approx(centre), "CG5 the centroid takes the members outside only, wanted %s, got %s" % [centre, camera.position])
 	Fixture.send(sim, {"type": "unload", "target_id": ids.car})
 	sim.step()
@@ -412,12 +412,13 @@ func test_reset_and_rematch(runner) -> bool:
 	main._restart()
 	runner.check(_members(main, 4).is_empty() and not main.get_node(LINE).visible, "CG12 a rematch clears the groups and the line, got %s" % [_members(main, 4)])
 	var camera: Camera2D = main.get_node("Camera2D")
-	main.centre_camera(Iso.plane_to_world(main._camera_bounds.end))
+	var bottom: Vector2 = main.clamp_camera(Vector2(0, 100000))
+	main.centre_camera(Iso.plane_to_world(bottom))
 	main.glide_camera(0.1)
 	main._restart()
 	var start: Vector2 = camera.position
 	main.glide_camera(0.1)
-	runner.check(start != main._camera_bounds.end and camera.position == start, "CG12 a rematch mid-glide stays on the start, got %s after %s" % [camera.position, start])
+	runner.check(start != bottom and camera.position == start, "CG12 a rematch mid-glide stays on the start, got %s after %s" % [camera.position, start])
 	main.free()
 	return true
 
@@ -429,27 +430,29 @@ func test_pan_guard_and_preview(runner) -> bool:
 	var camera: Camera2D = main.get_node("Camera2D")
 	camera.position = Vector2(0, 256)
 	main.orders._selecting = true
-	main.pan_camera(Vector2.RIGHT, 0.5)
+	main.pan_camera(Vector2.RIGHT, 0.1)
 	runner.check(camera.position == Vector2(0, 256), "CG13 a drag box holds the camera, got %s" % camera.position)
 	main.orders._selecting = false
-	main.pan_camera(Vector2.RIGHT, 0.5)
-	runner.check(camera.position == Vector2(200, 256), "CG13 an idle pan moves it, got %s" % camera.position)
+	main.pan_camera(Vector2.RIGHT, 0.1)
+	runner.check(camera.position == Vector2(40, 256), "CG13 an idle pan moves it, got %s" % camera.position)
 	var base := BaseScene.new()
 	base.build_key(main, "usa_power_plant")
 	runner.check(main.orders._placement_kind == "usa_power_plant", "CG13 fixture: placement armed")
 	var before: Vector2i = main.orders._preview_origin
 	var zoom: Vector2 = camera.zoom
-	main.pan_camera(Vector2.RIGHT, 0.5)
+	main.pan_camera(Vector2.LEFT, 0.4)
 	main.change_zoom(1)
+	main.ease_zoom(1.0)
 	var expected := Vector2i(Iso.plane_to_world(main.get_node("WorldView").get_local_mouse_position()).floor())
-	runner.check(camera.position == Vector2(400, 256) and camera.zoom == zoom, "CG13 the camera pans during placement, the zoom stays, got %s zoom %s" % [camera.position, camera.zoom])
+	runner.check(camera.position == Vector2(-120, 256) and camera.zoom.x > zoom.x, "CG13 the camera pans and zooms during placement, got %s zoom %s" % [camera.position, camera.zoom])
 	runner.check(main.orders._preview_origin == expected and expected != before, "CG13 the ghost follows the pointer after the pan, wanted %s (was %s), got %s" % [expected, before, main.orders._preview_origin])
-	main.centre_camera(Iso.plane_to_world(Vector2(-300, 100)))
+	main.snap_zoom(0)
+	main.centre_camera(Iso.plane_to_world(Vector2(-60, 200)))
 	main.glide_camera(1.0)
 	var again := Vector2i(Iso.plane_to_world(main.get_node("WorldView").get_local_mouse_position()).floor())
-	runner.check(camera.position.is_equal_approx(Vector2(-300, 100 + CameraTests.ABOVE)) and main.orders._preview_origin == again and again != expected, "CG13 centre_camera centres above the dock, and the ghost follows, got %s origin %s" % [camera.position, main.orders._preview_origin])
+	runner.check(camera.position.is_equal_approx(Vector2(-60, 200 + CameraTests.ABOVE)) and main.orders._preview_origin == again and again != expected, "CG13 centre_camera centres above the dock, and the ghost follows, got %s origin %s" % [camera.position, main.orders._preview_origin])
 	main.centre_camera(Iso.plane_to_world(Vector2(100000, 100000)))
 	main.glide_camera(1.0)
-	runner.check(is_equal_approx(camera.position.y, main._camera_bounds.end.y) and camera.position.x <= main._camera_bounds.end.x, "CG13 centre_camera clamps like a pan, got %s" % camera.position)
+	runner.check(camera.position.is_equal_approx(main.clamp_camera(Vector2(0, 100000))), "CG13 centre_camera clamps like a pan, got %s" % camera.position)
 	main.free()
 	return true
