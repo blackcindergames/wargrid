@@ -242,6 +242,11 @@ func test_dev_keys(runner) -> bool:
 	_key(main, KEY_F6)
 	runner.check(main._view.fog.soft and _note(main) == "Fog edge soft", "FV7 F6 again turns it soft")
 	var own: int = main._local_team()
+	if not OS.is_debug_build():
+		_key(main, KEY_F7)
+		runner.check(main.driver.view_team() == own, "FV7 F7 does nothing in a release export: the view stays your team's")
+		main.free()
+		return true
 	_key(main, KEY_F7)
 	runner.check(main.driver.view_team() == main._team_of(main.driver.bot_players()[0]) and own != main.driver.view_team() and _note(main) == "Fog view: bot team", "FV7 F7 shows the bot team's fog")
 	BaseScene.publish(main)
