@@ -2196,13 +2196,14 @@ func test_hud_blocks_the_map(runner) -> bool:
 		for spot: Array in [["the slab", slab.position + Vector2(6, 4)], ["the checklist", checklist.get_global_rect().position + Vector2(4, 4)], ["the panel", panel.get_center()], ["the strip", _rect_of(main, "HUD/Hud/TopStrip").get_center()]]:
 			_push_button(port, spot[1], MOUSE_BUTTON_WHEEL_UP, true)
 			_push_button(port, spot[1], MOUSE_BUTTON_WHEEL_UP, false)
-			runner.check(main.get_node("Camera2D").zoom.x == 1.0, "MR1 %s: the wheel over %s leaves the zoom, got %.1f" % [at, spot[0], main.get_node("Camera2D").zoom.x])
+			runner.check(main.zoom_stop == 0, "MR1 %s: the wheel over %s leaves the zoom, got stop %d" % [at, spot[0], main.zoom_stop])
 		var ground := Vector2(size[1].x / 2.0, 300)
 		runner.check(main.get_node("WorldView").resolve_pick(main.get_node("WorldView").get_global_transform_with_canvas().affine_inverse() * ground).tier == "ground", "MR1 %s fixture: open ground at %s" % [at, ground])
 		_push_button(port, ground, MOUSE_BUTTON_WHEEL_UP, true)
 		_push_button(port, ground, MOUSE_BUTTON_WHEEL_UP, false)
-		runner.check(main.get_node("Camera2D").zoom.x == 2.0, "MR1 %s: the wheel over open ground zooms" % at)
-		main.get_node("Camera2D").zoom = Vector2.ONE
+		main.ease_zoom(1.0)
+		runner.check(main.zoom_stop == 1 and is_equal_approx(main.get_node("Camera2D").zoom.x, main.stop_zoom(1)), "MR1 %s: the wheel over open ground zooms" % at)
+		main.snap_zoom(0)
 		main.get_node("Camera2D").force_update_scroll()
 		_push_click(port, ground)
 		await _frames(runner)
@@ -2491,6 +2492,7 @@ func test_drag_box_ends_with_the_match(runner) -> bool:
 		runner.check(main.shown_over() if ending == "victory" else main.frozen(), "SE1 fixture (%s): the card is up" % ending)
 		var zoom: Vector2 = main.get_node("Camera2D").zoom
 		main.change_zoom(1)
+		main.ease_zoom(1.0)
 		runner.check(not main.orders.is_selecting() and not box.visible and not main.orders.busy() and main.get_node("Camera2D").zoom != zoom, "SE1 the %s card ends the drag: no box, zoom free, got selecting %s box %s busy %s" % [ending, main.orders.is_selecting(), box.visible, main.orders.busy()])
 		main.free()
 	return true

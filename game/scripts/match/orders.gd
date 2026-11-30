@@ -63,6 +63,7 @@ func handle(event: InputEvent) -> void:
 	_hover(event, on_hud)
 	# A press that began on the map ends over a panel: only a drag goes on there, never a click, an order or the ghost.
 	if on_hud and not _selecting: return
+	if _wheel_zoom(event): return
 	if _card_key(event) or _group_key(event) or _camera_key(event) or _ping_key(event) or _ping_input(event): return
 	if _placement_kind.is_empty() and (_combat_input(event) or _sub_grid_escape(event)): return
 	if not _placement_kind.is_empty():
@@ -70,6 +71,13 @@ func handle(event: InputEvent) -> void:
 		return
 	if _building_input(event): return
 	_selection_input(event, on_hud)
+
+# shortcut: one stop per wheel event; web trackpads send bursts that run through every stop, upgrade: a cooldown between steps (Warzone 2100 display.cpp:232).
+func _wheel_zoom(event: InputEvent) -> bool:
+	var wheel := event as InputEventMouseButton
+	if wheel == null or not wheel.pressed or not wheel.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: return false
+	_screen.change_zoom(1 if wheel.button_index == MOUSE_BUTTON_WHEEL_UP else -1, wheel.position)
+	return true
 
 func takes_orders() -> bool:
 	return not _screen.shown_over() and not _screen.frozen() and not _screen._playtest.holds_match()
@@ -451,10 +459,6 @@ func _selection_input(event: InputEvent, on_hud: bool) -> void:
 				MOUSE_BUTTON_RIGHT:
 					if not selected_ids.is_empty():
 						_move(Iso.plane_to_world(_screen._view.make_canvas_position_local(event.position)))
-				MOUSE_BUTTON_WHEEL_UP:
-					_screen.change_zoom(1)
-				MOUSE_BUTTON_WHEEL_DOWN:
-					_screen.change_zoom(-1)
 
 func _update_drag(point: Vector2) -> void:
 	_dragged = _dragged or _start.distance_to(point) >= 6.0

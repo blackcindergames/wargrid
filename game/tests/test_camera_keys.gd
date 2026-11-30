@@ -13,13 +13,14 @@ const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Scene = preload("res://scenes/skirmish.tscn")
 const Skirmish = preload("res://scripts/simulation/skirmish.gd")
 const SimPump = preload("res://scripts/match/sim_pump.gd")
+const MatchScreen = preload("res://scripts/match/match_screen.gd")
 const LINE: String = "HUD/Hud/AlertLine"
 const AWAY := Vector2(-200, 100)
 # Half the 168 px dock below the dock line (hud-v5-layout.md), in HUD px.
 const ABOVE: float = 84.0
 
 func cases() -> Array[Callable]:
-	return [test_h_glides_to_the_headquarters, test_h_again_returns_to_where_you_were, test_arrival_ring, test_h_lands_above_the_dock, test_zoom_mid_glide_keeps_the_landing,test_h_centres_on_the_headquarters, test_h_without_one, test_space_without_an_event, test_open_menu_holds_h_and_space, test_space_jumps_to_the_last_hit, test_space_prefers_own_and_survives_the_target, test_space_after_a_click_presses_nothing, test_keys_in_placement_and_sub_grid, test_alert_line_text_and_timer, test_alert_line_layout]
+	return [test_zoom_keeps_the_cursor_point, test_zoom_stops_clamp_and_restart_resets, test_zoom_in_then_out_comes_back, test_zoom_changes_reach_the_record, test_h_glides_to_the_headquarters, test_h_again_returns_to_where_you_were, test_arrival_ring, test_h_lands_above_the_dock, test_zoom_mid_glide_keeps_the_landing,test_h_centres_on_the_headquarters, test_h_without_one, test_space_without_an_event, test_open_menu_holds_h_and_space, test_space_jumps_to_the_last_hit, test_space_prefers_own_and_survives_the_target, test_space_after_a_click_presses_nothing, test_keys_in_placement_and_sub_grid, test_alert_line_text_and_timer, test_alert_line_layout]
 
 func _world(runner) -> Array:
 	var main = await SkirmishTests.new()._setup(runner)
@@ -128,7 +129,7 @@ func test_h_lands_above_the_dock(runner) -> bool:
 		var camera: Camera2D = main.get_node("Camera2D")
 		var height: float = main.get_viewport().get_visible_rect().size.y
 		for zoom: int in ([0, 1] if size.y == 720 else [0]):
-			main.change_zoom(zoom)
+			main.snap_zoom(zoom * 6)
 			camera.position = AWAY
 			_key(main, KEY_H)
 			var on_screen: float = (Iso.world_to_plane(Vector2(5.5, 5.5)) - camera.get_screen_center_position()).y * camera.zoom.y + height / 2.0
@@ -146,6 +147,8 @@ func test_zoom_mid_glide_keeps_the_landing(runner) -> bool:
 	_key(main, KEY_H, false, false)
 	main.glide_camera(0.1)
 	main.change_zoom(1)
+	main.ease_zoom(0.05)
+	main.ease_zoom(1.0)
 	main.glide_camera(1.0)
 	var expected: Vector2 = _plane(main, Vector2(5.5, 5.5))
 	runner.check(expected != before and camera.position.is_equal_approx(expected), "CK12 a zoom mid-glide lands above the dock at the new zoom, wanted %s, got %s" % [expected, camera.position])
@@ -444,4 +447,83 @@ func test_alert_line_layout(runner) -> bool:
 		await HudTests._frames(runner)
 		runner.check(HudTests._rect(main, LINE) == rect, "CK9 the shorter text shrinks the line back%s, got %s want %s" % [at, HudTests._rect(main, LINE), rect])
 		port.free()
+	return true
+
+func _screen_of(main, plane: Vector2) -> Vector2:
+	return main.get_viewport().get_canvas_transform() * plane
+
+func test_zoom_keeps_the_cursor_point(runner) -> bool:
+	var main = (await _world(runner))[0]
+	var camera: Camera2D = main.get_node("Camera2D")
+	main.snap_zoom(-3)
+	camera.position = main._camera_bounds.get_center()
+	camera.force_update_scroll()
+	var cursor := Vector2(900, 200)
+	var held: Vector2 = main.get_viewport().get_canvas_transform().affine_inverse() * cursor
+	main.change_zoom(1, cursor)
+	var worst: float = 0.0
+	while main.zoom_easing():
+		main.ease_zoom(1.0 / 60.0)
+		worst = maxf(worst, _screen_of(main, held).distance_to(cursor))
+	runner.check(worst <= 1.0 and is_equal_approx(camera.zoom.x, main.stop_zoom(-2)), "CK13 the point under the cursor stays under it across a step, worst %.3f px at zoom %s" % [worst, camera.zoom.x])
+	main.free()
+	return true
+
+func test_zoom_stops_clamp_and_restart_resets(runner) -> bool:
+	var main = (await _world(runner))[0]
+	var camera: Camera2D = main.get_node("Camera2D")
+	main.snap_zoom(5)
+	main.change_zoom(1)
+	main.change_zoom(1)
+	main.ease_zoom(1.0)
+	runner.check(main.zoom_stop == 6 and camera.zoom.x == 2.0, "CK14 the closest stop is zoom 2.0 and a second notch stays, got stop %d zoom %s" % [main.zoom_stop, camera.zoom.x])
+	var at: Vector2 = camera.position
+	main.change_zoom(1)
+	runner.check(not main.zoom_easing() and camera.position == at, "CK14 a notch at the end stop moves nothing")
+	main.snap_zoom(-6)
+	main.change_zoom(-1)
+	main.change_zoom(-1)
+	main.ease_zoom(1.0)
+	runner.check(main.zoom_stop == -7 and is_equal_approx(camera.zoom.x, 0.4454493), "CK14 the farthest stop is zoom 0.445, got stop %d zoom %s" % [main.zoom_stop, camera.zoom.x])
+	main.snap_zoom(0)
+	main.change_zoom(1)
+	main.ease_zoom(0.05)
+	var part: float = camera.zoom.x
+	main.change_zoom(1)
+	main.ease_zoom(1.0)
+	runner.check(part > 1.0 and part < main.stop_zoom(1) and is_equal_approx(camera.zoom.x, main.stop_zoom(2)), "CK14 a notch mid-ease moves the target on from the zoom on screen, got %s then %s" % [part, camera.zoom.x])
+	var saved: int = MatchScreen.default_stop
+	MatchScreen.default_stop = MatchScreen.STOP_FARTHEST
+	main.change_zoom(1)
+	main._restart_world()
+	runner.check(main.zoom_stop == -7 and not main.zoom_easing() and is_equal_approx(camera.zoom.x, main.stop_zoom(-7)) and main.zoom_changes.is_empty(), "CK14 a restart returns to the default stop and ends the ease, got stop %d" % main.zoom_stop)
+	MatchScreen.default_stop = saved
+	main.free()
+	return true
+
+func test_zoom_changes_reach_the_record(runner) -> bool:
+	var main = (await _world(runner))[0]
+	main.change_zoom(1)
+	main.change_zoom(-1)
+	main.change_zoom(-1)
+	var tick: int = main.shown_state.tick
+	runner.check(main.zoom_changes == [[tick, 1], [tick, 0], [tick, -1]], "CK15 each target change is a [tick, stop] pair, got %s" % [main.zoom_changes])
+	runner.check(main.playtest_match().get("zoom_changes") == main.zoom_changes, "CK15 the match record carries them")
+	main.free()
+	return true
+
+func test_zoom_in_then_out_comes_back(runner) -> bool:
+	var main = (await _world(runner))[0]
+	var camera: Camera2D = main.get_node("Camera2D")
+	main.snap_zoom(-3)
+	camera.position = main._camera_bounds.get_center()
+	camera.force_update_scroll()
+	var start: Vector2 = camera.position
+	var cursor := Vector2(900, 200)
+	main.change_zoom(1, cursor)
+	main.ease_zoom(1.0)
+	main.change_zoom(-1, cursor)
+	main.ease_zoom(1.0)
+	runner.check(is_equal_approx(camera.zoom.x, main.stop_zoom(-3)) and camera.position.distance_to(start) <= 1.0, "CK16 a notch in and one out at the same cursor gives back the zoom and the position, moved %.3f px" % camera.position.distance_to(start))
+	main.free()
 	return true

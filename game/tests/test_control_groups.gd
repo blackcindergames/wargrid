@@ -441,9 +441,11 @@ func test_pan_guard_and_preview(runner) -> bool:
 	var zoom: Vector2 = camera.zoom
 	main.pan_camera(Vector2.RIGHT, 0.5)
 	main.change_zoom(1)
+	main.ease_zoom(1.0)
 	var expected := Vector2i(Iso.plane_to_world(main.get_node("WorldView").get_local_mouse_position()).floor())
-	runner.check(camera.position == Vector2(400, 256) and camera.zoom == zoom, "CG13 the camera pans during placement, the zoom stays, got %s zoom %s" % [camera.position, camera.zoom])
+	runner.check(camera.position == Vector2(400, 256) and camera.zoom.x > zoom.x, "CG13 the camera pans and zooms during placement, got %s zoom %s" % [camera.position, camera.zoom])
 	runner.check(main.orders._preview_origin == expected and expected != before, "CG13 the ghost follows the pointer after the pan, wanted %s (was %s), got %s" % [expected, before, main.orders._preview_origin])
+	main.snap_zoom(0)
 	main.centre_camera(Iso.plane_to_world(Vector2(-300, 100)))
 	main.glide_camera(1.0)
 	var again := Vector2i(Iso.plane_to_world(main.get_node("WorldView").get_local_mouse_position()).floor())

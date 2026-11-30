@@ -92,10 +92,9 @@ func test_view_follows_quality_and_zoom(runner) -> bool:
 	await runner.process_frame
 	runner.check(main._view.detail() == 0 and main._view._quality == GraphicsSettings.LOW, "Q8 stored Low applied at start")
 	main._pause.quality_changed.emit(GraphicsSettings.HIGH)
-	main.change_zoom(1)
+	main.snap_zoom(6)
 	runner.check(main._view.detail() == 2 and main._view._quality == GraphicsSettings.HIGH, "Q8 High and zoom 2.0 give detail 2")
-	main.change_zoom(-1)
-	main.change_zoom(-1)
+	main.snap_zoom(-6)
 	runner.check(main._view.detail() == 0, "Q8 zoom 0.5 gives detail 0")
 	main.free()
 	_end(saved)
