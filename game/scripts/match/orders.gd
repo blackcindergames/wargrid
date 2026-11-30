@@ -133,6 +133,7 @@ func select_start(state: Dictionary) -> void:
 
 func prune(state: Dictionary) -> void:
 	if selected_building_id != -1 and HudModel.building(state, selected_building_id).is_empty(): selected_building_id = -1
+	var boarded: bool = not _placement_kind.is_empty() and selected_ids.size() == 1 and _contained(state.units, selected_ids[0])
 	selected_ids.assign(selected_ids.filter(func(id: int) -> bool: return _outside(state.units, id)))
 	if HudModel.inspected(state, inspected_id).is_empty() or _contained(state.units, inspected_id): inspected_id = -1
 	if _sub_grid and _builder() == -1: _sub_grid = false
@@ -140,7 +141,8 @@ func prune(state: Dictionary) -> void:
 	_build_refused = false
 	if not _placement_kind.is_empty() and _builder() == -1:
 		_clear_placement()
-		_screen.refuse(BUILDER_LOST, "" if refused else "error")
+		# A builder that went inside is safe, so the placement closes without a loss line.
+		if not boarded: _screen.refuse(BUILDER_LOST, "" if refused else "error")
 
 static func _contained(rows: RefCounted, id: int) -> bool:
 	var i: int = rows.index_of(id)

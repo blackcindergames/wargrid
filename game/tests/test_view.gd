@@ -1086,6 +1086,7 @@ func _drawn_state(sim, rider: int) -> Dictionary:
 	var high = _view_of(sim, [rider], GraphicsSettings.HIGH)
 	var low = _view_of(sim, [rider], GraphicsSettings.LOW)
 	var found := {"bodies": low._batch.triangle_count, "shadows": high._batch.triangle_count - low._batch.triangle_count, "bars": _bar_ids(low), "lines": low.selected_unit_lines().size()}
+	found.listed = WorldBatch.objects(sim.snapshot()).any(func(item: Dictionary) -> bool: return item.id == rider)
 	var orders := Orders.new(null)
 	orders.selected_ids.assign([rider])
 	orders.inspected_id = rider
@@ -1111,6 +1112,7 @@ func test_contained_units_leave_the_view(runner) -> bool:
 		runner.check(inside.shadows == none.shadows, "CV1 %s no shadow for a rider inside" % host_kind)
 		runner.check(inside.bars.is_empty(), "CV1 %s no health bar for a rider inside" % host_kind)
 		runner.check(inside.lines == 0, "CV1 %s no selection diamond for a rider inside" % host_kind)
+		runner.check(outside.listed and not inside.listed, "CV1 %s the shared object list leaves out a rider inside" % host_kind)
 		runner.check(inside.kept.is_empty(), "CV1 %s a boarded rider leaves the selection" % host_kind)
 		runner.check(outside.inspected == rider and inside.inspected == -1, "CV1 %s a boarded rider is no longer inspected" % host_kind)
 		runner.check(Fixture.send(sim, {"type": "unload", "target_id": world[1]}).ok, "CV1 %s unload accepted" % host_kind)
