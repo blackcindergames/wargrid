@@ -9,7 +9,7 @@ const ROCKET: int = 40000
 const CANNON: int = 60000
 
 func cases() -> Array[Callable]:
-	return [test_lone_heavy_cancels_then_waits_30_ticks, test_defended_target_geometry, test_only_missiles_are_cancelled, test_two_lasers_stop_two_rockets, test_lowest_id_laser_fires_and_event_names_it, test_allied_rocket_is_not_cancelled, test_contained_unit_does_not_defend, test_laser_state_in_snapshot_and_digest]
+	return [test_lone_heavy_cancels_then_waits_30_ticks, test_defended_target_geometry, test_only_missiles_are_cancelled, test_two_lasers_stop_two_rockets, test_lowest_id_laser_fires_and_event_names_it, test_allied_rocket_is_not_cancelled, test_contained_unit_does_not_defend, test_laser_state_in_snapshot_and_digest, test_laser_past_the_target_does_not_cover]
 
 func _world() -> RefCounted:
 	var sim = Fixture.world()
@@ -179,4 +179,13 @@ func test_laser_state_in_snapshot_and_digest(runner) -> bool:
 	var plain = _world()
 	plain.spawn(1, Vector2(5.5, 5.5), "usa_tank")
 	runner.check(not plain.snapshot().entities[0].combat.has("laser_ready_tick") and tank.entities.is_empty(), "PD8 a Battle Tank has no laser key")
+	return true
+
+func test_laser_past_the_target_does_not_cover(runner) -> bool:
+	var sim = _world()
+	var target: int = sim.spawn(1, Vector2(10.5, 14.5), "usa_tank")
+	sim.spawn(1, Vector2(10.5, 17.5), "usa_heavy_tank")
+	var shooter: int = _attack(sim, 2, "usa_rocket_infantry", Vector2(10.5, 10.5), target)
+	sim.step()
+	runner.check(_damage(sim, shooter) == ROCKET, "PD10 a laser 3 cells past the target, on the line's extension but not on the shot, does not cancel it")
 	return true

@@ -512,6 +512,7 @@ static func _killers(shots: Array[Dictionary], hp: Dictionary) -> Dictionary:
 # Zero Hour's point-defence laser shoots a missile in flight; shots here land instantly, so the laser cancels the shot at fire time instead.
 # A Heavy Tank killed in the same volley still defends: damage is applied after every shot is collected.
 static func _point_defence(sim: Simulation, unit_ids: Array[int], shooter: Dictionary, target: Dictionary, weapon: Dictionary, box: Dictionary) -> Variant:
+	if not _defended_types().has(weapon.damage_type): return null
 	if not box.has("list"):
 		var list: Array[Dictionary] = []
 		for id in unit_ids:
@@ -530,6 +531,16 @@ static func _point_defence(sim: Simulation, unit_ids: Array[int], shooter: Dicti
 			laser.combat.laser_ready_tick = sim._tick + row.reload_ticks
 			return {"laser": laser, "at": [near[0], near[1]]}
 	return null
+
+static var _defended: Variant = null
+
+# Built once from constant data, so a fire pass with no missile skips the laser scan.
+static func _defended_types() -> Dictionary:
+	if _defended == null:
+		_defended = {}
+		for kind: String in Registry.units():
+			for damage_type: String in Registry.kind(kind).get("point_defence", {}).get("damage_types", []): _defended[damage_type] = true
+	return _defended
 
 static func _centre_of(target: Dictionary) -> Array:
 	if not target.has("origin"): return target.position
