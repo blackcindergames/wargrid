@@ -1649,6 +1649,8 @@ func test_sb3_over_stops_refreshing(runner) -> bool:
 	main.driver.pump.live().remove_object(3)
 	main.driver.pump.live().remove_object(4)
 	BaseScene.tick(main)
+	BaseScene.tick(main)
+	runner.check(main.shown_over(), "SB3 the drain after the end shows the result")
 	var results: int = main.stepped_results.size()
 	Profiler.reset()
 	Profiler.enabled = true
