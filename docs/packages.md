@@ -111,6 +111,10 @@ Rider on the next release or test-deploy tooling change (user, 2026-11-30, IP st
 
 Rider on the next package that touches maps or credits (user, 2026-11-30, IP strategy review, private): the converted maps' notices quote EA's release sentence word for word and name the conversion date, checked by `test_credits.gd`.
 
+Not ordered yet (placed 2026-11-30, user, P15 balance checks): the Paladin's point-defence laser as its own small package after P15, since the laserless Paladin loses at equal cost on paper ([design answers](reference/design-answers-2026-11-08.md#p15) 15-14).
+
+Night lane items since 2026-11-30 (user, balance sim review, private): after the P15 slice, a simulated check of the heavies in the bot lab with swapped seats; once, a 90-match bot-lab run on a GitHub runner to measure time and cost, since the nightly faction matrix (later, with M8 and after [F70](STATUS.md#findings-list)) rests on estimates.
+
 Matching with friends beyond P2.2 (user, 2026-11-13): a permanent friend link and other modern, easy ways to meet a friend are re-explored with the M9 lobby; quick match for strangers comes after M9. No integration with any chat service (Discord): the link and code work through any channel. Steam is allowed later for a possible Steam release (user, 2026-11-29; was excluded 2026-11-13); the licence question goes with the private IP-strategy research.
 
 ## How a package runs

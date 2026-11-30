@@ -610,7 +610,7 @@ The ground units that need only M7's systems plus veterancy, upgrades and the te
 - **All rockets and shells travel**, the existing ones and the Patriot assist weapon included (the M7 weapon parity carry-over). Every combat trace re-pins once.
 - **Upgrades:** every upgrade whose effect needs no batch B system. Camouflage, capture building, mines, booby traps, Radar Van Scan, CIA Intelligence and the Scout Drone go to batch B; MOAB waits for general's powers.
 - **China's nuclear silo** arrives as an upgrade building without its missile power, for Uranium Shells, Nuclear Tanks and Neutron Shells.
-- **To batch B:** Sentry Drone and Bomb Truck (stealth is their identity), the Terrorist's car bomb (with the Hijacker). The Terrorist itself ships in A with its suicide attack.
+- **To batch B:** the Bomb Truck (stealth is its identity; the Sentry Drone is skipped, user, 2026-11-30), the Terrorist's car bomb (with the Hijacker). The Terrorist itself ships in A with its suicide attack.
 - **Cut:** a systems gate first, then one gate per faction, each with a user playtest.
 
 **Roster (21 units, USA 6, China 6, FRC 9):**
@@ -621,7 +621,7 @@ The ground units that need only M7's systems plus veterancy, upgrades and the te
 | Add-ons | Battle and Hellfire drones on USA vehicles | Overlord add-ons | – |
 | Buildings | Strategy Center | Propaganda Center, nuclear silo (no missile) | Palace (garrison 5), Black Market |
 
-Batch B keeps the other 11: Burton, Pathfinder, Sentry Drone, Hacker, Black Lotus, Listening Outpost, Hijacker, Jarmen Kell, Saboteur, Radar Van, Bomb Truck.
+Batch B keeps the other 9 (Sentry Drone and Listening Outpost skipped, user, 2026-11-30): Burton, Pathfinder, Hacker, Black Lotus, Hijacker, Jarmen Kell, Saboteur, Radar Van, Bomb Truck.
 
 **Proposed gates (not approved):**
 - **A1 systems, on existing units:** veterancy (levels, experience from kills, rate-of-fire, damage and health bonuses; salvage's level-up branch replaces the M7 money departure); travelling shots with flight time and minimum range; hazard fields (damage ticks, fixed lifetime with no stacking as Zero Hour, user 2026-11-09; cleanup by Hazmat and Ambulance later); upgrades as capability data (per player and per object) and building prerequisites. User playtest of veterancy and travelling shots.
@@ -633,13 +633,13 @@ Batch B keeps the other 11: Burton, Pathfinder, Sentry Drone, Hacker, Black Lotu
 **Not in batch A:** aircraft; anti-air halves of ground weapons have no targets until then (Avenger's air laser, Quad Cannon's air gun); superweapons, general's powers and promotions.
 
 **Roster cuts (proposed 2026-11-29, not approved unless tagged; decided per unit at batch A or B planning):** from a role-coverage and mechanic-cost review (roster Phase 0, private); no usage data, since no source with permitted terms exists (user, 2026-11-29). The owner's view from playing Zero Hour, not a decision: the Combat Cycle and Microwave Tank are rarely worth building.
-- **Biohazard Tech (the table's Hazmat tech): skip.** Its only role is hazard cleanup, which the Ambulance also does.
-- **Avenger: defer to aircraft.** Its anti-air laser has no targets before then, and the Paladin carries point defence. Its target designator (A2, Q8 in the [mechanics rounds](reference/design-answers-2026-11-08.md#zero-hour-mechanics-rounds-user-2026-11-29)) waits with it; it is the only designator unit.
-- **Microwave Tank: defer to the civilian garrisons package** (Q17, Q18). Its garrison clearing has no target before then, since faction buildings are immune; what batch A would keep is building disable, the first user of the disable effect, and an anti-infantry emitter.
-- **Combat Cycle: defer to batch B.** Its cliff crossing waits for batch B (Q19), and rider change is a bespoke container for a unit the owner rates low; the batch A riders (Rebel, Tunnel Defender, Terrorist) would work. This reverses Q19's "drives on the ground until then".
+- **Biohazard Tech (the table's Hazmat tech): skip** (user, 2026-11-30). Its only role is hazard cleanup, which the Ambulance also does.
+- **Avenger: defer to aircraft** (user, 2026-11-30). Its anti-air laser has no targets before then, and the Paladin carries point defence. Its target designator (A2, Q8 in the [mechanics rounds](reference/design-answers-2026-11-08.md#zero-hour-mechanics-rounds-user-2026-11-29)) waits with it; it is the only designator unit.
+- **Microwave Tank: defer to the civilian garrisons package** (Q17, Q18; user, 2026-11-30). Its garrison clearing has no target before then, since faction buildings are immune; what batch A would keep is building disable, the first user of the disable effect, and an anti-infantry emitter.
+- **Combat Cycle: defer to batch B** (user, 2026-11-30). Its cliff crossing waits for batch B (Q19), and rider change is a bespoke container for a unit the owner rates low; the batch A riders (Rebel, Tunnel Defender, Terrorist) would work. This reverses Q19's "drives on the ground until then".
 - **Kept, simplified (user, 2026-11-29):** Nuke Cannon without neutron shells, which reverses the 2026-11-07 nuclear silo line above for that upgrade; Scud Launcher with one warhead; the Toxin Truck's weapon variants as one weapon with tier multipliers in data.
 - **Angry Mob: keep in A4, redesigned** (user, 2026-11-29, after a director and player-experience round). Its regrowth reuses the Stinger Site crew's replacement (Q16). Departures from Zero Hour: one selection row with the member count and no invisible nexus object; mob weapons in the small-arms class against vehicles (tanks take 25 %, light vehicles 50 %); replacement timers pause while a member was hit in the last 10 s (a starting value); Arm the Mob adds damage, not anti-tank power. If the mob raises the Deck 3v3 benchmark row (already over budget), fewer members with scaled damage, never a looser budget.
-- **ECM Tank: defer to aircraft**, jam and disable together (user, 2026-11-29; decision rule set before the fight check). A one-off scratch fight on `065fc4e0` and current balance (F44 open): open ground, attack-move, 20 position seeds, no micro, 10 USA Rocket Troopers against 3000 to 3200 credits of China. 20 Militia won 20 of 20 and kept 68 % of their starting health, 10 Militia with 2 Rotary Gun Tanks 20 of 20 (58 %), 4 Rotary Gun Tanks 15 of 20 (16 %), 4 Medium Tanks 0 of 20. In this setup China answers rocket infantry with infantry and Rotary Gun Tanks; only armour-only play lacks an answer. Fallback if playtests show the gap: a jam-only ECM after the Paladin laser.
+- **ECM Tank: returns after the Paladin laser**, since both need missile tags (user, 2026-11-30; was "defer to aircraft"), jam and disable together (user, 2026-11-29; decision rule set before the fight check). A one-off scratch fight on `065fc4e0` and current balance (F44 open): open ground, attack-move, 20 position seeds, no micro, 10 USA Rocket Troopers against 3000 to 3200 credits of China. 20 Militia won 20 of 20 and kept 68 % of their starting health, 10 Militia with 2 Rotary Gun Tanks 20 of 20 (58 %), 4 Rotary Gun Tanks 15 of 20 (16 %), 4 Medium Tanks 0 of 20. In this setup China answers rocket infantry with infantry and Rotary Gun Tanks; only armour-only play lacks an answer. Fallback if playtests show the gap: a jam-only ECM after the Paladin laser.
 
 **Risks:** as many units as M7's whole roster plus five new systems, so the design session may still split it. Travelling shots and hazard fields add per-tick objects on the rows the performance spike works on; measure in A1 before any roster gate. Scatter and jammer redirection must use simulation randomness only.
 
@@ -702,11 +702,11 @@ Fair bots only mean something when a human and a bot see the same limited pictur
 Stealth and detection, hacking, hijacking and capture: they need fog's visibility model first. Refine after the M7.9 design is approved.
 
 **Moved here by the ground batch A decisions (user, 2026-11-07; evidence in the [batch classification](reference/m7-factions.md#batch-classification-config-2026-11-07)):**
-- Units: Burton, Pathfinder, Sentry Drone, Hacker, Black Lotus, Listening Outpost, Hijacker, Jarmen Kell, Saboteur, Radar Van, Bomb Truck; the Scout Drone add-on.
+- Units: Burton, Pathfinder, Hacker, Black Lotus, Hijacker, Jarmen Kell, Saboteur, Radar Van, Bomb Truck; the Scout Drone add-on.
 - The Terrorist's car bomb, with the Hijacker.
 - Upgrades: Camouflage, capture building, Mines, Booby Trap, Radar Van Scan, CIA Intelligence.
 
-**Roster cuts (proposed 2026-11-29, not approved; see batch A):** skip the Sentry Drone (the Scout Drone add-on and the Pathfinder cover scouting and detection) and the Listening Outpost (the Troop Crawler already detects stealth). Skip the Terrorist's car bomb until maps have civilian vehicles: in Zero Hour only those carry the `CARBOMB` weapon set it needs (GeneralsGameCode `0f43d371d`, `GeneralsMD/Code/GameEngine/Source/GameLogic/Object/Collide/CrateCollide/ConvertToCarBombCrateCollide.cpp:82-96`). The Hijacker stays (user, 2026-11-29).
+**Roster cuts (see batch A):** skip the Sentry Drone (the Scout Drone add-on and the Pathfinder cover scouting and detection) and the Listening Outpost (the Troop Crawler already detects stealth) (user, 2026-11-30). Proposed 2026-11-29, not approved: skip the Terrorist's car bomb until maps have civilian vehicles: in Zero Hour only those carry the `CARBOMB` weapon set it needs (GeneralsGameCode `0f43d371d`, `GeneralsMD/Code/GameEngine/Source/GameLogic/Object/Collide/CrateCollide/ConvertToCarBombCrateCollide.cpp:82-96`). The Hijacker stays (user, 2026-11-29).
 
 ### M8 — Bots worth playing
 
