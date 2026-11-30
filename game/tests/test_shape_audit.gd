@@ -12,8 +12,11 @@ const HULL_RADIUS := 0.5
 const TURRET_RADIUS := 0.75
 const AIR_RADIUS := 0.65
 const FOOTPRINT_SLACK := 0.001
-const GROUND_UNITS: Array[StringName] = [&"light_vehicle", &"bulldozer", &"collector_truck", &"tank_usa", &"tank_china", &"tank_china_gatling", &"tank_frc", &"infantry", &"laborer", &"rocket_infantry"]
-const BUILDINGS := {&"power_plant": 2, &"war_factory": 3, &"supply_depot": 3, &"command_center": 3, &"barracks": 2, &"defence_usa": 1, &"defence_china": 1, &"defence_frc": 1, &"rubble_1": 1, &"rubble_2": 2, &"rubble_3": 3}
+const GROUND_UNITS: Array[StringName] = [&"light_vehicle", &"bulldozer", &"collector_truck", &"tank_usa", &"tank_china", &"tank_china_gatling", &"tank_frc", &"tank_usa_heavy", &"tank_china_heavy", &"tank_frc_heavy", &"infantry", &"laborer", &"rocket_infantry"]
+# The Twin-Gun is drawn 1.2 cells long as picked (user, 2026-11-30): hull and turret limits.
+const REACH_EXCEPTIONS := {&"tank_china_heavy": [0.75, 0.94]}
+const TURRET_POSES: Array[StringName] = [&"tank_usa", &"tank_china", &"tank_china_gatling", &"tank_frc", &"tank_usa_heavy", &"tank_china_heavy", &"tank_frc_heavy", &"light_vehicle"]
+const BUILDINGS := {&"heavy_factory": 3, &"power_plant": 2, &"war_factory": 3, &"supply_depot": 3, &"command_center": 3, &"barracks": 2, &"defence_usa": 1, &"defence_china": 1, &"defence_frc": 1, &"rubble_1": 1, &"rubble_2": 2, &"rubble_3": 3}
 const DEPTH_EPSILON := 0.02
 const STEP := 1.0
 const OWNER_SLOTS: Array[int] = [Shapes.SLOT_ROOF, Shapes.SLOT_ROOF_DARK, Shapes.SLOT_OWNER_FLAT]
@@ -33,20 +36,24 @@ func _radius(points: PackedVector2Array) -> float:
 		far = maxf(far, point.length())
 	return far
 
+func _variants(role: StringName) -> int:
+	return 3 if Shapes.TIERED_ROLES.has(role) else 1
+
 func test_units_fit_one_cell(runner) -> bool:
 	for role: StringName in GROUND_UNITS + [&"helicopter" as StringName]:
-		var worst_hull: float = 0.0
-		var worst_turret: float = 0.0
-		for detail in 3:
-			var specs: Array[Dictionary] = Shapes.parts(role, detail)
-			for part in specs.size():
-				for bucket in Shapes.HEADING_BUCKETS:
-					var reach: float = _radius(_world(Bake.mesh(role, part, bucket, detail)))
-					if specs[part].angle == &"turret": worst_turret = maxf(worst_turret, reach)
-					else: worst_hull = maxf(worst_hull, reach)
-		var hull_limit: float = AIR_RADIUS if role == &"helicopter" else HULL_RADIUS
-		runner.check(worst_hull > 0.0 and worst_hull <= hull_limit + FOOTPRINT_SLACK, "SA1 %s hull parts stay within %.2f of the anchor at every detail and heading, got %.3f" % [role, hull_limit, worst_hull])
-		runner.check(worst_turret <= TURRET_RADIUS + FOOTPRINT_SLACK, "SA1 %s turret parts stay within %.2f, got %.3f" % [role, TURRET_RADIUS, worst_turret])
+		var limits: Array = REACH_EXCEPTIONS.get(role, [AIR_RADIUS if role == &"helicopter" else HULL_RADIUS, TURRET_RADIUS])
+		for variant in _variants(role):
+			var worst_hull: float = 0.0
+			var worst_turret: float = 0.0
+			for detail in 3:
+				var specs: Array[Dictionary] = Shapes.parts(role, detail, variant)
+				for part in specs.size():
+					for bucket in Shapes.HEADING_BUCKETS:
+						var reach: float = _radius(_world(Bake.mesh(role, part, bucket, detail, variant)))
+						if specs[part].angle == &"turret": worst_turret = maxf(worst_turret, reach)
+						else: worst_hull = maxf(worst_hull, reach)
+			runner.check(worst_hull > 0.0 and worst_hull <= limits[0] + FOOTPRINT_SLACK, "SA1 %s variant %d hull parts stay within %.2f of the anchor at every detail and heading, got %.3f" % [role, variant, limits[0], worst_hull])
+			runner.check(worst_turret <= limits[1] + FOOTPRINT_SLACK, "SA1 %s variant %d turret parts stay within %.2f, got %.3f" % [role, variant, limits[1], worst_turret])
 	return true
 
 func test_buildings_stay_in_footprint(runner) -> bool:
@@ -158,10 +165,11 @@ func _depth_at(tri: Dictionary, at: Vector2) -> float:
 func _cases_for_depth() -> Array[Array]:
 	var found: Array[Array] = []
 	for role: StringName in GROUND_UNITS + [&"helicopter" as StringName]:
-		for detail in [0, 2]:
-			for bucket in [0, 32]:
-				found.append([role, detail, 0, bucket, bucket])
-				if role in [&"tank_usa", &"tank_china", &"tank_china_gatling", &"tank_frc", &"light_vehicle"]: found.append([role, detail, 0, bucket, (bucket + 16) % 64])
+		for variant in _variants(role):
+			for detail in [0, 2]:
+				for bucket in [0, 32]:
+					found.append([role, detail, variant, bucket, bucket])
+					if role in TURRET_POSES: found.append([role, detail, variant, bucket, (bucket + 16) % 64])
 	for role: StringName in BUILDINGS:
 		for variant in (3 if not String(role).begins_with("rubble") else 1):
 			for detail in [0, 2]:
@@ -188,7 +196,7 @@ func _owner_share(role: StringName, detail: int) -> float:
 	return total / 8.0
 
 func test_owner_colour_share(runner) -> bool:
-	var floors := {&"infantry": 0.3, &"laborer": 0.3, &"rocket_infantry": 0.2, &"tank_usa": 0.28, &"tank_china": 0.28, &"tank_china_gatling": 0.28, &"tank_frc": 0.28}
+	var floors := {&"infantry": 0.3, &"laborer": 0.3, &"rocket_infantry": 0.2, &"tank_usa": 0.28, &"tank_china": 0.28, &"tank_china_gatling": 0.28, &"tank_frc": 0.28, &"tank_usa_heavy": 0.28, &"tank_china_heavy": 0.28, &"tank_frc_heavy": 0.28}
 	for role: StringName in floors:
 		for detail in [0, 2]:
 			var share: float = _owner_share(role, detail)
@@ -211,7 +219,7 @@ func test_weapons_and_distinct_silhouettes(runner) -> bool:
 		if role == &"rocket_infantry" and guns.size() == 1:
 			var launcher: Dictionary = guns[0]
 			runner.check(absf(launcher.offset.y) - launcher.size.y / 2.0 <= 0.08 and launcher.size.x < 0.4, "SA6 the launcher touches the soldier's torso and is shorter than 0.4 cell")
-	var distinct: Array = [[&"tank_china", &"tank_china_gatling"], [&"infantry", &"laborer"], [&"defence_usa", &"defence_china"], [&"defence_usa", &"defence_frc"], [&"defence_china", &"defence_frc"]]
+	var distinct: Array = [[&"tank_china", &"tank_china_gatling"], [&"infantry", &"laborer"], [&"defence_usa", &"defence_china"], [&"defence_usa", &"defence_frc"], [&"defence_china", &"defence_frc"], [&"heavy_factory", &"war_factory"]]
 	for pair: Array in distinct:
 		runner.check(_signature_of_role(pair[0]) != _signature_of_role(pair[1]), "SA7 %s and %s have different silhouettes" % pair)
 	runner.check(Shapes.role("china_tank") == &"tank_china_gatling" and Shapes.role("china_light_vehicle") == &"tank_china", "SA7 the Rotary Gun Tank and the Medium Tank map to different roles")

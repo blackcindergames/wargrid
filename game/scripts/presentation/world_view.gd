@@ -66,6 +66,8 @@ const WIDE_PICK_WIDTH: float = 36.0
 const HINT_TICKS: int = 40
 const MUZZLE_LIFT: float = 20.0
 const HEALTH_BAR := Vector2(24, 3)
+# Above every vehicle's radius but the Twin-Gun's, which gets a diamond as wide as its body.
+const WIDE_RADIUS: float = 0.85
 const SELECT_COLOR := Color("8cff87")
 # Arrival ring, picked in the queue follow-up round (user, 2026-11-23); the dark under-stroke is art direction §11's.
 const ARRIVAL_HOME := Color("9cbcff")
@@ -379,6 +381,7 @@ func resume_candidate() -> int:
 func _half_width(kind: String) -> float:
 	var row: Dictionary = Registry.kind(kind)
 	if row.get("class", "") == "infantry": return 6.0
+	if row.get("radius", 0.0) > WIDE_RADIUS: return 32.0 * row.radius - 4.0
 	var weapon: Dictionary = CombatDefinitions.weapon(row.get("weapon", ""))
 	return 15.0 if weapon.get("damage_type", "") == "armor_piercing" else 12.0
 

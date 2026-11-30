@@ -124,6 +124,7 @@ static func write_unit_item(item: Dictionary, rows: ViewRows, i: int) -> void:
 	item.hp = rows.hp[i]
 	item.max_hp = rows.max_hp[i]
 	item.horde = (rows.flags[i] & ViewRows.HORDE) != 0
+	if Shapes.TIERED_ROLES.has(item.role): item.variant = rows.tier[i]
 
 static func structure_items(state: Dictionary) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []

@@ -68,6 +68,8 @@ func test_lab_roles_mapped(runner) -> bool:
 		"usa_factory": &"war_factory", "china_factory": &"war_factory", "frc_factory": &"war_factory",
 		"usa_supply_center": &"supply_depot", "china_supply_center": &"supply_depot", "frc_supply_center": &"supply_depot",
 		"usa_defence": &"defence_usa", "china_defence": &"defence_china", "frc_defence": &"defence_frc",
+		"usa_heavy_tank": &"tank_usa_heavy", "china_heavy_tank": &"tank_china_heavy", "frc_heavy_tank": &"tank_frc_heavy",
+		"usa_heavy_factory": &"heavy_factory", "china_heavy_factory": &"heavy_factory", "frc_heavy_factory": &"heavy_factory",
 	}
 	for kind: String in expected:
 		runner.check(Shapes.role(kind) == expected[kind], "SH7 %s maps to %s" % [kind, expected[kind]])
@@ -133,6 +135,8 @@ func test_no_kind_uses_default_role(runner) -> bool:
 	for kind in Definitions.units() + Definitions.buildings():
 		var role: StringName = Shapes.role(kind)
 		runner.check(role != &"default_vehicle" and role != &"default_building", "SH10 %s has a class role (%s)" % [kind, role])
+	for kind in Definitions.units():
+		runner.check(Shapes.role(kind) != &"light_vehicle" or kind.ends_with("_light_vehicle"), "SH10 %s does not fall back to the Scout Car's body" % kind)
 	runner.check(Shapes.role("usa_collector") == &"helicopter", "SH10 helicopter role")
 	runner.check(Shapes.parts(&"helicopter", 1)[1].angle == &"fixed", "SH10 rotor is a fixed-angle part")
 	runner.check(Shapes.parts(&"defence_china", 1)[1].name == &"turret", "SH10 gatling tower turret")
@@ -166,6 +170,8 @@ func test_unit_heights(runner) -> bool:
 			runner.check(is_equal_approx(_max_lift(role, detail), 4.5 * Z), "SH12 %s detail %d is 15.75 px tall, got %f" % [role, detail, _max_lift(role, detail)])
 	runner.check(is_equal_approx(_max_lift(&"war_factory", 1), 14.0 * Z), "SH12 factory roof 49 px")
 	runner.check(is_equal_approx(_max_lift(&"barracks", 0), 6.0 * Z), "SH12 barracks 21 px")
+	runner.check(_max_lift(&"tank_china_heavy", 1) > 3.0 * Z + 1.0, "SH12 the Twin-Gun is visibly taller than the line tanks, got %f" % _max_lift(&"tank_china_heavy", 1))
+	runner.check(_max_lift(&"heavy_factory", 1) > _max_lift(&"war_factory", 1) + 7.0, "SH12 the heavy building towers over the factory, got %f" % _max_lift(&"heavy_factory", 1))
 	return true
 
 func _extent(part: Dictionary) -> Vector2:

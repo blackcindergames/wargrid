@@ -1962,6 +1962,8 @@ func test_unit_glyphs(runner) -> bool:
 	var tank: Texture2D = UnitGlyphs.texture(MEDIUM)
 	runner.check(tank != null and UnitGlyphs.texture("usa_tank") == tank and UnitGlyphs.texture("frc_tank") == tank, "UG1 the factions' main tanks share one glyph")
 	runner.check(UnitGlyphs.texture(ROTARY) != null and UnitGlyphs.texture(ROTARY) != tank, "UG1 the Rotary Gun Tank has its own")
+	var heavy: Texture2D = UnitGlyphs.texture("usa_heavy_tank")
+	runner.check(heavy != null and heavy != tank and heavy != UnitGlyphs.texture(ROTARY) and UnitGlyphs.texture("china_heavy_tank") == heavy and UnitGlyphs.texture("frc_heavy_tank") == heavy, "UG1 the three heavies share a glyph of their own, not the tank's")
 	for kinds: Array in [["usa_rifle_infantry", "frc_rifle_infantry", MILITIA], ["usa_rocket_infantry", "frc_rocket_infantry", "china_rocket_infantry"], ["usa_builder", DOZER], ["china_collector"]]:
 		var first: Texture2D = UnitGlyphs.texture(kinds[0])
 		runner.check(first != null and first.get_width() > 0 and kinds.all(func(kind: String) -> bool: return UnitGlyphs.texture(kind) == first), "UG1 %s share one glyph" % [kinds])
@@ -1970,7 +1972,7 @@ func test_unit_glyphs(runner) -> bool:
 	runner.check(own.all(func(texture: Texture2D) -> bool: return texture != null and own.count(texture) == 1 and not shared.has(texture)), "UG1 the Scout Car, Armed Pickup, Supply Helicopter and Laborer each have a glyph of their own (user, 2026-11-23)")
 	var units: Array = []
 	for faction: String in ["usa", "china", "frc"]:
-		for producer: String in ["_command_center", "_supply_center", "_barracks", "_factory"]: units.append_array(Registry.kind(faction + producer).produces)
+		for producer: String in ["_command_center", "_supply_center", "_barracks", "_factory", "_heavy_factory"]: units.append_array(Registry.kind(faction + producer).produces)
 	runner.check(not units.is_empty() and units.all(func(kind: String) -> bool: return UnitGlyphs.texture(kind) != null), "UG1 every produced unit has a glyph, got none for %s" % [units.filter(func(kind: String) -> bool: return UnitGlyphs.texture(kind) == null)])
 	runner.check(UnitGlyphs.texture("china_factory") == null, "UG1 buildings have none (P2.6)")
 	var scene: Array = await _port_scene(runner)
@@ -2327,7 +2329,7 @@ func test_glyphs_warm_with_the_hud(runner) -> bool:
 	runner.check(warmed.size() == UnitGlyphs.PATHS.size(), "UG4 a ready HUD holds all %d glyphs, got %d" % [UnitGlyphs.PATHS.size(), warmed.size()])
 	var kinds: Array = []
 	for faction: String in ["usa", "china", "frc"]:
-		for producer: String in ["_command_center", "_supply_center", "_barracks", "_factory"]: kinds.append_array(Registry.kind(faction + producer).produces)
+		for producer: String in ["_command_center", "_supply_center", "_barracks", "_factory", "_heavy_factory"]: kinds.append_array(Registry.kind(faction + producer).produces)
 	runner.check(kinds.all(func(kind: String) -> bool: return warmed.values().has(UnitGlyphs.texture(kind))) and UnitGlyphs._cache.size() == warmed.size(), "UG4 every produced unit's glyph comes from the warm cache, nothing rasterised later")
 	hud.free()
 	return true

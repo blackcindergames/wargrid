@@ -12,8 +12,11 @@ const SLOT_SMOKE: int = 5
 const SLOT_OWNER_FLAT: int = 6
 const SLOT_SKIN: int = 7
 
-const TANK_ROLES := {"usa_tank": &"tank_usa", "china_tank": &"tank_china_gatling", "frc_tank": &"tank_frc", "china_light_vehicle": &"tank_china"}
-const BUILDING_SUFFIXES := {"power_plant": &"power_plant", "factory": &"war_factory", "supply_center": &"supply_depot", "command_center": &"command_center", "barracks": &"barracks"}
+const TANK_ROLES := {"usa_tank": &"tank_usa", "china_tank": &"tank_china_gatling", "frc_tank": &"tank_frc", "china_light_vehicle": &"tank_china",
+	"usa_heavy_tank": &"tank_usa_heavy", "china_heavy_tank": &"tank_china_heavy", "frc_heavy_tank": &"tank_frc_heavy"}
+# Roles whose variant is the unit's salvage tier, so each tier draws its own turret.
+const TIERED_ROLES: Array[StringName] = [&"tank_frc_heavy"]
+const BUILDING_SUFFIXES := {"heavy_factory": &"heavy_factory", "power_plant": &"power_plant", "factory": &"war_factory", "supply_center": &"supply_depot", "command_center": &"command_center", "barracks": &"barracks"}
 const SUPPLY_STEPS: Array[int] = [1, 5, 15, 40]
 
 static var _parts_cache: Dictionary = {}
@@ -93,6 +96,22 @@ static func _build_parts(role_name: StringName, detail: int, variant: int) -> Ar
 			_append_tank(found, Vector2(0.8, 0.6), Vector3(0.45, 0.45, 1), 0.35, 0.0, true)
 		&"tank_frc":
 			_append_tank(found, Vector2(0.7, 0.45), Vector3(0.34, 0.34, 1), 0.36, 0.055, false)
+		&"tank_usa_heavy":
+			found.append(_part(&"body", &"heading", [_prim(&"box", Vector3.ZERO, Vector3(0.9, 0.26, 1.2), SLOT_ROOF_DARK)] + _tracks(0.9, 0.165, 1.2, 0.07)))
+			found.append(_part(&"deck", &"heading", [_prim(&"box", Vector3(-0.175, 0, 1.2), Vector3(0.55, 0.24, 0.8), SLOT_ROOF_DARK)]))
+			found.append(_part(&"turret", &"turret", [_prim(&"box", Vector3(0, 0, 2.0), Vector3(0.66, 0.46, 0.7), SLOT_ROOF), _prim(&"box", Vector3(0, 0, 2.7), Vector3(0.36, 0.3, 0.35), SLOT_ROOF),
+				_prim(&"box", Vector3(0.49, 0, 2.25), Vector3(0.32, 0.11, 0.4), SLOT_MACHINE), _prim(&"box", Vector3(0.69, 0, 2.2), Vector3(0.08, 0.18, 0.5), SLOT_MACHINE)], Vector2(-0.04, 0)))
+		&"tank_china_heavy":
+			found.append(_part(&"body", &"heading", [_prim(&"box", Vector3.ZERO, Vector3(1.24, 0.58, 1.6), SLOT_ROOF_DARK)] + _tracks(1.2, 0.37, 1.3, 0.16)))
+			found.append(_part(&"deck", &"heading", [_prim(&"box", Vector3(0, 0, 1.6), Vector3(0.92, 0.46, 0.6), SLOT_ROOF_DARK)]))
+			found.append(_part(&"turret", &"turret", [_prim(&"box", Vector3(0, 0, 2.2), Vector3(0.56, 0.48, 0.7), SLOT_ROOF), _prim(&"box", Vector3(0, 0, 2.9), Vector3(0.32, 0.3, 0.45), SLOT_ROOF)] + _twin(0.62, 0.12, 2.45, 0.68, 0.09), Vector2(-0.04, 0)))
+		&"tank_frc_heavy":
+			found.append(_part(&"body", &"heading", [_prim(&"box", Vector3.ZERO, Vector3(0.84, 0.34, 1.9), SLOT_ROOF_DARK)] + _tracks(0.8, 0.22, 1.4, 0.1)))
+			found.append(_part(&"turret", &"turret", _scrap_turret(variant), Vector2(-0.16, -0.06)))
+		&"heavy_factory":
+			found.append(_part(&"body", &"fixed", _slab(2.6, 8, variant)))
+			found.append(_part(&"hall", &"fixed", [_prim(&"box", Vector3(-0.35, 0, 8), Vector3(1.5, 2.2, 12), SLOT_ROOF_DARK)] + _smoke(2.6, 8, variant)))
+			found.append(_part(&"opening", &"fixed", [_prim(&"box", Vector3(-0.35, 1.32, 0), Vector3(1.5, 0.04, 7), SLOT_SIDE_DARK), _prim(&"box", Vector3(-0.35, 1.42, 0), Vector3(1.5, 0.16, 0.5), SLOT_MACHINE)]))
 		&"power_plant":
 			found.append(_part(&"body", &"fixed", _slab(1.7, 3, variant) + _drums(variant)))
 		&"war_factory":
@@ -158,6 +177,21 @@ static func _append_tank(found: Array[Dictionary], hull: Vector2, dome: Vector3,
 	else:
 		turret.append(_prim(&"box", Vector3(reach, 0, 2.2), Vector3(barrel, 0.12, 0.7), SLOT_MACHINE))
 	found.append(_part(&"turret", &"turret", turret, Vector2(0, sideways)))
+
+static func _tracks(length: float, lateral: float, height: float, width: float) -> Array:
+	return [_prim(&"box", Vector3(0, -lateral, 0), Vector3(length, width, height), SLOT_SIDE), _prim(&"box", Vector3(0, lateral, 0), Vector3(length, width, height), SLOT_SIDE)]
+
+static func _twin(forward: float, gap: float, height: float, length: float, width: float) -> Array:
+	return [_prim(&"box", Vector3(forward, -gap, height), Vector3(length, width, 0.3), SLOT_MACHINE), _prim(&"box", Vector3(forward, gap, height), Vector3(length, width, 0.3), SLOT_MACHINE)]
+
+# Zero Hour swaps the whole turret per salvage tier; tier 2 has two barrels.
+static func _scrap_turret(tier: int) -> Array:
+	match tier:
+		0:
+			return [_prim(&"box", Vector3(0, 0, 1.9), Vector3(0.36, 0.34, 1.0), SLOT_ROOF), _prim(&"box", Vector3(0.38, 0, 2.2), Vector3(0.4, 0.09, 0.4), SLOT_MACHINE)]
+		1:
+			return [_prim(&"box", Vector3(0, 0, 1.9), Vector3(0.42, 0.38, 1.1), SLOT_ROOF), _prim(&"box", Vector3(-0.06, 0.26, 1.9), Vector3(0.24, 0.14, 0.8), SLOT_ROOF), _prim(&"box", Vector3(0.46, 0, 2.25), Vector3(0.5, 0.1, 0.42), SLOT_MACHINE)]
+	return [_prim(&"box", Vector3(0, 0, 1.9), Vector3(0.46, 0.42, 1.2), SLOT_ROOF), _prim(&"box", Vector3(-0.06, 0.28, 1.9), Vector3(0.24, 0.14, 0.9), SLOT_ROOF), _prim(&"box", Vector3(-0.1, -0.27, 1.9), Vector3(0.18, 0.12, 0.6), SLOT_ROOF)] + _twin(0.5, 0.09, 2.3, 0.54, 0.09)
 
 # 0.16 cell wide, 4.5 units tall: dark legs, torso in the full owner colour, light head.
 static func _soldier() -> Array:

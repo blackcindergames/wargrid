@@ -17,7 +17,7 @@ const DEUTAN: Array = [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.0
 const MIN_DELTA_E: float = 20.0
 
 func cases() -> Array[Callable]:
-	return [test_sort_key_orders_layers_then_depth, test_unit_in_front_of_factory_draws_later, test_unit_behind_factory_draws_earlier, test_air_kind_draws_above_ground, test_build_one_submission, test_empty_state, test_rise_from_work, test_damage_stage_edges, test_building_rises_with_work, test_supply_stack_shrinks, test_small_pile_inside_footprint, test_shadow_only_with_flag, test_lab_roles_mapped, test_back_to_front_across_objects, test_lifts_clear_unit_height, test_top_lift_by_role, test_golden_output, test_shot_dash, test_depth_order_matches_sorted, test_unit_item_rewrite_leaves_nothing_stale, test_structure_items_follow_units, test_team_colours_by_player, test_team_colours_delta_e, test_colour_remap_reset_between_matches, test_one_v_one_colours_unchanged]
+	return [test_sort_key_orders_layers_then_depth, test_unit_in_front_of_factory_draws_later, test_unit_behind_factory_draws_earlier, test_air_kind_draws_above_ground, test_build_one_submission, test_empty_state, test_rise_from_work, test_damage_stage_edges, test_building_rises_with_work, test_supply_stack_shrinks, test_small_pile_inside_footprint, test_shadow_only_with_flag, test_lab_roles_mapped, test_back_to_front_across_objects, test_lifts_clear_unit_height, test_top_lift_by_role, test_golden_output, test_shot_dash, test_depth_order_matches_sorted, test_unit_item_rewrite_leaves_nothing_stale, test_structure_items_follow_units, test_scrap_tier_picks_the_turret, test_team_colours_by_player, test_team_colours_delta_e, test_colour_remap_reset_between_matches, test_one_v_one_colours_unchanged]
 
 func _find(items: Array[Dictionary], id: int) -> Dictionary:
 	for item in items:
@@ -206,14 +206,14 @@ func test_top_lift_by_role(runner) -> bool:
 	runner.check(WorldBatch.top_lift("usa_power_plant") > WorldBatch.top_lift("usa_barracks"), "WB17 the power plant's drums rise above a barracks")
 	return true
 
-const GOLDEN_COLORS := "04ba388d1f91963e134d0c23b6c084623a02dbc41877d2dfee7c2176184bb17e"
+const GOLDEN_COLORS := "6ff9d5c19226508f85f1f8fddaab6044daee82b0743b3641b2dbf4e68469affe"
 const GOLDEN_SHAPES: Array = [
-	[3606, 1924921.03890061, 4240275.69687653], [3620, 1929742.65306306, 4252157.39672852],
-	[3880, 2140575.43968797, 4500032.49620819], [3894, 2145397.05385041, 4511914.19606018],
-	[4304, 2581625.30891448, 4990904.65343475], [4318, 2586446.92307693, 5002786.35328674],
-	[4578, 2797279.70970184, 5250661.45276642], [4592, 2802101.32386428, 5262543.15261841],
-	[4932, 3179080.32181478, 5650658.75281525], [4946, 3183901.93597722, 5662540.45266724],
-	[5206, 3394734.72260213, 5910415.55214691], [5220, 3399556.33676457, 5922297.2519989],
+	[4584, 2528189.76562917, 5371744.51082993], [4604, 2531852.61645162, 5384153.84062195],
+	[4906, 2767805.7649883, 5693632.51105881], [4926, 2771468.61581075, 5706041.84085083],
+	[5282, 2913652.69561863, 6057168.74044418], [5302, 2917315.54644108, 6069578.07023621],
+	[5604, 3153268.69497776, 6379056.74067307], [5624, 3156931.54580021, 6391466.07046509],
+	[5928, 3260397.92613751, 6677565.4582634], [5948, 3264060.77695996, 6689974.78805542],
+	[6250, 3500013.92549664, 6999453.45849228], [6270, 3503676.77631909, 7011862.7882843],
 ]
 const SUM_TOLERANCE := 0.01 # libm trig differs by 1 ulp across platforms (1.5e-5 px, CI run 43101932602)
 
@@ -342,6 +342,27 @@ func test_unit_item_rewrite_leaves_nothing_stale(runner) -> bool:
 		WorldBatch.write_unit_item(item, rows, i)
 		same = same and item == WorldBatch.objects({"entities": [units[i]]})[0]
 	runner.check(same, "WB21 one item rewritten across 40 different units equals a fresh item each time")
+	return true
+
+func test_scrap_tier_picks_the_turret(runner) -> bool:
+	var sim = Fixture.make_world()
+	sim.spawn(1, Vector2(10.5, 10.5), "frc_heavy_tank")
+	sim.spawn(1, Vector2(14.5, 10.5), "frc_tank")
+	var units: Array = sim.snapshot().entities.filter(func(unit: Dictionary) -> bool: return unit.kind in ["frc_heavy_tank", "frc_tank"])
+	runner.check(units.size() == 2, "WB23 fixture: both tanks spawned")
+	var items: Array = [{}, {}]
+	var bodies: Array = []
+	for tier in [2, 1, 0]:
+		for unit: Dictionary in units: unit.combat.tier = tier
+		var rows = ViewRows.from_units(units)
+		for i in units.size(): WorldBatch.write_unit_item(items[i], rows, i)
+		var heavy: Dictionary = items[0] if items[0].kind == "frc_heavy_tank" else items[1]
+		var line: Dictionary = items[1] if items[0].kind == "frc_heavy_tank" else items[0]
+		runner.check(heavy.variant == tier and line.variant == 0, "WB23 a kept Scrap Tank item draws tier %d, the Light Tank stays 0, got %d and %d" % [tier, heavy.variant, line.variant])
+		var batch = WorldBatch.new()
+		batch.build([heavy], {}, 1, false)
+		bodies.append(batch.points)
+	runner.check(bodies[0] != bodies[1] and bodies[1] != bodies[2] and bodies[0] != bodies[2], "WB23 each tier draws its own turret")
 	return true
 
 func test_structure_items_follow_units(runner) -> bool:
