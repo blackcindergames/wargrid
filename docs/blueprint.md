@@ -612,6 +612,7 @@ The ground units that need only M7's systems plus veterancy, upgrades and the te
 - **China's nuclear silo** arrives as an upgrade building without its missile power, for Uranium Shells, Nuclear Tanks and Neutron Shells.
 - **To batch B:** the Bomb Truck (stealth is its identity; the Sentry Drone is skipped, user, 2026-11-30), the Terrorist's car bomb (with the Hijacker). The Terrorist itself ships in A with its suicide attack.
 - **Cut:** a systems gate first, then one gate per faction, each with a user playtest.
+- **Salvage check (user, 2026-11-30):** ground batch A changes salvage, so its design rereads P15's salvage rules ([design answers](reference/design-answers-2026-11-08.md#p15)): veterancy replaces the money branch (A1); travelling shots turn the point-defence laser into a real interception and every missile weapon carries the missile flag; purchased upgrades interact with crate tiers (the Scorpion Rocket fires one rocket, two at crate tier 2, `glavehicle.ini:116-138`); the Rocket Buggy, Marauder and Combat Cycle are new salvagers for the fetch rule, the taker priority and the tier pips.
 
 **Roster (21 units, USA 6, China 6, FRC 9):**
 
