@@ -16,7 +16,8 @@ const Construction = preload("res://scripts/simulation/construction.gd")
 
 const SIZE := Vector2i(48, 48)
 const PERSIST := 150
-const GRACE := 6
+const GRACE := 7
+const ONLINE_DELAY := 4
 const SCOUT := "usa_builder"
 const NOT_VISIBLE := "Target not visible"
 const TA := 11
@@ -25,7 +26,7 @@ const TC := 13
 const GUARD_SCAN := 13.2
 
 func cases() -> Array[Callable]:
-	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_foundation_lights_nothing, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_unit_visibility_outcomes, test_one_lit_footprint_cell_is_visible, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_order_grace_at_execute, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_auto_target_needs_vision, test_auto_target_skips_ghost, test_bot_state_filtered, test_view_state_filtered, test_hidden_shooter_not_in_view, test_first_wave_goes_to_unchecked_start, test_scout_heads_for_unchecked_start, test_released_scout_returns_home, test_first_wave_attacks_what_scout_lit, test_no_scout_from_builders_and_collectors, test_only_a_vehicle_scouts, test_wave_goes_to_last_seen_unit, test_wave_goes_to_longest_unlit_pile, test_same_commands_same_fog, test_grey_deadline_is_hashed, test_passenger_adds_no_disc, test_enemy_passenger_not_in_bot_state, test_last_seen_is_hashed, test_defence_attack_on_ghost_judged_by_range, test_hidden_attacker_does_not_pull_guards, test_order_grace_edge, test_masked_ghost_attack_becomes_move, test_masked_ghost_attack_walks_to_the_cell, test_defence_attack_on_masked_ghost_judged_by_range, test_joining_bot_searches_with_the_wave, test_joiner_ignores_a_seen_unit_when_no_building_is_known, test_wave_ignores_a_seen_aircraft, test_team_view_map_equals_reference, test_hidden_footprint_not_in_nav, test_bot_commands_ignore_the_hidden_enemy_start, test_blind_bot_ignores_scrambled_hidden_enemy, test_fogged_pile_shows_last_seen_amount, test_pile_removed_in_fog_stays_until_lit, test_bot_state_has_no_live_piles, test_pile_freezes_at_the_amount_seen_last]
+	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_foundation_lights_nothing, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_unit_visibility_outcomes, test_one_lit_footprint_cell_is_visible, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_order_grace_at_execute, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_auto_target_needs_vision, test_auto_target_skips_ghost, test_bot_state_filtered, test_view_state_filtered, test_hidden_shooter_not_in_view, test_first_wave_goes_to_unchecked_start, test_scout_heads_for_unchecked_start, test_released_scout_returns_home, test_first_wave_attacks_what_scout_lit, test_no_scout_from_builders_and_collectors, test_only_a_vehicle_scouts, test_wave_goes_to_last_seen_unit, test_wave_goes_to_longest_unlit_pile, test_same_commands_same_fog, test_grey_deadline_is_hashed, test_passenger_adds_no_disc, test_enemy_passenger_not_in_bot_state, test_last_seen_is_hashed, test_defence_attack_on_ghost_judged_by_range, test_hidden_attacker_does_not_pull_guards, test_order_grace_edge, test_order_grace_online_slack, test_masked_ghost_attack_becomes_move, test_masked_ghost_attack_walks_to_the_cell, test_defence_attack_on_masked_ghost_judged_by_range, test_joining_bot_searches_with_the_wave, test_joiner_ignores_a_seen_unit_when_no_building_is_known, test_wave_ignores_a_seen_aircraft, test_team_view_map_equals_reference, test_hidden_footprint_not_in_nav, test_bot_commands_ignore_the_hidden_enemy_start, test_blind_bot_ignores_scrambled_hidden_enemy, test_fogged_pile_shows_last_seen_amount, test_pile_removed_in_fog_stays_until_lit, test_bot_state_has_no_live_piles, test_pile_freezes_at_the_amount_seen_last]
 
 func world() -> RefCounted:
 	var sim = Simulation.new([], SIZE)
@@ -124,7 +125,7 @@ func test_static_data(runner) -> bool:
 	var simulation: Variant = Simulation
 	var constants: Dictionary = simulation.get_script_constant_map()
 	runner.check(constants.get("FOG_PERSIST_TICKS", -1) == PERSIST, "FOG1 Simulation.FOG_PERSIST_TICKS is 150 (5 s at 30 ticks/s)")
-	runner.check(constants.get("FOG_ORDER_GRACE_TICKS", -1) == GRACE, "FOG1 Simulation.FOG_ORDER_GRACE_TICKS is 6 (Q6 a)")
+	runner.check(constants.get("FOG_ORDER_GRACE_TICKS", -1) == GRACE, "FOG1 Simulation.FOG_ORDER_GRACE_TICKS is 7 (Q6 a, owner ruling 2026-11-30)")
 	for kind in ["usa_tank", "usa_light_vehicle", "usa_rifle_infantry", SCOUT, "usa_collector", "usa_barracks", "usa_command_center", "usa_defence"]:
 		var sight: float = sight_of(runner, "FOG1", kind)
 		if sight < 0.0: return true
@@ -910,6 +911,29 @@ func test_order_grace_edge(runner) -> bool:
 	runner.check(on_edge.ok and past.ok and rows.has(0) and rows.has(1), "FOG10b fixture: both orders were sent and ran, got %s and %s" % [str(rows.get(0)), str(rows.get(1))])
 	runner.check(rows.has(0) and rows[0].ok == true, "FOG10b an order that runs exactly %d ticks after the last sighting is accepted, got %s" % [GRACE, str(rows.get(0))])
 	runner.check(rows.has(1) and rows[1].ok == false and rows[1].error == NOT_VISIBLE, "FOG10b an order that runs %d ticks after the last sighting is refused with '%s', got %s" % [GRACE + 1, NOT_VISIBLE, str(rows.get(1))])
+	return true
+
+# Online, lockstep stamps a click on picture S for tick S + ONLINE_DELAY + 1 (relay/room.go inputDelay).
+func test_order_grace_online_slack(runner) -> bool:
+	var probe: Dictionary = grace_world()
+	probe.sim.remove_object(probe.watcher)
+	var last_picture: int = -1
+	for index in range(PERSIST + 40):
+		probe.sim.step()
+		if visibility(probe.sim, 1, probe.target) != "visible": break
+		last_picture = probe.sim.tick()
+	runner.check(last_picture > 0, "FOG10c fixture: the target leaves the picture within %d steps" % (PERSIST + 40))
+	if last_picture < 0: return true
+	var state: Dictionary = grace_world()
+	var sim = state.sim
+	var execute: int = last_picture + ONLINE_DELAY + 1 + 1
+	var sent: Dictionary = send_at(sim, 1, {"type": "attack", "entity_ids": [state.tanks[0]], "target_id": state.target, "tick": execute, "sequence": 0})
+	sim.remove_object(state.watcher)
+	var rows: Dictionary = {}
+	while sim.tick() < execute + 2:
+		sim.step()
+		results_for(sim, 1, rows)
+	runner.check(sent.ok and rows.has(0) and rows[0].ok == true, "FOG10c a click on the last picture showing the target, run with the online delay plus one tick of slack, is accepted, got %s" % str(rows.get(0)))
 	return true
 
 func hole_world(runner, tag: String) -> Dictionary:

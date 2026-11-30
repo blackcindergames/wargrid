@@ -26,7 +26,7 @@ const START_DELAY_TICKS: int = 2
 # Zero Hour UnlookPersistDuration, 5 s at 30 ticks/s.
 const FOG_PERSIST_TICKS: int = 150
 # A lockstep command runs input delay + 1 ticks after the click, plus one tick.
-const FOG_ORDER_GRACE_TICKS: int = 6
+const FOG_ORDER_GRACE_TICKS: int = 7
 const NOT_VISIBLE: String = "Target not visible"
 var _navigation: RefCounted
 var _fog: Fog
