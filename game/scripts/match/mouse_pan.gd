@@ -8,7 +8,7 @@ const ANCHOR_SPEED: float = 4.0
 # shortcut: Godot's macOS pan gesture is the scroll delta in points scaled by 0.03 (not checked in its source), so ~33 px per unit; tune if the trackpad feels slow or fast.
 const GESTURE_PX: float = 33.0
 # A middle press shorter and nearer than this is a click, longer or farther a grab.
-const CLICK_MSEC: int = 170
+const CLICK_MSEC: int = 300
 const CLICK_PX: float = 5.0
 
 var _screen: Node

@@ -349,10 +349,10 @@ func test_middle_click_returns_to_the_default_stop(runner) -> bool:
 	_drag(port, MOUSE_BUTTON_MIDDLE, AT + Vector2(30, 0))
 	runner.check(main.zoom_stop == 3, "MP13 a middle drag keeps the stop, got %d" % main.zoom_stop)
 	_drag(port, MOUSE_BUTTON_MIDDLE, AT, false)
-	main.mouse_pan._middle_msec -= 200
+	main.mouse_pan._middle_msec -= 400
 	SkirmishTests._push_button(port, AT, MOUSE_BUTTON_MIDDLE, false)
 	main.ease_zoom(1.0)
-	runner.check(main.zoom_stop == 3, "MP13 a still press held past 170 ms keeps the stop, got %d" % main.zoom_stop)
+	runner.check(main.zoom_stop == 3, "MP13 a still press held past 300 ms keeps the stop, got %d" % main.zoom_stop)
 	var at: Vector2 = camera.position
 	_drag(port, MOUSE_BUTTON_MIDDLE, AT)
 	main.ease_zoom(1.0)
