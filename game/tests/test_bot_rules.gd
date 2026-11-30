@@ -17,7 +17,7 @@ const B: int = 4
 const DUE: int = 1000
 
 func cases() -> Array[Callable]:
-	return [test_bot_collector_quota_per_supply_centre, test_bot_seat_idle_unit_ignores_enemy_beyond_reach, test_no_enemy_building_attack_before_first_wave, test_wave_gaps_90_then_60, test_wave_leaves_when_ready_cost_reaches_target, test_wave_size_counts_unit_cost_not_count, test_unit_cost_is_build_list_mean, test_wave_take_alternates_vehicles_and_infantry, test_wave_take_goes_on_with_the_other_kind_when_one_runs_out, test_wave_stops_at_exact_target, test_wave_capped_by_cost_rest_guards_home, test_wave_zero_takes_at_most_16, test_wave_leaves_at_wait_cap, test_nothing_ready_at_wait_cap_leaves_with_first_ready, test_late_arrival_waits_for_next_wave, test_wave_targets_grow_then_hold_at_32, test_attack_tick_gates_gather, test_released_by_timer_size_wait_cap, test_bot_without_building_launches_no_wave, test_team_bots_leave_within_one_round, test_team_wave_takes_from_every_live_bot, test_team_target_sums_cost_of_live_bots, test_teammate_without_first_decision_not_counted, test_team_waves_share_objective, test_defeated_enemy_with_defence_is_no_victim, test_team_waves_alternate_human_target, test_three_enemies_least_recent_first, test_objective_repicked_once_for_team, test_detouring_wave_returns_to_team_objective, test_lone_bot_is_team_of_one, test_dead_teammate_does_not_hold_clock, test_last_live_joiner_takes_up_to_left, test_rally_units_sent_to_defend_skip_the_join, test_team_forms_on_either_side_of_due, test_released_by_is_first_team_decision, test_dead_teammate_decision_keeps_released_by_timer, test_stale_joiner_does_not_join_the_old_wave, test_repick_skips_a_defeated_players_defence, test_team_share_covers_what_mates_cannot, test_team_share_with_three_bots_does_not_hang_on_joiner_order, test_unhit_wave_ignores_enemy_unit_in_defence_radius, test_hit_wave_takes_best_scored_armed_enemy_within_reach, test_detour_scores_units_and_buildings_together, test_unarmed_enemy_is_never_a_detour, test_detour_is_measured_from_the_hit_units, test_unit_death_counts_as_a_hit, test_hit_without_candidate_carries_on, test_detour_ends_when_target_dies, test_detour_ends_after_calm_without_a_hit, test_detour_is_kept_while_hits_continue, test_objective_dies_during_detour, test_detour_target_dies_the_tick_it_is_chosen, test_two_waves_hit_at_once_detour_separately, test_kiter_is_let_go_then_taken_after_let_go_ticks, test_defence_near_objective_raises_target, test_defence_on_route_raises_target, test_defence_raises_target_by_def_units_times_unit_cost, test_wave_zero_not_raised_by_defence, test_softer_objective_when_target_unmet, test_no_soft_objective_goes_anyway, test_unfinished_defence_not_counted, test_defence_completing_in_the_judging_tick_counts_at_the_next_decision, test_team_waves_follow_the_softer_objective, test_detour_returns_to_the_softer_objective, test_defence_at_exactly_def_reach_counts, test_softer_takes_best_score_not_first_or_nearest, test_retarget_follows_br5_order_not_id, test_route_points_every_8_cells, test_defence_route_starts_at_team_mean_rally, test_br7_data_share_and_lapse, test_br7_hold_starts_at_wave_one, test_br7_barracks_spends_only_the_rest, test_br7_hold_ends_at_the_share, test_br7_hold_lapses_after_hold_lapse_without_income, test_br7_hold_kept_while_income_rises, test_br7_lowest_factory_id_buys, test_br7_rebuild_hold_while_builder_lives, test_br7_rebuild_hold_only_while_short_of_the_price, test_br7_factory_refused_for_another_reason_does_not_hold, test_br7_lapse_clock_sees_income_after_a_buy, test_br8_wave_marches_at_its_slowest_speed, test_br8_detour_goes_uncapped_and_the_return_is_capped, test_bot_line_shows_each_field, test_bot_line_after_launch_counts_exactly, test_bot_line_late_and_gone, test_bot_line_leaves_state_and_memory, test_bot_line_counts_ready_against_guarded_target]
+	return [test_bot_collector_quota_per_supply_centre, test_bot_seat_idle_unit_ignores_enemy_beyond_reach, test_no_enemy_building_attack_before_first_wave, test_wave_gaps_90_then_60, test_wave_leaves_when_ready_cost_reaches_target, test_wave_size_counts_unit_cost_not_count, test_unit_cost_is_build_list_mean, test_wave_take_alternates_vehicles_and_infantry, test_wave_take_goes_on_with_the_other_kind_when_one_runs_out, test_wave_stops_at_exact_target, test_wave_capped_by_cost_rest_guards_home, test_wave_zero_takes_at_most_16, test_wave_leaves_at_wait_cap, test_nothing_ready_at_wait_cap_leaves_with_first_ready, test_late_arrival_waits_for_next_wave, test_wave_targets_grow_then_hold_at_32, test_attack_tick_gates_gather, test_released_by_timer_size_wait_cap, test_bot_without_building_launches_no_wave, test_team_bots_leave_within_one_round, test_team_wave_takes_from_every_live_bot, test_team_target_sums_cost_of_live_bots, test_teammate_without_first_decision_not_counted, test_team_waves_share_objective, test_defeated_enemy_with_defence_is_no_victim, test_team_waves_alternate_human_target, test_three_enemies_least_recent_first, test_objective_repicked_once_for_team, test_detouring_wave_returns_to_team_objective, test_lone_bot_is_team_of_one, test_dead_teammate_does_not_hold_clock, test_last_live_joiner_takes_up_to_left, test_rally_units_sent_to_defend_skip_the_join, test_team_forms_on_either_side_of_due, test_released_by_is_first_team_decision, test_dead_teammate_decision_keeps_released_by_timer, test_stale_joiner_does_not_join_the_old_wave, test_repick_skips_a_defeated_players_defence, test_team_share_covers_what_mates_cannot, test_team_share_with_three_bots_does_not_hang_on_joiner_order, test_unhit_wave_ignores_enemy_unit_in_defence_radius, test_hit_wave_takes_best_scored_armed_enemy_within_reach, test_detour_scores_units_and_buildings_together, test_unarmed_enemy_is_never_a_detour, test_detour_is_measured_from_the_hit_units, test_unit_death_counts_as_a_hit, test_hit_without_candidate_carries_on, test_detour_ends_when_target_dies, test_detour_ends_after_calm_without_a_hit, test_detour_is_kept_while_hits_continue, test_objective_dies_during_detour, test_detour_target_dies_the_tick_it_is_chosen, test_two_waves_hit_at_once_detour_separately, test_kiter_is_let_go_then_taken_after_let_go_ticks, test_defence_near_objective_raises_target, test_defence_on_route_raises_target, test_defence_raises_target_by_def_units_times_unit_cost, test_wave_zero_not_raised_by_defence, test_softer_objective_when_target_unmet, test_no_soft_objective_goes_anyway, test_unfinished_defence_not_counted, test_defence_completing_in_the_judging_tick_counts_at_the_next_decision, test_team_waves_follow_the_softer_objective, test_detour_returns_to_the_softer_objective, test_defence_at_exactly_def_reach_counts, test_softer_takes_best_score_not_first_or_nearest, test_retarget_follows_br5_order_not_id, test_route_points_every_8_cells, test_defence_route_starts_at_team_mean_rally, test_br7_data_share_and_lapse, test_br7_hold_starts_at_wave_one, test_br7_barracks_spends_only_the_rest, test_br7_hold_ends_at_the_share, test_br7_hold_lapses_after_hold_lapse_without_income, test_br7_hold_kept_while_income_rises, test_br7_lowest_factory_id_buys, test_br7_rebuild_hold_while_builder_lives, test_br7_rebuild_hold_only_while_short_of_the_price, test_br7_factory_refused_for_another_reason_does_not_hold, test_br7_lapse_clock_sees_income_after_a_buy, test_heavy_building_waits_for_wave_zero, test_lone_bot_first_tank_as_before_heavies, test_factory_class_buys_heavy_every_third, test_factory_waits_for_heavy_pick, test_lone_bot_buys_heavies_after_its_building, test_br8_wave_marches_at_its_slowest_speed, test_br8_detour_goes_uncapped_and_the_return_is_capped, test_bot_line_shows_each_field, test_bot_line_after_launch_counts_exactly, test_bot_line_late_and_gone, test_bot_line_leaves_state_and_memory, test_bot_line_counts_ready_against_guarded_target]
 
 func _world() -> RefCounted:
 	var sim = Simulation.new([], Vector2i(48, 32))
@@ -129,7 +129,7 @@ func test_bot_seat_idle_unit_ignores_enemy_beyond_reach(runner) -> bool:
 
 func test_no_enemy_building_attack_before_first_wave(runner) -> bool:
 	var sim = _world()
-	_ready(sim, "usa_tank", 6)
+	_ready(sim, "usa_tank", 5)
 	var rec: Dictionary = _log()
 	_play(sim, rec, Skirmish.FIRST_WAVE_TICK)
 	runner.check(rec.launches.is_empty(), "BR2 no attack order before tick %d, got %s" % [Skirmish.FIRST_WAVE_TICK, rec.launches])
@@ -156,13 +156,13 @@ func test_wave_gaps_90_then_60(runner) -> bool:
 
 func test_wave_leaves_when_ready_cost_reaches_target(runner) -> bool:
 	var sim = _world()
-	_ready(sim, "usa_tank", 5)
+	_ready(sim, "usa_tank", 4)
 	var rec: Dictionary = _log()
 	_play(sim, rec, 300, 0)
-	runner.check(rec.launches.is_empty(), "BR3 five tanks (4500) stay below the 5160 target")
+	runner.check(rec.launches.is_empty(), "BR3 four tanks (3600) stay below the 4248 target")
 	_ready(sim, "usa_tank", 1)
 	_play(sim, rec, 600, 0)
-	runner.check(rec.launches.size() == 1 and rec.launches[0].tick == _first_decision_from(300) and rec.launches[0].ids.size() == 6, "BR3 the wave leaves at the next decision once a sixth tank lifts the ready cost to 5400, got %s" % [rec.launches])
+	runner.check(rec.launches.size() == 1 and rec.launches[0].tick == _first_decision_from(300) and rec.launches[0].ids.size() == 5, "BR3 the wave leaves at the next decision once a fifth tank lifts the ready cost to 4500, got %s" % [rec.launches])
 	return true
 
 func test_wave_size_counts_unit_cost_not_count(runner) -> bool:
@@ -170,32 +170,33 @@ func test_wave_size_counts_unit_cost_not_count(runner) -> bool:
 	_ready(rifles, "usa_rifle_infantry", 18)
 	var rifle_log: Dictionary = _log()
 	_play(rifles, rifle_log, Skirmish.WAVE_WAIT - Skirmish.DECISION_TICKS, 0)
-	runner.check(rifle_log.launches.is_empty(), "BR3 eighteen riflemen (4050) stay below the 5160 target")
+	runner.check(rifle_log.launches.is_empty(), "BR3 eighteen riflemen (4050) stay below the 4248 target")
 	var tanks = _world()
-	_ready(tanks, "usa_tank", 6)
+	_ready(tanks, "usa_tank", 5)
 	var tank_log: Dictionary = _log()
 	_play(tanks, tank_log, Skirmish.DECISION_TICKS, 0)
-	runner.check(tank_log.launches.size() == 1, "BR3 six tanks (5400) reach the target at the first decision")
+	runner.check(tank_log.launches.size() == 1, "BR3 five tanks (4500) reach the target at the first decision")
 	var short = _world()
-	_ready(short, "china_rifle_infantry", 34)
+	_ready(short, "china_rifle_infantry", 28)
 	var short_log: Dictionary = _log()
 	_play(short, short_log, Skirmish.WAVE_WAIT - Skirmish.DECISION_TICKS, 0)
-	runner.check(short_log.launches.is_empty(), "BR3 thirty-four Militia count 150 each (5100), below 5160")
+	runner.check(short_log.launches.is_empty(), "BR3 twenty-eight Militia count 150 each (4200), below 4248")
 	var full = _world()
-	_ready(full, "china_rifle_infantry", 35)
+	_ready(full, "china_rifle_infantry", 29)
 	var full_log: Dictionary = _log()
 	_play(full, full_log, Skirmish.DECISION_TICKS, 0)
-	runner.check(full_log.launches.size() == 1, "BR3 thirty-five Militia (5250) reach the target")
+	runner.check(full_log.launches.size() == 1, "BR3 twenty-nine Militia (4350) reach the target")
 	return true
 
 func test_unit_cost_is_build_list_mean(runner) -> bool:
-	runner.check(Skirmish.faction_unit_cost("usa") == 645 and Skirmish.faction_unit_cost("china") == 810 and Skirmish.faction_unit_cost("frc") == 470, "BR3 unit cost is USA 645, China 810, FRC 470, got %d, %d, %d" % [Skirmish.faction_unit_cost("usa"), Skirmish.faction_unit_cost("china"), Skirmish.faction_unit_cost("frc")])
+	runner.check(Skirmish.faction_unit_cost("usa") == 531 and Skirmish.faction_unit_cost("china") == 512 and Skirmish.faction_unit_cost("frc") == 387, "BR3 unit cost is USA 531, China 512, FRC 387, got %d, %d, %d" % [Skirmish.faction_unit_cost("usa"), Skirmish.faction_unit_cost("china"), Skirmish.faction_unit_cost("frc")])
 	for faction: String in ["usa", "china", "frc"]:
 		var kinds: Array = []
-		for producer: String in Registry.faction(faction).units_for: kinds.append_array(Registry.faction(faction).units_for[producer])
+		for producer: String in Registry.faction(faction).units_for:
+			if not Registry.faction(faction).bot_after_first_wave.has(producer): kinds.append_array(Registry.faction(faction).units_for[producer])
 		var sum: int = 0
 		for kind: String in kinds: sum += floori(Registry.kind(kind).cost / float(Registry.kind(kind).get("quantity", 1)))
-		runner.check(Skirmish.faction_unit_cost(faction) == floori(sum / float(kinds.size())), "BR3 %s unit cost is the integer mean over its units_for kinds" % faction)
+		runner.check(Skirmish.faction_unit_cost(faction) == floori(sum / float(kinds.size())) and not kinds.has(faction + "_heavy_tank"), "BR3 %s unit cost is the integer mean over its units_for kinds, leaving out the buildings that wait for wave 0 (the heavy)" % faction)
 	runner.check(Skirmish.unit_cost("china_rifle_infantry") == 150 and Skirmish.unit_cost("usa_tank") == 900, "BR3 a Militia order of two costs 150 per unit, a tank 900")
 	return true
 
@@ -205,9 +206,9 @@ func test_wave_take_alternates_vehicles_and_infantry(runner) -> bool:
 	var tanks: Array = _ready(sim, "usa_tank", 6)
 	var rec: Dictionary = _log()
 	_play(sim, rec, Skirmish.DECISION_TICKS, 0)
-	var expected: Array = tanks.slice(0, 5) + rifles.slice(0, 4)
+	var expected: Array = tanks.slice(0, 4) + rifles.slice(0, 3)
 	expected.sort()
-	runner.check(rec.launches.size() == 1 and rec.launches[0].ids == expected, "BR3 the take alternates vehicle and infantry, most expensive and lowest id first within each: tank, rifleman, tank, rifleman, tank, rifleman, tank, rifleman, tank (5400 first reaches 5160), got %s, expected %s" % [rec.launches, expected])
+	runner.check(rec.launches.size() == 1 and rec.launches[0].ids == expected, "BR3 the take alternates vehicle and infantry, most expensive and lowest id first within each: tank, rifleman, tank, rifleman, tank, rifleman, tank (4275 first reaches 4248), got %s, expected %s" % [rec.launches, expected])
 	return true
 
 func test_wave_take_goes_on_with_the_other_kind_when_one_runs_out(runner) -> bool:
@@ -216,14 +217,14 @@ func test_wave_take_goes_on_with_the_other_kind_when_one_runs_out(runner) -> boo
 	var tanks: Array = _ready(sim, "usa_tank", 6)
 	var rec: Dictionary = _log()
 	_play(sim, rec, Skirmish.DECISION_TICKS, 0)
-	var expected: Array = tanks.slice(0, 6) + rifles
+	var expected: Array = tanks.slice(0, 5) + rifles
 	expected.sort()
-	runner.check(rec.launches.size() == 1 and rec.launches[0].ids == expected, "BR3 once the infantry runs out the take goes on with vehicles: tank, rifleman, tank, rifleman, tank, tank, tank, tank (5850 first reaches 5160), got %s, expected %s" % [rec.launches, expected])
+	runner.check(rec.launches.size() == 1 and rec.launches[0].ids == expected, "BR3 once the infantry runs out the take goes on with vehicles: tank, rifleman, tank, rifleman, tank, tank, tank (4950 first reaches 4248), got %s, expected %s" % [rec.launches, expected])
 	return true
 
 func test_wave_stops_at_exact_target(runner) -> bool:
 	var row: Dictionary = Registry.kind("usa_tank").duplicate(true)
-	row.cost = 645
+	row.cost = 531
 	Registry.add_test_kind("test_exact_unit", row)
 	var sim = _world()
 	var units: Array = _ready(sim, "test_exact_unit", 9)
@@ -234,7 +235,7 @@ func test_wave_stops_at_exact_target(runner) -> bool:
 	var exact_rec: Dictionary = _log()
 	_play(exact, exact_rec, Skirmish.DECISION_TICKS, 0)
 	Registry.clear_test_kinds()
-	runner.check(rec.launches.size() == 1 and rec.launches[0].ids == units.slice(0, 8), "BR3 the wave stops at the unit that first reaches the 5160 target, the ninth stays, got %s" % [rec.launches])
+	runner.check(rec.launches.size() == 1 and rec.launches[0].ids == units.slice(0, 8), "BR3 the wave stops at the unit that first reaches the 4248 target, the ninth stays, got %s" % [rec.launches])
 	runner.check(exact_rec.launches.size() == 1, "BR3 ready units worth exactly the target leave at once")
 	return true
 
@@ -243,12 +244,12 @@ func test_wave_capped_by_cost_rest_guards_home(runner) -> bool:
 	var tanks: Array = _ready(sim, "usa_tank", 10)
 	var rec: Dictionary = _log()
 	_play(sim, rec, Skirmish.DECISION_TICKS, 0)
-	runner.check(rec.launches.size() == 1 and rec.launches[0].ids == tanks.slice(0, 6), "BR3 six tanks (5400) first reach 5160, got %s" % [rec.launches])
-	runner.check(_attacking(sim, tanks.slice(6)).is_empty(), "BR3 the other four tanks guard home")
-	_ready(sim, "usa_tank", 5)
+	runner.check(rec.launches.size() == 1 and rec.launches[0].ids == tanks.slice(0, 5), "BR3 five tanks (4500) first reach 4248, got %s" % [rec.launches])
+	runner.check(_attacking(sim, tanks.slice(5)).is_empty(), "BR3 the other five tanks guard home")
+	_ready(sim, "usa_tank", 3)
 	var due: int = _memory(sim).get("due", Skirmish.FIRST_WAVE_TICK)
 	_play(sim, rec, due + Skirmish.DECISION_TICKS, 0)
-	runner.check(rec.launches.size() == 2 and rec.launches[1].tick == due and tanks.slice(6).all(func(id: int) -> bool: return rec.launches[1].ids.has(id)), "BR3 the four home tanks leave with wave 1 (7740), got %s" % [rec.launches])
+	runner.check(rec.launches.size() == 2 and rec.launches[1].tick == due and tanks.slice(5).all(func(id: int) -> bool: return rec.launches[1].ids.has(id)), "BR3 the five home tanks leave with wave 1 (6372), got %s" % [rec.launches])
 	return true
 
 func test_wave_zero_takes_at_most_16(runner) -> bool:
@@ -256,10 +257,10 @@ func test_wave_zero_takes_at_most_16(runner) -> bool:
 	var rifles: Array = _ready(sim, "usa_rifle_infantry", 30)
 	var rec: Dictionary = _log()
 	_play(sim, rec, Skirmish.DECISION_TICKS, 0)
-	runner.check(rec.launches.size() == 1 and rec.launches[0].ids == rifles.slice(0, 16), "BR3 wave 0 takes 16 riflemen although 23 would reach the target, got %d" % [rec.launches[0].ids.size() if not rec.launches.is_empty() else -1])
+	runner.check(rec.launches.size() == 1 and rec.launches[0].ids == rifles.slice(0, 16), "BR3 wave 0 takes 16 riflemen although 19 would reach the target, got %d" % [rec.launches[0].ids.size() if not rec.launches.is_empty() else -1])
 	_ready(sim, "usa_rifle_infantry", 30)
 	_play(sim, rec, rec.launches[0].tick + 2700 + Skirmish.DECISION_TICKS, 0)
-	runner.check(rec.launches.size() == 2 and rec.launches[1].ids.size() == 35, "BR3 wave 1 has no unit cap: 35 riflemen reach 7740, got %s" % [rec.launches.map(func(row: Dictionary) -> int: return row.ids.size())])
+	runner.check(rec.launches.size() == 2 and rec.launches[1].ids.size() == 29, "BR3 wave 1 has no unit cap: 29 riflemen reach 6372, got %s" % [rec.launches.map(func(row: Dictionary) -> int: return row.ids.size())])
 	return true
 
 func test_wave_leaves_at_wait_cap(runner) -> bool:
@@ -283,14 +284,14 @@ func test_nothing_ready_at_wait_cap_leaves_with_first_ready(runner) -> bool:
 
 func test_late_arrival_waits_for_next_wave(runner) -> bool:
 	var sim = _world()
-	_ready(sim, "usa_tank", 6)
+	_ready(sim, "usa_tank", 5)
 	var rec: Dictionary = _log()
 	_play(sim, rec, Skirmish.DECISION_TICKS, 0)
 	var late: Array = _ready(sim, "usa_tank", 1)
 	var due: int = _memory(sim).get("due", Skirmish.FIRST_WAVE_TICK)
 	_play(sim, rec, due - Skirmish.DECISION_TICKS, 0)
 	runner.check(rec.launches.size() == 1 and _attacking(sim, late).is_empty(), "BR2 a unit that arrives after wave 0 left waits for the next wave")
-	_ready(sim, "usa_tank", 8)
+	_ready(sim, "usa_tank", 7)
 	_play(sim, rec, due + Skirmish.DECISION_TICKS, 0)
 	runner.check(rec.launches.size() == 2 and rec.launches[1].tick == due and rec.launches[1].ids.has(late[0]), "BR2 the late unit leaves with wave 1 at its due tick, got %s" % [rec.launches])
 	return true
@@ -300,7 +301,7 @@ func test_wave_targets_grow_then_hold_at_32(runner) -> bool:
 	var rec: Dictionary = _log()
 	var sizes: Array = []
 	for wave in range(8):
-		var target: int = Skirmish.WAVE_SIZES[mini(wave, Skirmish.WAVE_SIZES.size() - 1)] * 645
+		var target: int = Skirmish.WAVE_SIZES[mini(wave, Skirmish.WAVE_SIZES.size() - 1)] * 531
 		var below: int = ceili(target / 900.0) - 1
 		_ready(sim, "usa_tank", below)
 		var due: int = _memory(sim).get("due", Skirmish.FIRST_WAVE_TICK)
@@ -309,13 +310,13 @@ func test_wave_targets_grow_then_hold_at_32(runner) -> bool:
 		_ready(sim, "usa_tank", 1)
 		_play(sim, rec, due + 2 * Skirmish.DECISION_TICKS + 60)
 		sizes.append(rec.launches[-1].ids.size() if rec.launches.size() > wave else -1)
-	runner.check(sizes == [6, 9, 12, 15, 18, 21, 23, 23], "BR3 wave sizes grow 8, 12, 16, 20, 24, 28, 32 then hold at 32 (tanks), got %s" % [sizes])
+	runner.check(sizes == [5, 8, 10, 12, 15, 17, 19, 19], "BR3 wave sizes grow 8, 12, 16, 20, 24, 28, 32 then hold at 32 (tanks), got %s" % [sizes])
 	return true
 
 func test_attack_tick_gates_gather(runner) -> bool:
 	var sim = _world()
 	var stray: int = sim.spawn(SEAT, Vector2(30.5, 10.5), "usa_tank")
-	_ready(sim, "usa_tank", 6)
+	_ready(sim, "usa_tank", 5)
 	var rec: Dictionary = _log()
 	var moved_early: bool = false
 	while sim.tick() < 3000:
@@ -329,11 +330,11 @@ func test_attack_tick_gates_gather(runner) -> bool:
 
 func test_released_by_timer_size_wait_cap(runner) -> bool:
 	var timer = _world()
-	_ready(timer, "usa_tank", 6)
+	_ready(timer, "usa_tank", 5)
 	_play(timer, _log(), 100, 0)
 	runner.check(_memory(timer).get("released_by", "") == "timer", "BR4 target met at the first decision from due is released by timer, got %s" % [_memory(timer).get("released_by", "")])
 	var size = _world()
-	_ready(size, "usa_tank", 4)
+	_ready(size, "usa_tank", 3)
 	var size_log: Dictionary = _log()
 	_play(size, size_log, 300, 0)
 	_ready(size, "usa_tank", 2)
@@ -388,53 +389,53 @@ func _of(rec: Dictionary, player: int) -> Array:
 
 func test_team_bots_leave_within_one_round(runner) -> bool:
 	var sim = _crown()
-	var five: Array = stock(sim, A, "usa_tank", 5)
-	var seven: Array = stock(sim, B, "usa_tank", 7)
+	var four: Array = stock(sim, A, "usa_tank", 4)
+	var six: Array = stock(sim, B, "usa_tank", 6)
 	var rec: Dictionary = _log()
 	_both(sim, rec, DUE + 2 * Skirmish.DECISION_TICKS)
 	var first: int = _first_decision_from(DUE, A)
 	var ticks: Array = rec.launches.map(func(row: Dictionary) -> int: return row.tick)
 	runner.check(rec.launches.size() == 2 and ticks.all(func(tick: int) -> bool: return tick >= first and tick < first + Skirmish.DECISION_TICKS), "BR4 both bots leave inside one round from the first decision after due although seat 3 alone is below the share, got %s" % [rec.launches.map(func(row: Dictionary) -> String: return "%d:%d" % [row.player, row.tick])])
-	runner.check(five.size() == 5 and seven.size() == 7 and _of(rec, A).size() == 1 and _of(rec, B).size() == 1, "BR4 each bot sends one order, got %d and %d" % [_of(rec, A).size(), _of(rec, B).size()])
+	runner.check(four.size() == 4 and six.size() == 6 and _of(rec, A).size() == 1 and _of(rec, B).size() == 1, "BR4 each bot sends one order, got %d and %d" % [_of(rec, A).size(), _of(rec, B).size()])
 	return true
 
 func test_team_wave_takes_from_every_live_bot(runner) -> bool:
 	var sim = _crown()
-	var few: Array = stock(sim, A, "usa_tank", 4)
-	var many: Array = stock(sim, B, "usa_tank", 9)
+	var few: Array = stock(sim, A, "usa_tank", 3)
+	var many: Array = stock(sim, B, "usa_tank", 8)
 	var rec: Dictionary = _log()
 	_both(sim, rec, DUE + 2 * Skirmish.DECISION_TICKS)
-	runner.check(_of(rec, A).size() == 1 and _of(rec, A)[0].ids == few, "BR4 the launching bot sends all four of its tanks, got %s" % [_of(rec, A)])
-	runner.check(_of(rec, B).size() == 1 and _of(rec, B)[0].ids == many.slice(0, 8), "BR4 the joiner takes up to what is left of the target (10320 less 3600): eight tanks, not its half share of six, got %s" % [_of(rec, B)])
+	runner.check(_of(rec, A).size() == 1 and _of(rec, A)[0].ids == few, "BR4 the launching bot sends all three of its tanks, got %s" % [_of(rec, A)])
+	runner.check(_of(rec, B).size() == 1 and _of(rec, B)[0].ids == many.slice(0, 7), "BR4 the joiner takes up to what is left of the target (8496 less 2700): seven tanks, not its half share of five, got %s" % [_of(rec, B)])
 	var rich = _crown()
 	var a_tanks: Array = stock(rich, A, "usa_tank", 12)
 	var b_tanks: Array = stock(rich, B, "usa_tank", 12)
 	var rich_rec: Dictionary = _log()
 	_both(rich, rich_rec, DUE + 2 * Skirmish.DECISION_TICKS)
-	runner.check(_of(rich_rec, A).size() == 1 and _of(rich_rec, A)[0].ids == a_tanks.slice(0, 6) and _of(rich_rec, B).size() == 1 and _of(rich_rec, B)[0].ids == b_tanks.slice(0, 6), "BR4 two bots that each hold more than half the target send six tanks each, got %s" % [rich_rec.launches])
+	runner.check(_of(rich_rec, A).size() == 1 and _of(rich_rec, A)[0].ids == a_tanks.slice(0, 5) and _of(rich_rec, B).size() == 1 and _of(rich_rec, B)[0].ids == b_tanks.slice(0, 5), "BR4 two bots that each hold more than half the target send five tanks each, got %s" % [rich_rec.launches])
 	return true
 
 func test_team_target_sums_cost_of_live_bots(runner) -> bool:
 	var sim: RefCounted = arena(CROWN, [[1, 1], [2, 1], [A, 2, "usa"], [B, 2, "china"]])
-	stock(sim, A, "usa_tank", 6)
-	stock(sim, B, "usa_tank", 6)
+	stock(sim, A, "usa_tank", 5)
+	stock(sim, B, "usa_tank", 4)
 	var rec: Dictionary = _log()
 	_both(sim, rec, DUE + 100)
-	runner.check(rec.launches.is_empty(), "BR3 twelve tanks (10800) stay below the team target 8 x (645 + 810) = 11640, got %s" % [rec.launches])
+	runner.check(rec.launches.is_empty(), "BR3 nine tanks (8100) stay below the team target 8 x 2 x 521 = 8336, got %s" % [rec.launches])
 	stock(sim, B, "usa_tank", 1)
 	_both(sim, rec, DUE + 200)
 	var total: int = 0
 	for row in rec.launches: total += row.ids.size()
-	runner.check(rec.launches.size() == 2 and total == 13 and rec.launches[0].tick >= DUE + 100, "BR3 the thirteenth tank (11700) releases the team wave, got %s" % [rec.launches])
+	runner.check(rec.launches.size() == 2 and total == 10 and rec.launches[0].tick >= DUE + 100, "BR3 the tenth tank (9000) releases the team wave, got %s" % [rec.launches])
 	return true
 
 func test_teammate_without_first_decision_not_counted(runner) -> bool:
 	var sim = _crown()
-	var lead: Array = stock(sim, A, "usa_tank", 6)
+	var lead: Array = stock(sim, A, "usa_tank", 5)
 	stock(sim, B, "usa_tank", 12)
 	var rec: Dictionary = _log()
 	_team_play(sim, rec, DUE + 100, [A])
-	runner.check(rec.launches.size() == 1 and rec.launches[0].ids == lead, "BR4 a seat that has not decided is not live: seat 3 alone meets a target of 5160, got %s" % [rec.launches])
+	runner.check(rec.launches.size() == 1 and rec.launches[0].ids == lead, "BR4 a seat that has not decided is not live: seat 3 alone meets a target of 4248, got %s" % [rec.launches])
 	var objective: Variant = Skirmish.team_memory(sim, 2).objective
 	runner.check(objective != null and objective == rec.launches[0].target, "BR5 the launch wrote the team objective %s" % [objective])
 	_both(sim, rec, DUE + 200)
@@ -443,8 +444,8 @@ func test_teammate_without_first_decision_not_counted(runner) -> bool:
 
 func test_team_waves_share_objective(runner) -> bool:
 	var sim = _crown()
-	stock(sim, A, "usa_tank", 6)
-	stock(sim, B, "usa_tank", 6)
+	stock(sim, A, "usa_tank", 5)
+	stock(sim, B, "usa_tank", 5)
 	var rec: Dictionary = _log()
 	_both(sim, rec, DUE + 100)
 	var objective: Variant = Skirmish.team_memory(sim, 2).objective
@@ -460,7 +461,7 @@ func test_defeated_enemy_with_defence_is_no_victim(runner) -> bool:
 		if entry.kind == "usa_command_center": origin = Vector2i(entry.origin[0], entry.origin[1])
 		sim.remove_object(entry.id)
 	var battery: int = Economy.add_completed(sim, 1, "usa_defence", origin)
-	stock(sim, A, "usa_tank", 6)
+	stock(sim, A, "usa_tank", 5)
 	var rec: Dictionary = _log()
 	_team_play(sim, rec, DUE + 100, [A])
 	var objective: Variant = Skirmish.team_memory(sim, 2).objective
@@ -493,8 +494,8 @@ func test_three_enemies_least_recent_first(runner) -> bool:
 
 func test_objective_repicked_once_for_team(runner) -> bool:
 	var sim = _crown()
-	stock(sim, A, "usa_tank", 6)
-	stock(sim, B, "usa_tank", 6)
+	stock(sim, A, "usa_tank", 5)
+	stock(sim, B, "usa_tank", 5)
 	var rec: Dictionary = _log()
 	_both(sim, rec, _first_decision_from(DUE, A) + 1, false)
 	var old: Variant = Skirmish.team_memory(sim, 2).objective
@@ -508,8 +509,8 @@ func test_objective_repicked_once_for_team(runner) -> bool:
 
 func test_detouring_wave_returns_to_team_objective(runner) -> bool:
 	var sim = _crown()
-	stock(sim, A, "usa_tank", 6)
-	stock(sim, B, "usa_tank", 6)
+	stock(sim, A, "usa_tank", 5)
+	stock(sim, B, "usa_tank", 5)
 	var rec: Dictionary = _log()
 	_both(sim, rec, DUE + 100, false)
 	var objective: Variant = Skirmish.team_memory(sim, 2).objective
@@ -531,7 +532,7 @@ func test_detouring_wave_returns_to_team_objective(runner) -> bool:
 
 func test_lone_bot_is_team_of_one(runner) -> bool:
 	var sim = _world()
-	_ready(sim, "usa_tank", 6)
+	_ready(sim, "usa_tank", 5)
 	var rec: Dictionary = _log()
 	_play(sim, rec, 100, 0)
 	var memory: Dictionary = _memory(sim)
@@ -543,19 +544,19 @@ func test_dead_teammate_does_not_hold_clock(runner) -> bool:
 	var sim = _crown()
 	for entry in sim.snapshot().buildings:
 		if entry.owner == B and entry.kind == "usa_command_center": sim.remove_object(entry.id)
-	var lone: Array = stock(sim, A, "usa_tank", 6)
+	var lone: Array = stock(sim, A, "usa_tank", 5)
 	stock(sim, B, "usa_tank", 12)
 	var rec: Dictionary = _log()
 	_both(sim, rec, DUE + 100)
-	runner.check(rec.launches.size() == 1 and rec.launches[0].player == A and rec.launches[0].ids == lone and rec.launches[0].tick == _first_decision_from(DUE, A), "BR4 a defeated teammate neither holds the clock nor raises the target: seat 3 leaves at the first decision with six tanks, got %s" % [rec.launches])
+	runner.check(rec.launches.size() == 1 and rec.launches[0].player == A and rec.launches[0].ids == lone and rec.launches[0].tick == _first_decision_from(DUE, A), "BR4 a defeated teammate neither holds the clock nor raises the target: seat 3 leaves at the first decision with five tanks, got %s" % [rec.launches])
 	runner.check(Skirmish.team_memory(sim, 2).joiners == [] and Skirmish.team_memory(sim, 2).objective != null, "BR4 no joiner is waited for, got %s" % [Skirmish.team_memory(sim, 2)])
 	return true
 
 func test_last_live_joiner_takes_up_to_left(runner) -> bool:
 	var sim: RefCounted = arena(ASHFALL, [[1, 1], [2, 1], [8, 1], [4, 2]])
-	stock(sim, 1, "usa_tank", 6)
-	stock(sim, 2, "usa_tank", 6)
-	var last: Array = stock(sim, 8, "usa_tank", 14)
+	stock(sim, 1, "usa_tank", 5)
+	stock(sim, 2, "usa_tank", 5)
+	var last: Array = stock(sim, 8, "usa_tank", 12)
 	var rec: Dictionary = _log()
 	var first: int = _first_decision_from(DUE, 1)
 	_team_play(sim, rec, first + 1, [1, 2, 8])
@@ -563,27 +564,27 @@ func test_last_live_joiner_takes_up_to_left(runner) -> bool:
 		if entry.owner == 2 and entry.kind == "usa_command_center": sim.remove_object(entry.id)
 	_team_play(sim, rec, DUE + 100, [1, 2, 8])
 	var rows: Array = rec.launches.filter(func(row: Dictionary) -> bool: return row.player == 8)
-	runner.check(rec.launches[0].player == 1 and rec.launches[0].tick == first and rows.size() == 1 and rows[0].ids == last.slice(0, 11), "BR4 seat 2 is defeated before it joins, so seat 8 is the last live joiner and takes the 11 units left of wave 0's 16 (the 10980 left in cost is out of reach): eleven tanks, got %s" % [rec.launches.map(func(row: Dictionary) -> String: return "%d:%d:%d" % [row.player, row.tick, row.ids.size()])])
+	runner.check(rec.launches[0].player == 1 and rec.launches[0].tick == first and rows.size() == 1 and rows[0].ids == last.slice(0, 10), "BR4 seat 2 is defeated before it joins, so seat 8 is the last live joiner and takes up to the 8244 left: ten tanks, got %s" % [rec.launches.map(func(row: Dictionary) -> String: return "%d:%d:%d" % [row.player, row.tick, row.ids.size()])])
 	return true
 
 func test_rally_units_sent_to_defend_skip_the_join(runner) -> bool:
 	var sim = _crown()
-	stock(sim, A, "usa_tank", 5)
-	var home: Array = stock(sim, B, "usa_tank", 7)
+	stock(sim, A, "usa_tank", 4)
+	var home: Array = stock(sim, B, "usa_tank", 6)
 	var rec: Dictionary = _log()
 	_both(sim, rec, _first_decision_from(DUE, A) + 1, false)
 	var intruder: int = sim.spawn(1, Vector2(18.5, 79.5), "usa_rifle_infantry")
 	_both(sim, rec, DUE + 100, false)
 	var from_b: Array = rec.orders.filter(func(row: Dictionary) -> bool: return row.player == B)
 	runner.check(intruder >= 0 and not from_b.is_empty() and from_b.all(func(row: Dictionary) -> bool: return row.target == intruder) and Skirmish.team_memory(sim, 2).joiners == [], "BR4 units that go to _defend at the join are skipped, the wave leaves short, got %s" % [from_b])
-	runner.check(home.size() == 7 and Skirmish.team_memory(sim, 2).objective != null, "BR5 seat 3's launch still wrote the objective")
+	runner.check(home.size() == 6 and Skirmish.team_memory(sim, 2).objective != null, "BR5 seat 3's launch still wrote the objective")
 	return true
 
 func test_team_forms_on_either_side_of_due(runner) -> bool:
 	for due in [_first_decision_from(DUE, A), _first_decision_from(DUE, A) + 1]:
 		var sim = _crown()
-		stock(sim, A, "usa_tank", 6)
-		stock(sim, B, "usa_tank", 6)
+		stock(sim, A, "usa_tank", 5)
+		stock(sim, B, "usa_tank", 5)
 		var rec: Dictionary = _log()
 		_team_play(sim, rec, due + 2 * Skirmish.DECISION_TICKS, [A, B], due)
 		var ticks: Array = rec.launches.map(func(row: Dictionary) -> int: return row.tick)
@@ -593,16 +594,16 @@ func test_team_forms_on_either_side_of_due(runner) -> bool:
 
 func test_released_by_is_first_team_decision(runner) -> bool:
 	var sim = _crown()
-	stock(sim, A, "usa_tank", 6)
+	stock(sim, A, "usa_tank", 5)
 	var rec: Dictionary = _log()
 	var due: int = _first_decision_from(DUE, A) - 3
 	_team_play(sim, rec, _first_decision_from(DUE, A) + 1, [A, B], due)
-	stock(sim, B, "usa_tank", 6)
+	stock(sim, B, "usa_tank", 5)
 	_team_play(sim, rec, due + 100, [A, B], due)
 	runner.check(rec.launches.size() == 2 and Skirmish.team_memory(sim, 2).released_by == "size", "BR4 target met by seat 4 after seat 3 already decided past due is released by size, got %s" % [Skirmish.team_memory(sim, 2).released_by])
 	var timer = _crown()
-	stock(timer, A, "usa_tank", 6)
-	stock(timer, B, "usa_tank", 6)
+	stock(timer, A, "usa_tank", 5)
+	stock(timer, B, "usa_tank", 5)
 	_team_play(timer, _log(), DUE + 100, [A, B])
 	runner.check(Skirmish.team_memory(timer, 2).released_by == "timer", "BR4 target met at the first team decision from due is released by timer, got %s" % [Skirmish.team_memory(timer, 2).released_by])
 	return true
@@ -617,7 +618,7 @@ func _remove_headquarters(sim: RefCounted, seat: int) -> Vector2i:
 func test_dead_teammate_decision_keeps_released_by_timer(runner) -> bool:
 	var sim = _crown()
 	_remove_headquarters(sim, A)
-	stock(sim, B, "usa_tank", 6)
+	stock(sim, B, "usa_tank", 5)
 	var rec: Dictionary = _log()
 	_both(sim, rec, DUE + 2 * Skirmish.DECISION_TICKS)
 	runner.check(_first_decision_from(DUE, A) < _first_decision_from(DUE, B) and rec.launches.size() == 1 and rec.launches[0].player == B and rec.launches[0].tick == _first_decision_from(DUE, B), "BR4 premise: defeated seat 3 decides past due before seat 4 forms at its first decision, got %s" % [rec.launches])
@@ -626,8 +627,8 @@ func test_dead_teammate_decision_keeps_released_by_timer(runner) -> bool:
 
 func test_stale_joiner_does_not_join_the_old_wave(runner) -> bool:
 	var sim = _crown()
-	stock(sim, A, "usa_tank", 6)
-	stock(sim, B, "usa_tank", 6)
+	stock(sim, A, "usa_tank", 5)
+	stock(sim, B, "usa_tank", 5)
 	var rec: Dictionary = _log()
 	var first: int = _first_decision_from(DUE, A)
 	_both(sim, rec, first + 1)
@@ -643,7 +644,7 @@ func test_repick_skips_a_defeated_players_defence(runner) -> bool:
 	var sim = _crown()
 	for entry in sim.snapshot().buildings:
 		if entry.owner == 1: sim.remove_object(entry.id)
-	var tanks: Array = stock(sim, A, "usa_tank", 6)
+	var tanks: Array = stock(sim, A, "usa_tank", 5)
 	var rec: Dictionary = _log()
 	_team_play(sim, rec, _first_decision_from(DUE, A) + 1, [A], DUE, false)
 	var old: Variant = Skirmish.team_memory(sim, 2).objective
@@ -657,8 +658,8 @@ func test_repick_skips_a_defeated_players_defence(runner) -> bool:
 
 func _team_wave_one(a_tanks: int, b_tanks: int) -> Array:
 	var sim = _crown()
-	stock(sim, A, "usa_tank", 6)
-	stock(sim, B, "usa_tank", 6)
+	stock(sim, A, "usa_tank", 5)
+	stock(sim, B, "usa_tank", 5)
 	var rec: Dictionary = _log()
 	_both(sim, rec, DUE + 100)
 	stock(sim, A, "usa_tank", a_tanks)
@@ -669,10 +670,10 @@ func _team_wave_one(a_tanks: int, b_tanks: int) -> Array:
 
 func test_team_share_covers_what_mates_cannot(runner) -> bool:
 	var target: int = Skirmish.WAVE_SIZES[1] * 2 * Skirmish.faction_unit_cost("usa")
-	var many_first: Array = _team_wave_one(15, 3)
-	runner.check(many_first == [15, 3], "BR4 wave 1: the launcher with fifteen tanks takes up to the %d target less its mate's 2,700, so with the mate's three the wave reaches the target, got %s" % [target, many_first])
-	var few_first: Array = _team_wave_one(3, 15)
-	runner.check(few_first == [3, 15], "BR4 the reverse order gives the same eighteen tanks, got %s" % [few_first])
+	var many_first: Array = _team_wave_one(12, 3)
+	runner.check(many_first == [12, 3], "BR4 wave 1: the launcher with twelve tanks takes up to the %d target less its mate's 2,700, so with the mate's three the wave reaches the target, got %s" % [target, many_first])
+	var few_first: Array = _team_wave_one(3, 12)
+	runner.check(few_first == [3, 12], "BR4 the reverse order gives the same fifteen tanks, got %s" % [few_first])
 	var sim = _crown()
 	stock(sim, A, "usa_rifle_infantry", 14)
 	stock(sim, B, "usa_rifle_infantry", 2)
@@ -685,7 +686,7 @@ func test_team_share_covers_what_mates_cannot(runner) -> bool:
 # Seat 1 launches, then seats 2 and 8 join in that order; returns each wave-1 launch as seat:tanks.
 func _trio_wave_one(tanks: Array) -> Array:
 	var sim: RefCounted = arena(ASHFALL, [[1, 1], [2, 1], [8, 1], [4, 2], [5, 2], [6, 2]])
-	for seat in [1, 2, 8]: stock(sim, seat, "usa_tank", 6)
+	for seat in [1, 2, 8]: stock(sim, seat, "usa_tank", 5)
 	var rec: Dictionary = _log()
 	_team_play(sim, rec, DUE + 100, [1, 2, 8])
 	for i in range(3): stock(sim, [1, 2, 8][i], "usa_tank", tanks[i])
@@ -696,9 +697,9 @@ func _trio_wave_one(tanks: Array) -> Array:
 func test_team_share_with_three_bots_does_not_hang_on_joiner_order(runner) -> bool:
 	var target: int = Skirmish.WAVE_SIZES[1] * 3 * Skirmish.faction_unit_cost("usa")
 	var many_first: Array = _trio_wave_one([10, 20, 1])
-	runner.check(many_first == ["1:9", "2:16", "8:1"], "BR4 three bots, wave 1 (target %d): the first joiner also takes what the last joiner's one tank cannot cover, so the wave reaches the target with 26 tanks, got %s" % [target, many_first])
+	runner.check(many_first == ["1:8", "2:13", "8:1"], "BR4 three bots, wave 1 (target %d): the first joiner also takes what the last joiner's one tank cannot cover, so the wave reaches the target with 22 tanks, got %s" % [target, many_first])
 	var few_first: Array = _trio_wave_one([10, 1, 20])
-	runner.check(few_first == ["1:9", "2:2", "8:15"], "BR4 the swapped joiner order gives the same 26 tanks, got %s" % [few_first])
+	runner.check(few_first == ["1:8", "2:1", "8:13"], "BR4 the swapped joiner order gives the same 22 tanks, got %s" % [few_first])
 	var sim: RefCounted = arena(ASHFALL, [[1, 1], [2, 1], [8, 1], [4, 2], [5, 2], [6, 2]])
 	for row in [[1, 2], [2, 12], [8, 2]]: stock(sim, row[0], "usa_rifle_infantry", row[1])
 	var rec: Dictionary = _log()
@@ -736,9 +737,9 @@ func _orders_at(rec: Dictionary, tick: int, player: int = SEAT) -> Array:
 func _orders_after(rec: Dictionary, tick: int, player: int = SEAT) -> Array:
 	return rec.orders.filter(func(row: Dictionary) -> bool: return row.tick > tick and row.player == player)
 
-# A lone bot's six tanks, launched at its first decision and walking; the log holds the launch.
+# A lone bot's five tanks, launched at its first decision and walking; the log holds the launch.
 func _marching(sim: RefCounted, rec: Dictionary) -> Array:
-	var ids: Array = _ready(sim, "usa_tank", 6)
+	var ids: Array = _ready(sim, "usa_tank", 5)
 	while rec.launches.is_empty() and sim.tick() < 200: _run_to(sim, rec, sim.tick())
 	return ids
 
@@ -950,8 +951,8 @@ func test_detour_target_dies_the_tick_it_is_chosen(runner) -> bool:
 
 func test_two_waves_hit_at_once_detour_separately(runner) -> bool:
 	var sim = _crown()
-	var a_ids: Array = stock(sim, A, "usa_tank", 6)
-	var b_ids: Array = stock(sim, B, "usa_tank", 6)
+	var a_ids: Array = stock(sim, A, "usa_tank", 5)
+	var b_ids: Array = stock(sim, B, "usa_tank", 5)
 	var rec: Dictionary = _log()
 	_both(sim, rec, _first_decision_from(DUE, A) + 2, false)
 	var objective: Variant = Skirmish.team_memory(sim, 2).objective
@@ -1028,10 +1029,10 @@ func _guarded(batteries: Array, soft: bool = true) -> RefCounted:
 func _objective_owner(sim: RefCounted) -> int:
 	return _owner_of(sim, _memory(sim).get("objective"))
 
-# Wave 0 leaves with six tanks; `tanks` then wait at the rally for wave 1, played until `span` ticks after its due tick.
+# Wave 0 leaves with five tanks; `tanks` then wait at the rally for wave 1, played until `span` ticks after its due tick.
 func _second_wave(sim: RefCounted, tanks: int, span: int) -> Dictionary:
 	var rec: Dictionary = _log()
-	_ready(sim, "usa_tank", 6)
+	_ready(sim, "usa_tank", 5)
 	_play(sim, rec, Skirmish.FIRST_WAVE_TICK + 2 * Skirmish.DECISION_TICKS)
 	_ready(sim, "usa_tank", tanks)
 	rec.due = _memory(sim).due
@@ -1043,7 +1044,7 @@ func _wave_one_left(batteries: Array, tanks: int) -> bool:
 
 # Tank counts just below and at wave 1's target with `guards` counted defences.
 func _tanks_around(guards: int) -> Array:
-	var needed: int = ceili((Skirmish.WAVE_SIZES[1] + Skirmish.DEF_UNITS * guards) * 645 / 900.0)
+	var needed: int = ceili((Skirmish.WAVE_SIZES[1] + Skirmish.DEF_UNITS * guards) * 531 / 900.0)
 	return [needed - 1, needed]
 
 func _wave_zero_at_cap(sim: RefCounted) -> Dictionary:
@@ -1068,16 +1069,16 @@ func test_defence_raises_target_by_def_units_times_unit_cost(runner) -> bool:
 	var once: Array = _tanks_around(1)
 	runner.check(_wave_one_left([NEAR_BOTH], once[1]), "BR6 a battery near both the objective and the line counts once, %d tanks suffice" % once[1])
 	var twice: Array = _tanks_around(2)
-	runner.check(not _wave_one_left([NEAR_OBJECTIVE, ON_ROUTE], twice[0]), "BR6 two counted batteries raise the target by 2 x DEF_UNITS x 645: %d tanks wait" % twice[0])
+	runner.check(not _wave_one_left([NEAR_OBJECTIVE, ON_ROUTE], twice[0]), "BR6 two counted batteries raise the target by 2 x DEF_UNITS x 531: %d tanks wait" % twice[0])
 	runner.check(_wave_one_left([NEAR_OBJECTIVE, ON_ROUTE], twice[1]), "BR6 %d tanks reach it" % twice[1])
 	return true
 
 func test_wave_zero_not_raised_by_defence(runner) -> bool:
 	var sim = _guarded([NEAR_OBJECTIVE])
 	var rec: Dictionary = _log()
-	_ready(sim, "usa_tank", 6)
+	_ready(sim, "usa_tank", 5)
 	_play(sim, rec, Skirmish.FIRST_WAVE_TICK + 2 * Skirmish.DECISION_TICKS)
-	runner.check(rec.launches.size() == 1 and rec.launches[0].tick == _first_decision_from(Skirmish.FIRST_WAVE_TICK), "BR6 wave 0 is not raised: six tanks leave at the first decision from FIRST_WAVE_TICK, got %s" % [rec.launches])
+	runner.check(rec.launches.size() == 1 and rec.launches[0].tick == _first_decision_from(Skirmish.FIRST_WAVE_TICK), "BR6 wave 0 is not raised: five tanks leave at the first decision from FIRST_WAVE_TICK, got %s" % [rec.launches])
 	runner.check(_objective_owner(sim) == 1, "BR6 a wave 0 that meets its target keeps the objective, got owner %d" % _objective_owner(sim))
 	var capped = _guarded([NEAR_OBJECTIVE])
 	var capped_rec: Dictionary = _wave_zero_at_cap(capped)
@@ -1088,7 +1089,7 @@ func test_wave_zero_not_raised_by_defence(runner) -> bool:
 func test_softer_objective_when_target_unmet(runner) -> bool:
 	var sim = _guarded([NEAR_SOFT])
 	var rec: Dictionary = _second_wave(sim, 9, Skirmish.WAVE_WAIT - Skirmish.DECISION_TICKS)
-	runner.check(rec.launches.size() == 1, "BR6 nine tanks (8100) wait below the raised target 10320 until the wait cap, got %d launches" % rec.launches.size())
+	runner.check(rec.launches.size() == 1, "BR6 nine tanks (8100) wait below the raised target 8496 until the wait cap, got %d launches" % rec.launches.size())
 	_play(sim, rec, rec.due + Skirmish.WAVE_WAIT + 2 * Skirmish.DECISION_TICKS)
 	runner.check(rec.launches.size() == 2 and rec.launches[1].tick == _first_decision_from(rec.due + Skirmish.WAVE_WAIT) and rec.launches[1].ids.size() == 9, "BR6 at the wait cap the wave leaves with its nine tanks, got %s" % [rec.launches])
 	runner.check(_objective_owner(sim) == 1 and _memory(sim).released_by == "wait_cap", "BR6 wave 1's objective is player 4's guarded headquarters; it goes to the undefended building of player 1, got owner %d, %s" % [_objective_owner(sim), _memory(sim).released_by])
@@ -1425,6 +1426,80 @@ func test_br7_lapse_clock_sees_income_after_a_buy(runner) -> bool:
 	runner.check(trained == first + Skirmish.HOLD_LAPSE + Skirmish.DECISION_TICKS, "BR7 income equal to the collector's price is still income: the lapse clock restarts at the next held decision and the barracks buys at tick %d, got %d" % [first + Skirmish.HOLD_LAPSE + Skirmish.DECISION_TICKS, trained])
 	return true
 
+const HEAVY_BASE := ["usa_power_plant", "usa_supply_center", "usa_barracks", "usa_factory", "usa_heavy_factory"]
+const LINE_FIRST_TANK_TICK: int = 2402
+const HEAVY_RUN_TICKS: int = 18000
+const HEAVY_WAIT_TICKS: int = 1800
+
+func _builds(sim: RefCounted) -> Array:
+	return sim.snapshot().pending_commands.filter(func(command: Dictionary) -> bool: return command.player == SEAT and command.type == "build").map(func(command: Dictionary) -> String: return command.building_kind)
+
+func test_heavy_building_waits_for_wave_zero(runner) -> bool:
+	var early: RefCounted = _br7(5000, BASE, 2, true)
+	stock(early, SEAT, "usa_builder", 1)
+	_decide_br7(early)
+	runner.check(_builds(early).is_empty(), "BR9 before the team's wave 0 has launched the bot does not start the heavy building, though its builder is idle and it holds 5,000, got %s" % [_builds(early)])
+	var later: RefCounted = _br7(5000, BASE, 2)
+	stock(later, SEAT, "usa_builder", 1)
+	_decide_br7(later)
+	runner.check(_builds(later) == ["usa_heavy_factory"], "BR9 once wave 0 has launched the heavy building is the next build, got %s" % [_builds(later)])
+	return true
+
+func test_lone_bot_first_tank_as_before_heavies(runner) -> bool:
+	var sim = Skirmish.create()
+	var first: int = -1
+	while first < 0 and sim.tick() < Skirmish.FIRST_WAVE_TICK:
+		Skirmish.issue_opponent(sim)
+		sim.step()
+		if sim.snapshot().entities.any(func(unit: Dictionary) -> bool: return unit.owner == SEAT and unit.kind == "usa_tank"): first = sim.tick()
+	runner.check(first == LINE_FIRST_TANK_TICK, "BR9 a lone USA bot's first tank stands at tick %d, as before the heavy building existed, got %d" % [LINE_FIRST_TANK_TICK, first])
+	return true
+
+func test_factory_class_buys_heavy_every_third(runner) -> bool:
+	var sim: RefCounted = _br7(20000, HEAVY_BASE, 2)
+	stock(sim, SEAT, "usa_collector", 3)
+	var bought: Array = []
+	while sim.tick() < 4000 and bought.size() < 6:
+		if Skirmish.decides(sim.tick(), SEAT): bought.append_array(_decide_br7(sim).filter(func(kind: String) -> bool: return Registry.kind(kind).get("class", "") == "vehicle"))
+		sim.step()
+	runner.check(bought.slice(0, 6) == ["usa_heavy_tank", "usa_tank", "usa_light_vehicle", "usa_heavy_tank", "usa_tank", "usa_light_vehicle"], "BR9 once the heavy building stands the heavy is due first, then two line vehicles (least owned) per heavy, the building not due waiting, got %s" % [bought])
+	return true
+
+# A lone USA bot against an idle seat; its waves are removed at launch (_play) so the idle seat survives. Vehicles are listed in the order they first stand.
+func test_lone_bot_buys_heavies_after_its_building(runner) -> bool:
+	var sim = Skirmish.create()
+	var rec: Dictionary = _log()
+	var placed: int = -1
+	var done: int = -1
+	var seen := {}
+	var vehicles: Array = []
+	while sim.tick() < HEAVY_RUN_TICKS and not sim.match_over():
+		_play(sim, rec, sim.tick() + Skirmish.DECISION_TICKS)
+		var snap: Dictionary = sim.snapshot()
+		for building: Dictionary in snap.buildings:
+			if building.owner != SEAT or building.kind != "usa_heavy_factory": continue
+			if placed < 0: placed = sim.tick()
+			if done < 0 and building.completed: done = sim.tick()
+		for unit: Dictionary in snap.entities:
+			if unit.owner != SEAT or seen.has(unit.id) or Registry.kind(unit.kind).get("class", "") != "vehicle" or Registry.is_builder(unit.kind) or not Registry.collects(unit.kind).is_empty(): continue
+			seen[unit.id] = true
+			vehicles.append([sim.tick(), unit.kind])
+	var launched: int = rec.launches[0].tick if not rec.launches.is_empty() else -1
+	var after: Array = vehicles.filter(func(entry: Array) -> bool: return entry[0] > done).map(func(entry: Array) -> String: return entry[1])
+	runner.check(sim.tick() >= HEAVY_RUN_TICKS and launched > 0 and placed > launched and done > placed, "BR9 the heavy building is placed after wave 0 left (tick %d) and finished, got placed %d, done %d, run to %d" % [launched, placed, done, sim.tick()])
+	var first: Array = vehicles.filter(func(entry: Array) -> bool: return entry[1] == "usa_heavy_tank")
+	runner.check(not first.is_empty() and first[0][0] - done <= HEAVY_WAIT_TICKS, "BR9 the first heavy stands within %d ticks of its building, got %s, building done at %d" % [HEAVY_WAIT_TICKS, first.slice(0, 1), done])
+	runner.check(after.size() >= 6 and absi(after.count("usa_heavy_tank") * 3 - after.size()) <= 2, "BR9 from then on about one vehicle in three is a heavy, got %s" % [after])
+	return true
+
+func test_factory_waits_for_heavy_pick(runner) -> bool:
+	var sim: RefCounted = _br7(1000, HEAVY_BASE, 4)
+	stock(sim, SEAT, "usa_collector", 3)
+	stock(sim, SEAT, "usa_tank", 1)
+	stock(sim, SEAT, "usa_light_vehicle", 1)
+	runner.check(_decide_br7(sim).is_empty(), "BR9 with the heavy the pick and 1,000 credits, short of its 1,100 but enough for a tank, nothing is bought: the bot saves for the heavy, got %s" % [_produced(sim)])
+	return true
+
 # Four scouts (2.4 cells/s) and riflemen (0.8) launched as one wave; the scouts pull ahead.
 func _split(sim: RefCounted, rec: Dictionary) -> Array:
 	_ready(sim, "usa_light_vehicle", 4)
@@ -1454,8 +1529,8 @@ func test_br8_wave_marches_at_its_slowest_speed(runner) -> bool:
 	runner.check(pace > 0.0 and pace <= slowest + 1e-3, "BR8 the wave's scouts march at the riflemen's pace, got %s" % pace)
 	runner.check(_orders_after(rec, rec.launches[0].tick).filter(func(row: Dictionary) -> bool: return row.ids.any(func(id: int) -> bool: return ids.has(id))).is_empty(), "BR8 the bot sends a marching wave no further order, got %s" % [_orders_after(rec, rec.launches[0].tick)])
 	var team = _crown()
-	stock(team, A, "usa_tank", 4)
-	stock(team, B, "usa_tank", 9)
+	stock(team, A, "usa_tank", 3)
+	stock(team, B, "usa_tank", 8)
 	var team_rec: Dictionary = _log()
 	_both(team, team_rec, DUE + 2 * Skirmish.DECISION_TICKS)
 	runner.check(team_rec.launches.size() == 2 and team_rec.launches.all(func(row: Dictionary) -> bool: return row.group), "BR8 the launcher's and the joiner's parts of a team wave both carry the group-speed order, got %s" % [team_rec.launches])

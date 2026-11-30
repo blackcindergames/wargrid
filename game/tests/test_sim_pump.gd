@@ -1302,10 +1302,10 @@ func _pump_bot_first_wave_at_5400(runner, mode: String) -> void:
 	var rally: Vector2 = Vector2(pump.start().starts[2]) + Vector2(0.5, 0.5)
 	var tanks: Array = []
 	for i in 40:
-		if tanks.size() == 9: break
+		if tanks.size() == 6: break
 		var id: int = sim.spawn(2, rally + Vector2(i % 8 - 4, floori(i / 8.0) - 2), "china_tank")
 		if id >= 0: tanks.append(id)
-	runner.check(tanks.size() == 9, "7-14 setup: nine tanks stand at the rally of the bot seat, got %d at %s" % [tanks.size(), rally])
+	runner.check(tanks.size() == 6, "7-14 setup: six tanks stand at the rally of the bot seat, got %d at %s" % [tanks.size(), rally])
 	var attacks: Array = []
 	for i in Skirmish.FIRST_WAVE_TICK + Skirmish.DECISION_TICKS + 70:
 		pump.post(_job([], [2]))
