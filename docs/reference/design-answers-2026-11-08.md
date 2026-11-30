@@ -1913,3 +1913,8 @@ The [mechanics question file](../questions/next-zh-mechanics.md) and the open po
 - **Q21, captured factory:** builds the enemy faction's units from its own card, as Zero Hour (inferred from the source, see the question) (user, 2026-11-29).
 - **Q22, FRC camouflage netting:** with stealth in batch B (user, 2026-11-29).
 - **Roster review:** the Hijacker stays in batch B; the Angry Mob stays in A4 with a redesign; the ECM Tank waits for aircraft; Nuke Cannon neutron shells, Scud warhead switching and the Toxin Truck's per-tier weapon entries are dropped or folded into data; the other cuts stay proposals ([blueprint roster cuts](../blueprint.md#ground-batch-a-after-unit-avoidance-user-2026-11-06-scope-refined-2026-11-07-not-designed)) (user, 2026-11-29).
+
+## Licensing direction (user, 2026-11-30)
+
+- Wargrid stays GPL-3.0-or-later; a Steam release would be a GPL build without the Steamworks SDK (option A of the IP strategy review, private). A proprietary or dual-licensed model is revisited only once the rights questions are answered and original maps exist (blueprint M9, Own maps).
+- Dropped: the relay and protocol as a separately licensed module, and extracting a generic simulation core; under A they buy nothing and nobody outside asks for them.

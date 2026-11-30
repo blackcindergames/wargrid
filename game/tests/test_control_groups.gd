@@ -13,7 +13,7 @@ const LINE: String = "HUD/Hud/GroupLine"
 const CameraTests = preload("res://tests/test_camera_keys.gd")
 
 func cases() -> Array[Callable]:
-	return [test_save_and_select, test_double_tap_centres_on_the_centroid, test_shift_adds, test_one_group_per_unit, test_dead_and_contained_drop, test_building_and_nothing, test_no_build_alias, test_placement_ignores_digits, test_recall_disarms_and_closes, test_save_line, test_save_line_layout, test_reset_and_rematch, test_pan_guard_and_preview]
+	return [test_save_and_select, test_double_tap_centres_on_the_centroid, test_shift_adds, test_one_group_per_unit, test_dead_drop_contained_stay, test_tunnel_member_returns_from_another_hub, test_building_and_nothing, test_no_build_alias, test_placement_ignores_digits, test_recall_disarms_and_closes, test_save_line, test_save_line_layout, test_reset_and_rematch, test_pan_guard_and_preview]
 
 func _world(runner) -> Array:
 	var main = await SkirmishTests.new()._setup(runner)
@@ -163,7 +163,7 @@ func test_one_group_per_unit(runner) -> bool:
 	main.free()
 	return true
 
-func test_dead_and_contained_drop(runner) -> bool:
+func test_dead_drop_contained_stay(runner) -> bool:
 	var world: Array = await _world(runner)
 	var main = world[0]
 	var ids: Dictionary = world[1]
@@ -182,22 +182,50 @@ func test_dead_and_contained_drop(runner) -> bool:
 	HudTests._select(main, [])
 	camera.position = Vector2(-200, 100)
 	_key(main, 1)
-	var live: Array = [ids.tanks[0], third]
-	runner.check(main.orders.selected_ids == live, "CG5 the recall drops a dead and a contained member, got %s" % [main.orders.selected_ids])
-	runner.check(_members(main, 1) == live, "CG5 the group forgets them, got %s" % [_members(main, 1)])
+	var outside: Array = [ids.tanks[0], third]
+	runner.check(main.orders.selected_ids == outside, "CG5 the recall selects the members outside, got %s" % [main.orders.selected_ids])
+	runner.check(_members(main, 1) == outside + [rifle], "CG5 the group forgets the dead member only, got %s" % [_members(main, 1)])
 	now[0] = 100
 	_key(main, 1)
 	var rows: RefCounted = main.shown_state.units
-	var x: float = (rows.x[rows.index_of(live[0])] + rows.x[rows.index_of(live[1])]) / 2.0
-	var y: float = (rows.y[rows.index_of(live[0])] + rows.y[rows.index_of(live[1])]) / 2.0
+	var x: float = (rows.x[rows.index_of(outside[0])] + rows.x[rows.index_of(outside[1])]) / 2.0
+	var y: float = (rows.y[rows.index_of(outside[0])] + rows.y[rows.index_of(outside[1])]) / 2.0
 	var centre: Vector2 = (Iso.world_to_plane(Vector2(x, y)) + Vector2(0.0, CameraTests.ABOVE)).clamp(main._camera_bounds.position, main._camera_bounds.end)
-	runner.check(camera.position.is_equal_approx(centre), "CG5 the centroid takes the live members only, wanted %s, got %s" % [centre, camera.position])
-	sim.remove_object(live[0])
-	sim.remove_object(live[1])
+	runner.check(camera.position.is_equal_approx(centre), "CG5 the centroid takes the members outside only, wanted %s, got %s" % [centre, camera.position])
+	Fixture.send(sim, {"type": "unload", "target_id": ids.car})
+	sim.step()
+	BaseScene.publish(main)
+	HudTests._select(main, [])
+	_key(main, 1)
+	runner.check(main.orders.selected_ids.has(rifle), "CG5 the member selects again after unloading, got %s" % [main.orders.selected_ids])
+	for id: int in main.orders.selected_ids: sim.remove_object(id)
 	BaseScene.publish(main)
 	HudTests._select(main, [ids.collectors[0]])
 	_key(main, 1)
 	runner.check(main.orders.selected_ids == [ids.collectors[0]] and _members(main, 1).is_empty(), "CG5 a group with no live member selects nothing and changes nothing, got %s" % [main.orders.selected_ids])
+	main.free()
+	return true
+
+func test_tunnel_member_returns_from_another_hub(runner) -> bool:
+	var world: Array = await _world(runner)
+	var main = world[0]
+	var sim = main.driver.pump.live()
+	var hub_a: int = Fixture.add_completed(sim, 1, "frc_defence", Vector2i(20, 20))
+	var hub_b: int = Fixture.add_completed(sim, 1, "frc_defence", Vector2i(24, 20))
+	var rifle: int = sim.spawn(1, Vector2(19.5, 21.5), "frc_rifle_infantry")
+	BaseScene.publish(main)
+	HudTests._select(main, [rifle])
+	_key(main, 1, true)
+	Fixture.load_unit(runner, sim, rifle, hub_a)
+	BaseScene.publish(main)
+	HudTests._select(main, [])
+	_key(main, 1)
+	runner.check(main.orders.selected_ids.is_empty() and _members(main, 1) == [rifle], "CG7 a member inside a hub stays in the group and is not selected, got %s and %s" % [main.orders.selected_ids, _members(main, 1)])
+	Fixture.send(sim, {"type": "unload", "target_id": hub_b})
+	sim.step()
+	BaseScene.publish(main)
+	_key(main, 1)
+	runner.check(main.orders.selected_ids == [rifle], "CG7 it selects again after leaving another hub, got %s" % [main.orders.selected_ids])
 	main.free()
 	return true
 

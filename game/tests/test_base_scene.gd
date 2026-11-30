@@ -45,7 +45,7 @@ static func sized_port(runner, window: Vector2i, logical: Vector2i) -> SubViewpo
 	return port
 
 func cases() -> Array[Callable]:
-	return [test_base_ready,test_placement_input,test_production_ui,test_context_orders,test_execution_feedback,test_sb2_preview_cost,test_sb2_ghost_colour_after_step,test_sb2_red_ghost_click_refused_locally,test_sb2_red_answer_elsewhere_does_not_block,test_sb2_restart_drops_pending_preview,test_sb2_reenter_placement_ignores_old_answer,test_sb2_preview_waits_for_unpause,test_resume_status,test_queue_label,test_one_snapshot_per_refresh,test_ticks_take_no_snapshot,test_refresh_waits_for_next_frame,test_rejection_survives_two_steps,test_sb1_repaint_keeps_step_pending,test_sb2_placement_waits_for_build_answer,test_f23_placement_closes_when_builder_dies,test_f23_builder_dies_in_the_click_step,test_f23_builder_lost_after_an_earlier_refusal,test_ghost_funds_refusal_clicks_each_time,test_f33_red_ghost_refused_after_a_two_step_frame,test_preview_once_per_physics_step,test_build_menu_from_capabilities,test_build_menu_wraps_eleven,test_build_menu_quantity_label]
+	return [test_base_ready,test_placement_input,test_production_ui,test_context_orders,test_execution_feedback,test_sb2_preview_cost,test_sb2_ghost_colour_after_step,test_sb2_red_ghost_click_refused_locally,test_sb2_red_answer_elsewhere_does_not_block,test_sb2_restart_drops_pending_preview,test_sb2_reenter_placement_ignores_old_answer,test_sb2_preview_waits_for_unpause,test_resume_status,test_queue_label,test_one_snapshot_per_refresh,test_ticks_take_no_snapshot,test_refresh_waits_for_next_frame,test_rejection_survives_two_steps,test_sb1_repaint_keeps_step_pending,test_sb2_placement_waits_for_build_answer,test_f23_placement_closes_when_builder_dies,test_f23_builder_dies_in_the_click_step,test_f23_builder_lost_after_an_earlier_refusal,test_f51_builder_boards_with_placement_armed,test_ghost_funds_refusal_clicks_each_time,test_f33_red_ghost_refused_after_a_two_step_frame,test_preview_once_per_physics_step,test_build_menu_from_capabilities,test_build_menu_wraps_eleven,test_build_menu_quantity_label]
 
 func _m3_world() -> Simulation:
 	var sim: Simulation = Fixture.make_world()
@@ -588,6 +588,17 @@ func test_f23_builder_dies_in_the_click_step(runner) -> bool:
 
 static func _errors(main) -> int:
 	return main._sound.last_requests().filter(func(request: Dictionary) -> bool: return request.cue == "error").size()
+
+func test_f51_builder_boards_with_placement_armed(runner) -> bool:
+	var main = await _placing(runner)
+	var sim = main.driver.pump.live()
+	var hub: int = Fixture.add_completed(sim, 1, "frc_defence", Vector2i(14, 4))
+	Fixture.load_unit(runner, sim, 1, hub)
+	publish(main)
+	runner.check(main.orders._placement_kind.is_empty(), "F51 placement closes when its builder boards, still '%s'" % main.orders._placement_kind)
+	runner.check(main.hud.refusal != "Builder lost" and _errors(main) == 0, "F51 a builder that boarded is not reported lost, got '%s' and %d beeps" % [main.hud.refusal, _errors(main)])
+	main.free()
+	return true
 
 func test_f23_builder_lost_after_an_earlier_refusal(runner) -> bool:
 	var main = await _placing(runner)

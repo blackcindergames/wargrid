@@ -23,6 +23,7 @@ var _state: Dictionary = {}
 var _rows: ViewRows = ViewRows.from_units([])
 var _order := PackedInt32Array()
 var _unit_items: Array[Dictionary] = []
+var _structure_items: Array[Dictionary] = []
 var _last_points: Dictionary = {}
 var _selection := {}
 var _inspected_id: int = -1
@@ -234,7 +235,7 @@ func set_view(view: Dictionary, selected_ids: Array[int]) -> void:
 	zone = Profiler.begin()
 	if _visuals != null and _state.get("tick", 0) != _visual_tick:
 		_visual_tick = _state.get("tick", 0)
-		_visuals.update(_items)
+		_visuals.update(_unit_items + _structure_items)
 	Profiler.end(&"view.visuals", zone)
 	zone = Profiler.begin()
 	_rebuild_batch()
@@ -253,7 +254,9 @@ func _rebuild_items(structures: Array[Dictionary]) -> void:
 		WorldBatch.write_unit_item(item, _rows, i)
 		next.append(item)
 	_unit_items = next
-	_items = next.duplicate()
+	_structure_items = structures
+	_items = []
+	for i in _order: _items.append(next[i])
 	_items.append_array(structures)
 
 # Interpolation (High only): each moving unit is drawn between its previous and its current tick.

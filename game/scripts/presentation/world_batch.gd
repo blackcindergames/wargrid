@@ -96,6 +96,7 @@ static func objects(state: Dictionary) -> Array[Dictionary]:
 	var rows: ViewRows = ViewRows.from_units(state.get("entities", []))
 	var found: Array[Dictionary] = []
 	for i in rows.size():
+		if (rows.flags[i] & ViewRows.CONTAINED) != 0: continue
 		var item := {}
 		write_unit_item(item, rows, i)
 		found.append(item)
@@ -179,9 +180,8 @@ static func sort_key(layer: int, anchor: Vector2, id: int) -> int:
 static func depth_order(rows: ViewRows) -> PackedInt32Array:
 	assert(rows.size() < (1 << INDEX_BITS))
 	var keys := PackedInt64Array()
-	keys.resize(rows.size())
 	for i in rows.size():
-		keys[i] = (sort_key(LAYER_GROUND, Vector2(rows.x[i], rows.y[i]), rows.id[i]) << INDEX_BITS) | i
+		if (rows.flags[i] & ViewRows.CONTAINED) == 0: keys.append((sort_key(LAYER_GROUND, Vector2(rows.x[i], rows.y[i]), rows.id[i]) << INDEX_BITS) | i)
 	keys.sort()
 	var order := PackedInt32Array()
 	order.resize(keys.size())
