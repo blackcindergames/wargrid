@@ -2473,7 +2473,8 @@ func test_prerelease_build_in_hello(runner) -> bool:
 	for prerelease: bool in [false, true]:
 		var launcher = await _launcher_with(runner, "build-id", {}, prerelease)
 		var transport = _host_team(launcher, [])
-		var want: String = PlaytestSettings.build_id() if prerelease else version
+		# hello_build adds the commit only on a -dev version, so a release branch expects the plain version on both legs.
+		var want: String = PlaytestSettings.hello_build() if prerelease else version
 		runner.check(_hello(transport).get("build") == want and launcher.get_node("Sidebar/Version").text == "v" + want, "BI1 the hello and the sidebar carry '%s' (prerelease %s), got %s / %s" % [want, prerelease, _hello(transport).get("build"), launcher.get_node("Sidebar/Version").text])
 		runner.check(launcher._relay_reason("build mismatch") == VERSION_LINE % want, "BI1 the version line names '%s'" % want)
 		launcher._transport = null
