@@ -529,8 +529,17 @@ static func _point_defence(sim: Simulation, unit_ids: Array[int], shooter: Dicti
 		var ry: float = laser.position[1] - to[1]
 		if near[2] <= row.range * row.range and rx * rx + ry * ry <= row.scan * row.scan:
 			laser.combat.laser_ready_tick = sim._tick + row.reload_ticks
-			return {"laser": laser, "at": [near[0], near[1]]}
+			return {"laser": laser, "at": _range_entry(shooter.position, near, row.range)}
 	return null
+
+# Where the shot line, coming from the shooter, enters the laser's range: the missile dies there, not on the laser itself.
+static func _range_entry(from: Array, near: Array, reach: float) -> Array:
+	var dx: float = from[0] - near[0]
+	var dy: float = from[1] - near[1]
+	var length: float = sqrt(dx * dx + dy * dy)
+	if length == 0.0: return [near[0], near[1]]
+	var back: float = minf(sqrt(reach * reach - near[2]), length)
+	return [near[0] + dx / length * back, near[1] + dy / length * back]
 
 static var _defended: Variant = null
 

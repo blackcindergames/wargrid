@@ -342,7 +342,10 @@ func test_laser_beam(runner) -> bool:
 	var reach: float = 0.0
 	for a: Vector2 in batch.points:
 		for b: Vector2 in batch.points: reach = maxf(reach, a.distance_to(b))
-	runner.check(batch.triangle_count == 2 and reach > 20.0 and batch.colors[0] != WorldBatch.DASH_COLOR, "W8 a beam is one long thin quad in its own colour, got %d triangles, reach %f" % [batch.triangle_count, reach])
+	runner.check(batch.triangle_count == 4 and reach > 20.0 and batch.colors[0] == Color(WorldBatch.BEAM_COLOR, WorldBatch.BEAM_GLOW_ALPHA), "W8 a beam is a long magenta glow around a bright core, got %d triangles, reach %f" % [batch.triangle_count, reach])
+	var arrived := WorldBatch.new()
+	arrived.build([], {}, 0, false, [{"type": &"beam", "anchor": Vector2(6, 4), "to": Vector2(5, 2), "age": Director.DASH_TICKS - 1, "id": 3}])
+	runner.check(arrived.triangle_count == 6, "W8 when the streak reaches the cut point a burst shows there, got %d triangles" % arrived.triangle_count)
 	return true
 
 func test_depth_order_matches_sorted(runner) -> bool:

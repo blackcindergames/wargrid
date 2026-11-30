@@ -9,7 +9,7 @@ const ROCKET: int = 40000
 const CANNON: int = 60000
 
 func cases() -> Array[Callable]:
-	return [test_lone_heavy_cancels_then_waits_30_ticks, test_defended_target_geometry, test_only_missiles_are_cancelled, test_two_lasers_stop_two_rockets, test_lowest_id_laser_fires_and_event_names_it, test_allied_rocket_is_not_cancelled, test_contained_unit_does_not_defend, test_laser_state_in_snapshot_and_digest, test_laser_past_the_target_does_not_cover]
+	return [test_lone_heavy_cancels_then_waits_30_ticks, test_defended_target_geometry, test_only_missiles_are_cancelled, test_two_lasers_stop_two_rockets, test_lowest_id_laser_fires_and_event_names_it, test_allied_rocket_is_not_cancelled, test_contained_unit_does_not_defend, test_laser_state_in_snapshot_and_digest, test_laser_past_the_target_does_not_cover, test_cut_where_the_line_enters_laser_range]
 
 func _world() -> RefCounted:
 	var sim = Fixture.world()
@@ -188,4 +188,14 @@ func test_laser_past_the_target_does_not_cover(runner) -> bool:
 	var shooter: int = _attack(sim, 2, "usa_rocket_infantry", Vector2(10.5, 10.5), target)
 	sim.step()
 	runner.check(_damage(sim, shooter) == ROCKET, "PD10 a laser 3 cells past the target, on the line's extension but not on the shot, does not cancel it")
+	return true
+
+func test_cut_where_the_line_enters_laser_range(runner) -> bool:
+	var sim = _world()
+	var heavy: int = sim.spawn(1, Vector2(10.5, 15.5), "usa_heavy_tank")
+	_attack(sim, 2, "usa_rocket_infantry", Vector2(10.5, 8.5), heavy)
+	sim.step()
+	var events: Array = sim.snapshot().combat_events.filter(func(e: Dictionary) -> bool: return e.type == "intercept")
+	var at: Array = events[0].at if not events.is_empty() else []
+	runner.check(at.size() == 2 and absf(at[0] - 10.5) < 1e-9 and absf(at[1] - 12.9) < 1e-9, "PD11 a rocket at the Heavy Tank itself is cut where its line enters the 2.6-cell laser range, got %s" % [at])
 	return true

@@ -25,8 +25,12 @@ const RING_SEGMENTS := 8
 const RING_FILL_ALPHA := 0.25
 const RING_LINE_ALPHA := 0.9
 const DASH_COLOR := Color("fff2b0")
-const BEAM_COLOR := Color("8ff3ff")
-const BEAM_HALF_WIDTH := 0.6
+# Zero Hour's point-defence beam colour (InnerColor 255, 0, 180): no shot or flash uses it.
+const BEAM_COLOR := Color("ff00b4")
+const BEAM_CORE := Color("ffd9f2")
+const BEAM_GLOW_ALPHA := 0.55
+const BEAM_GLOW_HALF_WIDTH := 3.0
+const BEAM_CORE_HALF_WIDTH := 0.9
 const DASH_HALF_LENGTH := 6.0
 const DASH_HALF_WIDTH := 1.0
 const DASH_FROM_LIFT := 16.0
@@ -278,7 +282,7 @@ func _append_effect(effect: Dictionary) -> void:
 		&"muzzle": _append_quad(at + Vector2(0, -MUZZLE_LIFT), maxf(6.0 - age, 2.0), _quad_colors_for(MUZZLE_COLOR))
 		&"hit": _append_quad(at + Vector2(0, -8), 3.0 + age, _quad_colors_for(Color(HIT_COLOR, 1.0 - age / 6.0)))
 		&"fade": _append_quad(at, 9.0, _quad_colors_for(Color(FADE_COLOR, 0.6 * (1.0 - age / Director.FADE_TICKS))))
-		&"beam": _append_beam(at + Vector2(0, -DASH_FROM_LIFT), Iso.world_to_plane(effect.to) + Vector2(0, -DASH_TO_LIFT), 1.0 - age / Director.BEAM_TICKS)
+		&"beam": _append_beam(at + Vector2(0, -DASH_FROM_LIFT), Iso.world_to_plane(effect.to) + Vector2(0, -DASH_TO_LIFT), age)
 		&"dash": _append_dash(at + Vector2(0, -DASH_FROM_LIFT), Iso.world_to_plane(effect.to) + Vector2(0, -DASH_TO_LIFT), (age + 1.0) / (Director.DASH_TICKS + 1))
 
 # A short bright streak on its way from the attacker to the target, as one quad.
@@ -294,11 +298,17 @@ func _append_dash(from: Vector2, to: Vector2, along: float) -> void:
 	points.append_array(PackedVector2Array([a, b, c, a, c, d]))
 	colors.append_array(_quad_colors_for(DASH_COLOR))
 
-# A thin bright line from the laser to the point it met the shot, fading out.
-func _append_beam(from: Vector2, to: Vector2, alpha: float) -> void:
-	var side: Vector2 = (to - from).normalized().orthogonal() * BEAM_HALF_WIDTH
+# A magenta glow around a bright core from the laser to the cut point, and a burst there once the streak arrives.
+func _append_beam(from: Vector2, to: Vector2, age: float) -> void:
+	var alpha: float = 1.0 - age / Director.BEAM_TICKS
+	_append_line(from, to, BEAM_GLOW_HALF_WIDTH, Color(BEAM_COLOR, BEAM_GLOW_ALPHA * alpha))
+	_append_line(from, to, BEAM_CORE_HALF_WIDTH, Color(BEAM_CORE, alpha))
+	if age >= Director.DASH_TICKS - 1: _append_quad(to, 3.0 + 2.0 * (age - Director.DASH_TICKS + 1), _quad_colors_for(Color(BEAM_COLOR, alpha)))
+
+func _append_line(from: Vector2, to: Vector2, half_width: float, color: Color) -> void:
+	var side: Vector2 = (to - from).normalized().orthogonal() * half_width
 	points.append_array(PackedVector2Array([from - side, to - side, to + side, from - side, to + side, from + side]))
-	colors.append_array(_quad_colors_for(Color(BEAM_COLOR, alpha)))
+	colors.append_array(_quad_colors_for(color))
 
 # A flat ellipse under the unit: translucent fill, then a thin ring, 24 triangles in all.
 func _append_ring(centre: Vector2, owner: int) -> void:

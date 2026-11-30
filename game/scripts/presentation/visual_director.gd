@@ -8,7 +8,7 @@ const MUZZLE_TICKS := 4
 const HIT_TICKS := 6
 const TURRET_RATE := 0.15
 const DASH_TICKS := 6
-const BEAM_TICKS := 5
+const BEAM_TICKS := 10
 
 var dropped: int = 0
 var _pending: Array[Dictionary] = []
