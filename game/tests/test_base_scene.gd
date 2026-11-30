@@ -673,6 +673,7 @@ func test_preview_once_per_physics_step(runner) -> bool:
 	for i in 4: main._physics_process(1.0 / 30.0)
 	main._drain_notes()
 	runner.check(sim.navigation_builds() == before,"PV1 four physics steps and one drain reuse the held grid, got %d builds" % (sim.navigation_builds() - before))
+	runner.check(main.driver.preview_answer().get("tick",-1) == sim.tick(),"PV1 the preview answered on the last of the four steps, answer tick %s, sim tick %d" % [main.driver.preview_answer().get("tick",-1), sim.tick()])
 	main.free()
 	return true
 
