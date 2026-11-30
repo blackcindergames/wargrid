@@ -33,7 +33,9 @@ def _row(load: str, export: str, arm: str, i: int, p95: float, **kw: Any) -> dic
 
 def _page(rows: list[dict[str, Any]], *, digest: str = "aa", end: str = "WORKER BENCH DONE") -> str:
     os_name = "Web" if rows and rows[0].get("web") else "Linux"
-    lines = [f"WORKER BENCH engine=x os={os_name} export={rows[0]['export'] if rows else 'threads'}"]
+    export = rows[0]["export"] if rows else "threads"
+    loads = ",".join(dict.fromkeys(r["load"] for r in rows))
+    lines = [f"WORKER BENCH engine=x os={os_name} export={export} load={loads}"]
     for r in rows:
         lines.append(f"RUN {r['run']} arm={r['arm']}")
         step = 30 if r.get("online_cadence") else 300
@@ -87,6 +89,13 @@ def _patch(
         else:
             out.append(line)
     path.write_text("\n".join(out) + "\n")
+
+
+def _reformatted(page: str, separators: tuple[str, str]) -> str:
+    def dump(m: re.Match[str]) -> str:
+        return "WORKER RUN " + json.dumps(json.loads(m.group(1)), separators=separators)
+
+    return re.sub(r"WORKER RUN (.*)", dump, page)
 
 
 def _run_rc(*args: str) -> tuple[str, int]:
@@ -330,12 +339,92 @@ class WorkerAbTest(unittest.TestCase):
         text = _run("decide", str(self.root), str(self.root))
         self.assertIn("NO VERDICT", text)
         self.assertIn("listed twice", text)
+        _write(self.root)
         for each in self.root.glob("*.log"):
-            each.write_text(each.read_text() * 3)
+            page = each.read_text()
+            copies = [_reformatted(page, sep) for sep in ((",", ": "), (", ", ":"))]
+            each.write_text(page + "".join(copies))
         text = _run("decide", str(self.root))
         self.assertIn("NO VERDICT", text)
         self.assertIn("duplicate run block", text)
         self.assertNotIn("VERDICT GO", text)
+
+    def test_independent_files_with_identical_numbers_are_go(self) -> None:
+        for load, base in BASE.items():
+            for export, arm, p95 in (
+                ("threads", "inline", base),
+                ("threads", "worker", base - 5.0),
+                ("nothreads", "inline", base + 0.5),
+            ):
+                for k in range(3):
+                    (self.root / f"web-{load}-{export}-{arm}-{k}.log").write_text(
+                        _page([_row(load, export, arm, 1, p95)])
+                    )
+        text = _run("decide", str(self.root))
+        self.assertIn("VERDICT GO", text)
+        self.assertNotIn("duplicate", text)
+
+    def test_page_metadata_is_required_and_agrees_with_the_rows(self) -> None:
+        for old, new, needle in (
+            (" os=Linux", "", "page header lacks ['os']"),
+            (" export=threads", "", "page header lacks ['export']"),
+            (" load=team", "", "page header lacks ['load']"),
+            (" load=team", " load=hordes300", "load 'team' is not in the page's 'hordes300'"),
+            (" export=threads", " export=nothreads", "contradicts the page's 'nothreads'"),
+            ("os=Linux", "os=Web", "web is None on os Web"),
+        ):
+            with self.subTest(old=old, new=new):
+                _write(self.root)
+                path = self.root / "web-team-threads.log"
+                path.write_text(path.read_text().replace(old, new, 1))
+                text = _run("decide", str(self.root))
+                self.assertIn("NO VERDICT", text)
+                self.assertIn(needle, text)
+                self.assertNotIn("VERDICT GO", text)
+
+    def test_bad_input_is_a_reason_not_an_exception(self) -> None:
+        for name, kw, needle in (
+            ("tags", {"job_ms_by_tag": {"plain": "pending"}}, "field job_ms_by_tag"),
+            ("tags_not_dict", {"job_ms_by_tag": "pending"}, "field job_ms_by_tag"),
+            ("refusals", {"room_refusals": 1801}, "room_refusals 1801 exceed posts_attempted 1800"),
+        ):
+            with self.subTest(name):
+                _write(self.root)
+                _patch(self.root / "web-team-threads.log", arm="worker", run=2, set=kw)
+                text = _run("decide", str(self.root))
+                self.assertIn("NO VERDICT", text)
+                self.assertIn(needle, text)
+
+    def test_float_ticks_and_a_zero_threaded_inline_p95_do_not_raise(self) -> None:
+        _write(self.root)
+        for each in self.root.glob("*.log"):
+            _patch(each, set={"start_tick": 600.0, "end_tick": 2400.0})
+        self.assertIn("VERDICT GO", _run("decide", str(self.root)))
+        zero = {"n": 5000, "p50": 0.0, "p95": 0.0, "p99": 0.0, "max": 0.0}
+        _patch(self.root / "web-team-threads.log", arm="inline", set={"cpu_ms": zero})
+        text = _run("decide", str(self.root))
+        self.assertIn("cpu_ms.p95): n/a", text)
+        self.assertIn("AB DONE", text)
+
+    def test_null_and_text_report_fields_do_not_raise(self) -> None:
+        _write(self.root)
+        for each in self.root.glob("*.log"):
+            _patch(each, arm="inline", set={"pace_worst_2s_tps": None, "depth_max": None, "room_refusals": None})
+        _patch(self.root / "web-team-threads.log", arm="worker", set={"main_wait_max_ms": "pending"})
+        for mode in ("decide", "report"):
+            self.assertIn("AB DONE", _run(mode, str(self.root)), mode)
+        self.assertIn("VERDICT GO", _run("decide", str(self.root)))
+
+    def test_a_page_without_its_done_line_is_named(self) -> None:
+        _write(self.root)
+        path = self.root / "web-team-nothreads.log"
+        rows = [
+            json.loads(x[len("WORKER RUN ") :]) for x in path.read_text().splitlines() if x.startswith("WORKER RUN")
+        ]
+        path.write_text(_page(rows[:2]) + _page(rows[2:], end=""))
+        text = _run("decide", str(self.root))
+        self.assertIn("NO VERDICT", text)
+        self.assertIn("page 2 has no WORKER BENCH DONE", text)
 
     def test_an_unreadable_run_line_is_a_problem_not_an_exception(self) -> None:
         _write(self.root)
@@ -459,7 +548,13 @@ class SelfTest(unittest.TestCase):
 
     def test_a_missing_quality_or_a_bad_handshake(self) -> None:
         original = self.team.read_text()
-        for key, bad in (("quality_used", None), ("quality_used", "pending"), ("build", None), ("build", "")):
+        for key, bad in (
+            ("quality_used", None),
+            ("quality_used", "pending"),
+            ("build", None),
+            ("build", ""),
+            ("build", "   "),
+        ):
             with self.subTest(key=key, bad=bad):
                 for each in self.root.glob("*.log"):
                     _patch(
