@@ -4,7 +4,7 @@ question: How does the panel say a salvager's upgrade tier?
 look: Read the three one-unit panels. Can you tell each unit's tier, and what a crate does once it is at the top?
 why: >-
   Every weapon salvager (Armed Pickup, Light Tank, Scrap Tank) gains a gun tier per crate, two at most.
-  Only the Scrap Tank shows it on the map, by its growing turret (`shapes.gd` TIERED_ROLES); the Light
+  Only the Scrap Tank shows it on the map, by its growing turret; the Light
   Tank and the Armed Pickup look the same at every tier, so the selection panel is the one place all
   three can say it. There is no unit hover card in the game, only the build cells' card. A uses the slot
   at the right end of the name row that `QUEUE 4 / 9` and `UNDER CONSTRUCTION` use. B puts three pips
@@ -15,7 +15,7 @@ why: >-
   Wargrid does not have.
 rec: A
 recWhy: >-
-  Words say what the number counts and that there is a top, and at the top they say what a crate does
+  Words say what the number counts and where the top is, and at the top they say what a crate does
   then (credits), which pips cannot. They sit in a slot the panel already has, so nothing moves, and the
   186 px kind rows stay as they are, names in full. B is the director's preference: pips read without
   reading and also show on the kind rows, but a newcomer must learn what three squares mean, and a mixed
@@ -27,9 +27,9 @@ ref:
 options:
   A:
     name: Words at the end of the name row
-    notes: SALVAGE 0 / 2, 1 / 2, then SALVAGE MAX · crates give credits. Kind rows and map unchanged.
+    notes: UPGRADE 0 / 2, 1 / 2, then UPGRADE 2 / 2 · crates give credits. Rows and map unchanged.
     render: {state: tier-a}
   B:
     name: Three pips, panel and kind rows
-    notes: Pips filled to the gun level on the one-unit panel and each kind row (its lowest tier).
+    notes: Three pips, one pip = base gun, on the one-unit panel and each kind row (its lowest tier).
     render: {state: tier-b}
