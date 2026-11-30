@@ -10,7 +10,7 @@ why: >-
   same ring, so the step judges the bodies. The ring follows the map-mark rule (white with a dark
   under-stroke, told apart by shape, art direction §7): dashed, so it differs from the selection diamond,
   the horde ring and the move ring; not Zero Hour's green, which reads as "owned". It also counts the
-  crate's life (30 to 35 s) down: spent dashes dim to 35 %, so the ring stays whole and findable to the
+  crate's life (30 to 35 s) down: spent dashes dim to about 20 %, so the ring stays whole and findable to the
   end. The Time left control shows the other way, a full ring that blinks in the last 5 s (drawn at its
   faint phase). Each picture shows a crate beside a unit for scale, a fight (a crate beside a wreck, smoke,
   three selected units on a move order), the pickup moment (a Scrap Tank going from tier 1 to 2 with
@@ -18,13 +18,10 @@ why: >-
   for comparison.
 rec: B
 recWhy: >-
-  The crate must be clearly visible at play zoom on sand and dark ground beside units, and B is the one
-  findable without its ring: the cream mat lifts it off both grounds and its tallest box is white. It
-  stays apart from a wreck, which is charcoal with no mat, and from a supply pile, which is a block of
-  white pallets on a dark earth pad. Its unequal boxes pushed together follow FRC's own rule (art
-  direction §6), and it stays inside one cell at the Light Tank's hull height, so it never covers a unit.
-  A is the decided look and reads well on its mat, but a lone grey crate and drum read less as "salvage"
-  and less as FRC. C carries the owner's direction (a stall of crates under a khaki tarp) and reads as a
+  A and B are both findable without the ring; B adds FRC's pushed-together boxes and a white top. Both
+  sit on the cream mat, which lifts them off both grounds and keeps them apart from a wreck (charcoal, no
+  mat) and from a supply pile (white pallets on a dark earth pad). B follows FRC's own rule (art direction
+  §6) and stays inside one cell at the Light Tank's hull height, so it never covers a unit. C carries the owner's direction (a stall of crates under a khaki tarp) and reads as a
   place; its tarp and four corner posts are the construction-site cue (art direction §5), so at zoom 1 it
   can be taken for a small building going up.
 neutral: None of these
@@ -51,5 +48,5 @@ options:
     render: {state: crate-b}
   C:
     name: Tarp stall, the owner's direction
-    notes: A khaki tarp on four posts over olive and tan boxes; plate and tyres in front; no emblem.
+    notes: A khaki tarp on four posts over olive and tan boxes, boxes and tyres in front; no emblem.
     render: {state: crate-c}

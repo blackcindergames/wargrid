@@ -79,10 +79,10 @@ const reachOf = (s) => Math.max(...s.parts.flatMap((p) => p.prims.map((q) => Mat
 const unit = (shape, [x, y], z, heading, opts = {}) => drawShape(g, shape, { x, y, zoom: z, heading, turret: opts.turret ?? heading, slots: opts.slots || SLOTS, shadow: !opts.noShadow });
 
 // The pickup ring: white dashes over a dark under-stroke on the ground, 2:1 like every ground shape.
-// Time left: spent dashes dim to 35 % (dim), or the full ring dims and blinks in the last 5 s (blink, drawn at its faint phase).
+// Time left: spent dashes dim to 18 % (dim), or the full ring dims and blinks in the last 5 s (blink, drawn at its faint phase).
 function ring([x, y], z, left) {
   const rx = 32 * Math.SQRT2 * REACH * z, ry = rx / 2, step = (Math.PI * 2) / DASHES, lit = Math.ceil(DASHES * left - 1e-9);
-  const alpha = (i) => (timer === 'blink' ? (left < 0.16 ? 0.35 : 1) : i < lit ? 1 : 0.35);
+  const alpha = (i) => (timer === 'blink' ? (left < 0.16 ? 0.35 : 1) : i < lit ? 1 : 0.18);
   g.save(); g.lineCap = 'butt';
   for (let i = 0; i < DASHES; i++) {
     const a0 = -Math.PI / 2 + i * step; g.globalAlpha = alpha(i);

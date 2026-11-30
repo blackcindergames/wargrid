@@ -26,19 +26,17 @@
         ]),
         fixed('top', [B(-0.18, 0.08, 1.36, 0.16, 0.14, 0.4, 0), C(0.16, 0.21, 0.36, 0.09, 0.04, 4)]),
       ]) },
-    // The owner's mock-up direction in Wargrid's look: a khaki tarp on four posts, set back, over olive and tan boxes that
-    // fill it; a plate and tyres outside the posts on the camera side. No emblem.
+    // The owner's mock-up direction in Wargrid's look: a khaki tarp on four posts, set back, over olive and tan boxes; one
+    // of each, a plate and tyres outside the posts on the camera side, so the mock-up's colours show. No emblem.
     c: { ring: true, slots: ['#c8a06a', '#6b7552', SIDE, SIDE_DARK, '#9aa3a8', '#2a2c2e', '#d9b07a', '#d8c8ae'],
       shape: crate('salvage_stall', 'Tarp stall', [
         fixed('under', [
           B(-0.41, -0.41, 0, 0.05, 0.05, 2.6, 3), B(0.21, -0.41, 0, 0.05, 0.05, 2.6, 3), B(-0.41, 0.21, 0, 0.05, 0.05, 2.6, 3), B(0.21, 0.21, 0, 0.05, 0.05, 2.6, 3),
           B(-0.24, -0.22, 0, 0.26, 0.26, 2.2, 1),
-          B(0.02, -0.24, 0, 0.24, 0.22, 1.6, 0),
-          B(-0.24, 0.04, 0, 0.24, 0.24, 1.8, 1),
           B(0.03, 0.03, 0, 0.26, 0.26, 2.0, 0),
         ]),
         fixed('tarp', [B(-0.1, -0.1, 2.6, 0.62, 0.62, 0.12, 6)]),
-        fixed('front', [B(0.36, -0.05, 0, 0.04, 0.28, 1.2, 4), C(0.0, 0.38, 0, 0.22, 0.22, 5), C(0.24, 0.38, 0, 0.22, 0.22, 5)]),
+        fixed('front', [B(0.36, -0.12, 0, 0.04, 0.28, 1.2, 4), B(0.46, 0.18, 0, 0.2, 0.2, 1.2, 1), B(-0.24, 0.42, 0, 0.2, 0.18, 1.0, 0), C(0.0, 0.38, 0, 0.22, 0.22, 5), C(0.24, 0.38, 0, 0.22, 0.22, 5)]),
       ]) },
   };
 
