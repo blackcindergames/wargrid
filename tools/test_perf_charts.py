@@ -371,8 +371,10 @@ class PerfChartTest(unittest.TestCase):
     def test_answer_line_opens_the_block_from_the_deck_rows(self) -> None:
         rows = [deck("d", "30.88", "35.86", date=perf_chart.DECK_RATES.date), mv("a", "1.0")]
         block = perf_chart._readme_block(rows)
-        answer = block.split("\n\n")[0]
-        self.assertTrue(answer.startswith("**Does it run smoothly?**"))
+        rates, cpu = block.split("\n\n")[:2]
+        answer = f"{rates} {cpu}"
+        self.assertTrue(rates.startswith("**Does it run smoothly?**"))
+        self.assertTrue(rates.endswith("so both pass."))
         for part in (
             "Steam Deck in Firefox",
             "58 frames per second",
@@ -382,9 +384,15 @@ class PerfChartTest(unittest.TestCase):
         ):
             self.assertIn(part, answer)
         self.assertIn(perf_chart.DECK_RATES.build, answer)
-        self.assertIn("the slowest 1 in 20 frames needs up to 30.88 ms", answer)
+        self.assertTrue(
+            cpu.startswith(
+                "Its CPU work is still over both limits: in the worst run the slowest 1 in 20 frames needed "
+                "30.88 ms or more (limit 16.7 ms), and the slowest 1 in 100 needed 35.86 ms or more (limit 33.3 ms)."
+            )
+        )
         self.assertNotIn("19 of 20", answer)
         self.assertIn(perf_chart.PLANNED_FIX, answer)
+        self.assertIn("[lever 2](docs/reference/performance.md#decisions-and-proposals)", answer)
         later = perf_chart._readme_block([deck("d", "30.88", "35.86", date="2026-12-05")]).split("\n\n")[0]
         self.assertIn("2026-12-05", later)
         self.assertNotIn("58 frames per second", later)
@@ -399,10 +407,11 @@ class PerfChartTest(unittest.TestCase):
         self.assertIn(
             "goal asks for at least 57 frames per second and at most 1 long frame a second, so both pass", answer
         )
-        self.assertIn("Both CPU limits are still over", answer)
-        inside = perf_chart._readme_block([deck("d", "10.0", "20.0", date=perf_chart.DECK_RATES.date)]).split("\n\n")[0]
-        self.assertIn("Both CPU limits hold", inside)
+        inside = perf_chart._readme_block([deck("d", "10.0", "20.0", date=perf_chart.DECK_RATES.date)])
+        self.assertIn("Its CPU work stays inside both limits: in the worst run", inside)
         self.assertTrue(inside.startswith("**Does it run smoothly?** Yes:"))
+        one = perf_chart._readme_block([deck("d", "10.0", "35.86", date=perf_chart.DECK_RATES.date)])
+        self.assertIn("Its CPU work is still over one limit: in the worst run", one)
 
     def test_ms_bar(self) -> None:
         self.assertEqual(perf_chart.BAR_CELLS, 10)
@@ -420,11 +429,17 @@ class PerfChartTest(unittest.TestCase):
             row(label="a", metric="tick_frame", scenario="open", p95_ms="9.0", method="tick-frame"),
         ]
         self.assertIn(
-            "**Checked against the limit, drawn frame and simulation tables: 1 of 2 areas over budget**",
+            "**Checked against the limit, drawn frame and simulation tables: 1 of 2 areas over budget** "
+            "(the drawing rows have no on-target number yet and are not counted)",
             perf_chart._readme_block(rows),
         )
+        self.assertIn("3 of 4 areas over budget** (", perf_chart._readme_block([*rows, deck("d", "30.88", "35.86")]))
         self.assertIn(
-            "**Checked against the limit, drawn frame and simulation tables: nothing over budget**",
+            "2 of 3 areas over budget, both Steam Deck rows** (",
+            perf_chart._readme_block([mv("a", "0.1"), deck("d", "30.88", "35.86")]),
+        )
+        self.assertIn(
+            "**Checked against the limit, drawn frame and simulation tables: nothing over budget** (",
             perf_chart._readme_block([mv("a", "0.1")]),
         )
 
@@ -447,6 +462,7 @@ class PerfChartTest(unittest.TestCase):
         self.assertNotIn("huge battles", "\n".join(self.sim_table(rows)))
         self.assertIn("a row gets a pass/fail colour only where a known route to green exists", perf_chart.TREND_INTRO)
         self.assertIn("Stress = far more units than a real match", perf_chart.TREND_INTRO)
+        self.assertIn("stress tests and real 3v3 on this Mac", perf_chart.TREND_HEAD)
 
     def test_readme_names_a_busy_host_once_when_every_row_was_busy(self) -> None:
         busy = [

@@ -383,7 +383,10 @@ DECK_RATES = DeckRates("2026-11-22", 58.15, 0.62, "before fog of war and the new
 # The Steam Deck frame goal row of the ledger's Budgets table; a test keeps the two in step.
 GOAL_FPS = 57.0
 GOAL_LONG_PER_S = 1.0
-PLANNED_FIX = "the simulation on its own thread, off the drawing thread (lever 2 in the ledger)"
+PLANNED_FIX = (
+    "the simulation on its own thread, off the drawing thread "
+    "([lever 2](docs/reference/performance.md#decisions-and-proposals) in the ledger)"
+)
 INTRO = (
     "Performance in milliseconds (generated). This Mac is the developer's Mac (Apple M6). "
     f'"On target" is the Mac time times about {F:g}, the slowdown measured for the simulation in Firefox on a Steam Deck, '
@@ -412,7 +415,7 @@ LONG_FRAME_NOTE = (
     f"a visible hitch, while 19 of 20 frames must fit in one ({DECK_P95.target_ms:g} ms)."
 )
 SIM_HEAD = f"**Simulation, one tick ({TICK_MS:g} ms available)**"
-TREND_HEAD = "**Trend only, no verdict yet (stress tests and 3v3 headroom on this Mac)**"
+TREND_HEAD = "**Trend only, no verdict yet (stress tests and real 3v3 on this Mac)**"
 TREND_INTRO = (
     "These rows have no known route to green yet, so by the owner's rule they show their trend only, no colour and no percent "
     "([D1](docs/reference/design-answers-2026-11-08.md#low-end-report-loose-ends-user-2026-11-20), user, 2026-11-21: "
@@ -509,13 +512,20 @@ def _answer(rows: list[dict[str, str]]) -> str | None:
     if not points:
         return None
     latest = points[-1]
-    ms = latest.worst_pct * p95.budget.target_ms / 100
-    over = sum(run[-1].worst_pct >= 100 for run in (points, series(rows, p99)) if run)
-    cpu = {0: "Both CPU limits hold", 1: "One CPU limit is still over"}.get(over, "Both CPU limits are still over")
+    pairs = (("the slowest 1 in 20 frames", p95, points), ("the slowest 1 in 100", p99, series(rows, p99)))
+    runs = [(who, line, run[-1]) for who, line, run in pairs if run]
+    over = sum(point.worst_pct >= 100 for _, _, point in runs)
+    cpu = {0: "stays inside both limits", 1: "is still over one limit"}.get(over, "is still over both limits")
+    # p95 and p99 are the floor of the slowest frames, so the answer states them as lower bounds.
+    needed = ", and ".join(
+        f"{who} needed {_truncated(point.worst_pct * line.budget.target_ms / 100)} ms or more "
+        f"(limit {line.budget.target_ms:g} ms)"
+        for who, line, point in runs
+    )
     built = f"on the {latest.date} build, {DECK_RATES.build}" if latest.date == DECK_RATES.date else f"on {latest.date}"
     return (
-        f"**Does it run smoothly?** {_rates(latest.date, over)} {cpu}: the slowest 1 in 20 frames needs up to "
-        f"{_truncated(ms)} ms of CPU work, against {p95.budget.target_ms:g} ms. "
+        f"**Does it run smoothly?** {_rates(latest.date, over)}\n\n"
+        f"Its CPU work {cpu}: in the worst run {needed}. "
         f"Measured {built} (median of 3 runs; CPU: worst of 3). Proposed fix, not decided: {PLANNED_FIX}."
     )
 
@@ -523,11 +533,14 @@ def _answer(rows: list[dict[str, str]]) -> str | None:
 def _readme_block(rows: list[dict[str, str]]) -> str:
     entries = _sorted_entries(rows, CHECKED)
     over = _over(entries)
+    over_lines = [line for line, latest, _ in entries if latest.worst_pct >= 100]
+    deck_only = bool(over_lines) and all(line.machine == DECK_FF for line in over_lines)
+    which = ({1: ", a Steam Deck row", 2: ", both Steam Deck rows"}.get(over, "")) if deck_only else ""
     head = (
-        f"**Checked against the limit, drawn frame and simulation tables: {over} of {len(entries)} areas over budget**"
+        f"**Checked against the limit, drawn frame and simulation tables: {over} of {len(entries)} areas over budget{which}**"
         if over
         else "**Checked against the limit, drawn frame and simulation tables: nothing over budget**"
-    )
+    ) + " (the drawing rows have no on-target number yet and are not counted)"
     sim = _component_table(rows, [x for x in CHECKED if x.title not in FRAME_TITLES], "Component")
     tracked = _tracked_table(rows)
     frame = _component_table(rows, [x for x in PASS_FAIL if x.title in FRAME_TITLES], "Area")
