@@ -20,7 +20,7 @@ const AWAY := Vector2(192, 544) # world (20, 14), inside the camera limit at eve
 const ABOVE: float = 84.0
 
 func cases() -> Array[Callable]:
-	return [test_camera_stops_a_quarter_screen_past_the_map, test_zoom_keeps_the_cursor_point, test_zoom_stops_clamp_and_restart_resets, test_zoom_in_then_out_comes_back, test_zoom_changes_reach_the_record, test_h_glides_to_the_headquarters, test_h_again_returns_to_where_you_were, test_arrival_ring, test_h_lands_above_the_dock, test_zoom_mid_glide_keeps_the_landing,test_h_centres_on_the_headquarters, test_h_without_one, test_space_without_an_event, test_open_menu_holds_h_and_space, test_space_jumps_to_the_last_hit, test_space_prefers_own_and_survives_the_target, test_space_after_a_click_presses_nothing, test_keys_in_placement_and_sub_grid, test_alert_line_text_and_timer, test_alert_line_layout]
+	return [test_camera_stops_a_quarter_screen_past_the_map, test_far_view_picks_a_rifleman, test_zoom_keeps_the_cursor_point, test_zoom_stops_clamp_and_restart_resets, test_zoom_in_then_out_comes_back, test_zoom_changes_reach_the_record, test_h_glides_to_the_headquarters, test_h_again_returns_to_where_you_were, test_arrival_ring, test_h_lands_above_the_dock, test_zoom_mid_glide_keeps_the_landing,test_h_centres_on_the_headquarters, test_h_without_one, test_space_without_an_event, test_open_menu_holds_h_and_space, test_space_jumps_to_the_last_hit, test_space_prefers_own_and_survives_the_target, test_space_after_a_click_presses_nothing, test_keys_in_placement_and_sub_grid, test_alert_line_text_and_timer, test_alert_line_layout]
 
 func _world(runner) -> Array:
 	var main = await SkirmishTests.new()._setup(runner)
@@ -466,6 +466,29 @@ func test_zoom_keeps_the_cursor_point(runner) -> bool:
 		main.ease_zoom(1.0 / 60.0)
 		worst = maxf(worst, _screen_of(main, held).distance_to(cursor))
 	runner.check(worst <= 1.0 and is_equal_approx(camera.zoom.x, main.stop_zoom(-2)), "CK13 the point under the cursor stays under it across a step, worst %.3f px at zoom %s" % [worst, camera.zoom.x])
+	main.free()
+	return true
+
+func test_far_view_picks_a_rifleman(runner) -> bool:
+	var setup = SkirmishTests.new()
+	var main = await setup._setup(runner)
+	var ids: Dictionary = setup._arena(main)
+	var camera: Camera2D = main.get_node("Camera2D")
+	var view: Node2D = main.get_node("WorldView")
+	main.snap_zoom(MatchScreen.STOP_FARTHEST)
+	camera.position = main.clamp_camera(Iso.world_to_plane(Vector2(10.5, 10.5)))
+	camera.force_update_scroll()
+	var box: Rect2 = view._pick_bounds(view._rows.index_of(ids.infantry))
+	var screen: Rect2 = view.get_global_transform_with_canvas() * box
+	runner.check(screen.size.x >= 15.0 and screen.size.y >= 7.0, "CK16 a rifleman's pick box at the farthest stop is about 16 x 8 screen px, got %s" % screen.size)
+	var helper := BaseScene.new()
+	var inset: Vector2 = Vector2.ONE / camera.zoom.x
+	# The left half only: the arena's tank one cell to the right is drawn in front and wins the overlap.
+	for point: Vector2 in [box.get_center(), box.position + inset, Vector2(box.position.x, box.end.y) + Vector2(inset.x, -inset.y)]:
+		main.orders.selected_ids.clear()
+		helper.pointer(main, point, MOUSE_BUTTON_LEFT, true)
+		helper.pointer(main, point, MOUSE_BUTTON_LEFT, false)
+		runner.check(main.orders.selected_ids == [ids.infantry], "CK16 a click 1 screen px inside the rifleman's box at the farthest stop selects it, at %s got %s" % [point, main.orders.selected_ids])
 	main.free()
 	return true
 
