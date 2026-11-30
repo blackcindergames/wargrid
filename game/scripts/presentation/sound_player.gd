@@ -78,7 +78,10 @@ func play(requests: Array[Dictionary]) -> void:
 	for request: Dictionary in requests: (world if request.position != null else ui).append(request)
 	var camera: Camera2D = get_viewport().get_camera_2d() if is_inside_tree() else null
 	var listener: Vector2 = camera.get_screen_center_position() if camera != null else Vector2.ZERO
-	_fill(world, plan(world, _playing(_world, _world_cues), listener, MAX_DISTANCE_PX), _world, _world_cues)
+	# The far zoom stops show more than 1145 px each way, so earshot grows to the screen corners; the curve keeps its shape.
+	var reach: float = maxf(MAX_DISTANCE_PX, (get_viewport().get_visible_rect().size / camera.zoom).length() / 2.0) if camera != null else MAX_DISTANCE_PX
+	for player: AudioStreamPlayer2D in _world: player.max_distance = reach
+	_fill(world, plan(world, _playing(_world, _world_cues), listener, reach), _world, _world_cues)
 	_fill(ui, plan(ui, _playing(_ui, _ui_cues), listener, MAX_DISTANCE_PX), _ui, _ui_cues)
 
 # Returns per request a pool slot, or -1 when it is out of earshot, over its cue limit or no slot is free.

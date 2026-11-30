@@ -14,7 +14,7 @@ const Fixture = preload("res://tests/combat_fixture.gd")
 const OnlineTests = preload("res://tests/test_online_scene.gd")
 
 func cases() -> Array[Callable]:
-	return [test_catch_up_collects_every_step, test_collect_step_copies, test_stalled_tick_is_collected_once, test_event_accessors_are_live, test_every_weapon_and_kind_has_a_cue, test_cue_by_weapon_then_damage_type, test_tier_picks_weapon, test_shared_weapons_split_by_faction, test_missing_licensed_plays_today, test_licensed_resolves, test_burst_file_holds, test_rifle_burst_plays_once_per_burst, test_splash_weapons_add_impact, test_death_cues, test_death_uses_previous_snapshot, test_unknown_dead_object_is_skipped, test_limits_and_cap, test_far_shot_takes_no_voice, test_mass_death_batch, test_container_burst, test_placement_and_errors, test_hole_and_site_are_not_placements, test_setup_phase_is_silent, test_stalled_tick_is_silent, test_first_shot_after_restart_is_heard, test_scenes_boot_with_sound, test_bus_layout, test_update_drains_pending, test_click_after_leaving_tree_is_silent]
+	return [test_catch_up_collects_every_step, test_collect_step_copies, test_stalled_tick_is_collected_once, test_event_accessors_are_live, test_every_weapon_and_kind_has_a_cue, test_cue_by_weapon_then_damage_type, test_tier_picks_weapon, test_shared_weapons_split_by_faction, test_missing_licensed_plays_today, test_licensed_resolves, test_burst_file_holds, test_rifle_burst_plays_once_per_burst, test_splash_weapons_add_impact, test_death_cues, test_death_uses_previous_snapshot, test_unknown_dead_object_is_skipped, test_limits_and_cap, test_far_shot_takes_no_voice, test_mass_death_batch, test_container_burst, test_placement_and_errors, test_hole_and_site_are_not_placements, test_setup_phase_is_silent, test_stalled_tick_is_silent, test_first_shot_after_restart_is_heard, test_scenes_boot_with_sound, test_far_view_hears_the_screen_edge, test_bus_layout, test_update_drains_pending, test_click_after_leaving_tree_is_silent]
 
 func test_catch_up_collects_every_step(runner) -> bool:
 	var suite = OnlineTests.new()
@@ -373,6 +373,26 @@ func test_scenes_boot_with_sound(runner) -> bool:
 	await runner.process_frame
 	runner.check(online.main.get_node_or_null("Sound") != null, "SD22 online has a Sound child")
 	online.main.free()
+	return true
+
+func test_far_view_hears_the_screen_edge(runner) -> bool:
+	var skirmish = SkirmishScene.instantiate()
+	runner.root.add_child(skirmish)
+	await runner.process_frame
+	var camera: Camera2D = skirmish.get_node("Camera2D")
+	var sound = skirmish.get_node("Sound")
+	for stop: int in [-7, 0]:
+		skirmish.snap_zoom(stop)
+		camera.force_update_scroll()
+		var listener: Vector2 = camera.get_screen_center_position()
+		var edge: float = skirmish.get_viewport().get_visible_rect().size.x / (2.0 * camera.zoom.x)
+		var shot: float = maxf(0.95 * edge, Player.MAX_DISTANCE_PX + 1.0)
+		sound._world_cues.fill("")
+		sound.play([_request("carbine", Player.Iso.plane_to_world(listener + Vector2(shot, 0)))] as Array[Dictionary])
+		var voiced: int = sound._world_cues.find("carbine")
+		if stop == -7: runner.check(voiced != -1 and sound._world[voiced].max_distance >= shot, "SD24 at the farthest stop a shot at 0.95 of the half-width (%.0f px) gets a voice that reaches it" % shot)
+		else: runner.check(voiced == -1, "SD24 at zoom 1 earshot stays %.0f px, a shot at %.0f px is silent" % [Player.MAX_DISTANCE_PX, shot])
+	skirmish.free()
 	return true
 
 func test_bus_layout(runner) -> bool:
