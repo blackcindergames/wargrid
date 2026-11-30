@@ -20,11 +20,15 @@ class TeamFog:
 	var last_seen: Dictionary = {}
 	# Cells that turned lit or dark since the last pass.
 	var flipped := PackedInt32Array()
+	var tracked: bool = false
 	# Display-only, outside the snapshot like match stats: no rule or bot reads it.
 	var piles: Dictionary = {}
 
 # Tests only: every cell reads lit, as before fog existed.
-var revealed: bool = false
+var revealed: bool = false:
+	set(value):
+		revealed = value
+		for fog: TeamFog in _teams.values(): fog.tracked = false
 var _width: int
 var _height: int
 var _persist: int
@@ -386,6 +390,9 @@ func _index_units(sim: Simulation, dirty: Dictionary) -> void:
 
 # Only units on a flipped cell or dirty can change lit; a unit going dark keeps the tick of the last pass that lit it.
 func _track_units(sim: Simulation, fog: TeamFog, team_id: int, tick: int, dirty: Dictionary) -> void:
+	if not fog.tracked:
+		fog.tracked = true
+		for id: int in _cell_of: _see(sim, fog, team_id, id)
 	for cell: int in fog.flipped:
 		for id: int in _unit_cells.get(cell, []): _see(sim, fog, team_id, id)
 	fog.flipped.clear()

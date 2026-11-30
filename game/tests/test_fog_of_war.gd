@@ -27,7 +27,7 @@ const TC := 13
 const GUARD_SCAN := 13.2
 
 func cases() -> Array[Callable]:
-	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_foundation_lights_nothing, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_unit_visibility_outcomes, test_one_lit_footprint_cell_is_visible, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_order_grace_at_execute, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_auto_target_needs_vision, test_auto_target_skips_ghost, test_bot_state_filtered, test_view_state_filtered, test_hidden_shooter_not_in_view, test_first_wave_goes_to_unchecked_start, test_scout_heads_for_unchecked_start, test_released_scout_returns_home, test_first_wave_attacks_what_scout_lit, test_no_scout_from_builders_and_collectors, test_only_a_vehicle_scouts, test_wave_goes_to_last_seen_unit, test_wave_goes_to_longest_unlit_pile, test_same_commands_same_fog, test_grey_deadline_is_hashed, test_passenger_adds_no_disc, test_enemy_passenger_not_in_bot_state, test_last_seen_is_hashed, test_defence_attack_on_ghost_judged_by_range, test_hidden_attacker_does_not_pull_guards, test_order_grace_edge, test_order_grace_online_slack, test_masked_ghost_attack_becomes_move, test_masked_ghost_attack_walks_to_the_cell, test_defence_attack_on_masked_ghost_judged_by_range, test_joining_bot_searches_with_the_wave, test_joiner_ignores_a_seen_unit_when_no_building_is_known, test_wave_ignores_a_seen_aircraft, test_team_view_map_equals_reference, test_hidden_footprint_not_in_nav, test_bot_commands_ignore_the_hidden_enemy_start, test_blind_bot_ignores_scrambled_hidden_enemy, test_fogged_pile_shows_last_seen_amount, test_pile_removed_in_fog_stays_until_lit, test_bot_state_has_no_live_piles, test_pile_freezes_at_the_amount_seen_last, test_build_needs_every_footprint_cell_lit, test_hidden_blocker_reads_as_fog, test_build_rechecks_fog_at_execute, test_bot_walks_to_a_fogged_site, test_unloaded_passenger_lights_nothing_mid_tick, test_bot_state_has_only_its_own_sequence, test_pile_search_skips_a_closed_side, test_bot_build_spot_skips_rock, test_fog_check_edges, test_shot_events_carry_impact]
+	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_foundation_lights_nothing, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_unit_visibility_outcomes, test_one_lit_footprint_cell_is_visible, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_order_grace_at_execute, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_auto_target_needs_vision, test_auto_target_skips_ghost, test_bot_state_filtered, test_view_state_filtered, test_hidden_shooter_not_in_view, test_first_wave_goes_to_unchecked_start, test_scout_heads_for_unchecked_start, test_released_scout_returns_home, test_first_wave_attacks_what_scout_lit, test_no_scout_from_builders_and_collectors, test_only_a_vehicle_scouts, test_wave_goes_to_last_seen_unit, test_wave_goes_to_longest_unlit_pile, test_same_commands_same_fog, test_grey_deadline_is_hashed, test_passenger_adds_no_disc, test_enemy_passenger_not_in_bot_state, test_last_seen_is_hashed, test_defence_attack_on_ghost_judged_by_range, test_hidden_attacker_does_not_pull_guards, test_order_grace_edge, test_order_grace_online_slack, test_masked_ghost_attack_becomes_move, test_masked_ghost_attack_walks_to_the_cell, test_defence_attack_on_masked_ghost_judged_by_range, test_joining_bot_searches_with_the_wave, test_joiner_ignores_a_seen_unit_when_no_building_is_known, test_wave_ignores_a_seen_aircraft, test_team_view_map_equals_reference, test_hidden_footprint_not_in_nav, test_bot_commands_ignore_the_hidden_enemy_start, test_blind_bot_ignores_scrambled_hidden_enemy, test_fogged_pile_shows_last_seen_amount, test_pile_removed_in_fog_stays_until_lit, test_bot_state_has_no_live_piles, test_pile_freezes_at_the_amount_seen_last, test_build_needs_every_footprint_cell_lit, test_hidden_blocker_reads_as_fog, test_build_rechecks_fog_at_execute, test_bot_walks_to_a_fogged_site, test_unloaded_passenger_lights_nothing_mid_tick, test_bot_state_has_only_its_own_sequence, test_pile_search_skips_a_closed_side, test_bot_build_spot_skips_rock, test_fog_check_edges, test_shot_events_carry_impact, test_last_seen_after_reveal_and_late_team]
 
 func world() -> RefCounted:
 	var sim = Simulation.new([], SIZE)
@@ -1479,4 +1479,21 @@ func test_shot_events_carry_impact(runner) -> bool:
 		for event: Dictionary in sim.combat_events():
 			if event.type == "shot" and not event.splash: seen[event.attacker_id] = event.get("impact")
 	runner.check(seen.get(tank) == true and seen.get(rifle) == false, "FOG47 a cannon shot carries impact true and a rifle shot false, got tank %s rifle %s" % [str(seen.get(tank)), str(seen.get(rifle))])
+	return true
+
+func test_last_seen_after_reveal_and_late_team(runner) -> bool:
+	var sim = Simulation.new([], SIZE)
+	sim.add_player(1, 0, "human", TA)
+	sim.add_player(2, 0, "human", TB)
+	Fixture.check_fog(sim)
+	sim.spawn(1, Vector2(5.5, 5.5), "usa_rifle_infantry")
+	var far: int = sim.spawn(2, Vector2(42.5, 42.5), "usa_rifle_infantry")
+	sim.step()
+	runner.check(last_seen_of(sim, far) == -1, "FOG29 fixture: the far enemy is unseen before the reveal")
+	Fixture.reveal(sim)
+	sim.step()
+	runner.check(last_seen_of(sim, far) == sim.tick() - 1, "FOG29 revealing mid-match sees an enemy that never moved, got %d" % last_seen_of(sim, far))
+	sim.add_player(3, 0, "ai", TC)
+	sim.step()
+	runner.check(sim.fog_mismatches() == 0, "FOG29 a team added after the units exist tracks them too, got %d mismatches" % sim.fog_mismatches())
 	return true
