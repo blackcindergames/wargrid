@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Which salvage crate should FRC players see on the map?
+look: At zoom 1 on both grounds, find every crate. Which says "drive over me" fastest, and is any mistaken for a unit?
+why: >-
+  Today a crate is a 4 x 4 px yellow square at its cell centre at every zoom (`world_view.gd:474`), the
+  Today picture. P2.5 picked a shape for it on 2026-11-13, a small crate beside a drum on an oblong cream
+  mat, never built (option A, drawn as decided). Zero Hour's crates read by two cues: a compact cluster
+  about one cell wide and about unit height, and a dashed ground ring around it that marks a pickup.
+  B and C keep both cues in Wargrid's own look. The ring follows the map-mark rule (white with a dark
+  under-stroke, told apart by shape, art direction §7): dashed, so it differs from the selection diamond,
+  the horde ring and the move ring; not Zero Hour's green, which reads as "owned". Its dashes also count
+  the crate's life (900 to 1050 ticks, 30 to 35 s) down one by one; the Time control shows the director's
+  alternative, a full ring that blinks in the last 5 s (drawn here at its faint phase). Each picture also
+  shows the pickup moment: a selected Scrap Tank driving onto a crate, one that just took one (tier 1 to
+  2: white chevron and turret flash), and a Light Tank at its top tier, whose crate pays credits.
+rec: B
+recWhy: >-
+  The hard requirement is that a crate is clearly visible at play zoom on sand and dark ground beside
+  units. B is about one tank's size and no taller than the Light Tank hull, so it never hides a unit, and
+  its unequal boxes pushed together follow FRC's own rule (§6); grey tops with the dark side band keep it
+  off the owner colours, cargo white (a supply pile) and amber ("act here"). The ring does the finding:
+  white with its under-stroke stands out on both grounds where the grey tops alone do not (see the
+  numbers). A is the decided look but has no pickup cue and no time cue, and its mat is the cream of a
+  soldier's head. C is taller than a tank (3.5 against 3.0), covers a unit behind it, and its four posts
+  are the construction-site cue (§5), so it reads as a building; its tarp sits between owner orange and gold.
+neutral: None of these
+ref:
+  label: 'Today: a 4 px yellow square'
+  render: {state: crate-today}
+controls:
+  extra:
+  - id: timer
+    label: Time left
+    values:
+    - v: dashes
+      label: Dashes go one by one
+    - v: blink
+      label: Full ring, blinks last 5 s
+options:
+  A:
+    name: P2.5's crate, as decided
+    notes: A crate beside a drum on an oblong cream mat (user, 2026-11-13). No ring, no time cue.
+    render: {state: crate-a}
+  B:
+    name: FRC heap in a pickup ring
+    notes: Unequal grey boxes, a drum and a tyre, under a cell and hull-high, in a dashed white ring.
+    render: {state: crate-b}
+  C:
+    name: Tarp stall, the owner's direction
+    notes: A tarp on four posts over olive and sand boxes, a plate and tyres; no emblem; same ring.
+    render: {state: crate-c}

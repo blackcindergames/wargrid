@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'P15 Salvage: the crate on the map and the tier in the panel'
+intro: >-
+  The owner's two asks after P15's first match (user, 2026-11-30): "scrap piles must have better
+  visualization" and "scrap tank should also say in the UI which upgrade tier it has". The crate look is
+  the question, so its build waits for this round. Judge at zoom 1, the game's default, at True 100 % (View,
+  then Fit 100, or Large): at Fit the stage is scaled down. Every picture is drawn at the game's 1x pixels
+  with the game's projection, palette A and the picked unit shapes; the Scrap Tank tiers are the built
+  ones (`shapes.gd`). A crate is drawn only for a viewer whose faction salvages (FRC today), as in Zero
+  Hour; an opponent never sees it. Decided for you (reversible): the ring sits on the real pickup reach,
+  0.68 cells from the cell centre (`definitions/shared.gd:42`); a tier-up shows one white chevron rising
+  off the unit with a short flash on its turret; at the top tier a crate gives 25 to 75 credits and the
+  credits slab pulses once. A neutral answer records no winner, and the build waits for your note.
+  Source: docs/images/p15-salvage/source/salvage.html and salvage-shapes.js (each crate's parts and
+  colours are data there).
+steps: [crate, tier]
+render:
+  page: docs/images/p15-salvage/source/salvage.html
+  w: 1280
+  h: 720
+  hash: pic={state}
+  pass: {zoom: zoom}
+controls:
+  zoom: ['1', '0.5', '2']
+  fit: true
+  cvd: true
