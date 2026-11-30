@@ -1319,10 +1319,10 @@ Candidate: `e1ed18c7` (branch `sim-boundary-sb5b`, clean tree, `config/version="
 Plan: [SB6 decision rows](../superpowers/plans/2026-11-29-sim-boundary-sb6.md) (branch `sb6-plan`). Task 1 and Task 3 only so far.
 
 ```text
-Resume record (updated 2026-11-30 night, B4)
-Branch / base commit / working-tree state: sim-boundary-sb6 / 1b5ed323 / Task 3 uncommitted (tools/worker_ab.py, tools/test_worker_ab.py)
+Resume record (updated 2026-11-30 night, B4 fix round)
+Branch / base commit / working-tree state: sim-boundary-sb6 / 1b5ed323 / Task 3 committed in fbf789db; B4 review fixes uncommitted (tools/worker_ab.py, tools/test_worker_ab.py, this file)
 Last green task / next incomplete task: Task 1 and Task 3 / Task 2 (Web bench pages)
-Next exact action: the owner's answers for Task 2 (For the owner 4 and 5), then Task 2
+Next exact action: Task 2; the plan's owner questions 1 to 8 are answered as written (user, 2026-11-29), so nothing waits for the owner before it
 ```
 
 **Task 1, entry checks (2026-11-30, base `1b5ed323`):**
@@ -1333,3 +1333,5 @@ Next exact action: the owner's answers for Task 2 (For the owner 4 and 5), then 
 - GO prerequisites from SB5b: `rg -c 'Pending|Fail'` on the SB5b section gives 3 lines (the candidate sentence naming the gate, and two Pending rows of the attended tables: web handoff and listen check); GO prerequisites for G4, not stops.
 
 **Task 3, `worker_ab.py` guards:** the existing `test_unset_guards_say_so_and_set_guards_bite` fixture changed as the plan says: worker `tick_rate` 25.0 to 29.8 and `--tick-rate-tolerance` 1 to 0.1, because the floor is now never below the spec's 29.7 (enforced bar, not a loosened test).
+
+**B4 review fixes (second-family review of `fbf789db`, 2026-11-30):** fixed: every parsed row is validated once (finite, correctly typed, non-negative numbers; counts integral; shares within 0..1; required fields present and non-null; `quality_used`, `build`, `sim_mode`, the `RUN` header and the page's `export` and `os` consistent with the row; a worker row needs the threads export; `end_tick - start_tick` equals `window_ticks`), a row with a fault is left out of the groups and named in `NO VERDICT`; repeated paths and repeated run blocks are rejected; an unreadable `WORKER RUN` line and a missing explicit path print a reason instead of a traceback; non-finite guard flags are refused; the tick-rate floor uses the threaded inline median for both comparisons (the plan names it); `depth_at_cap_share` and `quality_used` are required fields. Tests: each class above is red before the fix, and the four mutations (job p99 `<=`, job median as maximum, cap refuter on the first worker only, online digest failure allowed) each turn a test red. Noted, not changed: the plan link above has no target on this tree (the plan lives on branch `sb6-plan`); the all-online dataset can give GO because the plan assigns those pages to `report` (folder choice keeps them out); the median-per-arm streak guard and the unset-guard behaviour stay as the plan and the owner's rule say.

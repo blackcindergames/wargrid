@@ -31,11 +31,16 @@ MAX_DURATION_MS = 600_000.0
 CAP3_SHARE = 0.01
 NO_VERDICT = "NO VERDICT"
 DURATIONS = ("cpu_ms", "frame_ms", "start_ms", "refresh_ms", "job_ms", "age_ms", "handoff_ms")
-REQUIRED = ("cpu_ms.p95", "cpu_ms.p99", "missed_share", "main_per_tick", "tick_rate", "frames", "window_ticks", "build")
+REQUIRED = (
+    "cpu_ms.p95", "cpu_ms.p99", "missed_share", "main_per_tick", "tick_rate", "frames", "window_ticks", "build",
+    "quality_used",
+)  # fmt: skip
 REQUIRED_WORKER = (
     "depth_max", "room_refusals", "posts_attempted", "pace_worst_2s_tps", "job_ms.p95", "job_ms.p99", "age_ms.p95",
-    "handoff_ms.p95", "refusal_streak_max",
+    "handoff_ms.p95", "refusal_streak_max", "depth_at_cap_share",
 )  # fmt: skip
+COUNTS = ("frames", "window_ticks", "depth_max", "room_refusals", "posts_attempted", "refusal_streak_max")
+SHARES = ("missed_share", "depth_at_cap_share")
 IDENTITY = ("load", "arm", "export", "run", "start_tick", "end_tick", "isolated")
 TIMED = ("job_ms", "age_ms", "handoff_ms")
 
@@ -57,16 +62,28 @@ def parse(path: str) -> tuple[list[Row], list[str]]:
     problems: list[str] = []
     digests: dict[int, str] = {}
     ended = False
+    page, head, header = 0, {}, None
     for line in Path(path).read_text(errors="replace").splitlines():
         if line.startswith("RUN "):
             digests = {}
+            m = re.match(r"RUN (\d+) arm=(\S+)", line)
+            header = (int(m.group(1)), m.group(2)) if m else None
+        elif line.startswith("WORKER BENCH engine="):
+            page, head = page + 1, dict(re.findall(r"\b(os|export)=(\S+)", line))
         elif line.startswith("DIGEST "):
             m = re.match(r"DIGEST tick=(\d+) (\S+)", line)
             if m:
                 digests[int(m.group(1))] = m.group(2)
         elif line.startswith("WORKER RUN "):
-            row = json.loads(line[len("WORKER RUN ") :])
-            row["digests"], row["file"] = digests, path
+            try:
+                row = json.loads(line[len("WORKER RUN ") :])
+            except ValueError:
+                row = None
+            if not isinstance(row, dict):
+                problems.append(f"{path}: unreadable WORKER RUN line")
+                continue
+            row.update(digests=digests, file=path, raw=line, page=page, head=head, run_header=header)
+            header = None
             absent = [key for key in IDENTITY if key not in row]
             if absent:
                 problems.append(f"{path}: WORKER RUN lacks {absent}")
@@ -156,62 +173,140 @@ def digest_notes(runs: list[Row]) -> tuple[list[str], list[str]]:
 
 
 def _absurd(value: Any) -> bool:
-    return not isinstance(value, int | float) or not math.isfinite(value) or value < 0 or value > MAX_DURATION_MS
+    return not _num(value) or value < 0 or value > MAX_DURATION_MS
 
 
 def _durations(r: Row) -> Iterable[tuple[str, Any]]:
     for name in DURATIONS:
         if isinstance(r.get(name), dict):
             yield from ((f"{name}.{k}", v) for k, v in r[name].items() if k != "n")
-    for tag, summary in (r.get("job_ms_by_tag") or {}).items():
-        yield from ((f"job_ms_by_tag.{tag}.{k}", v) for k, v in summary.items() if k != "n")
+    tags = r.get("job_ms_by_tag")
+    for tag, summary in tags.items() if isinstance(tags, dict) else ():
+        if isinstance(summary, dict):
+            yield from ((f"job_ms_by_tag.{tag}.{k}", v) for k, v in summary.items() if k != "n")
     if "main_per_tick" in r:
         yield "main_per_tick", r["main_per_tick"]
 
 
+def _num(value: Any) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _count(value: Any) -> bool:
+    return _num(value) and value >= 0 and value == int(value)
+
+
+def _valid(key: str, value: Any) -> bool:
+    if key == "build":
+        return isinstance(value, str) and value != ""
+    if key == "quality_used":
+        return value in ("high", "low")
+    if key in COUNTS:
+        return _count(value)
+    if key in SHARES:
+        return _num(value) and 0 <= value <= 1
+    return not _absurd(value)
+
+
+def _tag(r: Row) -> str:
+    return f"{r.get('load')}/{r.get('export')}/{r.get('arm')} run {r.get('run')}"
+
+
+def _label_faults(r: Row) -> list[str]:
+    faults: list[str] = []
+    head = r["head"]
+    if r["run_header"] != (r["run"], r["arm"]):
+        faults.append(f"RUN header {r['run_header']} contradicts the row")
+    if head.get("export", r["export"]) != r["export"]:
+        faults.append(f"export {r['export']!r} contradicts the page's {head['export']!r}")
+    if r["arm"] == "worker" and r["export"] != "threads":
+        faults.append("a worker row needs the threads export")
+    if ("web" in r and not isinstance(r["web"], bool)) or (head.get("os") == "Web" and r.get("web") is not True):
+        faults.append(f"web is {r.get('web')!r}")
+    return faults
+
+
 def _web_faults(r: Row) -> list[str]:
-    checks = (
-        ("isolated", r.get("isolated") is True),
-        ("build", r.get("build") != "none"),
-        ("sim_mode", r.get("sim_mode") == "worker"),
-    )
-    faults = [f"{key} is {r.get(key)!r}" for key, ok in checks if not ok]
-    return faults + ([] if "start_handshake_ms" in r else ["start_handshake_ms missing"])
+    web = r.get("web") is True
+    if not web and "sim_mode" not in r:
+        return []
+    worker = r["arm"] == "worker"
+    checks = [("sim_mode", r.get("sim_mode") == r["arm"])]
+    if web:
+        checks.append(("build", r["build"] != "none"))
+    if web and worker:
+        checks.append(("isolated", r["isolated"]))
+        checks.append(("start_handshake_ms", not _absurd(r.get("start_handshake_ms"))))
+    prefix = f"web {r['arm']} row" if web else f"{r['arm']} row"
+    return [
+        f"{prefix}: {key} " + ("missing" if key not in r else f"is {r[key]!r}")
+        for key, ok in checks
+        if not ok
+    ]  # fmt: skip
 
 
-def validity(runs: list[Row], problems: list[str]) -> list[str]:
-    bad = list(problems)
+def row_faults(r: Row) -> list[str]:
+    """Everything wrong with one parsed row; a row with a fault is left out of the groups."""
+    ok = isinstance(r["load"], str) and r["export"] in ("threads", "nothreads") and r["arm"] in ("inline", "worker")
+    ok = ok and all(_count(r[k]) for k in ("run", "start_tick", "end_tick")) and isinstance(r["isolated"], bool)
+    if not ok:
+        return [f"{r['file']}: malformed identity {_tag(r)}"]
+    tag = _tag(r)
+    bad: list[str] = []
+    for key in REQUIRED + (REQUIRED_WORKER if r["arm"] == "worker" else ()):
+        try:
+            value = get(r, key)
+        except (KeyError, TypeError):
+            bad.append(f"{tag}: field {key} missing")
+            continue
+        if not _valid(key, value):
+            bad.append(f"{tag}: field {key} is {value!r}")
+    bad += [f"{tag}: {why}" for why in _label_faults(r)]
+    if bad:
+        return bad
+    for name in DURATIONS:
+        if isinstance(r.get(name), dict) and "n" in r[name] and not _count(r[name]["n"]):
+            bad.append(f"{tag}: field {name}.n is {r[name]['n']!r}")
+    if r["arm"] == "worker":
+        bad += [f"{tag}: no {key} samples" for key in TIMED if r.get(key, {}).get("n", 0) == 0]
+    bad += [f"{tag}: {why}" for why in _web_faults(r)]
+    if r.get("failed"):
+        bad.append(f"{tag}: failed={r['failed']!r}")
+    if r["window_ticks"] < MIN_WINDOW:
+        bad.append(f"{tag}: window {r['window_ticks']} ticks < {MIN_WINDOW}")
+    if r["end_tick"] - r["start_tick"] != r["window_ticks"]:
+        bad.append(f"{tag}: window {r['window_ticks']} ticks but ticks {r['start_tick']}..{r['end_tick']}")
+    if r["frames"] == 0 or r["cpu_ms"].get("n", 0) == 0:
+        bad.append(f"{tag}: zero frame samples")
+    for key, value in _durations(r):
+        if _absurd(value):
+            bad.append(f"{tag}: absurd duration {key}={value!r}")
+            break
+    return bad
+
+
+def validity(runs: list[Row], problems: list[str]) -> tuple[list[Row], list[str]]:
+    """Returns (rows without a fault, every reason the set cannot decide)."""
+    bad, good = list(problems), []
+    seen: set[Any] = set()
     for r in runs:
-        tag = f"{r['load']}/{r['export']}/{r['arm']} run {r['run']}"
-        for key in REQUIRED + (REQUIRED_WORKER if r["arm"] == "worker" else ()):
-            try:
-                get(r, key)
-            except (KeyError, TypeError):
-                bad.append(f"{tag}: field {key} missing")
-        if r["arm"] == "worker":
-            for key in TIMED:
-                if r.get(key, {}).get("n", 0) == 0:
-                    bad.append(f"{tag}: no {key} samples")
-        if r.get("web") and r["arm"] == "worker":
-            bad += [f"{tag}: web worker row: {why}" for why in _web_faults(r)]
-        if r.get("failed"):
-            bad.append(f"{tag}: failed={r['failed']!r}")
-        if r.get("window_ticks", 0) < MIN_WINDOW:
-            bad.append(f"{tag}: window {r.get('window_ticks')} ticks < {MIN_WINDOW}")
-        if r.get("frames", 0) == 0 or r.get("cpu_ms", {}).get("n", 0) == 0:
-            bad.append(f"{tag}: zero frame samples")
-        for key, value in _durations(r):
-            if _absurd(value):
-                bad.append(f"{tag}: absurd duration {key}={value!r}")
-                break
-    for load in {r["load"] for r in runs}:
-        builds = {r.get("build") for r in runs if r["load"] == load}
+        faults = row_faults(r)
+        keys = (r["raw"], (r["file"], r["page"], r["load"], r["export"], r["arm"], r["run"]))
+        if not faults and any(k in seen for k in keys):
+            faults = [f"{_tag(r)}: duplicate run block in {r['file']}"]
+        if faults:
+            bad += faults
+        else:
+            seen.update(keys)
+            good.append(r)
+    for load in {r["load"] for r in good}:
+        builds = {r["build"] for r in good if r["load"] == load}
         if len(builds) > 1:
-            bad.append(f"{load}: more than one build value {sorted(map(str, builds))}")
-        qualities = {r.get("quality_used") for r in runs if r["load"] == load}
+            bad.append(f"{load}: more than one build value {sorted(builds)}")
+        qualities = {r["quality_used"] for r in good if r["load"] == load}
         if len(qualities) > 1:
-            bad.append(f"{load}: quality_used differs {sorted(map(str, qualities))}")
-    return bad + digest_notes(runs)[1]
+            bad.append(f"{load}: quality_used differs {sorted(qualities)}")
+    return good, bad + digest_notes(good)[1]
 
 
 def run_requirements(groups: Groups, args: argparse.Namespace) -> list[str]:
@@ -254,7 +349,7 @@ def refuter_lines(runs: list[Row]) -> list[str]:
     shares: dict[str, float] = {}
     for r in runs:
         if r["arm"] == "worker":
-            shares[r["load"]] = max(shares.get(r["load"], 0.0), r.get("depth_at_cap_share") or 0.0)
+            shares[r["load"]] = max(shares.get(r["load"], 0.0), r["depth_at_cap_share"])
     return [
         f"REFUTER cap3 {load}: depth_at_cap_share {share:.3f} > {CAP3_SHARE}, the owner's cap-2 rule decides"
         for load, share in sorted(shares.items())
@@ -288,7 +383,8 @@ def compare(
     guards["job_ms.p99"] = job_p99_guard(w, args.max_job_p99, load == "team")
     rate = w.med("tick_rate")
     tolerance = args.tick_rate_tolerance
-    floor = TICK_RATE_REFERENCE if tolerance is None else max(b.med("tick_rate") - tolerance, TICK_RATE_REFERENCE)
+    inline = groups[(load, "threads", "inline")].med("tick_rate")
+    floor = TICK_RATE_REFERENCE if tolerance is None else max(inline - tolerance, TICK_RATE_REFERENCE)
     guards["tick_rate"] = (rate >= floor, f"worker {rate:.2f} vs floor {floor:.2f}")
     return gain, spread, guards
 
@@ -360,39 +456,56 @@ def table(groups: Groups) -> None:
         )
 
 
+def _finite(text: str) -> float:
+    value = float(text)
+    if not math.isfinite(value):
+        raise argparse.ArgumentTypeError(f"{text!r} is not a finite number")
+    return value
+
+
 def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="worker_ab.py", description=__doc__.splitlines()[0] if __doc__ else "")
     p.add_argument("mode", choices=("decide", "report"))
     p.add_argument("paths", nargs="+")
-    p.add_argument("--max-refusal-share", type=float, help="worker room_refusals / posts_attempted, median per arm")
-    p.add_argument("--max-refusal-streak", type=float, help="worker refusal_streak_max, median per arm, at most this")
+    p.add_argument("--max-refusal-share", type=_finite, help="worker room_refusals / posts_attempted, median per arm")
+    p.add_argument("--max-refusal-streak", type=_finite, help="worker refusal_streak_max, median per arm, at most this")
     p.add_argument(
-        "--max-job-p99", type=float, help="worker job_ms.p99, median per arm, below this (team, late_game_3v3)"
+        "--max-job-p99", type=_finite, help="worker job_ms.p99, median per arm, below this (team, late_game_3v3)"
     )
-    p.add_argument("--min-worst-pace", type=float, help="worker pace_worst_2s_tps, median per arm")
+    p.add_argument("--min-worst-pace", type=_finite, help="worker pace_worst_2s_tps, median per arm")
     p.add_argument(
-        "--tick-rate-tolerance", type=float, help="worker tick_rate may trail the threaded inline median by this"
+        "--tick-rate-tolerance", type=_finite, help="worker tick_rate may trail the threaded inline median by this"
     )
     return p
 
 
 def main(argv: list[str]) -> int:
     args = _parser().parse_args(argv)
-    runs: list[Row] = []
+    all_runs: list[Row] = []
     problems: list[str] = []
     files = files_of(args.paths)
-    for f in files:
-        r, p = parse(f)
-        runs += r
-        problems += p
     print(f"FILES {len(files)}")
-    if not files:
-        print("NO FILES")
+    missing = [f for f in files if not Path(f).is_file()]
+    for f in missing:
+        print(f"MISSING PATH {f}")
+    if missing or not files:
+        if not files:
+            print("NO FILES")
         return 1
+    seen: set[Path] = set()
+    for f in files:
+        if Path(f).resolve() in seen:
+            problems.append(f"{f}: listed twice")
+            continue
+        seen.add(Path(f).resolve())
+        r, p = parse(f)
+        all_runs += r
+        problems += p
+    runs, reasons = validity(all_runs, problems)
     groups = group_runs(runs)
     if args.mode == "report":
         print("REPORT ONLY")
-        for note in validity(runs, problems) + not_isolated(runs):
+        for note in reasons + not_isolated(runs):
             print("NOTE", note)
         for line in digest_notes(runs)[0] + refuter_lines(runs):
             print(line)
@@ -400,7 +513,7 @@ def main(argv: list[str]) -> int:
             table(groups)
         print("AB DONE")
         return 0
-    reasons = validity(runs, problems) + run_requirements(groups, args)
+    reasons += run_requirements(groups, args)
     if not reasons:
         reasons = [f"{x} (not isolated)" for x in not_isolated(runs)]
     for line in digest_notes(runs)[0] + refuter_lines(runs):

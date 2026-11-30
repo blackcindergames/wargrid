@@ -21,7 +21,7 @@ def _row(load: str, export: str, arm: str, i: int, p95: float, **kw: Any) -> dic
         "end_tick": 2400, "failed": "", "isolated": True, "frames": 5000,
         "cpu_ms": {"n": 5000, "p50": 3.0, "p95": p95, "p99": p95 + 1.0, "max": p95 + 3.0},
         "frame_ms": {"n": 5000, "p50": 7.0, "p95": 8.0, "p99": 9.0, "max": 11.0},
-        "missed_share": 0.0, "main_per_tick": 15.0, "tick_rate": 30.0, "pace_worst_2s_tps": 29.8,
+        "missed_share": 0.0, "quality_used": "high", "depth_at_cap_share": 0.0, "main_per_tick": 15.0, "tick_rate": 30.0, "pace_worst_2s_tps": 29.8,
         "posts_attempted": 1800, "room_refusals": 0, "refusal_streak_max": 0, "depth_max": 1,
         "job_ms": {"n": 1800, "p50": 4.0, "p95": 6.0, "p99": 7.0, "max": 8.0},
         "handoff_ms": {"n": 1800, "p50": 0.8, "p95": 1.0, "p99": 1.1, "max": 1.2},
@@ -32,7 +32,8 @@ def _row(load: str, export: str, arm: str, i: int, p95: float, **kw: Any) -> dic
 
 
 def _page(rows: list[dict[str, Any]], *, digest: str = "aa", end: str = "WORKER BENCH DONE") -> str:
-    lines = ["WORKER BENCH engine=x"]
+    os_name = "Web" if rows and rows[0].get("web") else "Linux"
+    lines = [f"WORKER BENCH engine=x os={os_name} export={rows[0]['export'] if rows else 'threads'}"]
     for r in rows:
         lines.append(f"RUN {r['run']} arm={r['arm']}")
         step = 30 if r.get("online_cadence") else 300
@@ -156,7 +157,7 @@ class WorkerAbTest(unittest.TestCase):
             if line.startswith("WORKER RUN")
         ]
         pages = [_page([r], digest="bb" if r["arm"] == "worker" else "aa") for r in rows]
-        path.write_text(pages[0] + "".join(page.replace("WORKER BENCH engine=x\n", "") for page in pages[1:]))
+        path.write_text(pages[0] + "".join(page.split("\n", 1)[1] for page in pages[1:]))
         text = _run("decide", str(self.root))
         self.assertIn("DIGESTS DIFFER team: DIGEST differs at tick 600", text)
         self.assertIn("NO VERDICT", text)
@@ -250,6 +251,17 @@ class WorkerAbTest(unittest.TestCase):
                 self.assertIn("VERDICT PARK", text)
                 path.write_text(original)
 
+    def test_job_p99_boundary_and_median(self) -> None:
+        loads = {**BASE, "late_game_3v3": 14.0}
+        _write(self.root, loads=loads)
+        path = self.root / "web-team-threads.log"
+        edge = {"n": 1800, "p50": 4.0, "p95": 6.0, "p99": 33.3, "max": 40.0}
+        _patch(path, arm="worker", set={"job_ms": edge})
+        self.assertIn("VERDICT PARK", _run("decide", "--max-job-p99", "33.3", str(self.root)))
+        _write(self.root, loads=loads)
+        _patch(path, arm="worker", run=3, set={"job_ms": {**edge, "p99": 40.0}})
+        self.assertIn("VERDICT GO", _run("decide", "--max-job-p99", "33.3", str(self.root)))
+
     def test_job_p99_on_skirmish_is_report_only_and_late_rows_are_required(self) -> None:
         slow = {"n": 1800, "p50": 4.0, "p95": 6.0, "p99": 40.0, "max": 41.0}
         _write(self.root, loads={**BASE, "late_game_3v3": 14.0})
@@ -281,6 +293,57 @@ class WorkerAbTest(unittest.TestCase):
         self.assertIn("VERDICT GO", _run("decide", str(self.root)))
         _write(self.root, worker={"depth_at_cap_share": 0.01})
         self.assertNotIn("REFUTER", _run("decide", str(self.root)))
+        _write(self.root)
+        _patch(self.root / "web-team-threads.log", arm="worker", run=3, set={"depth_at_cap_share": 0.02})
+        self.assertIn("REFUTER cap3 team", _run("decide", str(self.root)))
+
+    def test_tick_rate_floor_uses_the_threaded_inline_median(self) -> None:
+        _write(self.root)
+        for each in self.root.glob("*nothreads.log"):
+            _patch(each, set={"tick_rate": 32.0})
+        self.assertIn("VERDICT GO", _run("decide", "--tick-rate-tolerance", "0.5", str(self.root)))
+
+    def test_a_non_finite_guard_flag_is_refused(self) -> None:
+        for flag in (
+            "--max-job-p99",
+            "--max-refusal-share",
+            "--max-refusal-streak",
+            "--min-worst-pace",
+            "--tick-rate-tolerance",
+        ):
+            for bad in ("inf", "nan", "-inf"):
+                with (
+                    self.subTest(flag=flag, bad=bad),
+                    contextlib.redirect_stderr(io.StringIO()),
+                    self.assertRaises(SystemExit),
+                ):
+                    worker_ab.main(["decide", flag, bad, str(self.root)])
+
+    def test_a_missing_path_is_named(self) -> None:
+        text, rc = _run_rc("report", str(self.root / "gone.log"))
+        self.assertEqual(rc, 1)
+        self.assertIn("MISSING PATH", text)
+        self.assertIn("gone.log", text)
+
+    def test_repeated_paths_and_run_blocks_are_no_verdict(self) -> None:
+        _write(self.root)
+        text = _run("decide", str(self.root), str(self.root))
+        self.assertIn("NO VERDICT", text)
+        self.assertIn("listed twice", text)
+        for each in self.root.glob("*.log"):
+            each.write_text(each.read_text() * 3)
+        text = _run("decide", str(self.root))
+        self.assertIn("NO VERDICT", text)
+        self.assertIn("duplicate run block", text)
+        self.assertNotIn("VERDICT GO", text)
+
+    def test_an_unreadable_run_line_is_a_problem_not_an_exception(self) -> None:
+        _write(self.root)
+        path = self.root / "web-team-threads.log"
+        path.write_text(path.read_text().replace("WORKER RUN {", "WORKER RUN {{", 1))
+        text = _run("decide", str(self.root))
+        self.assertIn("NO VERDICT", text)
+        self.assertIn("unreadable WORKER RUN", text)
 
     def test_a_quality_mix_is_no_verdict_naming_the_load(self) -> None:
         _write(self.root, common={"quality_used": "high"})
@@ -303,6 +366,8 @@ class WorkerAbTest(unittest.TestCase):
         text = _run("decide", str(self.root))
         self.assertIn("DIGESTS DIFFER", text)
         self.assertIn("every 30", text)
+        self.assertIn("NO VERDICT", text)
+        self.assertNotIn("VERDICT GO", text)
 
     def test_no_files(self) -> None:
         text, rc = _run_rc("report", str(self.root))
@@ -343,6 +408,11 @@ class SelfTest(unittest.TestCase):
         _patch(self.team, arm="inline", run=3, set={"arm": "worker"})
         text = self.decide()
         self.assertIn("NO VERDICT", text)
+        self.assertIn("RUN header (3, 'inline') contradicts the row", text)
+        _write(self.root, loads={**BASE, "late_game_3v3": 14.0}, common={"quality_used": "high"}, web=True)
+        _patch(self.team, arm="worker", run=3, set={"sim_mode": "inline"})
+        text = self.decide()
+        self.assertIn("NO VERDICT", text)
         self.assertIn("web worker row: sim_mode is 'inline'", text)
 
     def test_one_run_at_low_quality(self) -> None:
@@ -366,6 +436,63 @@ class SelfTest(unittest.TestCase):
                 self.assertIn(f"web worker row: {field} ", text)
                 self.assertNotIn("VERDICT GO", text)
                 self.team.write_text(original)
+
+    def reject(self, needle: str) -> None:
+        text = self.decide()
+        self.assertIn("NO VERDICT", text)
+        self.assertNotIn("VERDICT GO", text)
+        self.assertIn(needle, text)
+
+    def test_a_malformed_measurement_names_its_field(self) -> None:
+        job = {"n": 1800, "p50": 4.0, "p95": 6.0, "p99": 7.0, "max": 8.0}
+        original = self.team.read_text()
+        for key, value in (
+            ("tick_rate", float("inf")), ("tick_rate", float("nan")), ("refusal_streak_max", -8),
+            ("refusal_streak_max", True), ("refusal_streak_max", None), ("refusal_streak_max", "5"),
+            ("refusal_streak_max", float("nan")), ("frames", -1), ("job_ms", {**job, "p99": True}),
+            ("missed_share", 1.5), ("depth_at_cap_share", None),
+        ):  # fmt: skip
+            with self.subTest(key=key, value=value):
+                _patch(self.team, arm="worker", run=1, set={key: value})
+                self.reject(key.split(".")[0] if key != "job_ms" else "job_ms.p99")
+                self.team.write_text(original)
+
+    def test_a_missing_quality_or_a_bad_handshake(self) -> None:
+        original = self.team.read_text()
+        for key, bad in (("quality_used", None), ("quality_used", "pending"), ("build", None), ("build", "")):
+            with self.subTest(key=key, bad=bad):
+                for each in self.root.glob("*.log"):
+                    _patch(
+                        each, set={key: bad}, drop=("quality_used",) if bad is None and key == "quality_used" else ()
+                    )
+                self.reject(key)
+                _write(self.root, loads={**BASE, "late_game_3v3": 14.0}, common={"quality_used": "high"}, web=True)
+        for value in (None, float("nan"), float("inf"), -1, "pending", True):
+            with self.subTest(value=value):
+                _patch(self.team, arm="worker", run=1, set={"start_handshake_ms": value})
+                self.reject("web worker row: start_handshake_ms is")
+                self.team.write_text(original)
+
+    def test_contradicting_labels_are_named(self) -> None:
+        original = self.team.read_text()
+        _patch(self.team, arm="inline", set={"sim_mode": "worker"})
+        self.reject("web inline row: sim_mode is 'worker'")
+        self.team.write_text(original)
+        _patch(self.team, arm="worker", run=1, set={"sim_mode": "inline-fallback"}, drop=("web",))
+        self.reject("web is None")
+        self.team.write_text(original)
+        self.team.write_text(original.replace("RUN 1 arm=worker", "RUN 1 arm=inline", 1))
+        self.reject("RUN header")
+        _patch(self.team, arm="inline", set={"export": "nothreads"})
+        self.team.write_text(self.team.read_text().replace("RUN 1 arm=inline", "RUN 1 arm=worker", 1))
+        self.reject("export")
+
+    def test_a_window_that_is_not_the_measured_length(self) -> None:
+        for each in self.root.glob("*.log"):
+            text = re.sub(r"^DIGEST .*\n", "", each.read_text(), flags=re.M)
+            each.write_text(text.replace("WORKER RUN ", "DIGEST tick=600 aa600\nWORKER RUN "))
+            _patch(each, set={"end_tick": 600})
+        self.reject("window")
 
     def test_gap_one_long_streak_between_healthy_runs_still_passes(self) -> None:
         # Gap for the owner: the streak guard takes the median per arm, so one 40-frame stall in three runs is not seen.
