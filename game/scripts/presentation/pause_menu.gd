@@ -79,6 +79,12 @@ func _init(web: bool = OS.has_feature("web"), worker_row: bool = SimSettings.ava
 	_read_settings()
 	_show(_menu, null)
 
+# Browsers turn a trackpad swipe into wheel events, so on the web it zooms like the pinch.
+static func _trackpad_rows(web: bool, mac: bool) -> Array:
+	if not mac: return []
+	if web: return [["", "Two-finger swipe or pinch", "Zoom (trackpad)", []]]
+	return [["", "Two-finger swipe", "Pan (trackpad)", []], ["", "Pinch", "Zoom (trackpad)", []]]
+
 # Sections of [probe, keys, words, presses]; a press is a physical key with its modifier mask, read from the constants the input code reads, and test_pause_menu CL2 sends each one through the match.
 static func controls(web: bool = OS.has_feature("web"), mac: bool = OS.has_feature("macos") or OS.has_feature("web_macos")) -> Array:
 	var digits: Array = ControlGroups.KEYS
@@ -98,7 +104,8 @@ static func controls(web: bool = OS.has_feature("web"), mac: bool = OS.has_featu
 			["", "Right-click", "Cancel the last queued of that unit (on its button)", []],
 			["", "Right-drag", "Pan, faster the farther you drag", []],
 			["", "Middle-drag", "Drag the map along", []],
-			["", "Wheel", "Zoom", []]] + ([["", "Two-finger swipe", "Pan (trackpad)", []], ["", "Pinch", "Zoom (trackpad)", []]] if mac else [])],
+			["", "Middle-click", "Zoom back out to the start view", []],
+			["", "Wheel", "Zoom toward the pointer", []]] + _trackpad_rows(web, mac)],
 		["Camera", [
 			["pan", "Arrows", "Pan", [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]],
 			["", "Screen edge", "Pan with the pointer", []],
