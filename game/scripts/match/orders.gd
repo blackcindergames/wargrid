@@ -133,14 +133,23 @@ func select_start(state: Dictionary) -> void:
 
 func prune(state: Dictionary) -> void:
 	if selected_building_id != -1 and HudModel.building(state, selected_building_id).is_empty(): selected_building_id = -1
-	selected_ids.assign(selected_ids.filter(func(id: int) -> bool: return state.units.index_of(id) != -1))
-	if HudModel.inspected(state, inspected_id).is_empty(): inspected_id = -1
+	var boarded: bool = not _placement_kind.is_empty() and selected_ids.size() == 1 and _contained(state.units, selected_ids[0])
+	selected_ids.assign(selected_ids.filter(func(id: int) -> bool: return _outside(state.units, id)))
+	if HudModel.inspected(state, inspected_id).is_empty() or _contained(state.units, inspected_id): inspected_id = -1
 	if _sub_grid and _builder() == -1: _sub_grid = false
 	var refused: bool = _build_refused
 	_build_refused = false
 	if not _placement_kind.is_empty() and _builder() == -1:
 		_clear_placement()
-		_screen.refuse(BUILDER_LOST, "" if refused else "error")
+		# A builder that went inside is safe, so the placement closes without a loss line.
+		if not boarded: _screen.refuse(BUILDER_LOST, "" if refused else "error")
+
+static func _contained(rows: RefCounted, id: int) -> bool:
+	var i: int = rows.index_of(id)
+	return i != -1 and (rows.flags[i] & ViewRows.CONTAINED) != 0
+
+static func _outside(rows: RefCounted, id: int) -> bool:
+	return rows.index_of(id) != -1 and not _contained(rows, id)
 
 func view_selection() -> Array[int]:
 	var ids: Array[int] = []
@@ -214,11 +223,17 @@ func _report_group(slot: int) -> void:
 func _live(id: int) -> bool:
 	return not _unit(id).is_empty() and not _unit(id).inside
 
+func _exists(id: int) -> bool:
+	return not _unit(id).is_empty()
+
+# A contained member stays in the group but is not selected while inside (ZH keeps riders in the squad).
 # An all-dead group keeps the selection but still ends the modes, so the next click never fires a mode armed before the key.
 func _recall_group(slot: int) -> void:
+	var members: Array[int] = []
+	members.assign(groups.ids(slot).filter(_exists))
+	groups.keep(slot, members)
 	var live: Array[int] = []
-	live.assign(groups.ids(slot).filter(_live))
-	groups.keep(slot, live)
+	live.assign(members.filter(_live))
 	gestures += 1
 	_sub_grid = false
 	_set_attack_move(false)
