@@ -39,7 +39,7 @@ static func unit_cost(kind: String) -> int:
 	@warning_ignore("integer_division")
 	return int(row.get("cost", 0)) / int(row.get("quantity", 1))
 
-# Integer mean over what the opening can build, never scaled: a building that waits for wave 0 would only inflate wave 0's target.
+# Integer mean over what the opening can build, never scaled: leaving out the heavy keeps every wave target as before the heavies.
 static func faction_unit_cost(faction_id: String) -> int:
 	var kinds: Array = []
 	var producers: Dictionary = Registry.faction(faction_id).units_for
