@@ -152,7 +152,7 @@ func test_camera(runner) -> bool:
 	var main = await setup(runner)
 	var camera: Camera2D = main.get_node("Camera2D")
 	var before: Dictionary = main.driver.pump.live().snapshot()
-	var centre: Vector2 = Iso.world_to_plane(main._map_size / 2.0)
+	var centre: Vector2 = Iso.world_to_plane(main.map_size / 2.0)
 	camera.position = centre
 	main.pan_camera(Vector2.RIGHT, 0.1)
 	runner.check(camera.position == centre + Vector2(40, 0), "S4 pan zoom one")

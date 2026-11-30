@@ -66,7 +66,7 @@ var _last_result_tick: int = -1
 var _last_result_sequence: int = -1
 var shown_state: Dictionary = {}
 var _shown_note: String = ""
-var _map_size: Vector2
+var map_size: Vector2
 var _glide_from: Vector2
 var _glide_to: Vector2
 var _glide_world: Vector2
@@ -227,7 +227,7 @@ func _place_perf() -> void:
 func _reset_camera() -> void:
 	_jump_back = null
 	var size: Array = driver.current().view.map.size
-	_map_size = Vector2(size[0], size[1])
+	map_size = Vector2(size[0], size[1])
 	var start: Vector2i = driver.first_note.starts.get(view_player, Vector2i(-1, -1))
 	var focus := Vector2(start) + Vector2(0.5, 0.5) if start.x >= 0 else Vector2(size[0], size[1]) / 2.0
 	_glide_left = 0.0
@@ -580,8 +580,8 @@ func clamp_camera(plane: Vector2) -> Vector2:
 	var reach: Vector2 = get_viewport().get_visible_rect().size / (4.0 * _camera.zoom.x)
 	var margin: float = maxf(Iso.plane_to_world(Vector2(reach.x, 0.0)).x, Iso.plane_to_world(Vector2(0.0, reach.y)).x)
 	var world: Vector2 = Iso.plane_to_world(plane)
-	var low: Vector2 = Vector2(margin, margin).min(_map_size / 2.0)
-	return Iso.world_to_plane(world.clamp(low, _map_size - low))
+	var low: Vector2 = Vector2(margin, margin).min(map_size / 2.0)
+	return Iso.world_to_plane(world.clamp(low, map_size - low))
 
 static func stop_zoom(stop: int) -> float:
 	return pow(2.0, float(stop) / STOPS_PER_DOUBLING)
