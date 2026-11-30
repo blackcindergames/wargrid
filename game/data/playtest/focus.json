@@ -1,4 +1,19 @@
 [
+ {"id": "p15-heavies", "title": "Heavy tanks",
+  "new": ["Each faction has a heavy tank, built in its own building once your vehicle factory stands: USA Armor Works (Heavy Tank), China Tank Arsenal (Twin-Gun Tank), FRC Scrap Yard (Scrap Tank). The building costs 2000 and takes 45 seconds; the enemy can see it go up.", "The Scrap Tank's gun grows with salvage: when FRC units kill a vehicle it leaves a crate for about 30 seconds. Drive the Scrap Tank onto it. Two crates give the two-barrel gun, and the turret grows with each one.", "The Twin-Gun Tank is slow and hard to stop with tanks. Rocket infantry is its answer.", "Select seven or more kinds of unit: the panel shows five rows and a +N kinds row. Click it to keep those kinds, Shift+click to drop them.", "Known, not new: the heavy buildings are stand-in shapes, and the line tanks keep their older look until the map-art redraw. The USA Heavy Tank gets its rocket-stopping laser in the next slice."],
+  "try": [
+   {"id": "setup", "text": "Play FRC against a China bot on Dry Wells"},
+   {"id": "scrap_yard", "text": "Build a Scrap Yard and note the minute your first Scrap Tank rolls out"},
+   {"id": "crate", "text": "Drive a Scrap Tank onto a crate and watch its turret grow"},
+   {"id": "twin_gun", "text": "Note the minute the bot's first Twin-Gun Tank arrives, and stop it"},
+   {"id": "more_kinds", "text": "Box-select your whole army and use the +N kinds row"}
+  ],
+  "questions": [
+   {"id": "light_tanks", "text": "Did you still build Light Tanks once Scrap Tanks were possible?"},
+   {"id": "growth_seen", "text": "Did you notice a Scrap Tank grow without looking for it?"},
+   {"id": "twin_gun_answer", "text": "Did you know how to answer the Twin-Gun Tank, and in time?"},
+   {"id": "worth_it", "text": "Did the heavy building feel worth its price and the wait?"}
+  ]},
  {"id": "p7-team-online", "title": "Team up against two bots online",
   "new": ["Host a match with a friend against two bots: on Play choose vs Friend, then Opponents 2 bots, pick the map and both bot factions, and Create match. Your friend joins with the code. You run the bots, so if you leave the match ends for both of you.", "You start side by side. The host is blue and the guest is teal in both windows; the bots are red and orange. Right-click one of your friend's units and your selection moves there instead of attacking.", "Ping the map for your friend: press G (or click Ping above the dock) and click a spot, or Alt+click. Your friend hears a short tone and sees a ring there, with an arrow at the screen edge if it is off screen. It fades after 30 seconds.", "If one of you leaves while both are still in the match, the other sees a Match ended panel that says who left. If you are the guest, have lost all your buildings and your host plays on, you may watch or leave from the menu (Esc) without ending the match.", "Known, not new: when an order is refused online, the unit voice answers before the refusal sounds."],
   "try": [
