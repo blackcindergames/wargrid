@@ -247,51 +247,69 @@ func _row(found: Array, y: int) -> Vector2i:
 	var half: int = _disc(found[3])[y - found[2] + found[3]]
 	return Vector2i(maxi(found[1] - half, 0), mini(found[1] + half, _width - 1))
 
+# Edge diff of two discs, written inline: a call per cell cost 15 times the write (P22 perf spike).
+# An empty row is [_width, _width - 1], so the split ranges below need no special case.
 func _relook(fog: TeamFog, before: Array, after: Array) -> void:
-	var top: int = mini(_first_row(before), _first_row(after))
-	var bottom: int = maxi(_last_row(before), _last_row(after))
-	for y in range(maxi(top, 0), mini(bottom, _height - 1) + 1):
-		var was: Vector2i = _row(before, y)
-		var now: Vector2i = _row(after, y)
-		_shift(fog, y, was, now, -1)
-		_shift(fog, y, now, was, 1)
+	var grid: PackedInt32Array = fog.grid
+	var lit_mask: PackedByteArray = fog.mask
+	var deadlines: Dictionary = fog.deadlines
+	var grey: int = _tick + _persist
+	var due: Array = fog.due.get_or_add(grey, [])
+	var bx: int = before[1] if not before.is_empty() else 0
+	var by: int = before[2] if not before.is_empty() else 0
+	var br: int = before[3] if not before.is_empty() else -1
+	var ax: int = after[1] if not after.is_empty() else 0
+	var ay: int = after[2] if not after.is_empty() else 0
+	var ar: int = after[3] if not after.is_empty() else -1
+	var bdisc: PackedInt32Array = _disc(br) if br >= 0 else PackedInt32Array()
+	var adisc: PackedInt32Array = _disc(ar) if ar >= 0 else PackedInt32Array()
+	var last: int = _width - 1
+	var written: int = 0
+	for y in range(maxi(mini(_first_row(before), _first_row(after)), 0), mini(maxi(_last_row(before), _last_row(after)), _height - 1) + 1):
+		var wlo: int = _width
+		var whi: int = last
+		if absi(y - by) <= br:
+			wlo = maxi(bx - bdisc[y - by + br], 0)
+			whi = mini(bx + bdisc[y - by + br], last)
+		var nlo: int = _width
+		var nhi: int = last
+		if absi(y - ay) <= ar:
+			nlo = maxi(ax - adisc[y - ay + ar], 0)
+			nhi = mini(ax + adisc[y - ay + ar], last)
+		var base: int = y * _width
+		for x in range(wlo, mini(whi, nlo - 1) + 1):
+			written += 1
+			if grid[base + x] == 3:
+				grid[base + x] = 2
+				deadlines[base + x] = grey
+				due.append(base + x)
+			else: grid[base + x] -= 1
+		for x in range(maxi(wlo, nhi + 1), whi + 1):
+			written += 1
+			if grid[base + x] == 3:
+				grid[base + x] = 2
+				deadlines[base + x] = grey
+				due.append(base + x)
+			else: grid[base + x] -= 1
+		for x in range(nlo, mini(nhi, wlo - 1) + 1):
+			written += 1
+			var value: int = grid[base + x]
+			if value == 2: deadlines.erase(base + x)
+			elif value == 1: lit_mask[base + x] = 1
+			grid[base + x] = 3 if value < 3 else value + 1
+		for x in range(maxi(nlo, whi + 1), nhi + 1):
+			written += 1
+			var value: int = grid[base + x]
+			if value == 2: deadlines.erase(base + x)
+			elif value == 1: lit_mask[base + x] = 1
+			grid[base + x] = 3 if value < 3 else value + 1
+	_writes += written
 
 func _first_row(found: Array) -> int:
 	return found[2] - found[3] if not found.is_empty() else _height
 
 func _last_row(found: Array) -> int:
 	return found[2] + found[3] if not found.is_empty() else -1
-
-# Changes the cells of `own` that `other` does not hold.
-func _shift(fog: TeamFog, y: int, own: Vector2i, other: Vector2i, delta: int) -> void:
-	if own.x > own.y: return
-	if other.x > other.y:
-		_apply(fog, y, own.x, own.y, delta)
-		return
-	_apply(fog, y, own.x, mini(own.y, other.x - 1), delta)
-	_apply(fog, y, maxi(own.x, other.y + 1), own.y, delta)
-
-func _apply(fog: TeamFog, y: int, low: int, high: int, delta: int) -> void:
-	for x in range(low, high + 1): _bump(fog, y * _width + x, delta)
-
-func _bump(fog: TeamFog, index: int, delta: int) -> void:
-	var value: int = fog.grid[index]
-	if delta > 0:
-		if value == 2: fog.deadlines.erase(index)
-		if value == 1: fog.mask[index] = 1
-		value = 3 if value < 3 else value + 1
-	elif value == 3:
-		value = 2
-		_schedule(fog, index)
-	else:
-		value -= 1
-	fog.grid[index] = value
-	_writes += 1
-
-func _schedule(fog: TeamFog, index: int) -> void:
-	var grey: int = _tick + _persist
-	fog.deadlines[index] = grey
-	fog.due.get_or_add(grey, []).append(index)
 
 func _expire(fog: TeamFog) -> void:
 	if not fog.due.has(_tick): return
