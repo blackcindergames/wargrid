@@ -1004,6 +1004,9 @@ func test_refresh_waits_for_next_frame(runner) -> bool:
 		BaseScene.tick(main)
 		if mode == "worker":
 			runner.check(main.driver.pump.live().tick() == 1 and main._view._state.tick == 1, "RF3 a worker's drained tick shows in the drain's own frame, shown %d" % main._view._state.tick)
+			await runner.process_frame
+			await runner.process_frame
+			runner.check(main._clock.split_share() == 0.0, "RF3 a worker's tick leaves no second refresh pending for the clock, share %s" % main._clock.split_share())
 		else:
 			runner.check(main.driver.pump.live().tick() == 1 and main._view._state.tick == 0, "RF3 an inline step does not refresh in its own frame")
 			await runner.process_frame

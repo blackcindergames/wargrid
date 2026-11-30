@@ -1102,7 +1102,6 @@ func replace_blocked_cells(cells: Array[Vector2i]) -> Dictionary:
 	return _replace_union(_union_cells())
 
 func _replace_union(cells: Array[Vector2i], prebuilt: RefCounted = null) -> Dictionary:
-	_navigation_version += 1
 	var map: Dictionary = _navigation.snapshot()
 	if prebuilt != null:
 		_navigation = prebuilt
@@ -1112,6 +1111,8 @@ func _replace_union(cells: Array[Vector2i], prebuilt: RefCounted = null) -> Dict
 		elif how == "local": _navigation_local += 1
 	if _navigation.snapshot() == map:
 		return {"ok": true, "error": ""}
+	_navigation_version += 1
+	_standing_grid = {}
 	_path_queue.clear()
 	var ids: Array = _entities.keys()
 	ids.sort()
