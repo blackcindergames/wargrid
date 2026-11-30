@@ -66,7 +66,7 @@ var _last_result_tick: int = -1
 var _last_result_sequence: int = -1
 var shown_state: Dictionary = {}
 var _shown_note: String = ""
-var _camera_bounds: Rect2
+var _map_size: Vector2
 var _glide_from: Vector2
 var _glide_to: Vector2
 var _glide_world: Vector2
@@ -227,15 +227,13 @@ func _place_perf() -> void:
 func _reset_camera() -> void:
 	_jump_back = null
 	var size: Array = driver.current().view.map.size
-	_camera_bounds = Rect2(Vector2.ZERO, Vector2.ZERO)
-	for corner: Variant in [Vector2(size[0], 0), Vector2(0, size[1]), Vector2(size[0], size[1])]:
-		_camera_bounds = _camera_bounds.expand(Iso.world_to_plane(corner))
+	_map_size = Vector2(size[0], size[1])
 	var start: Vector2i = driver.first_note.starts.get(view_player, Vector2i(-1, -1))
 	var focus := Vector2(start) + Vector2(0.5, 0.5) if start.x >= 0 else Vector2(size[0], size[1]) / 2.0
 	_glide_left = 0.0
-	_camera.position = Iso.world_to_plane(focus)
 	zoom_changes = []
 	snap_zoom(default_stop)
+	_camera.position = clamp_camera(Iso.world_to_plane(focus))
 
 func _create_world() -> void:
 	driver.create(map_path, starts, factions, match_seed)
@@ -543,7 +541,7 @@ func _below() -> Vector2:
 	return Vector2(0.0, DOCK_HEIGHT / 2.0) / _camera.zoom.x
 
 func _landing(world: Vector2) -> Vector2:
-	return (Iso.world_to_plane(world) + _below()).clamp(_camera_bounds.position, _camera_bounds.end)
+	return clamp_camera(Iso.world_to_plane(world) + _below())
 
 func glide_seconds_left() -> float:
 	return _glide_left
@@ -572,10 +570,18 @@ func glide_camera(delta: float) -> void:
 
 func _move_camera(plane: Vector2) -> void:
 	var before: Vector2 = _camera.position
-	_camera.position = plane.clamp(_camera_bounds.position, _camera_bounds.end)
+	_camera.position = clamp_camera(plane)
 	if _camera.position == before: return
 	_camera.force_update_scroll()
 	orders.camera_moved()
+
+# At most a quarter screen of canvas past the map edge along each centre line (user, 2026-11-15); half would hide the map's bottom corner under the dock.
+func clamp_camera(plane: Vector2) -> Vector2:
+	var reach: Vector2 = get_viewport().get_visible_rect().size / (4.0 * _camera.zoom.x)
+	var margin: float = maxf(Iso.plane_to_world(Vector2(reach.x, 0.0)).x, Iso.plane_to_world(Vector2(0.0, reach.y)).x)
+	var world: Vector2 = Iso.plane_to_world(plane)
+	var low: Vector2 = Vector2(margin, margin).min(_map_size / 2.0)
+	return Iso.world_to_plane(world.clamp(low, _map_size - low))
 
 static func stop_zoom(stop: int) -> float:
 	return pow(2.0, float(stop) / STOPS_PER_DOUBLING)

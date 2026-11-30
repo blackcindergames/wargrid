@@ -1101,6 +1101,8 @@ func test_input_script_offline(runner) -> bool:
 	var helper = BaseScene.new()
 	var main = await _setup(runner)
 	var ids: Dictionary = _ic_world(main)
+	main.get_node("Camera2D").position = Iso.world_to_plane(Vector2(4.5, 14.5)) # the view the chain was recorded with, before the camera limit
+	main.get_node("Camera2D").force_update_scroll()
 	var seen: Array = [0]
 	var rows := PackedStringArray()
 	var at = func(x: float, y: float) -> Vector2: return Iso.world_to_plane(Vector2(x, y)) + Vector2(0, -8)
@@ -2391,7 +2393,7 @@ func test_view_player_changes_display_reads_only(runner) -> bool:
 	runner.check(not strip.find_child("PowerGroup", true, false).visible, "VP2 the strip reads player 2's faction (no power)")
 	runner.check(view.order_marks() == [Iso.world_to_plane(Vector2(16.5, 14.5))], "VP2 order marks show player 2's units only, got " + str(view.order_marks()))
 	main._reset_camera()
-	runner.check(main.get_node("Camera2D").position == Iso.world_to_plane(Vector2(main.driver.first_note.starts[2]) + Vector2(0.5, 0.5)), "VP2 the camera resets onto player 2's start")
+	runner.check(main.get_node("Camera2D").position == main.clamp_camera(Iso.world_to_plane(Vector2(main.driver.first_note.starts[2]) + Vector2(0.5, 0.5))), "VP2 the camera resets onto player 2's start")
 	var at := Vector2(76, 688)
 	var one: int = view._rows.index_of(ids.stacked)
 	var rival: int = view._rows.index_of(ids.rival)
