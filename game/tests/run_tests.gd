@@ -46,7 +46,7 @@ func _after_case(case_name: String) -> String:
 	failures += 1
 	return leak
 
-# Cases that batch several physics frames before one drain (a catch-up callback is a settle, not a batch), and the Profiler cases (a worker asserts no profiler); suite plus method.
+# Cases that batch several physics frames before one drain (a catch-up callback is a settle, not a batch), the Profiler cases (a worker asserts no profiler) and the inline redraw split cases (a worker refreshes in the drain); suite plus method.
 const INLINE_UNDER_SWITCH: Array[String] = [
 	"test_base_scene.gd:test_f33_red_ghost_refused_after_a_two_step_frame", "test_base_scene.gd:test_preview_once_per_physics_step",
 	"test_online_scene.gd:test_sb4_three_callbacks_one_drain", "test_online_scene.gd:test_sb4_no_send_after_end",
@@ -58,6 +58,8 @@ const INLINE_UNDER_SWITCH: Array[String] = [
 	"test_skirmish_scene.gd:test_one_snapshot_per_refresh", "test_skirmish_scene.gd:test_sb1_idle_offline_ticks_take_no_snapshot", "test_skirmish_scene.gd:test_sb1_submit_takes_no_snapshot",
 	"test_skirmish_scene.gd:test_sb1_economy_input_reads_shown", "test_skirmish_scene.gd:test_sb1_combat_input_reads_shown", "test_skirmish_scene.gd:test_sb3_over_stops_refreshing",
 	"test_skirmish_scene.gd:test_sb3_one_view_per_tick",
+	"test_base_scene.gd:test_refresh_waits_for_next_frame", "test_base_scene.gd:test_sb1_repaint_keeps_step_pending",
+	"test_online_scene.gd:test_stall_frames_are_not_step_frames", "test_online_scene.gd:test_sb3_online_two_notes",
 ]
 
 static func case_mode(on: bool, suite_path: String, method: String) -> String:
