@@ -776,6 +776,8 @@ Lobby with slots, faction, team, bot difficulty and play style (layout candidate
 - **Before the 3v3 gate:** cut relay frames per second (a frame covering K ticks, or relay batching; batching needs the client to split newline-joined frames first, since a `WARGRID_BATCH_MS` batch of two or more frames ends the match with a protocol error today) and size the fly machine with the machine-type item in "Relay beyond one machine" above, measured with 1, 2 and 4 rooms. Set the per-seat byte budget from the `MATCH END` byte fields the Relay guards package adds.
 - **Availability:** the first option in the comparison under "Relay beyond one machine" above is clients resending their command history to a restarted relay ([relay scaling](reference/relay-scaling.md) option B), built on seat resume. Not in P8 since 2026-11-16 (user): a later package if still wanted, with P8's resume message shaped so it can be added.
 
+**Own maps (user, 2026-11-30, IP strategy review, private; near M9, not part of its gate):** three Wargrid-made maps beside the converted EA maps, so a playable set exists without EA map data; a day package with a War Room round for the map goals; benchmark baselines and pins that read Ashfall move with it.
+
 **Exit gate:** a real 3v3 match with friends without desync.
 
 ### Later
