@@ -374,21 +374,26 @@ class DeckRates(NamedTuple):
     date: str
     fps: float
     long_per_s: float
+    build: str
 
 
 # shortcut: perf-history.csv has no column for frames per second, so the median of 3 from the archive History row
 # (main d5a60035) is kept here and shown only while the latest Deck row has its date; upgrade with a CSV column.
-DECK_RATES = DeckRates("2026-11-22", 58.15, 0.62)
-PLANNED_FIX = "threads, so the simulation leaves the render thread (lever 2 in the ledger); not in these rows yet"
+DECK_RATES = DeckRates("2026-11-22", 58.15, 0.62, "before fog of war and the new camera")
+# The Steam Deck frame goal row of the ledger's Budgets table; a test keeps the two in step.
+GOAL_FPS = 57.0
+GOAL_LONG_PER_S = 1.0
+PLANNED_FIX = "the simulation on its own thread, off the drawing thread (lever 2 in the ledger)"
 INTRO = (
     "Performance in milliseconds (generated). This Mac is the developer's Mac (Apple M6). "
-    f'"On target" is the Mac time times F, about {F:g}, the slowdown measured for the simulation in Firefox on a Steam Deck, '
+    f'"On target" is the Mac time times about {F:g}, the slowdown measured for the simulation in Firefox on a Steam Deck, '
     "the low-end device, so an estimate; no factor was measured for drawing, so drawing rows show the Mac time only. "
     "The Steam Deck rows are measured on the Deck. Simulation and the drawn frame are listed apart and never added up. "
     "\U0001f7e2 under 85% of the limit, \U0001f7e1 close, \U0001f534 over; the bar fills against the same limit, ▶ = over."
 )
 KEY = (
     "p95: 19 of 20 ticks or frames are faster than this; p99: 99 of 100; mean: the average. "
+    "Table values are the worst of the latest runs. "
     "Recent runs: one bar per run, oldest first, each step about 5%. "
     '"Same" means the change against the median of the last 3 runs is inside the usual run-to-run spread (noise ±%).'
 )
@@ -407,10 +412,10 @@ LONG_FRAME_NOTE = (
     f"a visible hitch, while 19 of 20 frames must fit in one ({DECK_P95.target_ms:g} ms)."
 )
 SIM_HEAD = f"**Simulation, one tick ({TICK_MS:g} ms available)**"
-TREND_HEAD = "**Tracked, no known way under the limit yet**"
+TREND_HEAD = "**Trend only, no verdict yet (stress tests and 3v3 headroom on this Mac)**"
 TREND_INTRO = (
-    "No known change brings these areas under their limit yet, so by the owner's rule they show no colour and no percent, "
-    "only how they move ([D1](docs/reference/design-answers-2026-11-08.md#low-end-report-loose-ends-user-2026-11-20), user, 2026-11-21: "
+    "These rows have no known route to green yet, so by the owner's rule they show their trend only, no colour and no percent "
+    "([D1](docs/reference/design-answers-2026-11-08.md#low-end-report-loose-ends-user-2026-11-20), user, 2026-11-21: "
     '"a row gets a pass/fail colour only where a known route to green exists"). '
     "Stress = far more units than a real match; real 3v3 = a 3v3 team match measured on this Mac. Their limits are in the ledger."
 )
@@ -484,26 +489,34 @@ def _tracked_table(rows: list[dict[str, str]]) -> list[str]:
     return out
 
 
+def _rates(date: str, cpu_over: int) -> str:
+    where = "on a Steam Deck in Firefox, the low-end target, a 3v3 match"
+    if date != DECK_RATES.date:
+        return f"{where[0].upper()}{where[1:]} was measured on {date}; its frames per second are in the ledger."
+    meets = DECK_RATES.fps >= GOAL_FPS and DECK_RATES.long_per_s <= GOAL_LONG_PER_S
+    lead = ("Mostly" if cpu_over else "Yes") if meets else "Not yet"
+    return (
+        f"{lead}: {where} ran at {DECK_RATES.fps:.0f} frames per second with "
+        f"{DECK_RATES.long_per_s:g} long frames a second, a visible hitch over {DECK_P99.target_ms:g} ms about every "
+        f"{1 / DECK_RATES.long_per_s:.1f} seconds; the frame goal asks for at least {GOAL_FPS:g} frames per second and "
+        f"at most {GOAL_LONG_PER_S:g} long frame a second, so {'both pass' if meets else 'they miss it'}."
+    )
+
+
 def _answer(rows: list[dict[str, str]]) -> str | None:
-    p95 = next(x for x in LINES if x.title == "deck frame p95")
+    p95, p99 = (next(x for x in LINES if x.title == t) for t in ("deck frame p95", "deck frame p99"))
     points = series(rows, p95)
     if not points:
         return None
     latest = points[-1]
     ms = latest.worst_pct * p95.budget.target_ms / 100
-    where = "on a Steam Deck in Firefox, the low-end target"
-    if latest.date == DECK_RATES.date:
-        rates = (
-            f"{where}, a 3v3 match ran at {DECK_RATES.fps:.0f} frames per second with {DECK_RATES.long_per_s:g} long frames "
-            f"(over {DECK_P99.target_ms:g} ms) a second (measured {latest.date}, median of 3 runs)"
-        )
-    else:
-        rates = f"{where}, a 3v3 match was measured on {latest.date}; its frames per second are in the ledger"
-    verdict = "over" if latest.worst_pct >= 100 else "inside"
+    over = sum(run[-1].worst_pct >= 100 for run in (points, series(rows, p99)) if run)
+    cpu = {0: "Both CPU limits hold", 1: "One CPU limit is still over"}.get(over, "Both CPU limits are still over")
+    built = f"on the {latest.date} build, {DECK_RATES.build}" if latest.date == DECK_RATES.date else f"on {latest.date}"
     return (
-        f"**Does it run smoothly?** {rates[0].upper()}{rates[1:]}. The CPU work behind a frame is still {verdict} its limit: "
-        f"{_truncated(ms)} ms on 19 of 20 frames in the worst run, against {p95.budget.target_ms:g} ms. "
-        f"Planned fix: {PLANNED_FIX}."
+        f"**Does it run smoothly?** {_rates(latest.date, over)} {cpu}: the slowest 1 in 20 frames needs up to "
+        f"{_truncated(ms)} ms of CPU work, against {p95.budget.target_ms:g} ms. "
+        f"Measured {built} (median of 3 runs; CPU: worst of 3). Proposed fix, not decided: {PLANNED_FIX}."
     )
 
 
@@ -511,9 +524,9 @@ def _readme_block(rows: list[dict[str, str]]) -> str:
     entries = _sorted_entries(rows, CHECKED)
     over = _over(entries)
     head = (
-        f"**Checked against the limit: {over} of {len(entries)} areas over budget**"
+        f"**Checked against the limit, drawn frame and simulation tables: {over} of {len(entries)} areas over budget**"
         if over
-        else "**Checked against the limit: nothing over budget**"
+        else "**Checked against the limit, drawn frame and simulation tables: nothing over budget**"
     )
     sim = _component_table(rows, [x for x in CHECKED if x.title not in FRAME_TITLES], "Component")
     tracked = _tracked_table(rows)
@@ -529,11 +542,11 @@ def _readme_block(rows: list[dict[str, str]]) -> str:
         CARDS,
         LONG_FRAME_NOTE,
         head,
+        FRAME_HEAD,
+        "\n".join(frame),
         SIM_HEAD,
         "\n".join(sim),
         *([TREND_HEAD, TREND_INTRO, "\n".join(tracked)] if tracked[2:] else []),
-        FRAME_HEAD,
-        "\n".join(frame),
         UNMEASURED,
         *([BUSY_NOTE] if busy else []),
         "Details: [performance ledger](docs/reference/performance.md).",

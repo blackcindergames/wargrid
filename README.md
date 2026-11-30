@@ -106,11 +106,11 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 <!-- roadmap:end -->
 
 <!-- perf-table:begin -->
-**Does it run smoothly?** On a Steam Deck in Firefox, the low-end target, a 3v3 match ran at 58 frames per second with 0.62 long frames (over 33.3 ms) a second (measured 2026-11-22, median of 3 runs). The CPU work behind a frame is still over its limit: 31.32 ms on 19 of 20 frames in the worst run, against 16.7 ms. Planned fix: threads, so the simulation leaves the render thread (lever 2 in the ledger); not in these rows yet.
+**Does it run smoothly?** Mostly: on a Steam Deck in Firefox, the low-end target, a 3v3 match ran at 58 frames per second with 0.62 long frames a second, a visible hitch over 33.3 ms about every 1.6 seconds; the frame goal asks for at least 57 frames per second and at most 1 long frame a second, so both pass. Both CPU limits are still over: the slowest 1 in 20 frames needs up to 31.32 ms of CPU work, against 16.7 ms. Measured on the 2026-11-22 build, before fog of war and the new camera (median of 3 runs; CPU: worst of 3). Proposed fix, not decided: the simulation on its own thread, off the drawing thread (lever 2 in the ledger).
 
-Performance in milliseconds (generated). This Mac is the developer's Mac (Apple M6). "On target" is the Mac time times F, about 5.5, the slowdown measured for the simulation in Firefox on a Steam Deck, the low-end device, so an estimate; no factor was measured for drawing, so drawing rows show the Mac time only. The Steam Deck rows are measured on the Deck. Simulation and the drawn frame are listed apart and never added up. 🟢 under 85% of the limit, 🟡 close, 🔴 over; the bar fills against the same limit, ▶ = over.
+Performance in milliseconds (generated). This Mac is the developer's Mac (Apple M6). "On target" is the Mac time times about 5.5, the slowdown measured for the simulation in Firefox on a Steam Deck, the low-end device, so an estimate; no factor was measured for drawing, so drawing rows show the Mac time only. The Steam Deck rows are measured on the Deck. Simulation and the drawn frame are listed apart and never added up. 🟢 under 85% of the limit, 🟡 close, 🔴 over; the bar fills against the same limit, ▶ = over.
 
-p95: 19 of 20 ticks or frames are faster than this; p99: 99 of 100; mean: the average. Recent runs: one bar per run, oldest first, each step about 5%. "Same" means the change against the median of the last 3 runs is inside the usual run-to-run spread (noise ±%).
+p95: 19 of 20 ticks or frames are faster than this; p99: 99 of 100; mean: the average. Table values are the worst of the latest runs. Recent runs: one bar per run, oldest first, each step about 5%. "Same" means the change against the median of the last 3 runs is inside the usual run-to-run spread (noise ±%).
 
 **Budgets**
 
@@ -122,7 +122,16 @@ p95: 19 of 20 ticks or frames are faster than this; p99: 99 of 100; mean: the av
 
 The frame's p99 limit is two frames (33.3 ms): a frame slower than that is a long frame, a visible hitch, while 19 of 20 frames must fit in one (16.7 ms).
 
-**Checked against the limit: 2 of 7 areas over budget**
+**Checked against the limit, drawn frame and simulation tables: 2 of 7 areas over budget**
+
+**Drawn frame (16.67 ms available)**
+
+| Area | This Mac | On target | Limit | Of the limit | Recent runs → | vs median of last 3 runs | As of |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Steam Deck in Firefox, 3v3 match: CPU time per frame** | – | 31.32 ms 🔴 measured | 16.7 ms (p95) | ██████████▶ | ▄ | 🆕 first run | 2026-11-22 |
+| **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | – | 35.86 ms 🔴 measured | 33.3 ms (p99) | ██████████▶ | ▄ | 🆕 first run | 2026-11-22 |
+| Drawing the screen | 2.50 ms | not measured | 16.7 ms (p95) | – | ▄▂▄▅▂▃▅▄ | 🔺 5% slower | 2026-11-30 |
+| Drawing the screen, big map (Ashfall) | 2.37 ms | not measured | 16.7 ms (p95) | – | ▄▄▃▄▃▄▅▄ | 🔻 1% faster | 2026-11-30 |
 
 **Simulation, one tick (33.33 ms available)**
 
@@ -134,9 +143,9 @@ The frame's p99 limit is two frames (33.3 ms): a frame slower than that is a lon
 | Unit movement, slowest moments | 1.55 ms | 8.50 ms 🟢 | 20 ms (p99) | ████░░░░░░ | ▁▄▅▄▅▄▄▄ | ➖ same, -1% (noise ±50%) | 2026-11-30 |
 | Online play overhead | 0.07 ms | 0.37 ms 🟢 | 3.3 ms (p99) | █░░░░░░░░░ | ▄▃▅▃▆▆▄▄ | 🔻 9% faster | 2026-11-30 |
 
-**Tracked, no known way under the limit yet**
+**Trend only, no verdict yet (stress tests and 3v3 headroom on this Mac)**
 
-No known change brings these areas under their limit yet, so by the owner's rule they show no colour and no percent, only how they move ([D1](docs/reference/design-answers-2026-11-08.md#low-end-report-loose-ends-user-2026-11-20), user, 2026-11-21: "a row gets a pass/fail colour only where a known route to green exists"). Stress = far more units than a real match; real 3v3 = a 3v3 team match measured on this Mac. Their limits are in the ledger.
+These rows have no known route to green yet, so by the owner's rule they show their trend only, no colour and no percent ([D1](docs/reference/design-answers-2026-11-08.md#low-end-report-loose-ends-user-2026-11-20), user, 2026-11-21: "a row gets a pass/fail colour only where a known route to green exists"). Stress = far more units than a real match; real 3v3 = a 3v3 team match measured on this Mac. Their limits are in the ledger.
 
 | Area | Latest on this Mac | Recent runs → | vs median of last 3 runs | As of |
 | --- | --- | --- | --- | --- |
@@ -148,15 +157,6 @@ No known change brings these areas under their limit yet, so by the owner's rule
 | 3v3 match, background upkeep (real 3v3) | mean 1.11 ms | ▄██▇█▄▃▃ | 🔻 2% faster | 2026-11-30 |
 | 3v3 match, simulation (real 3v3) | p95 2.84 ms | ▃▅▅▄█▄▄▄ | ➖ same | 2026-11-30 |
 | 3v3 match, bots and simulation (real 3v3) | p95 3.17 ms | ▄▇▇▆█▄▃▄ | ➖ same | 2026-11-30 |
-
-**Drawn frame (16.67 ms available)**
-
-| Area | This Mac | On target | Limit | Of the limit | Recent runs → | vs median of last 3 runs | As of |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| **Steam Deck in Firefox, 3v3 match: CPU time per frame** | – | 31.32 ms 🔴 measured | 16.7 ms (p95) | ██████████▶ | ▄ | 🆕 first run | 2026-11-22 |
-| **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | – | 35.86 ms 🔴 measured | 33.3 ms (p99) | ██████████▶ | ▄ | 🆕 first run | 2026-11-22 |
-| Drawing the screen | 2.50 ms | not measured | 16.7 ms (p95) | – | ▄▂▄▅▂▃▅▄ | 🔺 5% slower | 2026-11-30 |
-| Drawing the screen, big map (Ashfall) | 2.37 ms | not measured | 16.7 ms (p95) | – | ▄▄▃▄▃▄▅▄ | 🔻 1% faster | 2026-11-30 |
 
 Not measured yet: how one tick splits into pathfinding, movement, bot decisions, combat and the rest; it needs new benchmark output and is listed in the ledger.
 

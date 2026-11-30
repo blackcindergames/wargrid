@@ -337,13 +337,19 @@ class PerfChartTest(unittest.TestCase):
         self.assertIn("| Drawing the screen, big map (Ashfall) | 2.20 ms | not measured |", frame)
         self.assertNotIn("Unit movement", frame)
 
+    def test_frame_table_comes_first_under_the_headline(self) -> None:
+        parts = perf_chart._readme_block([deck("d", "30.88", "35.86"), mv("a", "1.0")]).split("\n\n")
+        head = next(i for i, x in enumerate(parts) if x.startswith("**Checked against the limit"))
+        self.assertEqual(parts[head + 1], perf_chart.FRAME_HEAD)
+        self.assertLess(parts.index(perf_chart.FRAME_HEAD), parts.index(perf_chart.SIM_HEAD))
+
     def test_drawing_rows_get_no_verdict(self) -> None:
         rows = [row(label="a", metric="tick_frame", scenario="open", p95_ms="9.0", method="tick-frame")]
         block = perf_chart._readme_block(rows)
         drawing = next(r for r in self.section(block, perf_chart.FRAME_HEAD) if "Drawing" in r)
         for mark in ("\U0001f534", "\U0001f7e1", "\U0001f7e2", "**", "▶"):
             self.assertNotIn(mark, drawing)
-        self.assertIn("**Checked against the limit: nothing over budget**", block)
+        self.assertIn("**Checked against the limit, drawn frame and simulation tables: nothing over budget**", block)
 
     def test_deck_rows_are_measured_on_the_deck_not_scaled(self) -> None:
         rows = [deck("d", "30.88", "35.86")]
@@ -367,13 +373,36 @@ class PerfChartTest(unittest.TestCase):
         block = perf_chart._readme_block(rows)
         answer = block.split("\n\n")[0]
         self.assertTrue(answer.startswith("**Does it run smoothly?**"))
-        for part in ("Steam Deck in Firefox", "58 frames per second", "0.62 long frames", "2026-11-22", "30.88 ms"):
+        for part in (
+            "Steam Deck in Firefox",
+            "58 frames per second",
+            "0.62 long frames",
+            "2026-11-22 build",
+            "30.88 ms",
+        ):
             self.assertIn(part, answer)
+        self.assertIn(perf_chart.DECK_RATES.build, answer)
+        self.assertIn("the slowest 1 in 20 frames needs up to 30.88 ms", answer)
+        self.assertNotIn("19 of 20", answer)
         self.assertIn(perf_chart.PLANNED_FIX, answer)
         later = perf_chart._readme_block([deck("d", "30.88", "35.86", date="2026-12-05")]).split("\n\n")[0]
         self.assertIn("2026-12-05", later)
         self.assertNotIn("58 frames per second", later)
         self.assertNotIn("Does it run smoothly", perf_chart._readme_block([mv("a", "1.0")]))
+
+    def test_answer_line_judges_the_rates_against_the_ledger_goal(self) -> None:
+        ledger = (Path(__file__).parent.parent / "docs/reference/performance.md").read_text(encoding="utf-8")
+        goal = next(line for line in ledger.splitlines() if line.startswith("| Steam Deck frame goal"))
+        self.assertIn(f"≥ {perf_chart.GOAL_FPS:g} frames per second, ≤ {perf_chart.GOAL_LONG_PER_S:g} long frame", goal)
+        rows = [deck("d", "30.88", "35.86", date=perf_chart.DECK_RATES.date)]
+        answer = perf_chart._readme_block(rows).split("\n\n")[0]
+        self.assertIn(
+            "goal asks for at least 57 frames per second and at most 1 long frame a second, so both pass", answer
+        )
+        self.assertIn("Both CPU limits are still over", answer)
+        inside = perf_chart._readme_block([deck("d", "10.0", "20.0", date=perf_chart.DECK_RATES.date)]).split("\n\n")[0]
+        self.assertIn("Both CPU limits hold", inside)
+        self.assertTrue(inside.startswith("**Does it run smoothly?** Yes:"))
 
     def test_ms_bar(self) -> None:
         self.assertEqual(perf_chart.BAR_CELLS, 10)
@@ -390,8 +419,14 @@ class PerfChartTest(unittest.TestCase):
             row(label="a", metric="combat_tick", scenario="hordes300", p95_ms="9.0"),
             row(label="a", metric="tick_frame", scenario="open", p95_ms="9.0", method="tick-frame"),
         ]
-        self.assertIn("**Checked against the limit: 1 of 2 areas over budget**", perf_chart._readme_block(rows))
-        self.assertIn("**Checked against the limit: nothing over budget**", perf_chart._readme_block([mv("a", "0.1")]))
+        self.assertIn(
+            "**Checked against the limit, drawn frame and simulation tables: 1 of 2 areas over budget**",
+            perf_chart._readme_block(rows),
+        )
+        self.assertIn(
+            "**Checked against the limit, drawn frame and simulation tables: nothing over budget**",
+            perf_chart._readme_block([mv("a", "0.1")]),
+        )
 
     def test_trend_rows_follow_the_owner_rule(self) -> None:
         rows = [
