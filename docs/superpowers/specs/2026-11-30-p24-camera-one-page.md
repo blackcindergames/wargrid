@@ -39,7 +39,7 @@ Fog at the new default was checked before any code with offscreen captures at 0.
 
 ## After the match
 
-Aimed at what the match shows: the camera limit about a quarter screen past the map edge (user, 2026-11-15); a rendered benchmark at the farthest stop (`--zoom 0.4454`, about 26 % more ground than 0.5); a pick test on infantry at the farthest stop; the web build with a trackpad (browsers deliver trackpad scroll and pinch as bursts of wheel events, so the one-stop-per-event wheel runs through all stops; known limit, the smallest fix is a cooldown between steps); whether fights at the screen edge should be heard at the far stops (world sounds drop beyond 1145 plane px from the centre, `sound_player.gd`); final numbers. Context cursors are the second slice, after a blocking War Room round on their look.
+Aimed at what the match shows: the camera limit about a quarter screen past the map edge (user, 2026-11-15); a rendered benchmark at the farthest stop (`--zoom 0.4454`, about 26 % more ground than 0.5); a pick test on infantry at the farthest stop; the web build with a trackpad (browsers deliver trackpad scroll and pinch as bursts of wheel events, so the one-stop-per-event wheel runs through all stops; known limit, the smallest fix is a cooldown between steps); whether fights at the screen edge should be heard at the far stops (world sounds drop beyond 1145 plane px from the centre, `sound_player.gd`); keyboard zoom and reset keys only if the match or a friend asks for them (user, 2026-11-30); final numbers. Context cursors are the second slice, after a blocking War Room round on their look.
 
 ## Challenges for the gate
 
