@@ -354,7 +354,7 @@ func test_start_note(runner) -> bool:
 		await HudTests._frames(runner)
 		var at: String = " at %s" % size
 		var line: Rect2 = HudTests._rect(main, LINE)
-		runner.check(main.get_node(LINE).visible and _note(main) == "Grey = fog: enemies hidden", "FV15 the match starts with the fog note%s, got '%s'" % [at, _note(main)])
+		runner.check(main.get_node(LINE).visible and _note(main) == "Dim ground = fog: enemies there are hidden", "FV15 the match starts with the fog note%s, got '%s'" % [at, _note(main)])
 		runner.check(Rect2(Vector2.ZERO, Vector2(size)).grow(-8.0).encloses(line) and line.size.y == 28.0, "FV15 the note sits inside the view, 28 high%s, got %s" % [at, line])
 		var panels: Dictionary = BaseScene.hud_panels(main)
 		for path: String in panels:

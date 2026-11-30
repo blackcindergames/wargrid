@@ -131,7 +131,7 @@ The player sees the whole map, but only the ground around their team's units and
 
 **Ghosts show nothing live.** A ghost anchors no effect and makes no building sound, since the real building may be gone. Its map health bar and its HUD panel bar are muted grey at the health last seen, the panel's right label reads `LAST SEEN m:ss` instead of live power (`HudModel._ghost_row`), and a ghost site keeps its last-seen build percent. A grey pile's label shows only its last-seen box count: the dock line (`docked`, `waiting`) is live and would show whose collectors are there.
 
-**The start note.** Once per scene, when the shown state has fog, the group line shows `Grey = fog: enemies hidden` for 6 s (`FOG_NOTE_MSEC`; Zero Hour's message line holds 7.5 s, and a group note's 2 s is too short to read on a first match). A rematch's `hud.reset()` hides it and it does not come back.
+**The start note.** Once per scene, when the shown state has fog, the group line shows `Dim ground = fog: enemies there are hidden` for 6 s (P22 round option B, user, 2026-11-30) (`FOG_NOTE_MSEC`; Zero Hour's message line holds 7.5 s, and a group note's 2 s is too short to read on a first match). A rematch's `hud.reset()` hides it and it does not come back.
 
 **Dev keys, offline only.** F5 cycles the brightness through 0.55, 0.65 and 0.75, F6 toggles the soft and hard edge, and F7 switches the view to the bot team's fog and back, so the owner can judge what the bot sees (debug builds only: it is a map hack, and `tools/export_build.sh` exports release builds, where `OS.is_debug_build()` is false) (the sound director is reset so the other team's buildings do not sound like a burst of placements). Each key shows its value in the group line. Online, `fog_key` declines them.
 

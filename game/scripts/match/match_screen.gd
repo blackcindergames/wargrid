@@ -44,7 +44,7 @@ const GLIDE_SNAP_PX: float = 4.0
 const DOCK_HEIGHT: float = 168.0
 # Screen px: a camera panned further off the Headquarters than this recentres on it instead of going back.
 const JUMP_NEAR_PX: float = 24.0
-const FOG_NOTE: String = "Grey = fog: enemies hidden"
+const FOG_NOTE: String = "Dim ground = fog: enemies there are hidden"
 # Zero Hour's message line holds 7.5 s; a first-match read needs more than the 2 s of a group note.
 const FOG_NOTE_MSEC: int = 6000
 static var factions: Dictionary = Registry.Factions.DEFAULT_SKIRMISH
