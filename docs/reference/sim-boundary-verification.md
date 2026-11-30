@@ -1356,6 +1356,31 @@ CI on the round 2 commit also failed `test_auto_pick_samples_tick_and_draw_time`
 - **Noted, SBR1's "answers like a fresh preview" half:** a stale grid from another gap does not change `ok` or `error` on this fixture, so with the origin dropped from the key the answer stays equal; the grid count is the guard (red with the origin dropped: 0 grids for the slid ghost). No small placement change made the answers differ.
 - **Reviewed, no change:** R8 counts 25 entries and mirrors the allowlist (Codex, Gemini); that is its job as the size guard of `INLINE_UNDER_SWITCH`.
 
+**Gate on the candidate `44929043` (night run 2026-11-30).** Run logs are private run logs.
+
+| Gate | Result on `44929043` |
+|---|---|
+| Per-task review, Finding 1 (Opus high, `755711cd..3ba55329`) | 0 P1/P2, 3 P3 (kind not pinned in the held key, PV1 lost its once-per-step evidence, ledger omitted the 30 ms bar); fixed in `0a4362ea` |
+| Gate review, Opus high, whole branch | 1 P2 (guide 13 counted 21 inline cases, code has 25), 6 P3; every claimed red mutation-confirmed |
+| Gate review, Gemini 4 Neon high (`agy`) | 0 P1/P2, 4 P3 (stale `_standing_grid`, RF3 operand order, guide 11 footer, PV1 mode claim) |
+| Gate review, Codex gpt-6.2-astra, read-only, added at the owner's word (user, 2026-11-30) | 1 P2 (`navigation_version` bumped before the unchanged-map return, perf only), 2 P3 (online SB3 forced inline loses the worker redraw, PV1 skipped steps), R8 mirror test flagged |
+| Fix round, union of the three | `1df60d5e`: see fix round 4 above |
+| Narrow Opus re-review of `1df60d5e` | 0 P1/P2, 4 docs P3; fixed in `44929043` |
+| Suite | 1956 cases, 166614 checks, 0 failures |
+| Suite, worker (`WARGRID_SIM_THREAD=1`) | 166607 checks, 0 failures |
+| `sh tools/run_checks.sh` | exit 0, 5 of 5 |
+| Worker digests | 4 matched |
+| Conformance | 97 passed |
+| Pump faults | 13 passed |
+| Pins | none moved |
+| Netplay, inline, every CI scenario | 28 of 28 `NETPLAY PASSED`, no reruns; worker online coverage is `test_online_scene.gd` `test_sb5a_worker_peer_against_inline_peer` (:2944) and the SB5b unsettled loopback (:3001) |
+| CI run 46503717930 | green on `821411ac` only, the tip before this night's fixes: all 16 jobs, Windows exported netplay 28 of 28 (exit 2304 on `58fd0089` not reproduced); `sh tools/compare_local_traces.sh 46503717930` exit 0, all replays matched |
+| Benchmark, label "Sim boundary review fixes" | recorded 27 rows, `PAIR GATE PASSED` 3 scenarios (all 6 pairs pass, medians 0.9937 to 0.9992 against limits 1.020 and 1.025); `BUDGET EXCEEDED` and `CEILING ALARM` on `hordes300`, report only (the user-accepted open dense row since 2026-11-07); load 1.43 at start, 1.82 at end, no Godot process at either end |
+
+The ledger rows `perf-history.csv` and `performance.md` are in the same commit. CI covers the old tip `821411ac`, not `44929043`.
+
+Owed before the merge: push the branch, CI on the new tip, then `sh tools/compare_local_traces.sh <run id>`. Owed after: a rendered benchmark rerun (the branch changes `game/scripts/`), and the Deck rerun of the three worker runs after SB6 Task 2 (it adds the Web Match Bench preset and the POST collector the run needs).
+
 Owed, after forcing online SB3 inline: its worker-mode checks of tick order, each tick's own sound results and visuals `[5, 6]` are no longer run in worker mode (Opus, Codex); only the pump-level order (`test_sb5a_two_notes_one_frame_pair_in_order`) still covers a worker. The synthesis' shown-latency metric for Finding 2 is not measured either. Worker mode was not restored tonight.
 
 Owed: the Deck rerun of the three worker runs (`team` load, the window of the SB5b Deck worker rows; expected CPU p95 within 18.22 to 18.60 ms and missed share at or below 0.0002). No Deck run this session.
