@@ -50,7 +50,7 @@ Early development; the latest build is on the [Releases](https://github.com/blac
 What is done and what comes next (generated from [packages](docs/packages.md) and [STATUS](docs/STATUS.md)):
 
 <!-- roadmap:begin -->
-**22 of 49 parts done**
+**22 of 50 parts done**
 
 | | What | State |
 | --- | --- | --- |
@@ -77,6 +77,7 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 | ✅ | Know what beats what | Done |
 | ✅ | Straight routes | Done |
 | ⏭ | First new units | Next |
+| 📋 | Bots that fight back | Planned |
 | 📋 | Fog of war | Planned |
 | 📋 | A camera like Zero Hour | Planned |
 | 📋 | See the whole map | Planned |
