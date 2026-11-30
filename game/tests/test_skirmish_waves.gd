@@ -8,7 +8,7 @@ const Simulation = preload("res://scripts/simulation/simulation.gd")
 const BotRules = preload("res://tests/test_bot_rules.gd")
 
 const RALLY := Vector2(43.5, 14.5)
-const FULL: int = 5
+const FULL: int = 6
 
 func cases() -> Array[Callable]:
 	return [test_lone_unit_waits_for_timeout, test_full_wave_releases_at_once, test_wave_shares_and_repicks_target, test_late_units_form_next_wave, test_target_score_battery_before_far_plant, test_target_score_distance_penalty, test_target_score_ties_lowest_id, test_target_score_classes, test_waves_deterministic, test_wave_leaves_masked_hole]

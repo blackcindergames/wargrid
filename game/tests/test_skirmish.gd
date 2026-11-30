@@ -80,7 +80,7 @@ func _decide(sim: RefCounted) -> void:
 
 func test_bot_cycles_unit_list(runner) -> bool:
 	var sim = Skirmish.create()
-	for tick in range(4000):
+	for tick in range(7100):
 		Skirmish.issue_opponent(sim)
 		sim.step()
 	var kinds: Array = []
@@ -171,7 +171,7 @@ func test_opponent_pays_and_retries(runner) -> bool:
 	var open_sites: int = 0
 	var most_queued: int = 0
 	var paused_resumed: bool = false
-	for tick in range(1, 3000):
+	for tick in range(1, 3700):
 		_decide(sim)
 		if tick == 100:
 			Economy.send(sim, {"player": 2, "type": "stop", "entity_ids": [3]})
@@ -186,9 +186,9 @@ func test_opponent_pays_and_retries(runner) -> bool:
 	runner.check(paused_resumed, "O1 a paused foundation is resumed by the lowest builder")
 	var final: Dictionary = sim.snapshot()
 	var kinds: Array = _built(final.buildings, 2).map(func(building: Dictionary) -> String: return building.kind)
-	runner.check(kinds == ["usa_power_plant", "usa_supply_center", "usa_barracks", "usa_factory"] and _built(final.buildings, 2).all(func(building: Dictionary) -> bool: return building.completed), "O1 all four structures completed in order")
+	runner.check(kinds == ["usa_power_plant", "usa_supply_center", "usa_barracks", "usa_factory", "usa_heavy_factory"] and _built(final.buildings, 2).all(func(building: Dictionary) -> bool: return building.completed), "O1 all five structures completed in order")
 	runner.check(most_queued <= 1, "O1 at most one queued unit per producer")
-	runner.check(_owned(final.entities, 2).any(func(unit: Dictionary) -> bool: return unit.kind == "usa_rifle_infantry") and _owned(final.entities, 2).any(func(unit: Dictionary) -> bool: return unit.kind == "usa_tank"), "O1 produced both unit kinds")
+	runner.check(_owned(final.entities, 2).any(func(unit: Dictionary) -> bool: return unit.kind == "usa_rifle_infantry") and _owned(final.entities, 2).any(func(unit: Dictionary) -> bool: return unit.kind == "usa_rocket_infantry"), "O1 produced both infantry kinds before the tanks")
 	runner.check(sim.snapshot().last_sequences.any(func(entry: Dictionary) -> bool: return entry.player == 2 and entry.sequence >= 5), "O1 sequences continue from the snapshot")
 	var poor = _world(100)
 	var before: Dictionary = poor.snapshot()

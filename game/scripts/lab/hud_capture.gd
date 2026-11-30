@@ -53,6 +53,7 @@ func shots() -> Array[Dictionary]:
 		_shot("rows-footer", _rows_held, "Click a kind"),
 		_shot("rows-one", _rows.bind([["china_tank", 12]]), "12 selected · 1 kind"),
 		_shot("rows-six", _rows.bind(_six_kinds()), "6 kinds", one),
+		_shot("rows-more", _rows.bind(HudTests.NINE), "+4 kinds", one),
 		_shot("collector-header", _rows.bind([["china_tank", 8], ["china_collector", 1]]), "1 idle collector"),
 		_shot("collector-depot", _collector.bind("usa"), "WAITING AT SUPPLY DEPOT"),
 		_shot("collector-cache", _collector.bind("frc"), "WAITING AT SUPPLY CACHE"),

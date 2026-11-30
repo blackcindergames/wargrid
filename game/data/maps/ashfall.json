@@ -381,14 +381,14 @@
     [1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1499,1492,1418,1304,1115,1026,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,995,1045,1165,1374,1461,1501,1503,1503,1496,1449,1364,1172,1065,998,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,994,1040,1151,1365,1471,1503,1501,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500]
   ],
   "starts": [
-    {"seat": 1, "cell": [21, 127], "slots": {"power_plant": [23, 125], "supply_center": [9, 139], "barracks": [23, 128], "factory": [19, 129], "command_center": [17, 123], "defence": [21, 125]}},
-    {"seat": 2, "cell": [69, 168], "slots": {"power_plant": [71, 166], "supply_center": [57, 180], "barracks": [71, 169], "factory": [67, 170], "command_center": [65, 164], "defence": [69, 166]}},
-    {"seat": 3, "cell": [127, 164], "slots": {"power_plant": [129, 162], "supply_center": [115, 176], "barracks": [129, 165], "factory": [125, 166], "command_center": [123, 160], "defence": [127, 162]}},
-    {"seat": 4, "cell": [174, 125], "slots": {"power_plant": [176, 123], "supply_center": [184, 137], "barracks": [176, 126], "factory": [172, 127], "command_center": [170, 121], "defence": [174, 123]}},
-    {"seat": 5, "cell": [177, 65], "slots": {"power_plant": [179, 63], "supply_center": [186, 53], "barracks": [179, 66], "factory": [175, 67], "command_center": [173, 61], "defence": [177, 63]}},
-    {"seat": 6, "cell": [123, 21], "slots": {"power_plant": [125, 19], "supply_center": [135, 10], "barracks": [125, 22], "factory": [121, 23], "command_center": [119, 17], "defence": [123, 19]}},
-    {"seat": 7, "cell": [70, 21], "slots": {"power_plant": [72, 19], "supply_center": [59, 9], "barracks": [72, 22], "factory": [68, 23], "command_center": [66, 17], "defence": [70, 19]}},
-    {"seat": 8, "cell": [18, 67], "slots": {"power_plant": [20, 65], "supply_center": [6, 55], "barracks": [20, 68], "factory": [16, 69], "command_center": [14, 63], "defence": [18, 65]}}
+    {"seat": 1, "cell": [21, 127], "slots": {"power_plant": [23, 125], "supply_center": [9, 139], "barracks": [23, 128], "factory": [19, 129], "command_center": [17, 123], "defence": [21, 125], "heavy_factory": [23, 131]}},
+    {"seat": 2, "cell": [69, 168], "slots": {"power_plant": [71, 166], "supply_center": [57, 180], "barracks": [71, 169], "factory": [67, 170], "command_center": [65, 164], "defence": [69, 166], "heavy_factory": [71, 172]}},
+    {"seat": 3, "cell": [127, 164], "slots": {"power_plant": [129, 162], "supply_center": [115, 176], "barracks": [129, 165], "factory": [125, 166], "command_center": [123, 160], "defence": [127, 162], "heavy_factory": [129, 168]}},
+    {"seat": 4, "cell": [174, 125], "slots": {"power_plant": [176, 123], "supply_center": [184, 137], "barracks": [176, 126], "factory": [172, 127], "command_center": [170, 121], "defence": [174, 123], "heavy_factory": [176, 129]}},
+    {"seat": 5, "cell": [177, 65], "slots": {"power_plant": [179, 63], "supply_center": [186, 53], "barracks": [179, 66], "factory": [175, 67], "command_center": [173, 61], "defence": [177, 63], "heavy_factory": [179, 69]}},
+    {"seat": 6, "cell": [123, 21], "slots": {"power_plant": [125, 19], "supply_center": [135, 10], "barracks": [125, 22], "factory": [121, 23], "command_center": [119, 17], "defence": [123, 19], "heavy_factory": [125, 25]}},
+    {"seat": 7, "cell": [70, 21], "slots": {"power_plant": [72, 19], "supply_center": [59, 9], "barracks": [72, 22], "factory": [68, 23], "command_center": [66, 17], "defence": [70, 19], "heavy_factory": [72, 25]}},
+    {"seat": 8, "cell": [18, 67], "slots": {"power_plant": [20, 65], "supply_center": [6, 55], "barracks": [20, 68], "factory": [16, 69], "command_center": [14, 63], "defence": [18, 65], "heavy_factory": [20, 71]}}
   ],
   "sources": [
     {"origin": [184, 4], "boxes": 400},

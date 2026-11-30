@@ -33,7 +33,7 @@ const BUTTON_STATES: Array[String] = ["normal", "hover", "pressed", "hover_press
 const SMALL: int = 12
 
 func cases() -> Array[Callable]:
-	return [test_theme_tokens, test_type_scale, test_no_rounding_or_shadow, test_match_surfaces_keep_their_size, test_hud_reads_only_its_input, test_side_effects_live_in_the_screen, test_power_reads_used_over_available, test_forecast_forms, test_hover_previews_the_purchase, test_build_button_hover_inset, test_swatch_slot_colour, test_strip_anchor_without_tick, test_strip_patches_values, test_strip_holds_while_on_the_card, test_strip_skips_refused_purchases, test_chip_stack, test_esc_chip_only_when_esc_opens_the_menu, test_menu_chip_keeps_its_width, test_menu_chip_opens_the_menu, test_online_notice_top_centre, test_stack_follows_size_changes, test_slab_rect, test_slab_china_with_overlays, test_armed_button_look, test_slab_order_buttons, test_slab_buttons_hold_still, test_production_runs, test_production_time_left, test_now_producing_reads, test_now_holds_under_pointer, test_hold_ends_with_another_producer, test_queue_fresh_after_kind_rows, test_after_next_list, test_unit_glyphs, test_cell_cost_clear_of_chip, test_newest_of_kind_skips_pending, test_shift_batch_size, test_shift_queues_five, test_pending_cancels_pick_distinct, test_now_cancels_on_either_click, test_held_now_after_a_lost_cancel, test_held_now_release_and_mark, test_after_next_forgets_a_hidden_hover, test_shift_counts_orders_in_flight, test_rematch_forgets_cancels, test_glyphs_warm_with_the_hud, test_cell_card_teaches_cancel, test_accidental_cancels_and_next_clicks, test_next_hover_hint, test_cancel_flashes, test_cancel_while_the_note_is_open, test_cells_count_without_a_bar, test_queue_full_at_9, test_right_click_cell_cancels_newest_of_kind, test_queue_cancels_in_one_frame, test_production_panel_layout, test_unload_row_above_the_orders, test_unload_needs_its_own_rider, test_card_by_selection, test_card_click_equals_key, test_card_lattice, test_cell_names_fit, test_cell_costs_by_credits, test_blocked_cells, test_blocked_press_equals_key, test_build_click_sounds, test_cell_card_timing, test_open_cell_card_waits_for_a_change, test_cell_card_lines, test_prerequisite_hint, test_counter_lines_match_damage, test_faction_guide_counters, test_counter_line_on_the_cell_card, test_right_labels_on_the_name_line, test_key_labels, test_floor_follows_a_resize, test_panel_states_layout, test_panel_values, test_panel_edge_colours, test_owner_colours_contrast, test_side_band_contrast, test_panel_edge_is_the_body_colour, test_kind_rows, test_six_kinds_at_most, test_roster_fits, test_row_click_narrows_and_shift_removes, test_rows_hold_under_the_pointer, test_rows_let_go_when_the_pointer_leaves_the_window, test_fresh_selection_over_the_panel_drops_the_hold, test_row_bar_is_the_health_sum, test_row_hover, test_rows_footer, test_collector_label_table, test_no_drop_off_label, test_collector_labels_in_a_mixed_army, test_idle_header, test_rebuild_count, test_unchanged_refresh_keeps_layout, test_refusal_line_place, test_refusal_timer_and_replace, test_accepted_answer_clears, test_placement_refusal_after_the_click_only, test_local_hints_on_the_line, test_esc_placement_layer, test_esc_attack_move_layer, test_esc_sub_grid_layer, test_esc_selection_layer, test_esc_inspection_layer, test_esc_layers_in_order, test_esc_in_the_frame_of_a_card_key, test_esc_and_back_in_one_frame, test_esc_during_a_drag_with_the_sub_grid_open, test_esc_as_the_builder_dies, test_ping_key_then_click_pings, test_ping_button_then_click_pings, test_armed_ping_esc_disarms, test_alt_click_ground_pings, test_alt_double_click_unit_sends_no_ping, test_ping_replaces_own_older, test_enemy_ping_not_shown, test_ping_expires_30s, test_edge_arrow_click_jumps, test_edge_arrow_outside_edge_band, test_ping_button_only_with_teammate, test_ping_full_frame_refusal_silent, test_ping_invalid_target_silent, test_ping_hud_layout, test_ping_in_dock_band_gets_arrow, test_accepted_ping_keeps_refusal_line, test_ping_hidden_after_teammate_left, test_alt_double_click_ground_pings_once, test_ping_in_leave_tick_applies, test_ping_esc_backs_out_one_layer, test_modes_disarm_ping, test_ping_chip_key_follows_layout, test_edge_arrow_jumps_on_release, test_own_ping_silent_teammate_heard]
+	return [test_theme_tokens, test_type_scale, test_no_rounding_or_shadow, test_match_surfaces_keep_their_size, test_hud_reads_only_its_input, test_side_effects_live_in_the_screen, test_power_reads_used_over_available, test_forecast_forms, test_hover_previews_the_purchase, test_build_button_hover_inset, test_swatch_slot_colour, test_strip_anchor_without_tick, test_strip_patches_values, test_strip_holds_while_on_the_card, test_strip_skips_refused_purchases, test_chip_stack, test_esc_chip_only_when_esc_opens_the_menu, test_menu_chip_keeps_its_width, test_menu_chip_opens_the_menu, test_online_notice_top_centre, test_stack_follows_size_changes, test_slab_rect, test_slab_china_with_overlays, test_armed_button_look, test_slab_order_buttons, test_slab_buttons_hold_still, test_production_runs, test_production_time_left, test_now_producing_reads, test_now_holds_under_pointer, test_hold_ends_with_another_producer, test_queue_fresh_after_kind_rows, test_after_next_list, test_unit_glyphs, test_cell_cost_clear_of_chip, test_newest_of_kind_skips_pending, test_shift_batch_size, test_shift_queues_five, test_pending_cancels_pick_distinct, test_now_cancels_on_either_click, test_held_now_after_a_lost_cancel, test_held_now_release_and_mark, test_after_next_forgets_a_hidden_hover, test_shift_counts_orders_in_flight, test_rematch_forgets_cancels, test_glyphs_warm_with_the_hud, test_cell_card_teaches_cancel, test_accidental_cancels_and_next_clicks, test_next_hover_hint, test_cancel_flashes, test_cancel_while_the_note_is_open, test_cells_count_without_a_bar, test_queue_full_at_9, test_right_click_cell_cancels_newest_of_kind, test_queue_cancels_in_one_frame, test_production_panel_layout, test_unload_row_above_the_orders, test_unload_needs_its_own_rider, test_card_by_selection, test_card_click_equals_key, test_card_lattice, test_cell_names_fit, test_cell_costs_by_credits, test_blocked_cells, test_blocked_press_equals_key, test_build_click_sounds, test_cell_card_timing, test_open_cell_card_waits_for_a_change, test_cell_card_lines, test_prerequisite_hint, test_counter_lines_match_damage, test_faction_guide_counters, test_counter_line_on_the_cell_card, test_right_labels_on_the_name_line, test_key_labels, test_floor_follows_a_resize, test_panel_states_layout, test_panel_values, test_panel_edge_colours, test_owner_colours_contrast, test_side_band_contrast, test_panel_edge_is_the_body_colour, test_kind_rows, test_kind_rows_cap, test_more_cell_bar_is_the_pooled_health, test_more_cell_clicks_and_holds, test_roster_fits, test_row_click_narrows_and_shift_removes, test_rows_hold_under_the_pointer, test_rows_let_go_when_the_pointer_leaves_the_window, test_fresh_selection_over_the_panel_drops_the_hold, test_row_bar_is_the_health_sum, test_row_hover, test_rows_footer, test_collector_label_table, test_no_drop_off_label, test_collector_labels_in_a_mixed_army, test_idle_header, test_rebuild_count, test_unchanged_refresh_keeps_layout, test_refusal_line_place, test_refusal_timer_and_replace, test_accepted_answer_clears, test_placement_refusal_after_the_click_only, test_local_hints_on_the_line, test_esc_placement_layer, test_esc_attack_move_layer, test_esc_sub_grid_layer, test_esc_selection_layer, test_esc_inspection_layer, test_esc_layers_in_order, test_esc_in_the_frame_of_a_card_key, test_esc_and_back_in_one_frame, test_esc_during_a_drag_with_the_sub_grid_open, test_esc_as_the_builder_dies, test_ping_key_then_click_pings, test_ping_button_then_click_pings, test_armed_ping_esc_disarms, test_alt_click_ground_pings, test_alt_double_click_unit_sends_no_ping, test_ping_replaces_own_older, test_enemy_ping_not_shown, test_ping_expires_30s, test_edge_arrow_click_jumps, test_edge_arrow_outside_edge_band, test_ping_button_only_with_teammate, test_ping_full_frame_refusal_silent, test_ping_invalid_target_silent, test_ping_hud_layout, test_ping_in_dock_band_gets_arrow, test_accepted_ping_keeps_refusal_line, test_ping_hidden_after_teammate_left, test_alt_double_click_ground_pings_once, test_ping_in_leave_tick_applies, test_ping_esc_backs_out_one_layer, test_modes_disarm_ping, test_ping_chip_key_follows_layout, test_edge_arrow_jumps_on_release, test_own_ping_silent_teammate_heard]
 
 # The match scene's economy column as skirmish.tscn has it; the Hud adds the rest.
 static func _economy() -> VBoxContainer:
@@ -556,7 +556,7 @@ func test_build_button_hover_inset(runner) -> bool:
 	var armed: StyleBoxFlat = plant.get_theme_stylebox("hover") as StyleBoxFlat
 	runner.check(plant.theme_type_variation == &"HudButtonArmed" and armed.border_color == _token("sel") and armed.border_width_left == 2, "SL9 the armed build cell keeps its cyan look under the pointer")
 	runner.check(plant.mouse_default_cursor_shape == Control.CURSOR_POINTING_HAND, "SL9 an armed cell keeps the pointing hand")
-	var well: Button = main.get_node("HUD/Economy/Card/S")
+	var well: Button = main.get_node("HUD/Economy/Card/D")
 	var fill: StyleBoxFlat = well.get_theme_stylebox("normal") as StyleBoxFlat
 	runner.check(fill.bg_color == Color("#0f1820") and fill.border_color == _token("line") and fill.border_width_left == 1 and fill.border_width_bottom == 1 and well.get_theme_stylebox("hover") == fill, "SL9 a well: the page's #0f1820 with a 1 px line outline (3-14), no hover look")
 	runner.check(well.mouse_default_cursor_shape == Control.CURSOR_ARROW, "SL9 a well keeps the arrow")
@@ -647,7 +647,7 @@ func test_strip_holds_while_on_the_card(runner) -> bool:
 		runner.check(_strip_now(main) == held, "TS7 on %s the slabs keep their held rects %s, got %s" % [row[0], held, _strip_now(main)])
 	runner.check(held[1].size.x > rest[1].size.x and held[2].size.x > rest[2].size.x and held[1].position == rest[1].position, "TS7 entering the card grows both slabs to their widest forecast, rest %s held %s" % [rest, held])
 	var plant: Rect2 = _cell(main, "china_power_plant").get_global_rect()
-	var well: Button = main.get_node("HUD/Economy/Card/S")
+	var well: Button = main.get_node("HUD/Economy/Card/D")
 	for spot: Array in [["the gap between two cells", Vector2(plant.end.x + 2.0, plant.get_center().y)], ["a well", well.get_global_rect().get_center()]]:
 		_move(port, spot[1])
 		await _frames(runner)
@@ -1273,7 +1273,7 @@ func _slab_world(runner, main, loaded: bool, credits: int = 50000) -> Dictionary
 # Every prerequisite `_slab_world` lacks, so no build or factory cell there is blocked by one.
 static func _prerequisites(main) -> void:
 	var sim = main.driver.pump.live()
-	for row: Array in [["usa_power_plant", Vector2i(17, 26)], ["usa_supply_center", Vector2i(2, 22)], ["china_supply_center", Vector2i(6, 26)], ["frc_supply_center", Vector2i(10, 26)], ["frc_barracks", Vector2i(14, 26)]]:
+	for row: Array in [["usa_power_plant", Vector2i(17, 26)], ["usa_supply_center", Vector2i(2, 22)], ["china_supply_center", Vector2i(6, 26)], ["frc_supply_center", Vector2i(10, 26)], ["frc_barracks", Vector2i(14, 26)], ["usa_factory", Vector2i(21, 26)], ["frc_factory", Vector2i(26, 26)]]:
 		Fixture.add_completed(sim, 1, row[0], row[1])
 	BaseScene.publish(main)
 
@@ -1556,7 +1556,7 @@ func _note_form_holds(runner) -> void:
 	runner.check(main._playtest.holds_match() and _queued(main, "stop").is_empty() and not main.orders._attack_move_mode, "SL4 the note form holds the match: Stop and Attack move do nothing")
 	var mixed: Array = ids.tanks + [ids.infantry]
 	_select(main, mixed)
-	for shift: bool in [false, true]: main.hud.row_clicked.emit("china_tank", shift)
+	for shift: bool in [false, true]: main.hud.row_clicked.emit(["china_tank"], shift)
 	runner.check(main.orders.selected_ids == mixed, "SL4 the note form holds the match: a kind-row click and Shift-click keep the selection, got %s" % [main.orders.selected_ids])
 	main.free()
 	overlays._end(saved)
@@ -2768,9 +2768,9 @@ func test_card_by_selection(runner) -> bool:
 		_select(main, case[1], case[2], case[3])
 		runner.check(_card(main) == case[4], "CD1 %s: the card %s, got %s" % [case[0], case[4], _card(main)])
 	_sub_grid(main, ids.builder)
-	runner.check(_card(main) == ["1000 Q Power Plant", "1500 W Supply Depot", "500 E Barracks", "2000 R Vehicle Factory", "1200 A Rotary Gun Tower", "", "", "", "", "", "", "V Back"], "CD1 Build: the China sub-grid with Back on V, got %s" % [_card(main)])
+	runner.check(_card(main) == ["1000 Q Power Plant", "1500 W Supply Depot", "500 E Barracks", "2000 R Vehicle Factory", "1200 A Rotary Gun Tower", "2000 S Tank Arsenal", "", "", "", "", "", "V Back"], "CD1 Build: the China sub-grid with Back on V, got %s" % [_card(main)])
 	_sub_grid(main, ids.frc_builder)
-	runner.check(_card(main) == ["", "1500 W Supply Cache", "500 E Barracks", "2500 R Vehicle Yard", "800 A Tunnel Hub", "", "", "", "", "", "", "V Back"], "CD1 Build: FRC's Q stays a well, got %s" % [_card(main)])
+	runner.check(_card(main) == ["", "1500 W Supply Cache", "500 E Barracks", "2500 R Vehicle Yard", "800 A Tunnel Hub", "2000 S Scrap Yard", "", "", "", "", "", "V Back"], "CD1 Build: FRC's Q stays a well, got %s" % [_card(main)])
 	# At 500 credits the Supply Cache cell is blocked and arms nothing.
 	_set_credits(main, 1500)
 	BaseScene.new().key(main, KEY_W)
@@ -3314,9 +3314,9 @@ func test_faction_guide_counters(runner) -> bool:
 					pairs += 1
 					var theirs: Dictionary = GuideModel.counters(other)
 					runner.check(mine.beats[other_faction].has(other) == theirs.weak[faction].has(kind), "FG1 %s beats %s exactly when %s lists it under Weak against" % [kind, other, other])
-	runner.check(pairs == 144, "FG1 144 combat pairs checked, got %d" % pairs)
-	runner.check(GuideModel.roster("usa") == ["usa_rifle_infantry", "usa_rocket_infantry", "usa_light_vehicle", "usa_tank", "usa_builder", "usa_collector"], "FG1 USA roster cheapest first, workers last, got %s" % [GuideModel.roster("usa")])
-	runner.check(GuideModel.roster("frc").count("frc_builder") == 1 and GuideModel.roster("frc").size() == 5, "FG1 the Laborer builds and gathers: listed once, got %s" % [GuideModel.roster("frc")])
+	runner.check(pairs == 225, "FG1 225 combat pairs checked, got %d" % pairs)
+	runner.check(GuideModel.roster("usa") == ["usa_rifle_infantry", "usa_rocket_infantry", "usa_light_vehicle", "usa_tank", "usa_heavy_tank", "usa_builder", "usa_collector"], "FG1 USA roster cheapest first, workers last, got %s" % [GuideModel.roster("usa")])
+	runner.check(GuideModel.roster("frc").count("frc_builder") == 1 and GuideModel.roster("frc").size() == 6, "FG1 the Laborer builds and gathers: listed once, got %s" % [GuideModel.roster("frc")])
 	var insurgent: Dictionary = GuideModel.counters("frc_rifle_infantry")
 	runner.check(insurgent.weak.usa.is_empty() and insurgent.closest_weak.usa == "" and insurgent.closest_weak.china == "china_tank", "FG1 the Insurgent's empty Weak against names the Rotary Gun Tank as closest, not the Rifleman it beats, got %s" % insurgent.closest_weak)
 	var rotary: Dictionary = GuideModel.counters("china_tank")
@@ -3760,7 +3760,7 @@ static func _panel_height(main) -> float:
 	return main.get_node("HUD/Hud/SelectionPanel").size.y
 
 static func _rows_height(kinds: int) -> float:
-	return [76.0, 98.0, 128.0, 128.0, 158.0, 158.0][kinds - 1]
+	return [76.0, 98.0, 128.0, 128.0, 158.0, 158.0][mini(kinds, 6) - 1]
 
 func test_kind_rows(runner) -> bool:
 	var main = await SkirmishTests.new()._setup(runner)
@@ -3781,7 +3781,7 @@ func test_kind_rows(runner) -> bool:
 		for kind: String in ROSTERS[faction]: groups.append([kind, 1])
 		groups.reverse()
 		_rows_world(main, groups)
-		var expected: Array = ROSTERS[faction].map(func(kind: String) -> String: return "Row_" + kind)
+		var expected: Array = _capped_rows(ROSTERS[faction])
 		runner.check(_row_names(main) == expected, "KR1 %s roster order %s, got %s" % [faction, expected, _row_names(main)])
 	_rows_world(main, [["china_tank", 12]])
 	await _frames(runner)
@@ -3799,27 +3799,123 @@ func _rows_contained(runner, main, label: String) -> void:
 		var count_rect: Rect2 = (row.get_node("Count") as Control).get_global_rect()
 		runner.check(not name_rect.intersects(count_rect), "KR2 %s: %s name and count do not meet, got %s %s" % [label, row.name, name_rect, count_rect])
 
-# A seventh kind needs the six-cell cap with `+N kinds` built first (hud-v5-layout.md, "Kind rows").
-func test_six_kinds_at_most(runner) -> bool:
-	var factions: Array = Registry.Factions.FACTIONS.keys()
-	factions.sort()
-	runner.check(factions == ["china", "frc", "usa"], "KC1 the definitions hold usa, china and frc, got %s" % [factions])
-	for faction: String in factions:
-		var count: int = _fielded_units(faction).size()
-		runner.check(count > 0, "KC1 %s fields no selectable unit kinds; the roster read is broken" % faction)
-		runner.check(count <= 6, "KC1 %s fields %d selectable unit kinds; past six, build the kind-row cap (`+N kinds`, docs/reference/hud-v5-layout.md \"Kind rows\") first" % [faction, count])
+const NINE: Array = [["usa_tank", 2], ["usa_light_vehicle", 1], ["usa_rifle_infantry", 3], ["usa_rocket_infantry", 1], ["usa_collector", 1], ["usa_builder", 1], ["china_tank", 2], ["china_rifle_infantry", 4], ["china_builder", 1]]
+const NINE_ORDER: Array = ["china_tank", "usa_light_vehicle", "usa_tank", "china_rifle_infantry", "usa_rifle_infantry", "usa_rocket_infantry", "usa_collector", "china_builder", "usa_builder"]
+const SEVEN_ORDER: Array = ["china_tank", "usa_light_vehicle", "usa_tank", "usa_rifle_infantry", "usa_rocket_infantry", "usa_collector", "usa_builder"]
+
+# The rows a roster-ordered kind list shows: past six, five kinds and the `+N kinds` cell (hud-v5-layout.md, "Kind rows").
+static func _capped_rows(kinds: Array) -> Array:
+	var names: Array = kinds.map(func(kind: String) -> String: return "Row_" + kind)
+	return names if names.size() <= 6 else names.slice(0, 5) + ["Row_more"]
+
+func test_kind_rows_cap(runner) -> bool:
+	var main = await SkirmishTests.new()._setup(runner)
+	var seven: Array = SEVEN_ORDER.map(func(kind: String) -> Array: return [kind, 1])
+	seven.reverse()
+	for case: Array in [[seven, SEVEN_ORDER, "7 selected · 7 kinds", "+2 kinds", "2"], [NINE, NINE_ORDER, "16 selected · 9 kinds", "+4 kinds", "4"]]:
+		var ids: Dictionary = _rows_world(main, case[0])
+		await _frames(runner)
+		var label: String = case[2]
+		runner.check(_row_names(main) == _capped_rows(case[1]), "KC1 %s: five kinds in roster order, then +N kinds, got %s" % [label, _row_names(main)])
+		var header: Label = _many(main, "Header") as Label
+		runner.check(header != null and header.text.begins_with(case[2]), "KC1 the header counts every kind, '%s', got '%s'" % [case[2], header.text if header != null else "none"])
+		var more: Button = _row(main, "more")
+		if more == null: continue
+		var first: Rect2 = _row(main, case[1][0]).get_global_rect()
+		var cell: Rect2 = more.get_global_rect()
+		runner.check(cell.size == Vector2(186, 26) and is_equal_approx(cell.position.x - first.position.x, 190.0) and is_equal_approx(cell.position.y - first.position.y, 60.0), "KC1 %s: the sixth cell is a 186x26 row, second column, third line, got %s from %s" % [label, cell, first])
+		var name_label: Label = more.get_node("Name")
+		var row_name: Label = _row(main, case[1][0]).get_node("Name")
+		runner.check(name_label.text == case[3] and (more.get_node("Count") as Label).text == case[4] and name_label.theme_type_variation == row_name.theme_type_variation, "KC1 %s: the cell reads '%s' with the summed count %s in the row's type, got '%s' %s" % [label, case[3], case[4], name_label.text, (more.get_node("Count") as Label).text])
+		runner.check(absf(_panel_height(main) - 158.0) <= 1.0 and _many(main, "Footer").is_visible_in_tree(), "KC1 %s: three lines, 158 high with the footer, got %.1f" % [label, _panel_height(main)])
+		_rows_contained(runner, main, label)
+		runner.check(ids.size() == case[1].size(), "KC1 fixture")
+	main.free()
 	return true
 
-# The start unit, then every unit its builds and the start building produce or spawn.
-static func _fielded_units(faction: String) -> Dictionary:
-	var row: Dictionary = Registry.faction(faction)
-	var kinds: Array = [row.get("start_unit", "")]
-	for building: String in Registry.kind(kinds[0]).get("builds", []) + [row.get("start_building", "")]:
-		kinds.append_array(Registry.kind(building).get("produces", []) + Registry.kind(building).get("spawns_on_complete", []))
-	var found: Dictionary = {}
-	for kind: String in kinds:
-		if Registry.kind(kind).has("class"): found[kind] = true
-	return found
+func test_more_cell_bar_is_the_pooled_health(runner) -> bool:
+	var main = await SkirmishTests.new()._setup(runner)
+	var ids: Dictionary = _rows_world(main, NINE)
+	var view: Dictionary = main.driver.current().view
+	var units: RefCounted = view.units
+	var collector: int = units.index_of(ids.usa_collector[0])
+	units.hp[collector] = units.max_hp[collector] / 2
+	var sums: Array = [0, 0]
+	for kind: String in NINE_ORDER.slice(5):
+		for id: int in ids[kind]:
+			sums[0] += units.hp[units.index_of(id)]
+			sums[1] += units.max_hp[units.index_of(id)]
+	_pick(main, _all(ids), -1, -1)
+	var more: Button = _row(main, "more")
+	runner.check(more != null, "KC2 the +4 kinds cell shows")
+	if more != null:
+		var bar: ColorRect = more.get_node("Track/Bar")
+		var pooled: float = float(sums[0]) / sums[1]
+		runner.check(pooled < 1.0 and is_equal_approx(bar.anchor_right, pooled) and bar.color == View.health_color(pooled), "KC2 the bar pools the four folded kinds' health, %.3f, got %.3f %s" % [pooled, bar.anchor_right, bar.color])
+	main.free()
+	return true
+
+func test_more_cell_clicks_and_holds(runner) -> bool:
+	var scene: Array = await _port_scene(runner)
+	var port: SubViewport = scene[2]
+	var main = scene[3]
+	var ids: Dictionary = _rows_world(main, NINE)
+	await _frames(runner)
+	var clicks: Array = []
+	main.hud.row_clicked.connect(func(kinds: Array, shift: bool) -> void: clicks.append([kinds, shift]))
+	var folded: Array = NINE_ORDER.slice(5)
+	var inside: Array[int] = []
+	var outside: Array[int] = []
+	for kind: String in ids: (inside if folded.has(kind) else outside).append_array(ids[kind])
+	inside.sort()
+	outside.sort()
+	var more: Control = _row(main, "more")
+	runner.check(more != null, "KC3 the +4 kinds cell shows")
+	if more == null:
+		_end_port(scene)
+		return true
+	_row_click(port, more, false)
+	await _frames(runner)
+	runner.check(clicks == [[folded, false]] and main.orders.selected_ids == inside, "KC3 a click keeps the four folded kinds, got %s %s" % [clicks, main.orders.selected_ids])
+	_pick(main, _all(ids), -1, -1)
+	_move(port, Vector2(900, 200))
+	await _frames(runner)
+	_row_click(port, _row(main, "more"), true)
+	await _frames(runner)
+	runner.check(clicks.back() == [folded, true] and main.orders.selected_ids == outside, "KC3 a shift-click removes the four folded kinds, got %s %s" % [clicks, main.orders.selected_ids])
+	_pick(main, _all(ids), -1, -1)
+	_move(port, Vector2(900, 200))
+	await _frames(runner)
+	_move(port, _row(main, "more").get_global_rect().get_center())
+	await _frames(runner)
+	var sim = main.driver.pump.live()
+	for id: int in ids[folded[0]]: sim.remove_object(id)
+	BaseScene.publish(main)
+	await _frames(runner)
+	var survivors: Array[int] = inside.filter(func(id: int) -> bool: return not ids[folded[0]].has(id))
+	_row_click(port, _row(main, "more"), false)
+	await _frames(runner)
+	runner.check(clicks.size() == 3 and main.orders.selected_ids == survivors, "KC4 one folded kind died under the pointer: a click still keeps the rest, got %s %s" % [clicks, main.orders.selected_ids])
+	_pick(main, _all(ids), -1, -1)
+	_move(port, Vector2(900, 200))
+	await _frames(runner)
+	_move(port, _row(main, "more").get_global_rect().get_center())
+	await _frames(runner)
+	for id: int in survivors: sim.remove_object(id)
+	BaseScene.publish(main)
+	await _frames(runner)
+	var held: Button = _row(main, "more")
+	runner.check(held != null and _row_names(main) == _capped_rows(NINE_ORDER.filter(func(kind: String) -> bool: return kind != folded[0])) and (held.get_node("Count") as Label).text == "0" and _colour(held.get_node("Name")) == _token("muted") and is_zero_approx((held.get_node("Track/Bar") as Control).anchor_right), "KC4 the folded kinds died under the pointer: the cell holds at 0, muted, empty bar, got %s" % [_row_names(main)])
+	if held != null:
+		var before: Array[int] = main.orders.selected_ids.duplicate()
+		_row_click(port, held, false)
+		await _frames(runner)
+		runner.check(clicks.size() == 3 and main.orders.selected_ids == before, "KC4 a click on the held cell changes nothing, got %s %s" % [clicks, main.orders.selected_ids])
+	_move(port, Vector2(900, 200))
+	await _frames(runner)
+	runner.check(_row_names(main) == NINE_ORDER.slice(0, 5).map(func(kind: String) -> String: return "Row_" + kind), "KC4 the pointer left: five kinds, no cell, got %s" % [_row_names(main)])
+	_end_port(scene)
+	return true
 
 func test_roster_fits(runner) -> bool:
 	var overlays = OverlayTests.new()
@@ -3890,7 +3986,7 @@ func test_row_click_narrows_and_shift_removes(runner) -> bool:
 	var ids: Dictionary = _rows_world(main, [["usa_tank", 2], ["usa_rifle_infantry", 3], ["usa_rocket_infantry", 1]])
 	await _frames(runner)
 	var clicks: Array = []
-	if main.hud.has_signal("row_clicked"): main.hud.row_clicked.connect(func(kind: String, shift: bool) -> void: clicks.append([kind, shift]))
+	main.hud.row_clicked.connect(func(kinds: Array, shift: bool) -> void: clicks.append([kinds, shift]))
 	var row: Control = _row(main, "usa_rifle_infantry")
 	runner.check(row != null, "KR3 the rifle row shows")
 	if row == null:
@@ -3898,7 +3994,7 @@ func test_row_click_narrows_and_shift_removes(runner) -> bool:
 		return true
 	_row_click(port, row, false)
 	await _frames(runner)
-	runner.check(clicks == [["usa_rifle_infantry", false]] and main.orders.selected_ids == ids.usa_rifle_infantry, "KR3 a click narrows to the riflemen, got %s %s" % [clicks, main.orders.selected_ids])
+	runner.check(clicks == [[["usa_rifle_infantry"], false]] and main.orders.selected_ids == ids.usa_rifle_infantry, "KR3 a click narrows to the riflemen, got %s %s" % [clicks, main.orders.selected_ids])
 	_pick(main, _all(ids), -1, -1)
 	_move(port, Vector2(900, 200))
 	await _frames(runner)
@@ -3906,7 +4002,7 @@ func test_row_click_narrows_and_shift_removes(runner) -> bool:
 	await _frames(runner)
 	var rest: Array[int] = ids.usa_rifle_infantry + ids.usa_rocket_infantry
 	rest.sort()
-	runner.check(clicks.back() == ["usa_tank", true] and main.orders.selected_ids == rest, "KR3 a shift-click removes the tanks, got %s %s" % [clicks, main.orders.selected_ids])
+	runner.check(clicks.back() == [["usa_tank"], true] and main.orders.selected_ids == rest, "KR3 a shift-click removes the tanks, got %s %s" % [clicks, main.orders.selected_ids])
 	_pick(main, _all(ids), -1, -1)
 	_move(port, Vector2(900, 200))
 	await _frames(runner)

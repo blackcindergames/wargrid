@@ -4,12 +4,14 @@ signal cell_pressed(action: String, shift: bool)
 signal entry_cancelled(entry_id: int)
 signal cancel_build_pressed()
 signal menu_pressed()
-signal row_clicked(kind: String, shift: bool)
+signal row_clicked(kinds: Array, shift: bool)
 signal producer_pressed(id: int, jump: bool)
 signal ping_pressed()
 
 # Wider notices wrap, so a long desync path grows down, clear of the chips at 1280.
 const NOTICE_WIDTH: float = 600.0
+# Three lines of two (hud-v5-layout.md, "Kind rows"); past six kinds the last cell folds the rest.
+const ROW_CELLS: int = 6
 const PAD_LEFT: float = 12.0
 const PAD_Y: float = 8.0
 const GAP: int = 4
@@ -1312,14 +1314,19 @@ func _show_rows(view: Dictionary, ids: Array[int], seat: int, bright: bool) -> v
 		for kind: String in _counts:
 			if not kinds.has(kind): kinds.append(kind)
 	kinds.sort_custom(func(a: String, b: String) -> bool: return HudModel.roster_key(a) < HudModel.roster_key(b))
+	var cells: Array = kinds.map(func(kind: String) -> Array: return [kind])
+	if cells.size() > ROW_CELLS: cells = cells.slice(0, ROW_CELLS - 1) + [kinds.slice(ROW_CELLS - 1)]
 	if kinds != _counts.keys():
 		for row: Node in _rows.get_children(): row.free()
-		for kind: String in kinds: _kind_row(kind)
+		for cell: Array in cells: _kind_row(cell)
 	_counts = {}
-	for kind: String in kinds:
-		var sums: Array = live.get(kind, [0, 0, 1])
-		_counts[kind] = sums[0]
-		_fill_row(_rows.get_node("Row_" + kind), sums[0], float(sums[1]) / sums[2])
+	for kind: String in kinds: _counts[kind] = live.get(kind, [0])[0]
+	for cell: Array in cells:
+		var sums: Array = [0, 0, 0]
+		for kind: String in cell:
+			var stats: Array = live.get(kind, [0, 0, 0])
+			for i in 3: sums[i] += stats[i]
+		_fill_row(_rows.get_node(_row_name(cell)), sums[0], float(sums[1]) / maxi(sums[2], 1))
 	var idle: int = _labels.values().filter(HudModel.is_idle).size()
 	var header: String = "%d selected · %d %s" % [ids.size(), live.size(), "kind" if live.size() == 1 else "kinds"]
 	if idle > 0: header += " · %d idle %s" % [idle, "collector" if idle == 1 else "collectors"]
@@ -1328,20 +1335,24 @@ func _show_rows(view: Dictionary, ids: Array[int], seat: int, bright: bool) -> v
 	_panel.visible = true
 	_set_edge(View.owner_color(seat, bright))
 
-func _kind_row(kind: String) -> void:
+static func _row_name(cell: Array) -> String:
+	return "Row_" + cell[0] if cell.size() == 1 else "Row_more"
+
+# A cell holds one kind, or the kinds past the fifth folded into `+N kinds`.
+func _kind_row(cell: Array) -> void:
 	var row := Button.new()
-	row.name = "Row_" + kind
+	row.name = _row_name(cell)
 	row.focus_mode = FOCUS_NONE
 	row.custom_minimum_size = Vector2(186, 26)
 	row.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	for look: String in _row_looks: row.add_theme_stylebox_override(look, _row_looks[look])
-	row.gui_input.connect(_row_input.bind(row, kind))
+	row.gui_input.connect(_row_input.bind(row, cell))
 	# Deferred: a row freed under the pointer exits during the rebuild itself.
 	row.mouse_exited.connect(_release_hold, CONNECT_DEFERRED)
 	row.mouse_entered.connect(_inset_track.bind(row, true, 3.0))
 	row.mouse_exited.connect(_inset_track.bind(row, false, 3.0))
 	_rows.add_child(row)
-	var title: Label = _label(row, "Name", &"HudRow", Registry.kind(kind).get("display_name", kind))
+	var title: Label = _label(row, "Name", &"HudRow", Registry.kind(cell[0]).get("display_name", cell[0]) if cell.size() == 1 else "+%d kinds" % cell.size())
 	title.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	title.offset_left = 8
 	title.offset_right = -36
@@ -1382,12 +1393,12 @@ func _fill_row(row: Button, count: int, fraction: float) -> void:
 	if bar.color != colour: bar.color = colour
 
 # The release reaches the pressed row wherever it lands, so only one inside that row counts.
-func _row_input(event: InputEvent, row: Button, kind: String) -> void:
+func _row_input(event: InputEvent, row: Button, kinds: Array) -> void:
 	var click := event as InputEventMouseButton
-	if click == null or click.button_index != MOUSE_BUTTON_LEFT or click.pressed or _counts.get(kind, 0) == 0: return
+	if click == null or click.button_index != MOUSE_BUTTON_LEFT or click.pressed or kinds.all(func(kind: String) -> bool: return _counts.get(kind, 0) == 0): return
 	if not Rect2(Vector2.ZERO, row.size).has_point(click.position): return
 	# Deferred: the repaint it causes may free this row, which is still inside its own input.
-	row_clicked.emit.call_deferred(kind, click.shift_pressed)
+	row_clicked.emit.call_deferred(kinds, click.shift_pressed)
 
 # The track would cover the hover frame's bottom edge.
 func _inset_track(row: Button, hovered: bool, height: float) -> void:

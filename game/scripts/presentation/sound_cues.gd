@@ -34,7 +34,7 @@ const CUES := {
 }
 
 # No catch-all: a new weapon needs a row (spec section 2).
-const SHOT_BY_WEAPON := {"rifle": "rifle_burst", "militia_gun": "carbine", "scout_gun": "usa_mg", "pickup_gun": "frc_mg", "tunnel_gun": "frc_mg", "rotary_gun": "china_rotary", "rotary_tower_gun": "china_rotary_tower", "cannon": "cannon", "pickup_cannon": "frc_cannon", "light_tank_gun": "frc_cannon", "light_tank_gun_plus": "frc_cannon", "rocket": "launch", "battery": "usa_battery", "pickup_rocket": "frc_launch"}
+const SHOT_BY_WEAPON := {"rifle": "rifle_burst", "militia_gun": "carbine", "scout_gun": "usa_mg", "pickup_gun": "frc_mg", "tunnel_gun": "frc_mg", "rotary_gun": "china_rotary", "rotary_tower_gun": "china_rotary_tower", "cannon": "cannon", "pickup_cannon": "frc_cannon", "light_tank_gun": "frc_cannon", "light_tank_gun_plus": "frc_cannon", "rocket": "launch", "battery": "usa_battery", "pickup_rocket": "frc_launch", "twin_gun": "china_cannon", "scrap_gun": "frc_cannon", "scrap_gun_1": "frc_cannon", "scrap_gun_2": "frc_cannon"}
 # Zero Hour gives every faction its own fire sound; these weapons are shared between factions here.
 const SHOT_BY_FACTION := {"frc": {"rifle": "frc_rifle", "rocket": "frc_launch"}, "china": {"cannon": "china_cannon", "rocket": "china_launch"}}
 const SHOT_BY_DAMAGE := {"small_arms": "carbine", "rapid_fire": "carbine", "gattling": "carbine", "armor_piercing": "cannon", "infantry_missile": "launch", "explosion": "launch"}

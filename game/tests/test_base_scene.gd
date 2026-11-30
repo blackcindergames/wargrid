@@ -683,7 +683,7 @@ func test_build_menu_from_capabilities(runner) -> bool:
 	main.orders.selected_ids.assign([1])
 	publish(main)
 	key(main,HudModel.BUILD_KEY)
-	runner.check(_menu_texts(main) == ["Q 800 Power Plant","W 2000 Supply Depot","E 600 Barracks","R 2000 Vehicle Factory","A 1000 Missile Battery"],"M1 the builder's sub-grid lists its builds by role, got %s" % [_menu_texts(main)])
+	runner.check(_menu_texts(main) == ["Q 800 Power Plant","W 2000 Supply Depot","E 600 Barracks","R 2000 Vehicle Factory","A 1000 Missile Battery","S 2000 Armor Works"],"M1 the builder's sub-grid lists its builds by role, got %s" % [_menu_texts(main)])
 	main.orders.selected_ids.clear()
 	main.orders.selected_building_id = factory
 	main._refresh()

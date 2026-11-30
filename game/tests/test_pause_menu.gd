@@ -328,7 +328,7 @@ func test_faction_guide_page(runner) -> bool:
 	runner.check(sizes.size() == 1, "G1 the guide keeps one size on every tab and unit, got %s" % [sizes])
 	guide.find_child("Tab_usa", true, false).pressed.emit()
 	await runner.process_frame
-	runner.check(guide.faction == "usa" and not guide.find_child("Tab_china", true, false).button_pressed and guide.find_child("Roster", true, false).get_child_count() == 6, "G1 the USA tab shows USA's six units")
+	runner.check(guide.faction == "usa" and not guide.find_child("Tab_china", true, false).button_pressed and guide.find_child("Roster", true, false).get_child_count() == 7, "G1 the USA tab shows USA's seven units")
 	(guide.find_child("Roster", true, false).get_node("usa_rocket_infantry") as Button).pressed.emit()
 	await runner.process_frame
 	var words: Array = guide.find_child("Counters", true, false).find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
@@ -683,7 +683,7 @@ func test_controls_list_keys_work(runner) -> bool:
 					runner.check(main._perf.visible != shown, "%s toggles the overlay" % label)
 					_press(main, press)
 	runner.check(probed == PROBES, "CL2 every key row has its probe and every probe its row, got %s" % [probed])
-	runner.check(placed == ["Q", "W", "E", "R", "A"], "CL2 the grid keys place every builder's buildings, got %s" % [placed])
+	runner.check(placed == ["Q", "W", "E", "R", "A", "S"], "CL2 the grid keys place every builder's buildings, got %s" % [placed])
 	main.free()
 	return true
 

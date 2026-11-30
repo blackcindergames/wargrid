@@ -8,7 +8,7 @@ const CombatDefinitions = preload("res://scripts/simulation/combat_definitions.g
 const Simulation = preload("res://scripts/simulation/simulation.gd")
 
 func cases() -> Array[Callable]:
-	return [test_weapon_tiers_share_range, test_crate_drop_rules, test_killer_is_first_lethal_shot, test_crate_expires, test_weapon_salvager_tiers, test_money_salvagers, test_salvage_same_tick_cases, test_pickup_splash_vs_infantry, test_crate_drops_when_killer_dies_same_volley, test_crate_in_fog_not_in_view]
+	return [test_weapon_tiers_share_range, test_crate_drop_rules, test_killer_is_first_lethal_shot, test_crate_expires, test_weapon_salvager_tiers,test_scrap_tank_cadence, test_money_salvagers, test_salvage_same_tick_cases, test_pickup_splash_vs_infantry, test_crate_drops_when_killer_dies_same_volley, test_crate_in_fog_not_in_view]
 
 # P22: a crate on a grey cell stays out of the team's view, or the fog would show where a vehicle died.
 func test_crate_in_fog_not_in_view(runner) -> bool:
@@ -62,7 +62,7 @@ func _kill(killers: Array, victim_kind: String, victim_hp: int = 1) -> Array:
 
 func test_weapon_tiers_share_range(runner) -> bool:
 	var tiered: Array = Registry.units().filter(func(kind: String) -> bool: return Registry.kind(kind).has("weapon_tiers"))
-	runner.check(tiered.size() == 2, "Sv1 two kinds have weapon tiers")
+	runner.check(tiered.size() == 3, "Sv1 three kinds have weapon tiers")
 	for kind: String in tiered:
 		var row: Dictionary = Registry.kind(kind)
 		var weapons: Array = row.weapon_tiers.map(func(name: String) -> Dictionary: return CombatDefinitions.weapon(name))
@@ -289,4 +289,22 @@ func test_crate_drops_when_killer_dies_same_volley(runner) -> bool:
 		if not sim._entities.has(foe): break
 	runner.check(not sim._entities.has(pickup) and not sim._entities.has(foe), "Sv9 both vehicles died on one tick")
 	runner.check(_crates(sim).size() == 1, "Sv9 the lower-id killer died with its victim and the crate still drops: %s" % [_crates(sim)])
+	return true
+
+func test_scrap_tank_cadence(runner) -> bool:
+	for row in [[0, [60, 60, 60]], [1, [45, 45, 45]], [2, [23, 3, 23]]]:
+		var sim = _world()
+		var tank: int = sim.spawn(1, Vector2(10.5, 10.5), "frc_heavy_tank")
+		var target: int = sim.spawn(2, Vector2(10.5, 15.5), "usa_rifle_infantry")
+		_quiet(sim, target)
+		sim._entities[target].hp = 100000000
+		sim._entities[tank].combat.tier = row[0]
+		_attack(sim, [tank], target)
+		var ticks: Array = []
+		for tick in range(200):
+			sim.step()
+			for shot in _shots(sim, tank): ticks.append(shot.tick)
+		var gaps: Array = []
+		for index in range(1, mini(ticks.size(), 4)): gaps.append(ticks[index] - ticks[index - 1])
+		runner.check(gaps == row[1], "Sv8 Scrap Tank tier %d fires with gaps %s, got %s" % [row[0], row[1], gaps])
 	return true

@@ -6,11 +6,11 @@ const ScriptedHuman = preload("res://scripts/simulation/scripted_human.gd")
 const StateHash = preload("res://scripts/simulation/state_hash.gd")
 const Economy = preload("res://tests/economy_fixture.gd")
 
-const TICK_LIMIT: int = 18000
-const TERMINAL_TICK: int = 6562
+const TICK_LIMIT: int = 30000
+const TERMINAL_TICK: int = 21549
 const WINNER: int = 1
 
-const S1_CORE_SERIES: int = 1197698284796597130
+const S1_CORE_SERIES: int = 8939194406522463794
 
 func cases() -> Array[Callable]:
 	return [test_mirror_match_script, test_skirmish_core_series, test_china_skirmish_match, test_frc_skirmish_match]
@@ -99,13 +99,13 @@ func test_mirror_match_script(runner) -> bool:
 	runner.check(diverged == -1, "S1 two fresh worlds stay identical, first divergence " + str(diverged))
 	runner.check(terminal == TERMINAL_TICK and end.match.winner == WINNER and end.match.ended_tick == TERMINAL_TICK and end.tick == TERMINAL_TICK + 1, "S1 pinned outcome, got " + str(terminal) + " " + str(end.match))
 	# Fog: seat 2's start-spot scout pulls the scripted human's army after it at tick 2610, so seat 1 attacks before seat 2's first wave.
-	runner.check(terminal >= 6000 and terminal <= TICK_LIMIT - 1, "S1 terminal inside the six-minute window")
+	runner.check(terminal >= 6000 and terminal <= TICK_LIMIT - 1, "S1 terminal inside the twelve-minute window")
 	runner.check([1, 2].all(func(owner: int) -> bool: return Skirmish.build_order(Skirmish.default_faction()).all(func(kind: String) -> bool: return kinds.get(owner, {}).has(kind))) and not first.values().has(-1) and first.values().all(func(tick: int) -> bool: return tick < terminal), "S1 economy, production and combat all happened before the end, got " + str(first) + " " + str(kinds))
 	runner.check(deposits[1] > 0 and deposits[2] > 0 and boxes_ok and negatives == 0, "S1 both owners deposited, supply conserved, nothing negative: " + str(deposits))
 	return true
 
 const CHINA_TICK_CAP: int = 45000
-const CHINA_TERMINAL_TICK: int = 21233
+const CHINA_TERMINAL_TICK: int = 10337
 const CHINA_WINNER: int = 1
 
 func test_china_skirmish_match(runner) -> bool:
@@ -143,8 +143,8 @@ func test_china_skirmish_match(runner) -> bool:
 
 # No end-game income yet: supply runs out and bots grind (blueprint M8 "End-game income").
 const FRC_TICK_CAP: int = 50000
-const FRC_TERMINAL_TICK: int = 26904
-const FRC_WINNER: int = 2
+const FRC_TERMINAL_TICK: int = 13025
+const FRC_WINNER: int = 1
 
 func test_frc_skirmish_match(runner) -> bool:
 	var sim = Economy.reveal(Skirmish.create(true, "ai", {1: "frc", 2: "usa"}))

@@ -105,7 +105,9 @@ func _cues(requests: Array[Dictionary]) -> Array:
 	return requests.map(func(request: Dictionary) -> String: return request.cue)
 
 func test_every_weapon_and_kind_has_a_cue(runner) -> bool:
+	for weapon: String in Shared.WEAPONS: runner.check(Cues.SHOT_BY_WEAPON.has(weapon), "SD5 %s has its own SHOT_BY_WEAPON row, not the damage-type fallback" % weapon)
 	for weapon: String in Shared.WEAPONS: runner.check(Cues.shot_cue(weapon) != "", "SD5 %s has a shot cue, got ''" % weapon)
+	runner.check(Cues.shot_cue("twin_gun", "china") == "china_cannon" and Cues.shot_cue("scrap_gun_2", "frc") == "frc_cannon", "SD5 the Twin-Gun fires the China cannon, the Scrap guns the FRC cannon")
 	var kinds: Array[String] = Registry.units() + Registry.buildings()
 	for kind in kinds:
 		var tiers: Array = Registry.kind(kind).get("weapon_tiers", [])

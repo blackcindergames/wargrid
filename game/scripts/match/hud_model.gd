@@ -67,7 +67,7 @@ const PING_KEY: Key = KEY_G
 # The card owns every unmodified key of its Q W E R / A S D F / Z X C V position grid.
 const GRID_KEYS: Array[Key] = [KEY_Q, KEY_W, KEY_E, KEY_R, KEY_A, KEY_S, KEY_D, KEY_F, KEY_Z, KEY_X, KEY_C, KEY_V]
 # One cell per role in every faction (user, 2026-11-15); a building names its role in `slot`, a unit after its faction prefix.
-const CELL_KEYS := {"power_plant": KEY_Q, "supply_center": KEY_W, "barracks": KEY_E, "factory": KEY_R, "defence": KEY_A, "builder": KEY_Q, "collector": KEY_Q, "rifle_infantry": KEY_Q, "rocket_infantry": KEY_W, "light_vehicle": KEY_Q, "tank": KEY_W}
+const CELL_KEYS := {"power_plant": KEY_Q, "supply_center": KEY_W, "barracks": KEY_E, "factory": KEY_R, "heavy_factory": KEY_S, "defence": KEY_A, "builder": KEY_Q, "collector": KEY_Q, "rifle_infantry": KEY_Q, "rocket_infantry": KEY_W, "light_vehicle": KEY_Q, "tank": KEY_W, "heavy_tank": KEY_Q}
 
 static func role(kind: String) -> String:
 	return Registry.kind(kind).get("slot", kind.substr(kind.find("_") + 1))
@@ -135,12 +135,14 @@ const COUNTER_INTENDED := {
 	"usa_rifle_infantry": [["infantry"], ["tanks"]], "china_rifle_infantry": [["infantry"], ["tanks"]], "frc_rifle_infantry": [["infantry"], ["tanks"]],
 	"usa_rocket_infantry": [["tanks", "light vehicles"], ["infantry"]], "china_rocket_infantry": [["tanks", "light vehicles"], ["infantry"]], "frc_rocket_infantry": [["tanks", "light vehicles"], ["infantry"]],
 	"usa_light_vehicle": [["infantry"], ["tanks"]], "frc_light_vehicle": [["infantry"], ["tanks"]], "china_tank": [["infantry"], ["tanks"]],
-	"usa_tank": [["light vehicles"], []], "china_light_vehicle": [["light vehicles"], []], "frc_tank": [["light vehicles"], []]}
+	"usa_tank": [["light vehicles"], []], "china_light_vehicle": [["light vehicles"], []], "frc_tank": [["light vehicles"], []],
+	"usa_heavy_tank": [["light vehicles", "tanks"], ["infantry"]], "china_heavy_tank": [["light vehicles", "tanks"], ["infantry"]], "frc_heavy_tank": [["light vehicles", "tanks"], ["infantry"]]}
 # The cell card's counter line: the COUNTER_INTENDED claims its damage numbers hold (test_hud.gd CL1 derives every one).
 const COUNTER_LINES := {
 	"usa_rocket_infantry": "Beats tanks · Weak against infantry", "china_rocket_infantry": "Beats tanks · Weak against infantry", "frc_rocket_infantry": "Beats tanks · Weak against infantry",
 	"usa_light_vehicle": "Weak against tanks", "frc_light_vehicle": "Weak against tanks", "china_tank": "Good against infantry at full spin · Weak against tanks",
-	"usa_tank": "Beats light vehicles", "china_light_vehicle": "Beats light vehicles", "frc_tank": "Beats light vehicles"}
+	"usa_tank": "Beats light vehicles", "china_light_vehicle": "Beats light vehicles", "frc_tank": "Beats light vehicles",
+	"usa_heavy_tank": "Beats light vehicles · Weak against infantry", "china_heavy_tank": "Beats light vehicles · Weak against infantry", "frc_heavy_tank": "Beats light vehicles · Weak against infantry"}
 
 const SLAB_WIDTH: float = 432.0
 const SLAB_CONTENT: float = SLAB_WIDTH - 20.0

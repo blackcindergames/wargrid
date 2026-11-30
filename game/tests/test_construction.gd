@@ -5,7 +5,7 @@ const Fixture = preload("res://tests/economy_fixture.gd")
 const Simulation = preload("res://scripts/simulation/simulation.gd")
 
 func cases() -> Array[Callable]:
-	return [test_preview_and_placement,test_travel_and_work,test_pause_resume_builder_loss,test_cancel_refund,test_competing_build_commands,test_prerequisites_and_power,test_construction_power_transition,test_build_navigation_cost]
+	return [test_preview_and_placement,test_travel_and_work,test_pause_resume_builder_loss,test_cancel_refund,test_competing_build_commands,test_prerequisites_and_power,test_construction_power_transition,test_build_navigation_cost,test_heavy_building_needs_a_factory]
 
 func place(sim, origin: Array = [8,4]) -> Dictionary:
 	return Fixture.send(sim,{"type":"build","builder_id":1,"building_kind":"usa_power_plant","origin":origin})
@@ -217,4 +217,14 @@ func test_build_navigation_cost(runner) -> bool:
 	runner.check(sim.snapshot().buildings.size() == 1 and sim.navigation_builds() == before and sim.navigation_local_updates() == local + 1,"Cn8 placement updates in place, got " + str(sim.navigation_builds() - before))
 	var expected = Simulation.new(sim._union_cells(),Vector2i(32,32))
 	runner.check(sim.snapshot().map == expected.snapshot().map,"Cn8 reused grid equals a rebuilt one")
+	return true
+
+func test_heavy_building_needs_a_factory(runner) -> bool:
+	var sim = Fixture.make_world(50000)
+	Fixture.build(runner,sim,"usa_power_plant",Vector2i(5,5))
+	Fixture.build(runner,sim,"usa_supply_center",Vector2i(10,4))
+	var early: Dictionary = sim.preview_build(1,1,"usa_heavy_factory",Vector2i(22,4))
+	runner.check(not early.ok and early.error == "Missing completed prerequisite","Cn9 no Armor Works before a vehicle factory, got " + str(early.get("error")))
+	Fixture.build(runner,sim,"usa_factory",Vector2i(16,4))
+	runner.check(sim.preview_build(1,1,"usa_heavy_factory",Vector2i(22,4)).ok,"Cn9 the Armor Works can be placed once the factory stands")
 	return true

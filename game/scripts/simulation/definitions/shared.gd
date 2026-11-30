@@ -26,6 +26,10 @@ const WEAPONS := {
 	"tunnel_gun": {"damage": 15000, "damage_type": "small_arms", "range": 7.0, "delay_ticks": 8, "clip_size": 0, "reload_ticks": 0, "secondary_radius": 0.0, "secondary_damage": 0, "primary_radius": 0.0, "affects": []},
 	"light_tank_gun": {"damage": 20000, "damage_type": "armor_piercing", "range": 6.0, "delay_ticks": 30, "clip_size": 0, "reload_ticks": 0, "secondary_radius": 0.0, "secondary_damage": 0, "primary_radius": 0.2, "affects": ["allies", "enemies", "neutrals"]},
 	"light_tank_gun_plus": {"damage": 25000, "damage_type": "armor_piercing", "range": 6.0, "delay_ticks": 30, "clip_size": 0, "reload_ticks": 0, "secondary_radius": 0.0, "secondary_damage": 0, "primary_radius": 0.2, "affects": ["allies", "enemies", "neutrals"]},
+	"twin_gun": {"damage": 80000, "damage_type": "armor_piercing", "range": 7.0, "delay_ticks": 9, "clip_size": 2, "reload_ticks": 60, "primary_radius": 0.2, "secondary_radius": 0.0, "secondary_damage": 0, "affects": ["allies", "enemies", "neutrals"]},
+	"scrap_gun": {"damage": 60000, "damage_type": "armor_piercing", "range": 6.8, "delay_ticks": 60, "clip_size": 2, "reload_ticks": 60, "primary_radius": 0.2, "secondary_radius": 0.0, "secondary_damage": 0, "affects": ["allies", "enemies", "neutrals"]},
+	"scrap_gun_1": {"damage": 60000, "damage_type": "armor_piercing", "range": 6.8, "delay_ticks": 45, "clip_size": 2, "reload_ticks": 45, "primary_radius": 0.2, "secondary_radius": 0.0, "secondary_damage": 0, "affects": ["allies", "enemies", "neutrals"]},
+	"scrap_gun_2": {"damage": 60000, "damage_type": "armor_piercing", "range": 6.8, "delay_ticks": 23, "clip_size": 2, "reload_ticks": 3, "primary_radius": 0.2, "secondary_radius": 0.0, "secondary_damage": 0, "affects": ["allies", "enemies", "neutrals"]},
 }
 
 # Zero Hour ScatterRadiusVsInfantry 10 and a 12-unit reach, scaled by 25/15 for Wargrid's one-unit-per-cell spacing, less the 7-unit Ranger radius (docs/reference/m6-verification.md, Splash finding).

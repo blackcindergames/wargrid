@@ -9,7 +9,7 @@ const KNOWN_KEYS := ["display_name", "class", "cost", "ticks", "speed", "accel",
 const LOCOMOTORS := ["air", "legs", "treads", "wheels"]
 const CLASSES := ["air", "infantry", "vehicle"]
 const SALVAGE := ["money", "weapon"]
-const SLOTS := ["barracks", "command_center", "defence", "factory", "power_plant", "supply_center"]
+const SLOTS := ["barracks", "command_center", "defence", "factory", "heavy_factory", "power_plant", "supply_center"]
 const GOOD_ROW := {"class": "vehicle", "cost": 1, "ticks": 1, "speed": 1.0, "locomotor": "wheels", "max_hp": 1000, "armor": "tank", "weapon": ""}
 
 func cases() -> Array[Callable]:
