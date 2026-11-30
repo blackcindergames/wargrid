@@ -12,7 +12,7 @@ const Iso = preload("res://scripts/presentation/isometric.gd")
 const AT := Vector2(640, 300)
 
 func cases() -> Array[Callable]:
-	return [test_wheel_zooms_during_placement_and_a_drag_box, test_zoom_mid_drag_box_still_selects, test_middle_click_returns_to_the_default_stop, test_zoom_mid_drag_keeps_the_press_on_the_ground, test_still_right_click_orders_on_release, test_right_drag_sends_nothing_and_keeps_selection, test_right_drag_keeps_placement, test_right_drag_keeps_attack_move, test_right_drag_pans_faster_further_out, test_middle_drag_grabs_the_map, test_drag_box_holds_a_right_press, test_drag_box_holds_a_middle_grab, test_grab_holds_edge_scroll, test_menu_and_left_click_end_a_pan, test_zoom_mid_grab_does_not_jump, test_lost_release_frees_the_next_click, test_open_menu_holds_order_and_grab, test_trackpad_scroll_pans_and_pinch_zooms]
+	return [test_wheel_bursts_step_once_per_notch_worth, test_wheel_zooms_during_placement_and_a_drag_box, test_zoom_mid_drag_box_still_selects, test_middle_click_returns_to_the_default_stop, test_zoom_mid_drag_keeps_the_press_on_the_ground, test_still_right_click_orders_on_release, test_right_drag_sends_nothing_and_keeps_selection, test_right_drag_keeps_placement, test_right_drag_keeps_attack_move, test_right_drag_pans_faster_further_out, test_middle_drag_grabs_the_map, test_drag_box_holds_a_right_press, test_drag_box_holds_a_middle_grab, test_grab_holds_edge_scroll, test_menu_and_left_click_end_a_pan, test_zoom_mid_grab_does_not_jump, test_lost_release_frees_the_next_click, test_open_menu_holds_order_and_grab, test_trackpad_scroll_pans_and_pinch_zooms]
 
 func _drag(port: SubViewport, button: MouseButton, to: Vector2, release: bool = true) -> void:
 	SkirmishTests._push_move(port, AT)
@@ -336,6 +336,37 @@ func test_wheel_zooms_during_placement_and_a_drag_box(runner) -> bool:
 	port.free()
 	overlays._end(saved)
 	return true
+
+func test_wheel_bursts_step_once_per_notch_worth(runner) -> bool:
+	var overlays = OverlayTests.new()
+	var saved: String = overlays._begin()
+	var scene: Array = await EdgeTests.new()._scene(runner, overlays, BaseScene.HUD_SIZES[0])
+	var port: SubViewport = scene[0]
+	var main = scene[1]
+	main.orders.wheel_notches = false
+	var stop: int = main.zoom_stop
+	for event in 30: _push_wheel(port, MOUSE_BUTTON_WHEEL_UP, 0.1)
+	runner.check(main.zoom_stop - stop in [2, 3], "MP16 a trackpad burst of 30 wheel events of factor 0.1 steps at most three stops, got %d" % (main.zoom_stop - stop))
+	stop = main.zoom_stop
+	for notch in 2:
+		main.orders._wheel_msec -= Orders.WHEEL_QUIET_MSEC
+		_push_wheel(port, MOUSE_BUTTON_WHEEL_DOWN, 0.03)
+	runner.check(main.zoom_stop == stop - 2, "MP16 a small notch after a quiet pause steps once each, got %d from %d" % [main.zoom_stop, stop])
+	_push_wheel(port, MOUSE_BUTTON_WHEEL_DOWN, 3.0)
+	runner.check(main.zoom_stop == stop - 3, "MP16 one big wheel event steps one stop, got %d from %d" % [main.zoom_stop, stop])
+	main.orders.wheel_notches = true
+	for notch in 3: _push_wheel(port, MOUSE_BUTTON_WHEEL_UP, 0.03)
+	runner.check(main.zoom_stop == stop, "MP16 native macOS wheel events step once each however small, got %d from %d" % [main.zoom_stop, stop])
+	port.free()
+	overlays._end(saved)
+	return true
+
+static func _push_wheel(port: SubViewport, button: MouseButton, factor: float) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.pressed = true
+	event.factor = factor
+	SkirmishTests._push(port, event, AT)
 
 func test_middle_click_returns_to_the_default_stop(runner) -> bool:
 	var overlays = OverlayTests.new()

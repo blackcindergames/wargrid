@@ -14,6 +14,7 @@ const GROUPS_UNITS_ONLY: String = "Groups hold units only"
 const SPOT_CELLS := Vector2(2, 2)
 # Two seconds of ticks (queue follow-up round's accidental-cancel window).
 const ACCIDENT_TICKS: int = 60
+const WHEEL_QUIET_MSEC: int = 100
 
 var selected_ids: Array[int] = []
 var selected_building_id: int = -1
@@ -29,6 +30,11 @@ var _shift: bool = false
 var _double: bool = false
 var _ctrl: bool = false
 var _alt: bool = false
+# Native macOS sends trackpad scrolls as pan gestures, so its wheel events are notches with a small accelerated factor.
+var wheel_notches: bool = OS.get_name() == "macOS"
+var _wheel_msec: int = -WHEEL_QUIET_MSEC
+var _wheel_direction: int = 0
+var _wheel_sum: float = 0.0
 var _placement_kind: String = ""
 var _sub_grid: bool = false
 var _preview_origin: Vector2i
@@ -73,11 +79,19 @@ func handle(event: InputEvent) -> void:
 	if _building_input(event): return
 	_selection_input(event, on_hud)
 
-# shortcut: one stop per wheel event; web trackpads and Windows precision touchpads send bursts of small wheel events (Godot 4.7.2 platform/windows/display_server_windows.cpp:6471-6484) that run through every stop, upgrade: a cooldown between steps (Warzone 2100 eb99ed08d src/display.cpp:232-237).
+# Web trackpads and Windows precision touchpads send bursts of small wheel events (Godot 4.7.2 platform/web/display_server_web.cpp:687-707, platform/windows/display_server_windows.cpp:6471-6484), so within a burst the factors add up to one stop each.
 func _wheel_zoom(event: InputEvent) -> bool:
 	var wheel := event as InputEventMouseButton
 	if wheel == null or not wheel.pressed or not wheel.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: return false
-	_screen.change_zoom(1 if wheel.button_index == MOUSE_BUTTON_WHEEL_UP else -1, wheel.position)
+	var direction: int = 1 if wheel.button_index == MOUSE_BUTTON_WHEEL_UP else -1
+	var now: int = Time.get_ticks_msec()
+	var quiet: bool = now - _wheel_msec >= WHEEL_QUIET_MSEC or direction != _wheel_direction
+	_wheel_msec = now
+	_wheel_direction = direction
+	_wheel_sum = 0.0 if quiet else _wheel_sum + wheel.factor
+	if not (quiet or wheel_notches or _wheel_sum >= 1.0): return true
+	_wheel_sum = 0.0
+	_screen.change_zoom(direction, wheel.position)
 	return true
 
 func takes_orders() -> bool:
