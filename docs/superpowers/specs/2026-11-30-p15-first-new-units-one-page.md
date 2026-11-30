@@ -34,9 +34,13 @@ Already ruled out by data: the 0.9-radius Twin-Gun leaves the factory, follows t
 
 **Owner match (ten minutes, offline, Dry Wells):** play FRC against a China bot. Build Scrap Tanks and watch a turret grow after kills, face the bot's Twin-Gun push, and box-select the whole army once. Then, if time allows, a short USA start to see the Heavy Tank and its card cell.
 
-**Slice 2, after the match: the point-defence laser** (user, 2026-11-30, replacing the plan to ship it after P15). Shots are instant in Wargrid, so nothing is in flight to shoot down: an enemy `infantry_missile` shot fired at a target within 4.8 cells of a ready Heavy Tank is cancelled and a laser beam drawn instead, then the laser waits 1 s (Zero Hour `americavehicle.ini:1971-1976`, `weapon.ini:378-392`: scan 500 ms, range 120, one shot per 1000 ms). New simulation code, test-first, with a short USA match after it. When travelling shots land (ground batch A1) it becomes a real interception. Zero Hour's secondary infantry zap (100 damage within 2.6 cells) is left out, a recorded departure.
+**Slice 2, after the match: the point-defence laser** (user, 2026-11-30, replacing the plan to ship it after P15). Shots are instant in Wargrid, so nothing is in flight to shoot down: an enemy `infantry_missile` shot whose line from shooter to target passes within 2.6 cells of a ready Heavy Tank, with the target within 4.8 cells of it, is cancelled (no damage, no splash) and a laser beam drawn instead, then that laser waits 1 s; with several ready lasers the lowest id fires (Zero Hour `americavehicle.ini:1971-1976`, `weapon.ini:378-392`: scan 500 ms, range 120, one shot per 1000 ms). New simulation code, test-first, with a short USA match after it. When travelling shots land (ground batch A1) it becomes a real interception. Zero Hour's secondary infantry zap (100 damage within 2.6 cells) is left out, a recorded departure.
 
 **Slice 3:** the Sapper (15-6 to 15-9).
+
+## Owner match 1 (user, 2026-11-30)
+
+FRC against a China bot on Dry Wells. "turret grow is visible and looks good." The bot won by building many rocket troopers. Whether the China bot built the Twin-Gun Tank was not watched; the second match checks it. Asks: "scrap piles must have better visualization" (an owner mock-up of a scrap pile, private) and "scrap tank should also say in the UI which upgrade tier it has". Both go to a War Room round (the crate look is the question, so it blocks its build): the crate in FRC's own look, no Zero Hour emblem, as the owner's mock-up direction beside a compact heap a salvager drives over; the tier in the HUD for every weapon salvager.
 
 ## Out
 
