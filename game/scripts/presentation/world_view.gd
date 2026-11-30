@@ -213,9 +213,11 @@ func set_view(view: Dictionary, selected_ids: Array[int]) -> void:
 	_selection = {}
 	for id in selected_ids: _selection[id] = true
 	_terrain.set_map(_state.get("map", {}))
-	if _state.has("map"): fog.set_mask(WorldBatch.mask_of(_state), Vector2i(_state.map.size[0], _state.map.size[1]))
-	_prune_hints()
 	var zone: int = Profiler.begin()
+	if _state.has("map"): fog.set_mask(WorldBatch.mask_of(_state), Vector2i(_state.map.size[0], _state.map.size[1]))
+	Profiler.end(&"view.fog", zone)
+	_prune_hints()
+	zone = Profiler.begin()
 	_order = WorldBatch.depth_order(_rows)
 	Profiler.end(&"view.sort", zone)
 	zone = Profiler.begin()

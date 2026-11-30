@@ -47,7 +47,7 @@ PROFILE movement_open zone=step mean_ms=0.6461 share=100.0% p50=0.6400 p95=0.700
 PROFILE movement_open zone=view_state mean_ms=0.3022 share=46.8% p50=0.3040 p95=0.3120 max=0.378 calls_per_tick=1.00
 PROFILE movement_open zone=view_rows mean_ms=0.2500 share=38.0% p50=0.2500 p95=0.2600 max=0.300 calls_per_tick=1.00
 PROFILE movement_open zone=view.sort mean_ms=0.0550 share=8.5% p50=0.0550 p95=0.0580 max=0.080 calls_per_tick=1.00
-PROFILE COMPLETE 11
+PROFILE COMPLETE 12
 """
 
 TEAM_PROFILE_LOG = """\
@@ -60,7 +60,7 @@ PROFILE team_match zone=view.sort mean_ms=0.0500 share=3.7% p50=0.0500 p95=0.060
 PROFILE team_match zone=view.batch mean_ms=0.6700 share=49.9% p50=0.6700 p95=0.8000 max=1.500 calls_per_tick=1.00
 PROFILE team_match_pump zone=step mean_ms=7.0000 share=100.0% p50=7.0000 p95=7.0000 max=7.000 calls_per_tick=1.00
 PROFILE team_match_pump zone=team.tick mean_ms=7.5000 share=107.0% p50=7.5000 p95=7.5000 max=7.500 calls_per_tick=1.00
-PROFILE COMPLETE 11
+PROFILE COMPLETE 12
 """
 
 HEADLESS_P95_OPEN = 0.707
@@ -653,7 +653,7 @@ class PerfRecordTest(unittest.TestCase):
     def test_team_rows_need_the_profile_marker(self) -> None:
         lines = [x for x in TEAM_PROFILE_LOG.splitlines() if "zone=view" not in x and "COMPLETE" not in x]
         log = "\n".join(lines) + "\n"
-        with self.assertRaisesRegex(ValueError, "missing marker: PROFILE COMPLETE 11"):
+        with self.assertRaisesRegex(ValueError, "missing marker: PROFILE COMPLETE 12"):
             perf_record.parse_log(log)
 
     def test_renamed_team_zone_refused(self) -> None:
