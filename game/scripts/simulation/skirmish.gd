@@ -2,6 +2,7 @@ extends RefCounted
 
 const Simulation = preload("res://scripts/simulation/simulation.gd")
 const Definitions = preload("res://scripts/simulation/economy_definitions.gd")
+const Construction = preload("res://scripts/simulation/construction.gd")
 const Combat = preload("res://scripts/simulation/combat.gd")
 const Profiler = preload("res://scripts/debug/profiler.gd")
 const MapData = preload("res://scripts/simulation/map_data.gd")
@@ -171,7 +172,28 @@ static func _build(ctx: Dictionary, state: Dictionary, buildings: Array, faction
 	if kind.is_empty(): return
 	var cost: int = Definitions.building(kind).cost
 	var site: Vector2i = _slot(ctx.sim, kind, ctx.player)
-	if ctx.credits >= cost and _send(ctx, {"type": "build", "builder_id": builder, "building_kind": kind, "origin": [site.x, site.y]}): ctx.credits -= cost
+	if ctx.credits < cost: return
+	if not _site_lit(ctx, state, kind, site):
+		var goal: Vector2 = _beside(kind, site, _row(state.entities, builder).position)
+		_send(ctx, {"type": "move", "entity_ids": [builder], "target": [goal.x, goal.y]})
+		return
+	if _send(ctx, {"type": "build", "builder_id": builder, "building_kind": kind, "origin": [site.x, site.y]}): ctx.credits -= cost
+
+# A build is placed only on lit ground (P22), so the builder walks to a fogged site first, to a cell beside it: one inside would block the site.
+static func _beside(kind: String, site: Vector2i, position: Array) -> Vector2:
+	var from := Vector2(position[0], position[1])
+	var best := Vector2.INF
+	for cell: Vector2i in Construction.perimeter(kind, site):
+		var centre := Vector2(cell) + Vector2(0.5, 0.5)
+		if best == Vector2.INF or centre.distance_squared_to(from) < best.distance_squared_to(from): best = centre
+	return best
+
+static func _site_lit(ctx: Dictionary, state: Dictionary, kind: String, site: Vector2i) -> bool:
+	if not state.has("fog"): return true
+	var width: int = int(_map_of(ctx.sim).size[0])
+	for cell: Vector2i in Construction.cells(kind, site):
+		if state.fog[cell.y * width + cell.x] != 1: return false
+	return true
 
 static func _first_missing(buildings: Array, faction: String) -> String:
 	for kind: String in build_order(faction):
@@ -533,10 +555,17 @@ static func _search_goal(ctx: Dictionary, state: Dictionary, clock: Dictionary, 
 	for index: int in map.sources.size():
 		if stale < 0 or clock.pile_lit.get(index, -1) < clock.pile_lit.get(stale, -1): stale = index
 	if stale < 0: return null
-	var corner: Vector2i = _cell_of(map.sources[stale].origin)
-	var size: Vector2i = Registry.source_footprint(map.sources[stale])
-	# shortcut: the cell below the pile, which fails on a pile against the bottom edge; pick another side then.
-	return Vector2(corner.x + size.x / 2.0, corner.y + size.y + 0.5)
+	return pile_goal(map, map.sources[stale])
+
+# Public map terrain only: a live blocker check would tell the bot what stands there.
+static func pile_goal(map: Dictionary, source: Dictionary) -> Vector2:
+	var corner := Vector2(_cell_of(source.origin))
+	var size := Vector2(Registry.source_footprint(source))
+	var sides: Array[Vector2] = [corner + Vector2(size.x / 2.0, size.y + 0.5), corner + Vector2(size.x / 2.0, -0.5), corner + Vector2(size.x + 0.5, size.y / 2.0), corner + Vector2(-0.5, size.y / 2.0)]
+	for side: Vector2 in sides:
+		var cell := Vector2i(side.floor())
+		if cell.y >= 0 and cell.y < map.cells.size() and cell.x >= 0 and cell.x < map.cells[cell.y].length() and map.cells[cell.y][cell.x] == ".": return side
+	return sides[0]
 
 static func _search_order(ids: Array, goal: Vector2) -> Dictionary:
 	return {"type": "attack_move", "entity_ids": ids, "target": [goal.x, goal.y], "group_speed": true}

@@ -205,7 +205,12 @@ func take_alert() -> String:
 func _shot(event: Dictionary, current: Dictionary, teams: Dictionary, requests: Array[Dictionary]) -> void:
 	_base_attack(event, current, teams)
 	var attacker: Dictionary = _lookup(event.attacker_id, current)
-	if attacker.is_empty() or event.splash: return
+	if event.splash: return
+	if attacker.is_empty():
+		# A shooter hidden by fog still lands its impact on what the player sees (P22 spec, Presentation).
+		var hit: Dictionary = _lookup(event.target_id, current)
+		if event.get("impact", false) and not hit.is_empty(): requests.append(_world("impact", hit.position))
+		return
 	var weapon: String = Cues.weapon_id(attacker.kind, attacker.tier)
 	var cue: String = Cues.shot_cue(weapon, Cues.faction(attacker.kind))
 	var definition: Dictionary = Shared.WEAPONS.get(weapon, {})

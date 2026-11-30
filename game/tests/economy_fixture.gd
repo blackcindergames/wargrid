@@ -18,7 +18,8 @@ static func make_world(credits: int = 10000, size: Vector2i = Vector2i(32,32)) -
 	var sim = Simulation.new([],size)
 	sim.add_player(1,credits)
 	sim.spawn(1,Vector2(4.5,4.5),"usa_builder")
-	return sim
+	# Its tests place buildings anywhere on the map; fog tests build their own worlds.
+	return reveal(sim)
 
 # For tests that are not about fog: every enemy reads visible.
 static func reveal(sim: RefCounted) -> RefCounted:

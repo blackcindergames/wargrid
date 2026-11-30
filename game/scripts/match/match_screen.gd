@@ -719,7 +719,8 @@ func fog_key(code: Key) -> bool:
 			_view.set_fog_look(fog.brightness, not fog.soft)
 			hud.show_note("Fog edge " + ("soft" if fog.soft else "hard"))
 		KEY_F7:
-			if driver.bot_players().is_empty(): return true
+			# A map hack, so release exports (tools/export_build.sh) leave it out.
+			if not OS.is_debug_build() or driver.bot_players().is_empty(): return true
 			var own: int = _local_team()
 			driver.set_view_team(_team_of(driver.bot_players()[0]) if driver.view_team() == own else own)
 			# The other team's buildings appearing at once must not read as a burst of placements.

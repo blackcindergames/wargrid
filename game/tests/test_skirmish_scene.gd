@@ -325,7 +325,7 @@ func test_enemy_selection_read_only(runner) -> bool:
 func test_rally_input_and_marker(runner) -> bool:
 	var helper = BaseScene.new()
 	var main = await _setup(runner)
-	var sim = Skirmish.create()
+	var sim = Fixture.reveal(Skirmish.create())
 	var barracks: int = Fixture.build(runner, sim, "usa_barracks", Vector2i(12, 12))
 	main.driver.adopt(sim)
 	main.orders.selected_ids.clear()
@@ -1070,7 +1070,8 @@ func _ic_box(plane_a: Vector2, plane_b: Vector2, margin: float) -> Array[Vector2
 	return [low, high]
 
 func _ic_world(main) -> Dictionary:
-	var sim = Skirmish.create(false)
+	# The chain places a building out of the builder's sight; it predates fog.
+	var sim = Fixture.reveal(Skirmish.create(false))
 	var ids := {}
 	ids.tank_a = sim.spawn(1, Vector2(10.5, 6.5), "usa_tank")
 	ids.tank_b = sim.spawn(1, Vector2(11.5, 6.5), "usa_tank")

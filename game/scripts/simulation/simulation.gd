@@ -25,7 +25,7 @@ const PATH_CELLS_PER_TICK: int = 384
 const START_DELAY_TICKS: int = 2
 # Zero Hour UnlookPersistDuration, 5 s at 30 ticks/s.
 const FOG_PERSIST_TICKS: int = 150
-# A lockstep command runs input delay + 1 ticks after the click, plus one tick.
+# Online a click on the last picture showing a unit runs input delay + 2 ticks after the sighting, plus one tick of slack.
 const FOG_ORDER_GRACE_TICKS: int = 7
 const NOT_VISIBLE: String = "Target not visible"
 var _navigation: RefCounted
@@ -927,7 +927,7 @@ func bot_state(player: int = -1) -> Dictionary:
 		if unit.has("hole_id"): row.hole_id = unit.hole_id
 		if unit.has("container_id"): row.container_id = unit.container_id
 		entities.append(row)
-	var result := {"tick": _tick, "entities": entities, "buildings": _shown_buildings(team), "players": _sorted_copies(_players), "last_sequences": _sequence_rows()}
+	var result := {"tick": _tick, "entities": entities, "buildings": _shown_buildings(team), "players": _sorted_copies(_players), "last_sequences": _sequence_rows() if team <= 0 else _sequence_rows().filter(func(row: Dictionary) -> bool: return row.player == player)}
 	if team > 0 and not _fog.revealed: result.fog = _fog.mask(team)
 	Profiler.end(&"bot_state", zone)
 	return result
@@ -1014,10 +1014,14 @@ func _building_centre(building: Dictionary) -> Vector2i:
 	return Vector2i(building.origin[0] + footprint.x / 2,building.origin[1] + footprint.y / 2)
 
 # Objects added outside a step (a fixture, a setup) light their cells before the first query or step that needs them; only counters change, nothing hashed.
+# Only objects made since the last vision pass look: the others keep the vision of the end of the last tick.
 func _light_new() -> void:
 	if _next_entity_id == _fog_next_id: return
+	var first: int = _fog_next_id
+	_fog_next_id = _next_entity_id
 	_fog.begin(_tick)
-	_look_all()
+	_each_viewer(func(id: int, team: int, kind: String, x: int, y: int) -> void:
+		if id >= first: _fog.look(id, team, kind, x, y))
 
 func _vision_pass() -> void:
 	_fog.begin(_tick)

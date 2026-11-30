@@ -13,6 +13,7 @@ const BaseScene = preload("res://tests/test_base_scene.gd")
 const SkirmishScene = preload("res://tests/test_skirmish_scene.gd")
 const IcRows = preload("res://tests/input_script_rows.gd")
 const View = preload("res://scripts/presentation/world_view.gd")
+const EconomyFixture = preload("res://tests/economy_fixture.gd")
 const SeatFixture = preload("res://tests/seat_fixture.gd")
 const Palette = preload("res://scripts/presentation/palette.gd")
 const JoinLink = preload("res://scripts/join_link.gd")
@@ -1875,6 +1876,8 @@ func test_sb2_preview_after_catch_up(runner) -> bool:
 	var tick: int = main.driver.pump.live().tick()
 	runner.check(main.driver.preview_answer().is_empty() and not main.orders._placement_kind.is_empty(), "RP8 fixture: placing with a pending request, got %s" % [main.driver.preview_answer()])
 	var builder: int = _builder(main, 1)
+	# The peer's build must land on a site it cannot see; this test is about the answer's tick, not fog.
+	EconomyFixture.reveal(main.driver.pump.live())
 	var free: bool = main.driver.pump.live().preview_build(1, builder, main.orders._placement_kind, Vector2i(10, 10)).ok
 	var block := {"type": "build", "builder_id": _builder(main, 2), "building_kind": "usa_power_plant", "origin": [10, 10], "tick": tick + 1, "player": 2, "sequence": 1}
 	for t in range(9, PEER_TICKS + 1):

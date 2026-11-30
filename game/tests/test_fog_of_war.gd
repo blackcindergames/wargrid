@@ -20,13 +20,14 @@ const GRACE := 7
 const ONLINE_DELAY := 4
 const SCOUT := "usa_builder"
 const NOT_VISIBLE := "Target not visible"
+const NOT_SEEN_SITE := "Build site not visible"
 const TA := 11
 const TB := 12
 const TC := 13
 const GUARD_SCAN := 13.2
 
 func cases() -> Array[Callable]:
-	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_foundation_lights_nothing, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_unit_visibility_outcomes, test_one_lit_footprint_cell_is_visible, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_order_grace_at_execute, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_auto_target_needs_vision, test_auto_target_skips_ghost, test_bot_state_filtered, test_view_state_filtered, test_hidden_shooter_not_in_view, test_first_wave_goes_to_unchecked_start, test_scout_heads_for_unchecked_start, test_released_scout_returns_home, test_first_wave_attacks_what_scout_lit, test_no_scout_from_builders_and_collectors, test_only_a_vehicle_scouts, test_wave_goes_to_last_seen_unit, test_wave_goes_to_longest_unlit_pile, test_same_commands_same_fog, test_grey_deadline_is_hashed, test_passenger_adds_no_disc, test_enemy_passenger_not_in_bot_state, test_last_seen_is_hashed, test_defence_attack_on_ghost_judged_by_range, test_hidden_attacker_does_not_pull_guards, test_order_grace_edge, test_order_grace_online_slack, test_masked_ghost_attack_becomes_move, test_masked_ghost_attack_walks_to_the_cell, test_defence_attack_on_masked_ghost_judged_by_range, test_joining_bot_searches_with_the_wave, test_joiner_ignores_a_seen_unit_when_no_building_is_known, test_wave_ignores_a_seen_aircraft, test_team_view_map_equals_reference, test_hidden_footprint_not_in_nav, test_bot_commands_ignore_the_hidden_enemy_start, test_blind_bot_ignores_scrambled_hidden_enemy, test_fogged_pile_shows_last_seen_amount, test_pile_removed_in_fog_stays_until_lit, test_bot_state_has_no_live_piles, test_pile_freezes_at_the_amount_seen_last]
+	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_foundation_lights_nothing, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_unit_visibility_outcomes, test_one_lit_footprint_cell_is_visible, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_order_grace_at_execute, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_auto_target_needs_vision, test_auto_target_skips_ghost, test_bot_state_filtered, test_view_state_filtered, test_hidden_shooter_not_in_view, test_first_wave_goes_to_unchecked_start, test_scout_heads_for_unchecked_start, test_released_scout_returns_home, test_first_wave_attacks_what_scout_lit, test_no_scout_from_builders_and_collectors, test_only_a_vehicle_scouts, test_wave_goes_to_last_seen_unit, test_wave_goes_to_longest_unlit_pile, test_same_commands_same_fog, test_grey_deadline_is_hashed, test_passenger_adds_no_disc, test_enemy_passenger_not_in_bot_state, test_last_seen_is_hashed, test_defence_attack_on_ghost_judged_by_range, test_hidden_attacker_does_not_pull_guards, test_order_grace_edge, test_order_grace_online_slack, test_masked_ghost_attack_becomes_move, test_masked_ghost_attack_walks_to_the_cell, test_defence_attack_on_masked_ghost_judged_by_range, test_joining_bot_searches_with_the_wave, test_joiner_ignores_a_seen_unit_when_no_building_is_known, test_wave_ignores_a_seen_aircraft, test_team_view_map_equals_reference, test_hidden_footprint_not_in_nav, test_bot_commands_ignore_the_hidden_enemy_start, test_blind_bot_ignores_scrambled_hidden_enemy, test_fogged_pile_shows_last_seen_amount, test_pile_removed_in_fog_stays_until_lit, test_bot_state_has_no_live_piles, test_pile_freezes_at_the_amount_seen_last, test_build_needs_every_footprint_cell_lit, test_hidden_blocker_reads_as_fog, test_build_rechecks_fog_at_execute, test_bot_walks_to_a_fogged_site, test_unloaded_passenger_lights_nothing_mid_tick, test_bot_state_has_only_its_own_sequence, test_pile_search_skips_a_closed_side]
 
 func world() -> RefCounted:
 	var sim = Simulation.new([], SIZE)
@@ -234,8 +235,9 @@ func test_foundation_lights_nothing(runner) -> bool:
 	var builder_sight: float = sight_of(runner, "FOG17", SCOUT)
 	var building_sight: float = sight_of(runner, "FOG17", "usa_barracks")
 	if builder_sight < 0.0 or building_sight < 0.0: return true
-	var builder: int = sim.spawn(1, Vector2(4.5, 4.5), SCOUT)
-	runner.check(send_at(sim, 1, {"type": "build", "builder_id": builder, "building_kind": "usa_barracks", "origin": [20, 20]}).ok, "FOG17 fixture: the build order is accepted")
+	var builder: int = sim.spawn(1, Vector2(15.5, 20.5), SCOUT)
+	sim.step()
+	runner.check(send_at(sim, 1, {"type": "build", "builder_id": builder, "building_kind": "usa_barracks", "origin": [20, 20]}).ok, "FOG17 fixture: the build order on a site the builder lights is accepted")
 	var checked: int = 0
 	for index in range(3000):
 		sim.step()
@@ -1293,4 +1295,151 @@ func test_pile_freezes_at_the_amount_seen_last(runner) -> bool:
 	drain(sim, pile, 8)
 	runner.check(pile_row(sim, -1, pile).get("boxes", -1) <= 8, "FOG32 fixture: the pile is drained further in the fog")
 	runner.check(pile_row(sim, TA, pile).get("boxes", -1) == lit, "FOG32 the fogged pile shows the %d boxes team 11 saw last, not the initial 20 or the live amount, got %s" % [lit, str(pile_row(sim, TA, pile))])
+	return true
+
+func build_world() -> Dictionary:
+	var sim = Simulation.new([], SIZE)
+	sim.add_player(1, 10000, "human", TA)
+	sim.add_player(2, 10000, "human", TB)
+	Fixture.check_fog(sim)
+	var builder: int = sim.spawn(1, Vector2(10.5, 10.5), SCOUT)
+	return {"sim": sim, "builder": builder}
+
+func preview_at(state: Dictionary, origin: Vector2i) -> Dictionary:
+	return state.sim.preview_build(1, state.builder, "usa_barracks", origin)
+
+func test_build_needs_every_footprint_cell_lit(runner) -> bool:
+	var state: Dictionary = build_world()
+	stepped(state.sim, 2)
+	var fog: PackedInt32Array = grid(state.sim, TA)
+	runner.check(fog[10 * SIZE.x + 18] >= 2 and fog[10 * SIZE.x + 19] == 1, "FOG38 fixture: the footprint at (18, 10) is half lit, half grey")
+	runner.check(preview_at(state, Vector2i(12, 10)).ok, "FOG38 a footprint with every cell lit can be placed, got %s" % str(preview_at(state, Vector2i(12, 10))))
+	var half: Dictionary = preview_at(state, Vector2i(18, 10))
+	runner.check(not half.ok and half.error == NOT_SEEN_SITE, "FOG38 a footprint with one grey cell is refused with '%s', got %s" % [NOT_SEEN_SITE, str(half)])
+	var command := {"tick": state.sim.tick(), "player": 1, "sequence": 0, "type": "build", "builder_id": state.builder, "building_kind": "usa_barracks", "origin": [18, 10]}
+	runner.check(state.sim.check_command(command) == NOT_SEEN_SITE, "FOG38 the build order on that footprint is refused at send, got '%s'" % state.sim.check_command(command))
+	var seen: int = state.sim.spawn(2, Vector2(13.5, 11.5), SCOUT)
+	stepped(state.sim, 1)
+	var blocked: Dictionary = preview_at(state, Vector2i(12, 10))
+	runner.check(visibility(state.sim, 1, seen) == "visible" and not blocked.ok and blocked.error != NOT_SEEN_SITE, "FOG38 a visible blocker in a lit footprint keeps its own refusal, got %s" % str(blocked))
+	return true
+
+func test_hidden_blocker_reads_as_fog(runner) -> bool:
+	var empty: Dictionary = build_world()
+	var hidden: Dictionary = build_world()
+	var plant: int = Fixture.add_completed(hidden.sim, 2, "usa_power_plant", Vector2i(19, 10))
+	var unit: int = hidden.sim.spawn(2, Vector2(19.5, 12.5), SCOUT)
+	stepped(empty.sim, 2)
+	stepped(hidden.sim, 2)
+	runner.check(visibility(hidden.sim, 1, plant) == "hidden" and visibility(hidden.sim, 1, unit) == "hidden", "FOG39 fixture: the enemy power plant and unit under the footprint are hidden")
+	for origin: Vector2i in [Vector2i(18, 10), Vector2i(18, 11)]:
+		var answer: Dictionary = preview_at(hidden, origin)
+		runner.check(answer == preview_at(empty, origin), "FOG39 a hidden blocker under the footprint at %s answers exactly like empty fog, got %s vs %s" % [str(origin), str(answer), str(preview_at(empty, origin))])
+		runner.check(answer.error == NOT_SEEN_SITE and answer.cells.is_empty(), "FOG39 that answer is the fog refusal with no cells to tint, got %s" % str(answer))
+	return true
+
+func test_build_rechecks_fog_at_execute(runner) -> bool:
+	var sim = Simulation.new([], SIZE)
+	sim.add_player(1, 10000, "human", TA)
+	Fixture.check_fog(sim)
+	var builder: int = sim.spawn(1, Vector2(4.5, 4.5), SCOUT)
+	var watcher: int = sim.spawn(1, Vector2(33.5, 33.5), SCOUT)
+	stepped(sim, 2)
+	var due: int = sim.tick() + PERSIST + 20
+	var sent: Dictionary = send_at(sim, 1, {"type": "build", "builder_id": builder, "building_kind": "usa_barracks", "origin": [30, 30], "tick": due, "sequence": 0})
+	runner.check(sent.ok, "FOG40 fixture: the build on a lit site is accepted at send, got %s" % str(sent))
+	sim.remove_object(watcher)
+	var rows: Dictionary = {}
+	while sim.tick() <= due:
+		sim.step()
+		results_for(sim, 1, rows)
+	runner.check(rows.has(0) and rows[0].ok == false and rows[0].error == NOT_SEEN_SITE, "FOG40 the build whose site greyed before it ran is refused at execute with '%s', got %s" % [NOT_SEEN_SITE, str(rows.get(0))])
+	var credits: int = -1
+	for row: Dictionary in sim.snapshot().players:
+		if row.id == 1: credits = row.credits
+	runner.check(credits == 10000 and sim.snapshot().buildings.is_empty(), "FOG40 nothing is placed and the credits stay 10000, got %d and %d buildings" % [credits, sim.snapshot().buildings.size()])
+	return true
+
+# A bot whose next site is not lit walks its builder there instead of sending a build the fog refuses.
+func test_bot_walks_to_a_fogged_site(runner) -> bool:
+	var sim = Skirmish.create(true, "ai", {1: "usa", 2: "frc"})
+	sim.step()
+	var site: Vector2i = MapData.slot(sim.map_data(), 2, "frc_supply_center")
+	var fog: PackedInt32Array = grid(sim, sim.team_of(2))
+	var width: int = int(sim.map_data().size[0])
+	var fogged: bool = Construction.cells("frc_supply_center", site).any(func(cell: Vector2i) -> bool: return fog[cell.y * width + cell.x] < 2)
+	runner.check(fogged, "FOG41 fixture: the FRC bot's supply cache slot %s is partly grey at start" % str(site))
+	var refused: Array = []
+	var built: int = -1
+	for index in range(1500):
+		Skirmish.issue_opponents(sim, [2])
+		sim.step()
+		for outcome: Dictionary in sim.command_results():
+			if outcome.player == 2 and outcome.error == NOT_SEEN_SITE: refused.append(outcome.tick)
+		if built < 0 and sim.snapshot().buildings.any(func(row: Dictionary) -> bool: return row.owner == 2 and row.kind == "frc_supply_center"): built = sim.tick()
+	runner.check(built > 0, "FOG41 the bot places its supply cache on the fogged slot within 1500 ticks, got tick %d" % built)
+	runner.check(refused.is_empty(), "FOG41 the bot never sends a build the fog refuses, refused at %s" % str(refused))
+	return true
+
+# Spec "Rule": queries in tick N see the vision of the end of tick N - 1, even when an earlier order that tick made a new id.
+func test_unloaded_passenger_lights_nothing_mid_tick(runner) -> bool:
+	var sim = Simulation.new([], SIZE)
+	sim.add_player(1, 10000, "human", TA)
+	sim.add_player(2, 0, "human", TB)
+	sim.add_player(4, 0, "human", TA)
+	Fixture.check_fog(sim)
+	var car: int = sim.spawn(1, Vector2(10.5, 10.5), "usa_light_vehicle")
+	var rifle: int = sim.spawn(1, Vector2(11.5, 10.5), "usa_rifle_infantry")
+	var builder: int = sim.spawn(1, Vector2(10.5, 14.5), SCOUT)
+	var tank: int = sim.spawn(4, Vector2(9.5, 12.5), "usa_tank")
+	var target: int = sim.spawn(2, Vector2(25.5, 10.5), SCOUT)
+	sim.step()
+	var due: int = sim.tick() + 600 + PERSIST + GRACE + 2
+	var attack: Dictionary = send_at(sim, 4, {"type": "attack", "entity_ids": [tank], "target_id": target, "tick": due, "sequence": 0})
+	runner.check(attack.ok, "FOG42 fixture: the teammate's attack on the enemy the rifleman sees is accepted at send, got %s" % str(attack))
+	runner.check(load_as(sim, 1, rifle, car), "FOG42 fixture: the rifleman boards the car")
+	while sim.tick() < due: sim.step()
+	runner.check(visibility(sim, 1, target) == "hidden", "FOG42 fixture: the enemy 15 cells from the car is hidden while the rifleman rides, got %s" % visibility(sim, 1, target))
+	var build: Dictionary = send_at(sim, 1, {"type": "build", "builder_id": builder, "building_kind": "usa_barracks", "origin": [12, 16]})
+	var unload: Dictionary = send_at(sim, 1, {"type": "unload", "target_id": car})
+	runner.check(build.ok and unload.ok, "FOG42 fixture: the build and the unload are accepted, got %s and %s" % [str(build), str(unload)])
+	sim.step()
+	var built: bool = sim.command_results().any(func(row: Dictionary) -> bool: return row.player == 1 and row.ok)
+	var rows: Dictionary = {}
+	results_for(sim, 4, rows)
+	runner.check(built, "FOG42 fixture: the build ran that tick and made a new id")
+	runner.check(rows.has(0) and rows[0].ok == false and rows[0].error == NOT_VISIBLE, "FOG42 an attack run on the unload tick, after a build made a new id, is judged by the vision of the tick before, got %s" % str(rows.get(0)))
+	runner.check(visibility(sim, 1, target) == "visible", "FOG42 the unloaded rifleman lights the enemy from the next tick, got %s" % visibility(sim, 1, target))
+	return true
+
+func test_bot_state_has_only_its_own_sequence(runner) -> bool:
+	var sim = world()
+	var mine: int = sim.spawn(3, Vector2(10.5, 10.5), SCOUT)
+	var theirs: int = sim.spawn(1, Vector2(40.5, 40.5), SCOUT)
+	sim.step()
+	runner.check(send_at(sim, 3, {"type": "move", "entity_ids": [mine], "target": [12.5, 10.5]}).ok and send_at(sim, 1, {"type": "move", "entity_ids": [theirs], "target": [41.5, 40.5]}).ok, "FOG43 fixture: both seats sent an order")
+	var rows: Array = sim.bot_state(3).last_sequences
+	runner.check(rows.size() == 1 and rows[0].player == 3, "FOG43 a bot's state holds only its own command count, not the enemy's, got %s" % str(rows))
+	return true
+
+func pile_map(rows: Array) -> Dictionary:
+	return {"size": [rows[0].length(), rows.size()], "cells": rows, "sources": [{"origin": [4, 4], "boxes": 10}]}
+
+# The pile search walks to the first open side of the pile (south, north, east, west), not into rock or off the map.
+func test_pile_search_skips_a_closed_side(runner) -> bool:
+	var size: Vector2i = Registry.source_footprint(pile_map(["."]).sources[0])
+	var open_rows: Array = []
+	for y in range(4 + size.y + 2): open_rows.append(".".repeat(4 + size.x + 2))
+	var open: Dictionary = pile_map(open_rows)
+	var south := Vector2(4 + size.x / 2.0, 4 + size.y + 0.5)
+	runner.check(Skirmish.pile_goal(open, open.sources[0]) == south, "FOG44 an open pile is searched from its south side, got %s" % str(Skirmish.pile_goal(open, open.sources[0])))
+	var rows: Array = []
+	for y in range(4 + size.y + 1): rows.append(("#" if y == 4 + size.y else ".").repeat(4 + size.x + 2))
+	var walled: Dictionary = pile_map(rows)
+	var goal: Vector2 = Skirmish.pile_goal(walled, walled.sources[0])
+	runner.check(goal == Vector2(4 + size.x / 2.0, 3.5), "FOG44 a pile with rock to the south is searched from the north, got %s" % str(goal))
+	rows.pop_back()
+	var edge: Dictionary = pile_map(rows)
+	goal = Skirmish.pile_goal(edge, edge.sources[0])
+	runner.check(goal == Vector2(4 + size.x / 2.0, 3.5), "FOG44 a pile against the bottom edge is searched from the north, got %s" % str(goal))
 	return true

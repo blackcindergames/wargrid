@@ -292,7 +292,7 @@ func test_frc_start(runner) -> bool:
 	return true
 
 func test_frc_needs_no_power(runner) -> bool:
-	var sim = Simulation.new([], Vector2i(32, 32))
+	var sim = EconomyFixture.reveal(Simulation.new([], Vector2i(32, 32)))
 	sim.add_player(1, 20000)
 	var laborer: int = sim.spawn(1, Vector2(4.5, 4.5), "frc_builder")
 	runner.check(laborer == 1 and sim.snapshot().players[0].work_rate == 1000, "Fr2 a seat with no power buildings works at full rate")

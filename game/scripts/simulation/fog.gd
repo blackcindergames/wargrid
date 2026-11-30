@@ -125,6 +125,14 @@ func area_lit(team_id: int, origin: Array, size: Vector2i) -> bool:
 			if grid[y * _width + x] >= 2: return true
 	return false
 
+# Off-map cells pass, so the footprint check, not fog, refuses them.
+func cells_lit(team_id: int, cells: Array[Vector2i]) -> bool:
+	if revealed: return true
+	var grid: PackedInt32Array = _seen_by(team_id).grid
+	for cell: Vector2i in cells:
+		if cell.x >= 0 and cell.y >= 0 and cell.x < _width and cell.y < _height and grid[cell.y * _width + cell.x] < 2: return false
+	return true
+
 func sees(team_id: int, target: Dictionary) -> bool:
 	if revealed: return true
 	if target.has("origin"): return building_lit(team_id, target.origin, target.kind)

@@ -8,6 +8,8 @@ const Navigation = preload("res://scripts/simulation/grid_navigation.gd")
 const Simulation = preload("res://scripts/simulation/simulation.gd")
 const RebuildHoles = preload("res://scripts/simulation/rebuild_holes.gd")
 
+const NOT_SEEN := "Build site not visible"
+
 static func cells(kind: String, origin: Vector2i) -> Array[Vector2i]:
 	return block(Definitions.building(kind).footprint, origin)
 
@@ -79,6 +81,11 @@ static func preview(sim: Simulation, player: int, builder_id: int, kind: String,
 		result.error = "Insufficient credits"
 		return result
 	var footprint: Array[Vector2i] = cells(kind,origin)
+	# Before every blocker check, so a hidden blocker answers like empty fog (Zero Hour BuildAssistant LBC_SHROUD, on every cell).
+	sim._light_new()
+	if sim.team_of(player) > 0 and not sim._fog.cells_lit(sim.team_of(player),footprint):
+		result.error = NOT_SEEN
+		return result
 	result.error = footprint_error(sim,footprint,kind)
 	if not result.error.is_empty(): return result
 	var navigation: RefCounted = sim._navigation

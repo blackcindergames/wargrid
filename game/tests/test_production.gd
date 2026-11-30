@@ -234,7 +234,7 @@ func test_rally_blocked_cell_falls_back(runner) -> bool:
 	runner.check(not unit.is_empty() and unit.destination != null and Vector2(unit.destination[0],unit.destination[1]).distance_to(Vector2(20.5,12.5)) < 3.0,"R4 fallback is near the rally")
 	var walled: Array[Vector2i] = []
 	for y in range(32): walled.append(Vector2i(30,y))
-	var split = Simulation.new(walled,Vector2i(48,32))
+	var split = Fixture.reveal(Simulation.new(walled,Vector2i(48,32)))
 	split.add_player(1,5000)
 	split.spawn(1,Vector2(4.5,4.5),"usa_builder")
 	var barracks: int = Fixture.build(runner,split,"usa_barracks",Vector2i(12,12))
@@ -313,7 +313,7 @@ func ground_truck_ok(runner, unit: Dictionary, label: String) -> void:
 	runner.check(near and unit.collection.enabled and unit.order == null,"Pg1 " + label + " truck on a perimeter cell, collecting, no rally move")
 
 func quantity_world(runner, blocked: int) -> Dictionary:
-	var sim = Simulation.new([],Vector2i(32,32))
+	var sim = Fixture.reveal(Simulation.new([],Vector2i(32,32)))
 	sim.add_player(1,20000)
 	sim.spawn(1,Vector2(4.5,4.5),"china_builder")
 	var barracks: int = Fixture.build(runner,sim,"china_barracks",Vector2i(12,12))

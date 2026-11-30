@@ -53,7 +53,7 @@ func _sound(state: Dictionary):
 	director.update(state)
 	return director
 
-# Spec P22 "Presentation": a shot whose attacker is not in the filtered rows gives no flash, line or sound; the hit on a visible target still shows.
+# Spec P22 "Presentation": a shot whose attacker is not in the filtered rows gives no flash, line or shot sound; the hit and impact on a visible target still show.
 func test_hidden_shooter_draws_and_sounds_nothing(runner) -> bool:
 	var visual = Visual.new()
 	visual.collect_step(5, _events([_shot(5, 9, 1)]), _events([]))
@@ -62,7 +62,12 @@ func test_hidden_shooter_draws_and_sounds_nothing(runner) -> bool:
 	var state := _state([_unit(1, "usa_tank", 1, Vector2(2, 2))])
 	var sound = _sound(state)
 	sound.collect_step(5, _events([_shot(5, 9, 1)]), _events([]))
-	runner.check(sound.update(state).is_empty(), "FV1 a hidden shooter makes no sound")
+	runner.check(sound.update(state).is_empty(), "FV1 a hidden rifle makes no sound")
+	var shell: Dictionary = _shot(6, 9, 1)
+	shell.impact = true
+	sound.collect_step(6, _events([shell]), _events([]))
+	var heard: Array = sound.update(state).map(func(request: Dictionary) -> String: return request.cue)
+	runner.check(heard == ["impact"], "FV1 a hidden shooter's shell plays only its impact on the visible target, got %s" % [heard])
 	return true
 
 func test_shooter_gone_into_fog_is_skipped(runner) -> bool:
