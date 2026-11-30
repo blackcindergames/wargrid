@@ -529,17 +529,20 @@ static func _point_defence(sim: Simulation, unit_ids: Array[int], shooter: Dicti
 		var ry: float = laser.position[1] - to[1]
 		if near[2] <= row.range * row.range and rx * rx + ry * ry <= row.scan * row.scan:
 			laser.combat.laser_ready_tick = sim._tick + row.reload_ticks
-			return {"laser": laser, "at": _range_entry(shooter.position, near, row.range)}
+			return {"laser": laser, "at": _range_entry(shooter.position, to, laser.position, row.range)}
 	return null
 
 # Where the shot line, coming from the shooter, enters the laser's range: the missile dies there, not on the laser itself.
-static func _range_entry(from: Array, near: Array, reach: float) -> Array:
-	var dx: float = from[0] - near[0]
-	var dy: float = from[1] - near[1]
-	var length: float = sqrt(dx * dx + dy * dy)
-	if length == 0.0: return [near[0], near[1]]
-	var back: float = minf(sqrt(reach * reach - near[2]), length)
-	return [near[0] + dx / length * back, near[1] + dy / length * back]
+static func _range_entry(a: Array, b: Array, p: Array, reach: float) -> Array:
+	var dx: float = b[0] - a[0]
+	var dy: float = b[1] - a[1]
+	var length2: float = dx * dx + dy * dy
+	if length2 == 0.0: return [a[0], a[1]]
+	var t: float = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / length2
+	var ox: float = p[0] - a[0] - dx * t
+	var oy: float = p[1] - a[1] - dy * t
+	var entry: float = clampf(t - sqrt((reach * reach - ox * ox - oy * oy) / length2), 0.0, 1.0)
+	return [a[0] + dx * entry, a[1] + dy * entry]
 
 static var _defended: Variant = null
 
