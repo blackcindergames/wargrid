@@ -363,6 +363,7 @@ static func fire(sim: Simulation, unit_ids: Array[int], moved_ids: Array[int]) -
 	var damage: Dictionary = {}
 	var moved: Dictionary = {}
 	var splash_box: Dictionary = {}
+	var lasers: Dictionary = {}
 	for unit_id in moved_ids: moved[unit_id] = true
 	for unit_id in unit_ids:
 		if moved.has(unit_id) or not sim._entities.has(unit_id): continue
@@ -372,8 +373,12 @@ static func fire(sim: Simulation, unit_ids: Array[int], moved_ids: Array[int]) -
 		var target: Dictionary = record(sim, combat.target_id)
 		if not valid_target(sim, unit.owner, combat.target_id) or not _in_range(sim, unit, target): continue
 		var weapon: Dictionary = weapon_of(unit)
-		_hit(shots, damage, sim, unit_id, target, weapon, false)
-		if weapon.primary_radius > 0.0: _splash(shots, damage, sim, unit, target, weapon, splash_box)
+		var guard: Variant = _point_defence(sim, unit_ids, unit, target, weapon, lasers)
+		if guard != null:
+			_laser_cancel(shots, sim, unit_id, target, guard)
+		else:
+			_hit(shots, damage, sim, unit_id, target, weapon, false)
+			if weapon.primary_radius > 0.0: _splash(shots, damage, sim, unit, target, weapon, splash_box)
 		_reload(sim, combat, weapon)
 		_ramp_after_shot(sim, combat, weapon)
 	sim._combat_events.append_array(shots)
@@ -503,6 +508,48 @@ static func _killers(shots: Array[Dictionary], hp: Dictionary) -> Dictionary:
 		taken[id] = taken.get(id, 0) + shot.damage
 		if taken[id] >= hp[id]: killers[id] = shot.attacker_id
 	return killers
+
+# Zero Hour's point-defence laser shoots a missile in flight; shots here land instantly, so the laser cancels the shot at fire time instead.
+# A Heavy Tank killed in the same volley still defends: damage is applied after every shot is collected.
+static func _point_defence(sim: Simulation, unit_ids: Array[int], shooter: Dictionary, target: Dictionary, weapon: Dictionary, box: Dictionary) -> Variant:
+	if not box.has("list"):
+		var list: Array[Dictionary] = []
+		for id in unit_ids:
+			if sim._entities.has(id) and sim._entities[id].combat != null and sim._entities[id].combat.has("laser_ready_tick"): list.append(sim._entities[id])
+		box.list = list
+	if box.list.is_empty(): return null
+	var to: Array = _centre_of(target)
+	for laser: Dictionary in box.list:
+		if laser.has("container_id") or laser.combat.laser_ready_tick > sim._tick or not hostile(sim, shooter.owner, laser.owner): continue
+		var row: Dictionary = Registry.kind(laser.kind).point_defence
+		if not row.damage_types.has(weapon.damage_type): continue
+		var near: Array = _nearest_on_line(shooter.position, to, laser.position)
+		var rx: float = laser.position[0] - to[0]
+		var ry: float = laser.position[1] - to[1]
+		if near[2] <= row.range * row.range and rx * rx + ry * ry <= row.scan * row.scan:
+			laser.combat.laser_ready_tick = sim._tick + row.reload_ticks
+			return {"laser": laser, "at": [near[0], near[1]]}
+	return null
+
+static func _centre_of(target: Dictionary) -> Array:
+	if not target.has("origin"): return target.position
+	var size: Vector2i = Definitions.building(target.kind).footprint
+	return [target.origin[0] + size.x * 0.5, target.origin[1] + size.y * 0.5]
+
+# The point of segment a-b nearest to p and its squared distance, as [x, y, d2].
+static func _nearest_on_line(a: Array, b: Array, p: Array) -> Array:
+	var dx: float = b[0] - a[0]
+	var dy: float = b[1] - a[1]
+	var length2: float = dx * dx + dy * dy
+	var t: float = 0.0
+	if length2 > 0.0: t = clampf(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / length2, 0.0, 1.0)
+	var x: float = a[0] + dx * t
+	var y: float = a[1] + dy * t
+	return [x, y, (p[0] - x) * (p[0] - x) + (p[1] - y) * (p[1] - y)]
+
+static func _laser_cancel(shots: Array[Dictionary], sim: Simulation, attacker_id: int, target: Dictionary, guard: Dictionary) -> void:
+	shots.append({"type": "shot", "tick": sim._tick, "attacker_id": attacker_id, "target_id": target.id, "damage": 0, "splash": false, "impact": false})
+	sim._combat_events.append({"type": "intercept", "tick": sim._tick, "defender_id": guard.laser.id, "attacker_id": attacker_id, "target_id": target.id, "at": guard.at})
 
 static func _hit(shots: Array[Dictionary], damage: Dictionary, sim: Simulation, attacker_id: int, target: Dictionary, weapon: Dictionary, splash: bool) -> void:
 	var amount: int = weapon.damage * CombatDefinitions.armor_percent(CombatDefinitions.profile(target.kind).armor, weapon.damage_type) / 100

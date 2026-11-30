@@ -160,6 +160,7 @@ func _consume(step: Dictionary, current: Dictionary, teams: Dictionary, requests
 	for event: Dictionary in step.events:
 		if event.type == "shot": _shot(event, current, teams, requests)
 		elif event.type == "death": _death(event, current, requests)
+		elif event.type == "intercept": _intercept(event, current, requests)
 	for result: Dictionary in step.results:
 		if result.player != _local_player or result.ok: continue
 		if result.error == FUNDS_ERROR: announcer.request("insufficient_funds", result.tick)
@@ -224,7 +225,11 @@ func _shot(event: Dictionary, current: Dictionary, teams: Dictionary, requests: 
 		_last_play[event.attacker_id] = event.tick
 		requests.append(_world(cue, attacker.position))
 	var target: Dictionary = _lookup(event.target_id, current)
-	if not definition.affects.is_empty() and not target.is_empty(): requests.append(_world("impact", target.position))
+	if event.get("impact", true) and not definition.affects.is_empty() and not target.is_empty(): requests.append(_world("impact", target.position))
+
+func _intercept(event: Dictionary, current: Dictionary, requests: Array[Dictionary]) -> void:
+	var defender: Dictionary = _lookup(event.defender_id, current)
+	if not defender.is_empty(): requests.append(_world("laser", defender.position))
 
 func _death(event: Dictionary, current: Dictionary, requests: Array[Dictionary]) -> void:
 	var dead: Dictionary = _lookup(event.object_id, current)

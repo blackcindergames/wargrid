@@ -17,7 +17,7 @@ const DEUTAN: Array = [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.0
 const MIN_DELTA_E: float = 20.0
 
 func cases() -> Array[Callable]:
-	return [test_sort_key_orders_layers_then_depth, test_unit_in_front_of_factory_draws_later, test_unit_behind_factory_draws_earlier, test_air_kind_draws_above_ground, test_build_one_submission, test_empty_state, test_rise_from_work, test_damage_stage_edges, test_building_rises_with_work, test_supply_stack_shrinks, test_small_pile_inside_footprint, test_shadow_only_with_flag, test_lab_roles_mapped, test_back_to_front_across_objects, test_lifts_clear_unit_height, test_top_lift_by_role, test_golden_output, test_shot_dash, test_depth_order_matches_sorted, test_unit_item_rewrite_leaves_nothing_stale, test_structure_items_follow_units, test_scrap_tier_picks_the_turret, test_team_colours_by_player, test_team_colours_delta_e, test_colour_remap_reset_between_matches, test_one_v_one_colours_unchanged]
+	return [test_sort_key_orders_layers_then_depth, test_unit_in_front_of_factory_draws_later, test_unit_behind_factory_draws_earlier, test_air_kind_draws_above_ground, test_build_one_submission, test_empty_state, test_rise_from_work, test_damage_stage_edges, test_building_rises_with_work, test_supply_stack_shrinks, test_small_pile_inside_footprint, test_shadow_only_with_flag, test_lab_roles_mapped, test_back_to_front_across_objects, test_lifts_clear_unit_height, test_top_lift_by_role, test_golden_output, test_shot_dash, test_laser_beam, test_depth_order_matches_sorted, test_unit_item_rewrite_leaves_nothing_stale, test_structure_items_follow_units, test_scrap_tier_picks_the_turret, test_team_colours_by_player, test_team_colours_delta_e, test_colour_remap_reset_between_matches, test_one_v_one_colours_unchanged]
 
 func _find(items: Array[Dictionary], id: int) -> Dictionary:
 	for item in items:
@@ -318,6 +318,31 @@ func test_shot_dash(runner) -> bool:
 		for b: Vector2 in first.points: reach = maxf(reach, a.distance_to(b))
 	runner.check(reach > 11.0 and reach < 14.0, "W7 the dash is about 12 px long, got %f" % reach)
 	runner.check(first.points != later.points and (later.points[0].x - first.points[0].x) > 0.0, "W7 the dash flies toward the target")
+	return true
+
+func test_laser_beam(runner) -> bool:
+	var director = Director.new()
+	var none: Array[Dictionary] = []
+	var objects: Array[Dictionary] = _objects()
+	objects.append({"id": 3, "role": &"tank_usa_heavy", "anchor": Vector2(6, 4), "heading": 0.0, "target_id": -1})
+	var cancelled: Array[Dictionary] = [
+		{"type": "shot", "tick": 1, "attacker_id": 1, "target_id": 2, "damage": 0, "splash": false, "impact": false},
+		{"type": "intercept", "tick": 1, "defender_id": 3, "attacker_id": 1, "target_id": 2, "at": [5.0, 2.0]}]
+	director.collect_step(1, cancelled, none)
+	director.update(objects)
+	var beams: Array = director.effects().filter(func(effect: Dictionary) -> bool: return effect.type == &"beam")
+	runner.check(beams.size() == 1 and beams[0].anchor == Vector2(6, 4) and beams[0].to == Vector2(5, 2), "W8 an intercept draws one beam from the laser to the point on the shot line, got %s" % [beams])
+	var dashes: Array = director.effects().filter(func(effect: Dictionary) -> bool: return effect.type == &"dash")
+	runner.check(dashes.size() == 1 and dashes[0].anchor == Vector2(2, 2) and dashes[0].to == Vector2(5, 2), "W8 the shooter's own streak still shows and ends at that point")
+	runner.check(not director.effects().any(func(effect: Dictionary) -> bool: return effect.type == &"hit") and director.effects().any(func(effect: Dictionary) -> bool: return effect.type == &"muzzle"), "W8 the muzzle flash shows and no hit flash lands on the target")
+	for i in Director.BEAM_TICKS: director.update(objects)
+	runner.check(not director.effects().any(func(effect: Dictionary) -> bool: return effect.type == &"beam"), "W8 the beam is gone after %d ticks" % Director.BEAM_TICKS)
+	var batch := WorldBatch.new()
+	batch.build([], {}, 0, false, [{"type": &"beam", "anchor": Vector2(6, 4), "to": Vector2(5, 2), "age": 0, "id": 3}])
+	var reach: float = 0.0
+	for a: Vector2 in batch.points:
+		for b: Vector2 in batch.points: reach = maxf(reach, a.distance_to(b))
+	runner.check(batch.triangle_count == 2 and reach > 20.0 and batch.colors[0] != WorldBatch.DASH_COLOR, "W8 a beam is one long thin quad in its own colour, got %d triangles, reach %f" % [batch.triangle_count, reach])
 	return true
 
 func test_depth_order_matches_sorted(runner) -> bool:

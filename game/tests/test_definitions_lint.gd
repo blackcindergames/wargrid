@@ -5,7 +5,7 @@ const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Shared = preload("res://scripts/simulation/definitions/shared.gd")
 const CombatDefinitions = preload("res://scripts/simulation/combat_definitions.gd")
 
-const KNOWN_KEYS := ["display_name", "class", "cost", "ticks", "speed", "accel", "brake", "locomotor", "turn_cos", "turn_sin", "max_hp", "armor", "weapon", "radius", "builds", "min_turn_speed", "collects", "vision", "sight", "horde", "quantity", "salvage", "weapon_tiers", "contains", "power", "footprint", "prerequisite", "produces", "receives_supply", "counts_for_victory", "icon", "slot", "spawns_on_complete", "powered", "supply_clearance", "rebuild_hole", "hole"]
+const KNOWN_KEYS := ["display_name", "class", "cost", "ticks", "speed", "accel", "brake", "locomotor", "turn_cos", "turn_sin", "max_hp", "armor", "weapon", "radius", "builds", "min_turn_speed", "collects", "vision", "sight", "horde", "quantity", "salvage", "weapon_tiers", "contains", "power", "footprint", "prerequisite", "produces", "receives_supply", "counts_for_victory", "icon", "slot", "spawns_on_complete", "powered", "supply_clearance", "rebuild_hole", "hole", "point_defence"]
 const LOCOMOTORS := ["air", "legs", "treads", "wheels"]
 const CLASSES := ["air", "infantry", "vehicle"]
 const SALVAGE := ["money", "weapon"]
@@ -51,6 +51,15 @@ static func _check_nested(id: String, row: Dictionary, units: Dictionary, errors
 	_expect(errors, id, "slot", row.get("slot", "factory"), _set_of(SLOTS), false)
 	if row.has("hole"): _expect(errors, id, "hole.worker", row.hole.get("worker", ""), units, false)
 	if row.has("contains"): _check_accepts(id, row.contains, errors)
+	if row.has("point_defence"): _check_point_defence(id, row.point_defence, errors)
+
+static func _check_point_defence(id: String, rule: Dictionary, errors: Array[String]) -> void:
+	for key: String in ["range", "scan", "reload_ticks"]:
+		if not (rule.get(key) is float or rule.get(key) is int) or rule[key] <= 0: errors.append("%s: point_defence.%s is missing or not positive" % [id, key])
+	if not rule.get("damage_types") is Array or rule.damage_types.is_empty():
+		errors.append("%s: point_defence.damage_types is missing" % id)
+		return
+	for damage_type: String in rule.damage_types: _expect(errors, id, "point_defence.damage_types", damage_type, Shared.ARMOR.human, false)
 
 static func _check_accepts(id: String, contains: Dictionary, errors: Array[String]) -> void:
 	if not contains.get("accepts") is Array:
@@ -121,7 +130,7 @@ func test_dangling_reference_is_named(runner) -> bool:
 	return true
 
 func test_nested_and_enum_values_are_checked(runner) -> bool:
-	for case: Array in [["slot", "factroy"], ["class", "vehcile"], ["salvage", "gold"], ["hole", {"worker": "no_such_kind"}], ["hole", {}], ["hole", {"worker": "usa_barracks"}], ["contains", {"accepts": ["infantyr"]}], ["contains", {"accept": ["infantry"]}]]:
+	for case: Array in [["slot", "factroy"], ["class", "vehcile"], ["salvage", "gold"], ["hole", {"worker": "no_such_kind"}], ["hole", {}], ["hole", {"worker": "usa_barracks"}], ["contains", {"accepts": ["infantyr"]}], ["contains", {"accept": ["infantry"]}], ["point_defence", {"range": 2.6, "scan": 4.8, "reload_ticks": 30, "damage_types": ["infantry_missle"]}], ["point_defence", {"range": 2.6, "scan": 4.8, "damage_types": ["infantry_missile"]}], ["point_defence", {"range": 2.6, "scan": 4.8, "reload_ticks": 30, "damage_types": []}]]:
 		var bad: Dictionary = GOOD_ROW.duplicate(true)
 		bad[case[0]] = case[1]
 		var found: Array[String] = _lint_test_kind(bad)
@@ -129,7 +138,8 @@ func test_nested_and_enum_values_are_checked(runner) -> bool:
 	var good: Dictionary = GOOD_ROW.duplicate(true)
 	good.hole = {"worker": "usa_builder"}
 	good.contains = {"accepts": ["infantry", "vehicle"]}
-	runner.check(_lint_test_kind(good).is_empty(), "DL4 a valid hole worker and container accepts pass")
+	good.point_defence = {"range": 2.6, "scan": 4.8, "reload_ticks": 30, "damage_types": ["infantry_missile"]}
+	runner.check(_lint_test_kind(good).is_empty(), "DL4 a valid hole worker, container accepts and point defence pass")
 	return true
 
 func test_faction_references_are_checked(runner) -> bool:

@@ -14,7 +14,7 @@ const Fixture = preload("res://tests/combat_fixture.gd")
 const OnlineTests = preload("res://tests/test_online_scene.gd")
 
 func cases() -> Array[Callable]:
-	return [test_catch_up_collects_every_step, test_collect_step_copies, test_stalled_tick_is_collected_once, test_event_accessors_are_live, test_every_weapon_and_kind_has_a_cue, test_cue_by_weapon_then_damage_type, test_tier_picks_weapon, test_shared_weapons_split_by_faction, test_missing_licensed_plays_today, test_licensed_resolves, test_burst_file_holds, test_rifle_burst_plays_once_per_burst, test_splash_weapons_add_impact, test_death_cues, test_death_uses_previous_snapshot, test_unknown_dead_object_is_skipped, test_limits_and_cap, test_far_shot_takes_no_voice, test_mass_death_batch, test_container_burst, test_placement_and_errors, test_hole_and_site_are_not_placements, test_setup_phase_is_silent, test_stalled_tick_is_silent, test_first_shot_after_restart_is_heard, test_scenes_boot_with_sound, test_bus_layout, test_update_drains_pending, test_click_after_leaving_tree_is_silent]
+	return [test_catch_up_collects_every_step, test_collect_step_copies, test_stalled_tick_is_collected_once, test_event_accessors_are_live, test_every_weapon_and_kind_has_a_cue, test_cue_by_weapon_then_damage_type, test_tier_picks_weapon, test_shared_weapons_split_by_faction, test_missing_licensed_plays_today, test_licensed_resolves, test_burst_file_holds, test_rifle_burst_plays_once_per_burst, test_splash_weapons_add_impact, test_laser_intercept_cue, test_death_cues, test_death_uses_previous_snapshot, test_unknown_dead_object_is_skipped, test_limits_and_cap, test_far_shot_takes_no_voice, test_mass_death_batch, test_container_burst, test_placement_and_errors, test_hole_and_site_are_not_placements, test_setup_phase_is_silent, test_stalled_tick_is_silent, test_first_shot_after_restart_is_heard, test_scenes_boot_with_sound, test_bus_layout, test_update_drains_pending, test_click_after_leaving_tree_is_silent]
 
 func test_catch_up_collects_every_step(runner) -> bool:
 	var suite = OnlineTests.new()
@@ -205,6 +205,15 @@ func _death_request(kind: String, building: bool, extra: Dictionary = {}) -> Dic
 	_feed(director, 1, [_death(1, 5)])
 	var got: Array[Dictionary] = director.update(_state([]))
 	return got[0] if not got.is_empty() else {}
+
+func test_laser_intercept_cue(runner) -> bool:
+	var state := _state([_unit(1, "usa_rocket_infantry", 2, Vector2(5, 5)), _unit(2, "usa_tank", 1, Vector2(9, 9)), _unit(3, "usa_heavy_tank", 1, Vector2(9, 11))])
+	var director = _director(state)
+	_feed(director, 1, [{"type": "shot", "tick": 1, "attacker_id": 1, "target_id": 2, "damage": 0, "splash": false, "impact": false}, {"type": "intercept", "tick": 1, "defender_id": 3, "attacker_id": 1, "target_id": 2, "at": [8.0, 8.0]}])
+	var got: Array[Dictionary] = director.update(state)
+	runner.check(_cues(got) == ["launch", "laser"] and got[1].position == Vector2(9, 11), "SD18 a cancelled rocket sounds its launch and the laser at the Heavy Tank, no impact, got %s" % [_cues(got)])
+	runner.check(Cues.CUES.laser.sound == Cues.CUES.carbine.sound and Cues.CUES.laser.pitch > Cues.CUES.carbine.pitch and Cues.CUES.laser.shares == "carbine", "SD18 the laser reuses the carbine file, higher, sharing its voices")
+	return true
 
 func test_death_cues(runner) -> bool:
 	runner.check(_death_request("usa_rifle_infantry", false).get("cue") == "infantry_death", "SD10 infantry")

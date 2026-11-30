@@ -8,6 +8,7 @@ const MUZZLE_TICKS := 4
 const HIT_TICKS := 6
 const TURRET_RATE := 0.15
 const DASH_TICKS := 6
+const BEAM_TICKS := 5
 
 var dropped: int = 0
 var _pending: Array[Dictionary] = []
@@ -65,20 +66,25 @@ func _life(type: StringName) -> int:
 		&"fade": return FADE_TICKS
 		&"muzzle": return MUZZLE_TICKS
 		&"dash": return DASH_TICKS
+		&"beam": return BEAM_TICKS
 	return HIT_TICKS
 
 func _consume(step: Dictionary) -> void:
 	var seen := {}
 	var died := {}
+	var cut := {}
 	for event: Dictionary in step.events:
 		if event.type == "death": died[event.object_id] = true
+		elif event.type == "intercept": cut[event.attacker_id] = event
 	for event: Dictionary in step.events:
 		if event.type == "shot":
 			_add_once(seen, died, &"muzzle", event.attacker_id, 0)
-			_add_once(seen, died, &"hit", event.target_id, 1)
-			_add_dash(seen, died, event)
+			if not cut.has(event.attacker_id): _add_once(seen, died, &"hit", event.target_id, 1)
+			_add_dash(seen, died, event, cut.get(event.attacker_id))
 		elif event.type == "death":
 			_add_once(seen, died, &"fade", event.object_id, 2)
+		elif event.type == "intercept":
+			_add_beam(seen, died, event)
 
 # The last view's anchor only for an object that died in the step; one that left the view went into fog (P22).
 func _anchor(id: int, died: Dictionary) -> Variant:
@@ -91,13 +97,21 @@ func _add_once(seen: Dictionary, died: Dictionary, type: StringName, id: int, sl
 	seen[key] = true
 	_effects.append({"type": type, "anchor": anchor, "age": 0, "id": id})
 
-func _add_dash(seen: Dictionary, died: Dictionary, event: Dictionary) -> void:
+# A shot a laser cancelled ends where the laser met it.
+func _add_dash(seen: Dictionary, died: Dictionary, event: Dictionary, cut: Variant) -> void:
 	var key: int = event.attacker_id * 4 + 3
 	var from: Variant = _anchor(event.attacker_id, died)
-	var to: Variant = _anchor(event.target_id, died)
+	var to: Variant = Vector2(cut.at[0], cut.at[1]) if cut != null else _anchor(event.target_id, died)
 	if seen.has(key) or from == null or to == null: return
 	seen[key] = true
 	_effects.append({"type": &"dash", "anchor": from, "to": to, "age": 0, "id": event.attacker_id})
+
+func _add_beam(seen: Dictionary, died: Dictionary, event: Dictionary) -> void:
+	var key: int = -1 - event.defender_id
+	var from: Variant = _anchor(event.defender_id, died)
+	if seen.has(key) or from == null: return
+	seen[key] = true
+	_effects.append({"type": &"beam", "anchor": from, "to": Vector2(event.at[0], event.at[1]), "age": 0, "id": event.defender_id})
 
 func _aim(objects: Array[Dictionary]) -> void:
 	for id: int in _angles.keys():
