@@ -58,6 +58,13 @@ func team(team_id: int) -> TeamFog:
 func _seen_by(team_id: int) -> TeamFog:
 	return _teams.get(team_id, _blank)
 
+func width() -> int:
+	return _width
+
+# The counters a target scan reads inline; empty when every cell reads lit.
+func lit_counts(team_id: int) -> PackedInt32Array:
+	return PackedInt32Array() if revealed or team_id <= 0 else _seen_by(team_id).grid
+
 func writes() -> int:
 	return _writes
 

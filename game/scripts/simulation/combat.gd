@@ -324,6 +324,8 @@ static func _nearest(sim: Simulation, unit: Dictionary, grid: Dictionary, radius
 	var window: float = radius + unit_radius + MAX_TARGET_RADIUS if edge else radius
 	var limit: float = radius + EDGE_EPS if edge else radius * radius
 	var team: int = sim.team_of(unit.owner)
+	var lit: PackedInt32Array = sim._fog.lit_counts(team)
+	var width: int = sim._fog.width()
 	for owner: int in grid:
 		if not hostile(sim, unit.owner, owner): continue
 		var cells: Dictionary = grid[owner][0]
@@ -345,17 +347,16 @@ static func _nearest(sim: Simulation, unit: Dictionary, grid: Dictionary, radius
 						distance = position.distance_squared_to(Vector2(clampf(position.x, rec[6], rec[8]), clampf(position.y, rec[7], rec[9])))
 					else:
 						distance = position.distance_squared_to(rec[5])
-					if distance > limit or not _sighted(sim, team, rec): continue
+					if distance > limit: continue
+					if not lit.is_empty() and (_building_hidden(sim, team, rec) if rec[4] else lit[floori(rec[2]) * width + floori(rec[1])] < 2): continue
 					if distance < best_distance or (distance == best_distance and rec[0] < best):
 						best = rec[0]
 						best_distance = distance
 	return best
 
 # Automatic targeting never reaches into fog; a record is [id, cx, cy, radius, is_building, position, x0, y0, x1, y1].
-static func _sighted(sim: Simulation, team: int, rec: Array) -> bool:
-	if team <= 0: return true
-	if rec[4]: return sim._fog.building_lit(team, [int(rec[6]), int(rec[7])], sim._buildings[rec[0]].kind)
-	return sim._fog.unit_lit(team, rec[1], rec[2])
+static func _building_hidden(sim: Simulation, team: int, rec: Array) -> bool:
+	return not sim._fog.building_lit(team, [int(rec[6]), int(rec[7])], sim._buildings[rec[0]].kind)
 
 static func fire(sim: Simulation, unit_ids: Array[int], moved_ids: Array[int]) -> void:
 	var shots: Array[Dictionary] = []
