@@ -65,7 +65,7 @@ static func approach(sim: Simulation, builder_id: int, kind: String, origin: Vec
 	if candidates.is_empty(): return null
 	return [candidates[0].x + .5,candidates[0].y + .5]
 
-static func preview(sim: Simulation, player: int, builder_id: int, kind: String, origin: Vector2i) -> Dictionary:
+static func preview(sim: Simulation, player: int, builder_id: int, kind: String, origin: Vector2i, cached: RefCounted = null) -> Dictionary:
 	var result := {"ok":false,"error":"Invalid builder or building kind","cells":[],"approach":null}
 	var definition: Dictionary = Definitions.building(kind)
 	if definition.is_empty() or not sim._players.has(player) or not sim._entities.has(builder_id): return result
@@ -91,6 +91,9 @@ static func preview(sim: Simulation, player: int, builder_id: int, kind: String,
 	var navigation: RefCounted = sim._navigation
 	if navigation.blocks_locally(footprint):
 		result.navigation = null
+	elif cached != null:
+		navigation = cached
+		result.navigation = cached
 	else:
 		var blocked: Array[Vector2i] = sim._union_cells()
 		blocked.append_array(footprint)

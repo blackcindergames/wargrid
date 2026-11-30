@@ -1313,3 +1313,23 @@ Candidate: `e1ed18c7` (branch `sim-boundary-sb5b`, clean tree, `config/version="
 | Device / browser | F3 through match and rematch | Music and overlapping combat heard | Silence, delay or crackle | Private browsing reload | Result |
 |---|---|---|---|---|---|
 | | | | | | Pending |
+
+## Review fixes (branch `sb-review-fixes`, 2026-11-30)
+
+Findings 1 and 2 of the combined simulation worker architecture review (private `sim-architecture-review-synthesis.md`, reviewed at `755711cd`). Re-checked on `main` at `755711cd`: the cited code had not moved. One adjustment: `_validate` calls `preview_build` for a build that is not yet due (`check_command`), so the grid cache sits behind a `standing` argument that only the pump's standing request passes, not in `preview_build` for every caller.
+
+**Finding 1, a standing preview rebuilds the grid: reproduced.** Headless probe (scratch script, not committed): the Ashfall team seats, a Power Plant closing the gap between two fixture barracks beside seat 1's start (origin 22,124), the standing request on every job for 60 ticks, development machine.
+
+| Tree | Mode | Grids in 60 ticks | Job ms mean / p50 / p95 / max |
+|---|---|---|---|
+| `755711cd` | inline | 60 | 25.73 / 25.75 / 26.10 / 26.33 |
+| `755711cd` | worker | 60 | 26.27 / 26.27 / 26.49 / 26.73 |
+| `755711cd`, no request | both | 0 | 0.13 / 0.12 / 0.12 to 0.14 / 0.78 to 0.80 |
+| fix | inline | 1 | 0.72 / 0.15 / 0.17 / 34.29 (the one build) |
+| fix | worker | 1 | 0.60 / 0.16 / 0.18 / 26.41 (the one build) |
+
+Above the 5 ms bar that would have retired it. Fix: `Simulation.preview_build(..., standing)` keeps the last gap-closing grid, keyed on `_navigation_version` (bumped in `_replace_union`), kind and origin; `Construction.preview` takes it through a `cached` argument that `place` and `_validate` never pass; `run_job` passes `standing`. Tests, each with the production change that turns it red (both run inline and worker):
+
+- `test_standing_preview_one_grid_per_navigation` (SBR1): red when `run_job` stops passing `standing` (60 grids), when `_replace_union` stops bumping the version (no new grid after a placement elsewhere), and when the cache is reachable from `_validate` (every caller reads it) or from `place` (one grid instead of two for the order on the ghost's spot).
+- `test_standing_preview_keeps_digest` (SBR2): red when `place` reads the cached grid and the version bump is missing together, the desync the review describes; either guard alone keeps it green, as designed.
+- `test_preview_once_per_physics_step` (PV1): its second check now expects no grid for four more steps (it pinned the per-step cost this removes).

@@ -656,7 +656,7 @@ func test_f33_red_ghost_refused_after_a_two_step_frame(runner) -> bool:
 	main.free()
 	return true
 
-# The armed preview runs once per physics step, so a slow frame pays it up to max_physics_steps_per_frame times (guide 12).
+# The armed preview runs once per physics step; a held ghost reuses its gap-closing grid, so a slow frame builds it once (guide 12).
 func test_preview_once_per_physics_step(runner) -> bool:
 	var main = await _placing(runner)
 	var sim = main.driver.pump.live()
@@ -670,7 +670,7 @@ func test_preview_once_per_physics_step(runner) -> bool:
 	var before: int = sim.navigation_builds()
 	for i in 4: main._physics_process(1.0 / 30.0)
 	main._drain_notes()
-	runner.check(sim.navigation_builds() - before == 4,"PV1 four physics steps and one drain cost four previews, got %d" % (sim.navigation_builds() - before))
+	runner.check(sim.navigation_builds() == before,"PV1 four physics steps and one drain reuse the held grid, got %d builds" % (sim.navigation_builds() - before))
 	main.free()
 	return true
 
