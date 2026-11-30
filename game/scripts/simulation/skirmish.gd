@@ -315,7 +315,7 @@ static func _drive_waves(ctx: Dictionary, state: Dictionary, bot: Dictionary, mi
 		var hits: Array = enemies.filter(func(enemy: Dictionary) -> bool: return enemy.id == wave.target)
 		var switched: bool = false
 		if wave.detour != null or hits.is_empty() or wave.diverted:
-			var target: Variant = wave.detour if wave.detour != null else _follow(clock, centre, enemies)
+			var target: Variant = wave.detour if wave.detour != null else _follow(clock, centre, enemies, state.has("fog"))
 			wave.diverted = wave.detour != null
 			if target == null:
 				if _search(ctx, state, clock, wave, centre, mine, skip): live.append(wave)
@@ -371,12 +371,13 @@ static func _reach_squared(x: float, y: float, enemy: Dictionary) -> float:
 	return (x - near[0]) * (x - near[0]) + (y - near[1]) * (y - near[1])
 
 # The team objective while it stands; a dead one is replaced once, by the first wave that notices, from the live victims' buildings.
-static func _follow(clock: Dictionary, centre: Vector2, enemies: Array) -> Variant:
+# Under fog a team that knows no building searches instead of chasing the one unit it sees.
+static func _follow(clock: Dictionary, centre: Vector2, enemies: Array, fogged: bool) -> Variant:
 	if enemies.any(func(enemy: Dictionary) -> bool: return enemy.id == clock.objective): return clock.objective
 	var buildings: Array = enemies.filter(_is_building)
 	var victims: Array = _victims(buildings, clock)
 	var standing: Array = buildings.filter(func(building: Dictionary) -> bool: return victims.has(building.owner))
-	var target: Variant = _pick(centre, enemies if standing.is_empty() else standing)
+	var target: Variant = _pick(centre, (buildings if fogged else enemies) if standing.is_empty() else standing)
 	if target != null: clock.objective = target
 	return target
 
@@ -472,7 +473,7 @@ static func _observe(ctx: Dictionary, state: Dictionary, clock: Dictionary) -> v
 		if lit.call(_cell_of(map.sources[index].origin)): clock.pile_lit[index] = ctx.tick
 	if clock.enemy_cell != null and lit.call(clock.enemy_cell): clock.enemy_cell = null
 	for unit: Dictionary in state.entities:
-		if _hostile(ctx, unit.owner):
+		if _hostile(ctx, unit.owner) and not Registry.air_kinds.has(unit.kind) and not unit.has("container_id"):
 			clock.enemy_cell = Vector2i(floori(unit.position[0]), floori(unit.position[1]))
 			break
 
@@ -568,7 +569,7 @@ static func _add_to_wave(ctx: Dictionary, state: Dictionary, bot: Dictionary, mi
 	var limit: int = ready.size() if clock.left_units < 0 else maxi(clock.left_units / remaining, clock.left_units - after.size())
 	var take: Array = _take(ready, mine, share, limit)
 	if take.is_empty(): return
-	var objective: Variant = _follow(clock, _centre(take, mine), enemies)
+	var objective: Variant = _follow(clock, _centre(take, mine), enemies, state.has("fog"))
 	var search: Variant = _search_goal(ctx, state, clock, _mean_rally(ctx, live)) if objective == null else null
 	if objective == null and search == null: return
 	var order: Dictionary = _search_order(take, search) if search != null else {"type": "attack", "entity_ids": take, "target_id": objective, "group_speed": true}

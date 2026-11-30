@@ -25,7 +25,7 @@ const TC := 13
 const GUARD_SCAN := 13.2
 
 func cases() -> Array[Callable]:
-	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_foundation_lights_nothing, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_unit_visibility_outcomes, test_one_lit_footprint_cell_is_visible, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_order_grace_at_execute, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_auto_target_needs_vision, test_auto_target_skips_ghost, test_bot_state_filtered, test_view_state_filtered, test_hidden_shooter_not_in_view, test_first_wave_goes_to_unchecked_start, test_scout_heads_for_unchecked_start, test_released_scout_returns_home, test_first_wave_attacks_what_scout_lit, test_no_scout_from_builders_and_collectors, test_only_a_vehicle_scouts, test_wave_goes_to_last_seen_unit, test_wave_goes_to_longest_unlit_pile, test_same_commands_same_fog, test_grey_deadline_is_hashed, test_passenger_adds_no_disc, test_enemy_passenger_not_in_bot_state, test_last_seen_is_hashed, test_defence_attack_on_ghost_judged_by_range, test_hidden_attacker_does_not_pull_guards, test_order_grace_edge, test_masked_ghost_attack_becomes_move, test_masked_ghost_attack_walks_to_the_cell, test_defence_attack_on_masked_ghost_judged_by_range, test_joining_bot_searches_with_the_wave, test_team_view_map_equals_reference, test_hidden_footprint_not_in_nav, test_bot_commands_ignore_the_hidden_enemy_start, test_blind_bot_ignores_scrambled_hidden_enemy, test_fogged_pile_shows_last_seen_amount, test_pile_removed_in_fog_stays_until_lit, test_bot_state_has_no_live_piles, test_pile_freezes_at_the_amount_seen_last]
+	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_foundation_lights_nothing, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_unit_visibility_outcomes, test_one_lit_footprint_cell_is_visible, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_order_grace_at_execute, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_auto_target_needs_vision, test_auto_target_skips_ghost, test_bot_state_filtered, test_view_state_filtered, test_hidden_shooter_not_in_view, test_first_wave_goes_to_unchecked_start, test_scout_heads_for_unchecked_start, test_released_scout_returns_home, test_first_wave_attacks_what_scout_lit, test_no_scout_from_builders_and_collectors, test_only_a_vehicle_scouts, test_wave_goes_to_last_seen_unit, test_wave_goes_to_longest_unlit_pile, test_same_commands_same_fog, test_grey_deadline_is_hashed, test_passenger_adds_no_disc, test_enemy_passenger_not_in_bot_state, test_last_seen_is_hashed, test_defence_attack_on_ghost_judged_by_range, test_hidden_attacker_does_not_pull_guards, test_order_grace_edge, test_masked_ghost_attack_becomes_move, test_masked_ghost_attack_walks_to_the_cell, test_defence_attack_on_masked_ghost_judged_by_range, test_joining_bot_searches_with_the_wave, test_joiner_ignores_a_seen_unit_when_no_building_is_known, test_wave_ignores_a_seen_aircraft, test_team_view_map_equals_reference, test_hidden_footprint_not_in_nav, test_bot_commands_ignore_the_hidden_enemy_start, test_blind_bot_ignores_scrambled_hidden_enemy, test_fogged_pile_shows_last_seen_amount, test_pile_removed_in_fog_stays_until_lit, test_bot_state_has_no_live_piles, test_pile_freezes_at_the_amount_seen_last]
 
 func world() -> RefCounted:
 	var sim = Simulation.new([], SIZE)
@@ -606,10 +606,10 @@ func hunt_world() -> RefCounted:
 		if row.owner == 1: sim.remove_object(row.id)
 	return sim
 
-func bot_looks(sim, at: Vector2, other: Array = []) -> void:
+func bot_looks(sim, at: Vector2, other: Array = [], other_kind: String = SCOUT) -> void:
 	while sim.tick() % Skirmish.DECISION_TICKS != 2 - 1: sim.step()
 	var scouts: Array = [sim.spawn(2, at, SCOUT)]
-	for spot: Vector2 in other: scouts.append(sim.spawn(1, spot, SCOUT))
+	for spot: Vector2 in other: scouts.append(sim.spawn(1, spot, other_kind))
 	sim.step()
 	Skirmish.issue_opponent(sim, 2)
 	for id: int in scouts: sim.remove_object(id)
@@ -628,6 +628,14 @@ func test_wave_goes_to_last_seen_unit(runner) -> bool:
 	bot_looks(sim, Vector2(41.5, 14.5), [Vector2(35.5, 14.5)])
 	var goal: Variant = first_wave_goal(sim)
 	runner.check(goal != null and goal.distance_to(Vector2(35.5, 14.5)) <= 3.0, "FOG22b with the enemy start checked and no building known, the first wave attack-moves to the cell where the team last saw an enemy unit (35.5, 14.5), got %s" % str(goal))
+	return true
+
+func test_wave_ignores_a_seen_aircraft(runner) -> bool:
+	var sim = hunt_world()
+	if not has_all(runner, sim, "FOG22f", ["visibility"]): return true
+	bot_looks(sim, Vector2(41.5, 14.5), [Vector2(35.5, 14.5)], "usa_collector")
+	var goal: Variant = first_wave_goal(sim)
+	runner.check(goal != null and goal.distance_to(Vector2(35.5, 14.5)) > 3.0, "FOG22f an aircraft is no ground target: the cell where the team last saw only a helicopter is not the search goal, got %s" % str(goal))
 	return true
 
 func test_wave_goes_to_longest_unlit_pile(runner) -> bool:
@@ -1021,6 +1029,30 @@ func test_joining_bot_searches_with_the_wave(runner) -> bool:
 			if command.type == "attack_move" and command.player in armies and command.get("entity_ids", []).any(func(id: int) -> bool: return armies[command.player].has(id)): ordered[command.player] = command
 		sim.step()
 	runner.check(ordered.has(2) and ordered.has(3), "FOG34 both bots of a team send their army to search a start spot when no enemy building is known, the joiner too, got orders for seats %s" % str(ordered.keys()))
+	return true
+
+func test_joiner_ignores_a_seen_unit_when_no_building_is_known(runner) -> bool:
+	var sim = search_team_world()
+	while sim.tick() < Skirmish.FIRST_WAVE_TICK - 30: sim.step()
+	var armies: Dictionary = {2: [], 3: []}
+	for seat: int in armies:
+		for shift in 4: armies[seat].append(spawn_near(sim, seat, "usa_tank", shift * 3 + 3))
+	var bait: int = sim.spawn(1, rally_of(sim, 2) + Vector2(10, 10), "usa_rifle_infantry")
+	var ordered: Dictionary = {}
+	var chased: Array = []
+	var seen: bool = false
+	var limit: int = Skirmish.FIRST_WAVE_TICK + 4000
+	while sim.tick() < limit:
+		if not sim.snapshot().entities.any(func(row: Dictionary) -> bool: return row.id == bait): bait = sim.spawn(1, rally_of(sim, 2) + Vector2(10, 10), "usa_rifle_infantry")
+		seen = seen or visibility(sim, 2, bait) != "hidden"
+		Skirmish.issue_opponents(sim, [2, 3])
+		for command: Dictionary in sim.snapshot().pending_commands:
+			if command.player not in armies or not command.get("entity_ids", []).any(func(id: int) -> bool: return armies[command.player].has(id)): continue
+			if command.type == "attack": chased.append(command)
+			if command.type == "attack_move": ordered[command.player] = command
+		sim.step()
+	runner.check(seen, "FOG37 fixture: an enemy unit (respawned when shot) is in the team's sight before the waves decide")
+	runner.check(chased.is_empty() and ordered.has(3), "FOG37 with no enemy building known and one enemy unit in sight, the joiner and its wave search with attack_move and none attacks the unit, got attacks %s and search orders for seats %s" % [str(chased), str(ordered.keys())])
 	return true
 
 func view_reference(sim, team: int) -> Array:
