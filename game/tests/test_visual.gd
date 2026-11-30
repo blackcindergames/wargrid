@@ -5,7 +5,7 @@ const Director = preload("res://scripts/presentation/visual_director.gd")
 const WorldBatch = preload("res://scripts/presentation/world_batch.gd")
 
 func cases() -> Array[Callable]:
-	return [test_visual_catch_up_and_stall, test_coalesced_muzzle, test_unknown_position_skipped, test_dead_target_hit_at_last_known, test_fade_lasts_two_seconds, test_reset_clears_presentation_state, test_turret_turns_at_fixed_rate, test_turret_returns_to_hull, test_cues_draw_on_low, test_pending_bounded, test_turret_angle_changes_triangles]
+	return [test_visual_catch_up_and_stall, test_coalesced_muzzle, test_unknown_position_skipped, test_dead_target_hit_at_last_known, test_fade_lasts_two_seconds, test_reset_clears_presentation_state, test_turret_turns_at_fixed_rate, test_turret_returns_to_hull, test_cues_draw_on_low, test_pending_bounded, test_turret_angle_changes_triangles, test_salvage_flash_follows_the_unit]
 
 func _shot(tick: int, attacker: int, target: int, splash: bool = false) -> Dictionary:
 	return {"type": "shot", "tick": tick, "attacker_id": attacker, "target_id": target, "damage": 1, "splash": splash}
@@ -141,4 +141,22 @@ func test_turret_angle_changes_triangles(runner) -> bool:
 	var turned := WorldBatch.new()
 	turned.build(tank, {1: PI / 2.0}, 1, false)
 	runner.check(plain.points.size() == turned.points.size() and plain.points != turned.points, "VI12 a turret angle moves the turret triangles")
+	return true
+
+func _salvage(tick: int, unit: int, credits: int) -> Dictionary:
+	return {"type": "salvage", "tick": tick, "unit_id": unit, "tier": 1, "credits": credits}
+
+func test_salvage_flash_follows_the_unit(runner) -> bool:
+	var director = Director.new()
+	director.update(_world())
+	director.collect_step(5, _events([_salvage(5, 1, 0), _salvage(5, 2, 50), _salvage(5, 99, 0)]), _events([]))
+	director.update(_world())
+	var flashes: Array = _types(director, &"salvage")
+	runner.check(flashes.map(func(e: Dictionary) -> Array: return [e.id, e.tier_up, e.anchor]) == [[1, true, Vector2(2, 2)], [2, false, Vector2(6, 2)]], "VI12 a flash at each known unit, the tier-up marked, the unknown one skipped, got %s" % [flashes])
+	director.update(_events([_obj(1, Vector2(3, 2)), _obj(2, Vector2(6, 2))]))
+	runner.check(_types(director, &"salvage")[0].anchor == Vector2(3, 2), "VI12 the flash rides with the unit that took the crate")
+	for i in Director.SALVAGE_TICKS - 2: director.update(_world())
+	runner.check(_types(director, &"salvage").size() == 2, "VI12 still shown on its last tick")
+	director.update(_world())
+	runner.check(_types(director, &"salvage").is_empty(), "VI12 gone after %d updates" % Director.SALVAGE_TICKS)
 	return true

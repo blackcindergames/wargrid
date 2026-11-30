@@ -33,7 +33,7 @@ const BUTTON_STATES: Array[String] = ["normal", "hover", "pressed", "hover_press
 const SMALL: int = 12
 
 func cases() -> Array[Callable]:
-	return [test_theme_tokens, test_type_scale, test_no_rounding_or_shadow, test_match_surfaces_keep_their_size, test_hud_reads_only_its_input, test_side_effects_live_in_the_screen, test_power_reads_used_over_available, test_forecast_forms, test_hover_previews_the_purchase, test_build_button_hover_inset, test_swatch_slot_colour, test_strip_anchor_without_tick, test_strip_patches_values, test_strip_holds_while_on_the_card, test_strip_skips_refused_purchases, test_chip_stack, test_esc_chip_only_when_esc_opens_the_menu, test_menu_chip_keeps_its_width, test_menu_chip_opens_the_menu, test_online_notice_top_centre, test_stack_follows_size_changes, test_slab_rect, test_slab_china_with_overlays, test_armed_button_look, test_slab_order_buttons, test_slab_buttons_hold_still, test_production_runs, test_production_time_left, test_now_producing_reads, test_now_holds_under_pointer, test_hold_ends_with_another_producer, test_queue_fresh_after_kind_rows, test_after_next_list, test_unit_glyphs, test_cell_cost_clear_of_chip, test_newest_of_kind_skips_pending, test_shift_batch_size, test_shift_queues_five, test_pending_cancels_pick_distinct, test_now_cancels_on_either_click, test_held_now_after_a_lost_cancel, test_held_now_release_and_mark, test_after_next_forgets_a_hidden_hover, test_shift_counts_orders_in_flight, test_rematch_forgets_cancels, test_glyphs_warm_with_the_hud, test_cell_card_teaches_cancel, test_accidental_cancels_and_next_clicks, test_next_hover_hint, test_cancel_flashes, test_cancel_while_the_note_is_open, test_cells_count_without_a_bar, test_queue_full_at_9, test_right_click_cell_cancels_newest_of_kind, test_queue_cancels_in_one_frame, test_production_panel_layout, test_unload_row_above_the_orders, test_unload_needs_its_own_rider, test_card_by_selection, test_card_click_equals_key, test_card_lattice, test_cell_names_fit, test_cell_costs_by_credits, test_blocked_cells, test_blocked_press_equals_key, test_build_click_sounds, test_cell_card_timing, test_open_cell_card_waits_for_a_change, test_cell_card_lines, test_prerequisite_hint, test_counter_lines_match_damage, test_faction_guide_counters, test_counter_line_on_the_cell_card, test_right_labels_on_the_name_line, test_key_labels, test_floor_follows_a_resize, test_panel_states_layout, test_panel_values, test_panel_edge_colours, test_owner_colours_contrast, test_side_band_contrast, test_panel_edge_is_the_body_colour, test_kind_rows, test_kind_rows_cap, test_more_cell_bar_is_the_pooled_health, test_more_cell_clicks_and_holds, test_roster_fits, test_row_click_narrows_and_shift_removes, test_rows_hold_under_the_pointer, test_rows_let_go_when_the_pointer_leaves_the_window, test_fresh_selection_over_the_panel_drops_the_hold, test_row_bar_is_the_health_sum, test_row_hover, test_rows_footer, test_collector_label_table, test_no_drop_off_label, test_collector_labels_in_a_mixed_army, test_idle_header, test_rebuild_count, test_unchanged_refresh_keeps_layout, test_refusal_line_place, test_refusal_timer_and_replace, test_accepted_answer_clears, test_placement_refusal_after_the_click_only, test_local_hints_on_the_line, test_esc_placement_layer, test_esc_attack_move_layer, test_esc_sub_grid_layer, test_esc_selection_layer, test_esc_inspection_layer, test_esc_layers_in_order, test_esc_in_the_frame_of_a_card_key, test_esc_and_back_in_one_frame, test_esc_during_a_drag_with_the_sub_grid_open, test_esc_as_the_builder_dies, test_ping_key_then_click_pings, test_ping_button_then_click_pings, test_armed_ping_esc_disarms, test_alt_click_ground_pings, test_alt_double_click_unit_sends_no_ping, test_ping_replaces_own_older, test_enemy_ping_not_shown, test_ping_expires_30s, test_edge_arrow_click_jumps, test_edge_arrow_outside_edge_band, test_ping_button_only_with_teammate, test_ping_full_frame_refusal_silent, test_ping_invalid_target_silent, test_ping_hud_layout, test_ping_in_dock_band_gets_arrow, test_accepted_ping_keeps_refusal_line, test_ping_hidden_after_teammate_left, test_alt_double_click_ground_pings_once, test_ping_in_leave_tick_applies, test_ping_esc_backs_out_one_layer, test_modes_disarm_ping, test_ping_chip_key_follows_layout, test_edge_arrow_jumps_on_release, test_own_ping_silent_teammate_heard]
+	return [test_theme_tokens, test_type_scale, test_no_rounding_or_shadow, test_match_surfaces_keep_their_size, test_hud_reads_only_its_input, test_side_effects_live_in_the_screen, test_power_reads_used_over_available, test_forecast_forms, test_hover_previews_the_purchase, test_build_button_hover_inset, test_swatch_slot_colour, test_strip_anchor_without_tick, test_strip_patches_values, test_strip_holds_while_on_the_card, test_strip_skips_refused_purchases, test_chip_stack, test_esc_chip_only_when_esc_opens_the_menu, test_menu_chip_keeps_its_width, test_menu_chip_opens_the_menu, test_online_notice_top_centre, test_stack_follows_size_changes, test_slab_rect, test_slab_china_with_overlays, test_armed_button_look, test_slab_order_buttons, test_slab_buttons_hold_still, test_production_runs, test_production_time_left, test_now_producing_reads, test_now_holds_under_pointer, test_hold_ends_with_another_producer, test_queue_fresh_after_kind_rows, test_after_next_list, test_unit_glyphs, test_cell_cost_clear_of_chip, test_newest_of_kind_skips_pending, test_shift_batch_size, test_shift_queues_five, test_pending_cancels_pick_distinct, test_now_cancels_on_either_click, test_held_now_after_a_lost_cancel, test_held_now_release_and_mark, test_after_next_forgets_a_hidden_hover, test_shift_counts_orders_in_flight, test_rematch_forgets_cancels, test_glyphs_warm_with_the_hud, test_cell_card_teaches_cancel, test_accidental_cancels_and_next_clicks, test_next_hover_hint, test_cancel_flashes, test_cancel_while_the_note_is_open, test_cells_count_without_a_bar, test_queue_full_at_9, test_right_click_cell_cancels_newest_of_kind, test_queue_cancels_in_one_frame, test_production_panel_layout, test_unload_row_above_the_orders, test_unload_needs_its_own_rider, test_card_by_selection, test_card_click_equals_key, test_card_lattice, test_cell_names_fit, test_cell_costs_by_credits, test_blocked_cells, test_blocked_press_equals_key, test_build_click_sounds, test_cell_card_timing, test_open_cell_card_waits_for_a_change, test_cell_card_lines, test_prerequisite_hint, test_counter_lines_match_damage, test_faction_guide_counters, test_counter_line_on_the_cell_card, test_right_labels_on_the_name_line, test_key_labels, test_floor_follows_a_resize, test_panel_states_layout, test_panel_values, test_panel_edge_colours, test_owner_colours_contrast, test_side_band_contrast, test_panel_edge_is_the_body_colour, test_kind_rows, test_kind_rows_cap, test_more_cell_bar_is_the_pooled_health, test_more_cell_clicks_and_holds, test_roster_fits, test_row_click_narrows_and_shift_removes, test_rows_hold_under_the_pointer, test_rows_let_go_when_the_pointer_leaves_the_window, test_fresh_selection_over_the_panel_drops_the_hold, test_row_bar_is_the_health_sum, test_row_hover, test_rows_footer, test_collector_label_table, test_no_drop_off_label, test_collector_labels_in_a_mixed_army, test_idle_header, test_rebuild_count, test_unchanged_refresh_keeps_layout, test_refusal_line_place, test_refusal_timer_and_replace, test_accepted_answer_clears, test_placement_refusal_after_the_click_only, test_local_hints_on_the_line, test_esc_placement_layer, test_esc_attack_move_layer, test_esc_sub_grid_layer, test_esc_selection_layer, test_esc_inspection_layer, test_esc_layers_in_order, test_esc_in_the_frame_of_a_card_key, test_esc_and_back_in_one_frame, test_esc_during_a_drag_with_the_sub_grid_open, test_esc_as_the_builder_dies, test_ping_key_then_click_pings, test_ping_button_then_click_pings, test_armed_ping_esc_disarms, test_alt_click_ground_pings, test_alt_double_click_unit_sends_no_ping, test_ping_replaces_own_older, test_enemy_ping_not_shown, test_ping_expires_30s, test_edge_arrow_click_jumps, test_edge_arrow_outside_edge_band, test_ping_button_only_with_teammate, test_ping_full_frame_refusal_silent, test_ping_invalid_target_silent, test_ping_hud_layout, test_ping_in_dock_band_gets_arrow, test_accepted_ping_keeps_refusal_line, test_ping_hidden_after_teammate_left, test_alt_double_click_ground_pings_once, test_ping_in_leave_tick_applies, test_ping_esc_backs_out_one_layer, test_modes_disarm_ping, test_ping_chip_key_follows_layout, test_edge_arrow_jumps_on_release, test_own_ping_silent_teammate_heard, test_tier_pips_on_the_panel, test_tier_pips_on_kind_rows, test_salvage_line_on_the_cell_card]
 
 # The match scene's economy column as skirmish.tscn has it; the Hud adds the rest.
 static func _economy() -> VBoxContainer:
@@ -5139,4 +5139,131 @@ func test_own_ping_silent_teammate_heard(runner) -> bool:
 	_run_to(main, at + 8)
 	runner.check(_marks(main).has(1) and announcer._last_started.get("ping", -1) >= at, "PT2 the teammate's ping 60 ticks later plays its tone, started %d" % announcer._last_started.get("ping", -1))
 	_end_ping_match(online)
+	return true
+
+# A bare Hud with its slab, as the screen builds it; free `[0]` when done.
+static func _slab_hud(runner) -> Array:
+	var parent := Control.new()
+	parent.size = Vector2(1280, 720)
+	runner.root.add_child(parent)
+	var hud = Hud.new()
+	parent.add_child(hud)
+	var economy := _economy()
+	parent.add_child(economy)
+	hud.setup(economy)
+	return [parent, hud, economy]
+
+static func _bare_selection(ids: Array[int], building: int = -1) -> Dictionary:
+	return {"ids": ids, "building_id": building, "inspected_id": -1, "placement_kind": "", "resume_id": -1, "notice": "", "bright_owners": false, "over": false, "esc_opens_menu": true, "attack_move": false}
+
+# "on", "off" or "flash" per pip, from the style each draws.
+static func _pip_looks(box: Node) -> Array:
+	var looks: Array = []
+	for i in 3:
+		var style: StyleBoxFlat = (box.get_node("Pip%d" % i) as Panel).get_theme_stylebox("panel")
+		looks.append("off" if not style.draw_center else ("flash" if style.bg_color == _token("sel") else "on"))
+	return looks
+
+static func _with_tiers(sim, tiers: Dictionary) -> Dictionary:
+	var view: Dictionary = sim.view_state()
+	for id: int in tiers: view.units.tier[view.units.index_of(id)] = tiers[id]
+	return view
+
+# P15 salvage round, tier B: three pips at the right end of the name row, filled to the gun tier; the top tier adds the credits note.
+func test_tier_pips_on_the_panel(runner) -> bool:
+	var made: Array = _slab_hud(runner)
+	var hud = made[1]
+	var sim = Fixture.make_world()
+	sim.add_player(2, 1000)
+	var pickup: int = sim.spawn(1, Vector2(8.5, 8.5), "frc_light_vehicle")
+	var scrap: int = sim.spawn(1, Vector2(11.5, 8.5), "frc_heavy_tank")
+	var tank: int = sim.spawn(1, Vector2(14.5, 8.5), "usa_tank")
+	var enemy: int = sim.spawn(2, Vector2(20.5, 8.5), "frc_light_vehicle")
+	var view: Dictionary = _with_tiers(sim, {scrap: 2})
+	var clock: Array[int] = [5000]
+	hud.now_msec = func() -> int: return clock[0]
+	var tier: Control = _part(hud, "SelectionPanel", "Tier")
+	var note: Label = tier.get_node("Note")
+	hud.update_hud(view, _bare_selection([pickup]), 1, 1)
+	await _frames(runner)
+	runner.check(tier.is_visible_in_tree() and _pip_looks(tier.get_node("Pips")) == ["on", "off", "off"] and not note.visible, "TP1 an Armed Pickup at its base gun fills one pip, no note, got %s" % [_pip_looks(tier.get_node("Pips"))])
+	var pips: Array = [0, 1, 2].map(func(i: int) -> Rect2: return (tier.get_node("Pips/Pip%d" % i) as Control).get_global_rect())
+	var panel: Rect2 = _part(hud, "SelectionPanel", "Box").get_global_rect()
+	runner.check(pips.all(func(rect: Rect2) -> bool: return rect.size == Vector2(7, 7)) and is_equal_approx(pips[1].position.x - pips[0].position.x, 10.0) and absf(pips[2].end.x - panel.end.x) <= 0.5 and absf(pips[0].position.y - panel.position.y) <= 1.0, "TP1 7 px pips 3 apart, ending at the content's right edge on the name row's top, got %s in %s" % [pips, panel])
+	hud.update_hud(view, _bare_selection([scrap]), 1, 1)
+	await _frames(runner)
+	var name_rect: Rect2 = _part(hud, "SelectionPanel", "Name").get_global_rect()
+	var name_label: Label = _part(hud, "SelectionPanel", "Name")
+	runner.check(_pip_looks(tier.get_node("Pips")) == ["on", "on", "on"] and note.is_visible_in_tree() and note.text == "· crates give credits" and _colour(note) == _token("muted"), "TP2 a Scrap Tank at its top tier fills three pips and adds the muted credits note, got %s '%s'" % [_pip_looks(tier.get_node("Pips")), note.text])
+	runner.check(name_rect.position.x + Hud._text_width(name_label, name_label.text) < tier.get_global_rect().position.x and panel.encloses(tier.get_global_rect()), "TP2 the name and the pips with their note fit the name row")
+	hud.update_hud(view, _bare_selection([tank]), 1, 1)
+	runner.check(not tier.visible, "TP3 a Battle Tank, no salvager, shows no pips")
+	var events: Array[Dictionary] = [{"type": "salvage", "tick": 9, "unit_id": scrap, "tier": 2, "credits": 0}]
+	hud.salvaged(events)
+	hud.update_hud(view, _bare_selection([scrap]), 1, 1)
+	runner.check(_pip_looks(tier.get_node("Pips")) == ["on", "on", "flash"], "TP4 the pip a crate just filled shows sel, got %s" % [_pip_looks(tier.get_node("Pips"))])
+	clock[0] = 5999
+	hud.update_hud(view, _bare_selection([scrap]), 1, 1)
+	runner.check(_pip_looks(tier.get_node("Pips"))[2] == "flash", "TP4 for about a second")
+	clock[0] = 6000
+	hud.update_hud(view, _bare_selection([scrap]), 1, 1)
+	runner.check(_pip_looks(tier.get_node("Pips")) == ["on", "on", "on"], "TP4 then it is filled like the others, got %s" % [_pip_looks(tier.get_node("Pips"))])
+	var slab: Control = hud.get_node("TopStrip").find_child("Credits", true, false).get_parent()
+	while slab != null and not slab is PanelContainer: slab = slab.get_parent()
+	var credits: Array[Dictionary] = [{"type": "salvage", "tick": 9, "unit_id": enemy, "tier": 2, "credits": 40}]
+	hud.salvaged(credits)
+	runner.check(slab.modulate == Color.WHITE, "TP5 an enemy's credits crate leaves the credits slab alone")
+	credits[0].unit_id = pickup
+	hud.salvaged(credits)
+	runner.check(slab.modulate == Hud.FLASH, "TP5 an own credits crate flashes the credits slab")
+	made[0].free()
+	return true
+
+func test_tier_pips_on_kind_rows(runner) -> bool:
+	var made: Array = _slab_hud(runner)
+	var hud = made[1]
+	var sim = Fixture.make_world()
+	var ids: Array[int] = []
+	for at in 2: ids.append(sim.spawn(1, Vector2(8.5 + at * 2, 8.5), "frc_heavy_tank"))
+	for at in 3: ids.append(sim.spawn(1, Vector2(8.5 + at * 2, 12.5), "frc_tank"))
+	ids.append(sim.spawn(1, Vector2(8.5, 16.5), "frc_rifle_infantry"))
+	var view: Dictionary = _with_tiers(sim, {ids[1]: 2, ids[2]: 1, ids[3]: 1, ids[4]: 1})
+	hud.update_hud(view, _bare_selection(ids), 1, 1)
+	await _frames(runner)
+	var rows: Control = _part(hud, "SelectionPanel", "Rows")
+	var scrap: Node = rows.get_node("Row_frc_heavy_tank")
+	var light: Node = rows.get_node("Row_frc_tank")
+	runner.check(_pip_looks(scrap.get_node("Pips")) == ["on", "off", "off"] and scrap.get_node("Pips/Plus").visible, "TR1 Scrap Tanks at tiers 0 and 2: the lowest, plus, got %s" % [_pip_looks(scrap.get_node("Pips"))])
+	runner.check(_pip_looks(light.get_node("Pips")) == ["on", "on", "off"] and not light.get_node("Pips/Plus").visible, "TR1 three Light Tanks at tier 1: two pips, no plus, got %s" % [_pip_looks(light.get_node("Pips"))])
+	runner.check(rows.get_node("Row_frc_rifle_infantry").get_node_or_null("Pips") == null, "TR1 a money salvager's row has no pips")
+	for row: Node in [scrap, light]:
+		var box: Rect2 = (row.get_node("Pips") as Control).get_global_rect()
+		var at: Rect2 = (row as Control).get_global_rect()
+		var pip: Rect2 = (row.get_node("Pips/Pip0") as Control).get_global_rect()
+		var title: Label = row.get_node("Name")
+		runner.check(absf(box.end.x - (at.end.x - 42.0)) <= 0.5 and absf(pip.get_center().y - (at.position.y + 11.0)) <= 0.5, "TR2 %s pips end 42 from the row's right, centred on its 22 px line, got %s in %s" % [row.name, box, at])
+		runner.check(title.get_global_rect().position.x + Hud._text_width(title, title.text) < box.position.x and not box.intersects((row.get_node("Count") as Control).get_global_rect()), "TR2 %s name and count stay clear of the pips" % row.name)
+	made[0].free()
+	return true
+
+func test_salvage_line_on_the_cell_card(runner) -> bool:
+	var made: Array = _slab_hud(runner)
+	var hud = made[1]
+	var sim = Fixture.make_world()
+	var yard: int = Fixture.add_completed(sim, 1, "frc_factory", Vector2i(10, 10))
+	var barracks: int = Fixture.add_completed(sim, 1, "frc_barracks", Vector2i(16, 10))
+	var card: Control = hud.get_node("CellCard")
+	for case: Array in [[yard, "frc_light_vehicle", true], [yard, "frc_tank", true], [barracks, "frc_rifle_infantry", false]]:
+		hud.update_hud(sim.view_state(), _bare_selection([], case[0]), 1, 1)
+		var cell: Button = made[2].get_node("Card").get_children().filter(func(button: Button) -> bool: return button.get_meta("action") == case[1])[0]
+		hud.now_msec = func() -> int: return 0
+		cell.mouse_entered.emit()
+		hud.now_msec = func() -> int: return 1000
+		hud._process(0.0)
+		await _frames(runner)
+		var line: Label = card.find_child("Salvage", true, false)
+		var shown: bool = line.is_visible_in_tree()
+		runner.check(shown == case[2] and (not shown or (line.text.replace("\n", " ") == "Crates upgrade its gun, then pay credits" and _colour(line) == _token("text") and card.get_global_rect().encloses(line.get_global_rect()))), "TC1 %s: the salvage line %s, got '%s'" % [case[1], "in text inside the card" if case[2] else "absent", line.text if shown else ""])
+		cell.mouse_exited.emit()
+	made[0].free()
 	return true

@@ -161,6 +161,7 @@ func _consume(step: Dictionary, current: Dictionary, teams: Dictionary, requests
 		if event.type == "shot": _shot(event, current, teams, requests)
 		elif event.type == "death": _death(event, current, requests)
 		elif event.type == "intercept": _intercept(event, current, requests)
+		elif event.type == "salvage": _salvage(event, current, requests)
 	for result: Dictionary in step.results:
 		if result.player != _local_player or result.ok: continue
 		if result.error == FUNDS_ERROR: announcer.request("insufficient_funds", result.tick)
@@ -230,6 +231,11 @@ func _shot(event: Dictionary, current: Dictionary, teams: Dictionary, requests: 
 func _intercept(event: Dictionary, current: Dictionary, requests: Array[Dictionary]) -> void:
 	var defender: Dictionary = _lookup(event.defender_id, current)
 	if not defender.is_empty(): requests.append(_world("laser", defender.position))
+
+# Zero Hour plays its salvage sounds to the owning player only (sound type "player").
+func _salvage(event: Dictionary, current: Dictionary, requests: Array[Dictionary]) -> void:
+	var unit: Dictionary = _lookup(event.unit_id, current)
+	if not unit.is_empty() and unit.owner == _local_player: requests.append(_world("salvage" if event.credits == 0 else "salvage_credits", unit.position))
 
 func _death(event: Dictionary, current: Dictionary, requests: Array[Dictionary]) -> void:
 	var dead: Dictionary = _lookup(event.object_id, current)

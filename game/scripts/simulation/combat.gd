@@ -101,6 +101,7 @@ static func plan(sim: Simulation, unit_ids: Array[int]) -> void:
 			continue
 		if unit.combat.mode == "move" and unit.status != "moving" and unit.status != "path_pending" and not Containers.entering(unit): unit.combat.mode = "guard"
 		var mode: String = unit.combat.mode
+		if mode != "guard" and unit.combat.has("idle_since"): unit.combat.idle_since = sim._tick
 		if mode == "attack":
 			_pursue(sim, unit, held)
 			continue
@@ -132,6 +133,7 @@ static func plan(sim: Simulation, unit_ids: Array[int]) -> void:
 				combat.target_id = null
 				combat.repath_tick = sim._tick + UNREACHABLE_BACKOFF_TICKS
 				_end_chase(sim, unit)
+		if mode == "guard" and combat.has("crate"): Salvage.plan_guard(sim, unit)
 		if mode != "attack_move": continue
 		var moving: bool = unit.status == "moving" or unit.status == "path_pending"
 		if combat.target_id != null:
@@ -757,7 +759,8 @@ static func _retarget_retaliation(sim: Simulation, unit: Dictionary, attacker: D
 
 static func _join_retaliation(sim: Simulation, unit: Dictionary, attacker: Dictionary) -> void:
 	unit.combat.mode = "retaliate"
-	unit.combat.goal = unit.position.duplicate()
+	if unit.combat.goal == null: unit.combat.goal = unit.position.duplicate() # a fetcher keeps the home it left
+	if unit.combat.has("crate"): unit.combat.crate = null
 	_retarget_retaliation(sim, unit, attacker)
 	sim._retaliations += 1
 

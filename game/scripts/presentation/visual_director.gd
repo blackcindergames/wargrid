@@ -13,6 +13,7 @@ const DASH_TICKS := 6
 # The beam lights when the rocket streak reaches the cut point; its smoke puff then fades.
 const PUFF_TICKS := 15
 const BEAM_TICKS := DASH_TICKS - 1 + PUFF_TICKS
+const SALVAGE_TICKS := 24
 
 var dropped: int = 0
 var _pending: Array[Dictionary] = []
@@ -69,6 +70,8 @@ func _age() -> void:
 	var live: Array[Dictionary] = []
 	for effect: Dictionary in _effects:
 		effect.age += 1
+		# The tier-up chevron rides with the unit that took the crate.
+		if effect.type == &"salvage": effect.anchor = _anchors.get(effect.id, effect.anchor)
 		if effect.age < _life(effect.type): live.append(effect)
 	_effects = live
 
@@ -78,6 +81,7 @@ func _life(type: StringName) -> int:
 		&"muzzle": return MUZZLE_TICKS
 		&"dash": return DASH_TICKS
 		&"beam": return BEAM_TICKS
+		&"salvage": return SALVAGE_TICKS
 	return HIT_TICKS
 
 func _consume(step: Dictionary) -> void:
@@ -96,6 +100,8 @@ func _consume(step: Dictionary) -> void:
 			_add_once(seen, died, &"fade", event.object_id, 2)
 		elif event.type == "intercept":
 			_add_beam(seen, died, event)
+		elif event.type == "salvage":
+			_add_salvage(died, event)
 
 # The last view's anchor only for an object that died in the step; one that left the view went into fog (P22).
 func _anchor(id: int, died: Dictionary) -> Variant:
@@ -127,6 +133,10 @@ func _add_beam(seen: Dictionary, died: Dictionary, event: Dictionary) -> void:
 	if seen.has(key) or from == null: return
 	seen[key] = true
 	_effects.append({"type": &"beam", "anchor": from, "to": Vector2(event.at[0], event.at[1]), "age": 0, "id": event.defender_id})
+
+func _add_salvage(died: Dictionary, event: Dictionary) -> void:
+	var at: Variant = _anchor(event.unit_id, died)
+	if at != null: _effects.append({"type": &"salvage", "anchor": at, "age": 0, "id": event.unit_id, "tier_up": event.credits == 0})
 
 func _aim(objects: Array[Dictionary]) -> void:
 	for id: int in _angles.keys():

@@ -6,7 +6,7 @@ const Definitions = preload("res://scripts/simulation/economy_definitions.gd")
 
 static func unit_record(units: RefCounted, i: int) -> Dictionary:
 	var collection: Variant = {"enabled": (units.flags[i] & ViewRows.COLLECTING) != 0, "phase": units.phases[units.phase[i]]} if units.phase[i] != ViewRows.NONE else null
-	return {"id": units.id[i], "owner": units.owner[i], "kind": units.kinds[units.kind[i]], "hp": units.hp[i], "max_hp": units.max_hp[i], "collection": collection}
+	return {"id": units.id[i], "owner": units.owner[i], "kind": units.kinds[units.kind[i]], "hp": units.hp[i], "max_hp": units.max_hp[i], "tier": units.tier[i], "collection": collection}
 
 static func inspected(view: Dictionary, id: int) -> Dictionary:
 	var i: int = view.units.index_of(id)
@@ -295,6 +295,16 @@ static func is_armed_unit(view: Dictionary, id: int, seat: int) -> bool:
 	var i: int = view.units.index_of(id)
 	return i != -1 and view.units.owner[i] == seat and not Registry.kind(view.units.kinds[view.units.kind[i]]).get("weapon", "").is_empty()
 
+# P15 salvage round (user, 2026-11-30): pips for weapon salvagers, one per gun tier, the base gun the first.
+const CRATES_PAY := "· crates give credits"
+const SALVAGE_CARD := "Crates upgrade its gun, then pay credits"
+
+static func tier_pips(kind: String) -> int:
+	return Registry.kind(kind).get("weapon_tiers", []).size()
+
+static func salvage_line(kind: String) -> String:
+	return SALVAGE_CARD if tier_pips(kind) > 0 else ""
+
 const SITE := "UNDER CONSTRUCTION"
 const PAUSED := "PAUSED · NO BUILDER"
 const OFFLINE := "OFFLINE · LOW POWER"
@@ -314,6 +324,9 @@ static func panel(view: Dictionary, selection: Dictionary, seat: int, faction: S
 	var row: Dictionary = {"name": Registry.kind(object.kind).display_name, "owner": object.owner, "health": "%d / %d" % [ceili(object.hp / 1000.0), ceili(object.max_hp / 1000.0)], "fraction": float(object.hp) / object.max_hp}
 	if not object.has("completed"):
 		if not labels.get(object.id, "").is_empty(): row.right = labels[object.id]
+		var pips: int = tier_pips(object.kind)
+		if pips > 0: row.merge({"unit_id": object.id, "pips": pips, "tier": object.tier})
+		if pips > 0 and object.tier == pips - 1: row.tier_note = CRATES_PAY
 		return row
 	if object.get("ghost", false): return _ghost_row(row, object, view.tick)
 	var own: bool = object.owner == seat
@@ -370,7 +383,7 @@ static func roster_key(kind: String) -> String:
 	elif row.get("class", "") == "infantry": group = 1
 	return "%d %s" % [group, kind]
 
-# Kind to [count, sum of hp, sum of max_hp] over the selected units.
+# Kind to [count, sum of hp, sum of max_hp, lowest tier, highest tier] over the selected units.
 static func kind_rows(view: Dictionary, ids: Array[int]) -> Dictionary:
 	var rows: Dictionary = {}
 	var units: RefCounted = view.units
@@ -378,11 +391,13 @@ static func kind_rows(view: Dictionary, ids: Array[int]) -> Dictionary:
 		var i: int = units.index_of(id)
 		if i == -1: continue
 		var kind: String = units.kinds[units.kind[i]]
-		if not rows.has(kind): rows[kind] = [0, 0, 0]
+		if not rows.has(kind): rows[kind] = [0, 0, 0, units.tier[i], units.tier[i]]
 		var row: Array = rows[kind]
 		row[0] += 1
 		row[1] += units.hp[i]
 		row[2] += units.max_hp[i]
+		row[3] = mini(row[3], units.tier[i])
+		row[4] = maxi(row[4], units.tier[i])
 	return rows
 
 # The uppercased name of the viewer faction's building that receives supply.

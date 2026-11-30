@@ -8,6 +8,7 @@ const Bake = preload("res://scripts/presentation/shape_bake.gd")
 const Palette = preload("res://scripts/presentation/palette.gd")
 const Director = preload("res://scripts/presentation/visual_director.gd")
 const ViewRows = preload("res://scripts/simulation/view_rows.gd")
+const Shared = preload("res://scripts/simulation/definitions/shared.gd")
 
 const LAYER_GROUND := 1
 const LAYER_AIR := 2
@@ -41,6 +42,14 @@ const MUZZLE_COLOR := Color("ffe680")
 const HIT_COLOR := Color("ff8a3c")
 const FADE_COLOR := Color("1c1a18")
 const INFANTRY_ROLES := [&"infantry", &"rocket_infantry", &"laborer"]
+# The crate's pickup ring (P15 salvage round): white dashes on a dark under-stroke at the real reach; spent dashes dim.
+const CRATE_DASHES: int = 16
+const CRATE_DASH_SHARE: float = 0.58
+const CRATE_SPENT_ALPHA: float = 0.18
+const MARK_UNDER := Color("0b1016")
+const SALVAGE_FLASH_TICKS: int = 8
+const SALVAGE_LIFT: float = 26.0
+const SALVAGE_RISE: float = 10.0
 
 var points := PackedVector2Array()
 var colors := PackedColorArray()
@@ -154,6 +163,16 @@ static func structure_items(state: Dictionary) -> Array[Dictionary]:
 		found.append(item)
 	return found
 
+# Shown only to a player whose faction salvages (world_view.gd); `ring` is the crate's life left, 0 to 1.
+static func crate_items(crates: Array, tick: int) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	for crate: Dictionary in crates:
+		var item := _item({"id": 0, "owner": Palette.CRATE_OWNER}, "", &"salvage_heap", LAYER_GROUND, Vector2(crate.cell[0] + 0.5, crate.cell[1] + 0.5), Vector2i.ONE, 0.0, 1.0, -1)
+		item.ring = clampf(float(crate.until - tick) / Shared.SALVAGE_CRATE.max_ticks, 0.0, 1.0)
+		item.claimed_by = crate.get("claimed_by", -1)
+		found.append(item)
+	return found
+
 static func pile_in_fog(state: Dictionary, source: Dictionary) -> bool:
 	var fog: PackedByteArray = mask_of(state)
 	if fog.is_empty(): return false
@@ -211,6 +230,7 @@ func build(items: Array[Dictionary], turret_angles: Dictionary, detail: int, sha
 		var item: Dictionary = items[key & mask]
 		if shadows and item.shadow > 0.0: _append_quad(Iso.world_to_plane(item.anchor), item.shadow, shadow_colors)
 		if item.horde: _append_ring(Iso.world_to_plane(item.anchor), item.owner)
+		if item.has("ring"): _append_crate_ring(Iso.world_to_plane(item.anchor), item.ring, item.claimed_by)
 	for key in keys:
 		_append_body(items[key & mask], detail, turret_angles)
 	for effect in effects: _append_effect(effect)
@@ -283,6 +303,7 @@ func _append_effect(effect: Dictionary) -> void:
 		&"hit": _append_quad(at + Vector2(0, -8), 3.0 + age, _quad_colors_for(Color(HIT_COLOR, 1.0 - age / 6.0)))
 		&"fade": _append_quad(at, 9.0, _quad_colors_for(Color(FADE_COLOR, 0.6 * (1.0 - age / Director.FADE_TICKS))))
 		&"beam": _append_beam(at + Vector2(0, -DASH_FROM_LIFT), Iso.world_to_plane(effect.to) + Vector2(0, -DASH_TO_LIFT), age)
+		&"salvage": _append_salvage(at, age, effect.tier_up)
 		&"dash": _append_dash(at + Vector2(0, -DASH_FROM_LIFT), Iso.world_to_plane(effect.to) + Vector2(0, -DASH_TO_LIFT), (age + 1.0) / (Director.DASH_TICKS + 1), effect.get("rocket", false))
 
 # A short bright streak with a dark edge on its way from the attacker to the target; a rocket is a white head with a flame and a smoke tail.
@@ -331,6 +352,41 @@ func _append_line(from: Vector2, to: Vector2, half_width: float, color: Color) -
 	var side: Vector2 = (to - from).normalized().orthogonal() * half_width
 	points.append_array(PackedVector2Array([from - side, to - side, to + side, from - side, to + side, from + side]))
 	colors.append_array(_quad_colors_for(color))
+
+# A warm flash at the unit; a tier-up adds the round's white chevron rising off it, a fainter one under it.
+func _append_salvage(at: Vector2, age: float, tier_up: bool) -> void:
+	if age < SALVAGE_FLASH_TICKS:
+		var fade: float = 1.0 - age / SALVAGE_FLASH_TICKS
+		_append_quad(at + Vector2(0, -12), 5.5 + age, _quad_colors_for(Color(HIT_COLOR, fade)))
+		_append_quad(at + Vector2(0, -12), 4.0 + age, _quad_colors_for(Color(MUZZLE_COLOR, fade)))
+	if not tier_up: return
+	var along: float = age / Director.SALVAGE_TICKS
+	var alpha: float = clampf((1.0 - along) * 3.0, 0.0, 1.0)
+	var tip: Vector2 = at + Vector2(0, -SALVAGE_LIFT - SALVAGE_RISE * along)
+	_append_chevron(tip + Vector2(0, 7), 0.4 * alpha)
+	_append_chevron(tip, alpha)
+
+func _append_chevron(tip: Vector2, alpha: float) -> void:
+	for stroke: Array in [[2.25, MARK_UNDER], [1.0, Color.WHITE]]:
+		var color := Color(stroke[1], alpha)
+		_append_line(tip + Vector2(-7, 6), tip, stroke[0], color)
+		_append_line(tip, tip + Vector2(7, 6), stroke[0], color)
+
+# A unit driving to the crate on its own turns the ring into its owner's colour (salvage fetch rule, user, 2026-11-30).
+func _append_crate_ring(centre: Vector2, left: float, claimed_by: int) -> void:
+	var lit: int = ceili(CRATE_DASHES * left - 1e-6)
+	var step: float = TAU / CRATE_DASHES
+	var top: Color = Palette.owner_colors(claimed_by, bright_owners)[0] if claimed_by >= 0 else Color.WHITE
+	for stroke: Array in [[1.75, MARK_UNDER], [0.75, top]]:
+		for i in CRATE_DASHES:
+			var color := Color(stroke[1], 1.0 if i < lit else CRATE_SPENT_ALPHA)
+			var start: float = -PI / 2.0 + i * step
+			var middle: float = start + step * CRATE_DASH_SHARE / 2.0
+			_append_line(centre + _on_crate_ring(start), centre + _on_crate_ring(middle), stroke[0], color)
+			_append_line(centre + _on_crate_ring(middle), centre + _on_crate_ring(start + step * CRATE_DASH_SHARE), stroke[0], color)
+
+static func _on_crate_ring(angle: float) -> Vector2:
+	return Vector2(cos(angle), sin(angle) * 0.5) * 32.0 * sqrt(2.0) * Shared.SALVAGE_CRATE.radius
 
 # A flat ellipse under the unit: translucent fill, then a thin ring, 24 triangles in all.
 func _append_ring(centre: Vector2, owner: int) -> void:

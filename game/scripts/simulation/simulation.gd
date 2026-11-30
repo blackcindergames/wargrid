@@ -575,6 +575,9 @@ func _set_intent(unit: Dictionary, mode: String, target_id: Variant = null, goal
 	unit.combat.mode = mode
 	unit.combat.target_id = target_id
 	unit.combat.goal = goal.duplicate() if goal != null else null
+	if unit.combat.has("crate"):
+		unit.combat.crate = null
+		unit.combat.idle_since = _tick
 	unit.combat.repath_tick = _tick
 	unit.combat.retarget = false
 
@@ -850,7 +853,7 @@ func view_state(team: int = -1) -> Dictionary:
 	Profiler.end(&"view.buildings", part)
 	var result: Dictionary = {"tick": _tick, "map": _view_map(team, buildings), "players": _player_snapshots(true), "buildings": buildings, "sources": _sorted_copies(_sources) if team <= 0 else _fog.pile_rows(team, _sources), "command_results": _command_results.duplicate(true), "match": _match.duplicate(true) if _match != null else null, "units": units}
 	var crates: Array = _crates.filter(func(crate: Dictionary) -> bool: return team <= 0 or _fog.unit_lit(team, crate.cell[0], crate.cell[1]))
-	if not crates.is_empty(): result.crates = crates.duplicate(true)
+	if not crates.is_empty(): result.crates = Salvage.mark_claims(self, crates.duplicate(true))
 	if team > 0: result.fog = _fog.mask(team)
 	Profiler.end(&"view_state", zone)
 	return result

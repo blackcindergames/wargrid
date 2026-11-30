@@ -47,6 +47,12 @@ const WELL: Color = Color("#0f1820")
 const CELL_CARD_WIDTH: float = 248.0
 const CELL_CARD_LINE: float = 20.0
 const CELL_CARD_DELAY_MSEC: int = 250
+# P15 salvage round (tier-b picture): 7 px pips 3 apart; the pip a crate just filled shows `sel` for about a second.
+const PIP: float = 7.0
+const PIP_FLASH_MSEC: int = 1000
+# Pips end 2 left of the row's 28 px count, past its 4 px gap; room for a `+` keeps the name clear.
+const ROW_PIPS_RIGHT: float = -42.0
+const ROW_NAME_RIGHT: float = -84.0
 
 const Definitions = preload("res://scripts/simulation/economy_definitions.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
@@ -128,6 +134,9 @@ var _cell_card: PanelContainer
 var _tip_since: int = -1
 var _tip_open: bool = false
 var _strip_args: Array = []
+var _pip_looks: Dictionary = {}
+# Unit id to the msec its last tier-up arrived.
+var _tier_ups: Dictionary = {}
 var _blockers: Array[Control] = []
 var _producers: ProductionStrip
 # The playtest helper's surfaces draw above the cell card and the strip's cards, so those step left of them.
@@ -495,6 +504,13 @@ func _build_looks() -> void:
 	# The 13 px line box is 16 high; the badge draws 14 (the page's line height).
 	_count_style.expand_margin_top = -1
 	_count_style.expand_margin_bottom = -1
+	for look: Array in [["on", "text", 0], ["off", "", 1], ["flash", "sel", 0]]:
+		var style := StyleBoxFlat.new()
+		style.draw_center = not look[1].is_empty()
+		if style.draw_center: style.bg_color = get_theme_color(look[1], &"Tokens")
+		style.set_border_width_all(look[2])
+		style.border_color = get_theme_color("muted", &"Tokens")
+		_pip_looks[look[0]] = style
 
 # One cell per lattice position, named by its key; a cell keeps its position, only its words and look change.
 func _build_card() -> void:
@@ -556,10 +572,12 @@ func _build_cell_card() -> void:
 	_card_line(lines, "Reason").add_theme_color_override("font_color", get_theme_color("warn", &"Tokens"))
 	var counter: Label = _card_line(lines, "Counter")
 	counter.add_theme_color_override("font_color", get_theme_color("text", &"Tokens"))
+	var salvage: Label = _card_line(lines, "Salvage")
+	salvage.add_theme_color_override("font_color", get_theme_color("text", &"Tokens"))
 	var cancel: Label = _card_line(lines, "Cancel")
 	cancel.add_theme_color_override("font_color", get_theme_color("text", &"Tokens"))
 	# A broken line keeps the card's 20 px line pitch.
-	for label: Label in [counter, cancel]: label.add_theme_constant_override("line_spacing", roundi(CELL_CARD_LINE - counter.get_theme_font("font").get_height(13)))
+	for label: Label in [counter, salvage, cancel]: label.add_theme_constant_override("line_spacing", roundi(CELL_CARD_LINE - counter.get_theme_font("font").get_height(13)))
 	_cell_card.visible = false
 
 # The card's regular 13 px lines (the picture's body text).
@@ -927,6 +945,7 @@ func _show_cell_card() -> void:
 	var room: float = CELL_CARD_WIDTH - _cell_card.get_theme_stylebox("panel").get_minimum_size().x
 	# Too wide for the card, a line breaks between its claims, never inside one.
 	_fit_line(_cell_card.find_child("Counter", true, false), HudModel.COUNTER_LINES.get(action, ""), room, " · ", "\n")
+	_fit_line(_cell_card.find_child("Salvage", true, false), HudModel.salvage_line(action), room, ", ", ",\n")
 	_fit_line(_cell_card.find_child("Cancel", true, false), _cancel_line(action), room, ": ", ":\n")
 	_cell_card.reset_size()
 	var cell: Rect2 = _hovered_cell.get_global_rect()
@@ -1080,6 +1099,9 @@ func _cancel_now() -> void:
 func _flash(kind: String) -> void:
 	var targets: Array[Control] = [_credits_slab]
 	if _card != null: targets.append_array(_card.get_children().filter(func(cell: Control) -> bool: return cell.visible and cell.get_meta("action") == kind))
+	_brighten(targets)
+
+func _brighten(targets: Array[Control]) -> void:
 	for target: Control in targets:
 		# A fade still running would drag a second flash down with it.
 		if target.has_meta("flash"): (target.get_meta("flash") as Tween).kill()
@@ -1210,6 +1232,10 @@ func _build_panel() -> void:
 	var top: BoxContainer = _box(box, "Top", HBoxContainer.new(), 8)
 	_label(top, "Name", &"HudTitle").size_flags_horizontal = SIZE_EXPAND_FILL
 	_label(top, "RightLabel", &"HudLabel")
+	var tier: BoxContainer = _box(top, "Tier", HBoxContainer.new(), 4)
+	tier.size_flags_vertical = SIZE_SHRINK_BEGIN
+	_pips(tier)
+	_label(tier, "Note", &"HudHint", HudModel.CRATES_PAY)
 	var body: BoxContainer = _box(box, "Body", VBoxContainer.new(), 8)
 	# The producer panel's spare height goes above the footer, so the rally line keeps one line at the bottom.
 	body.size_flags_vertical = SIZE_EXPAND_FILL
@@ -1245,6 +1271,26 @@ func _build_rows(box: BoxContainer) -> void:
 	_row_looks.pressed = _row_looks.hover
 	_row_looks.hover_pressed = _row_looks.hover
 	_row_looks.focus = StyleBoxEmpty.new()
+
+func _pips(parent: Control) -> BoxContainer:
+	var box: BoxContainer = _box(parent, "Pips", HBoxContainer.new(), 3)
+	for i in 3:
+		var pip := Panel.new()
+		pip.name = "Pip%d" % i
+		pip.custom_minimum_size = Vector2(PIP, PIP)
+		pip.size_flags_vertical = SIZE_SHRINK_CENTER
+		pip.mouse_filter = MOUSE_FILTER_IGNORE
+		box.add_child(pip)
+	_label(box, "Plus", &"HudRow", "+").visible = false
+	return box
+
+# Filled up to `tier`, the base gun the first pip; `flash` is the pip index drawn in `sel`, or -1.
+func _fill_pips(box: Control, tier: int, flash: int) -> void:
+	for i in 3:
+		var look: StyleBox = _pip_looks["flash" if i == flash else ("on" if i <= tier else "off")]
+		var pip: Panel = box.get_node("Pip%d" % i)
+		# Every refresh lands here; only a change touches the theme (F38).
+		if pip.get_theme_stylebox("panel") != look: pip.add_theme_stylebox_override("panel", look)
 
 # A 160 x 6 bar on a `well` track, then its muted number 8 to the right.
 func _bar_row(parent: Control, row_name: String, bar_name: String, number_name: String) -> void:
@@ -1327,6 +1373,7 @@ func _show_rows(view: Dictionary, ids: Array[int], seat: int, bright: bool) -> v
 			var stats: Array = live.get(kind, [0, 0, 0])
 			for i in 3: sums[i] += stats[i]
 		_fill_row(_rows.get_node(_row_name(cell)), sums[0], float(sums[1]) / maxi(sums[2], 1))
+		if cell.size() == 1: _fill_row_pips(_rows.get_node(_row_name(cell)), live.get(cell[0], [0]))
 	var idle: int = _labels.values().filter(HudModel.is_idle).size()
 	var header: String = "%d selected · %d %s" % [ids.size(), live.size(), "kind" if live.size() == 1 else "kinds"]
 	if idle > 0: header += " · %d idle %s" % [idle, "collector" if idle == 1 else "collectors"]
@@ -1357,6 +1404,7 @@ func _kind_row(cell: Array) -> void:
 	title.offset_left = 8
 	title.offset_right = -36
 	title.offset_bottom = -4
+	if cell.size() == 1 and HudModel.tier_pips(cell[0]) > 0: _row_pips(row, title)
 	var count: Label = _label(row, "Count", &"HudNumber")
 	count.set_anchors_and_offsets_preset(PRESET_RIGHT_WIDE)
 	count.offset_left = -36
@@ -1375,6 +1423,28 @@ func _kind_row(cell: Array) -> void:
 	bar.mouse_filter = MOUSE_FILTER_IGNORE
 	bar.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	track.add_child(bar)
+
+# Right-aligned before the count, centred on the 22 px content line; a `+` grows the box leftward.
+func _row_pips(row: Button, title: Label) -> void:
+	title.offset_right = ROW_NAME_RIGHT
+	var box: BoxContainer = _pips(row)
+	box.anchor_left = 1.0
+	box.anchor_right = 1.0
+	box.offset_left = ROW_PIPS_RIGHT
+	box.offset_right = ROW_PIPS_RIGHT
+	box.offset_top = 11.0
+	box.offset_bottom = 11.0
+	box.grow_horizontal = GROW_DIRECTION_BEGIN
+	box.grow_vertical = GROW_DIRECTION_BOTH
+
+# A row fills to its lowest tier and adds `+` when a unit in it is higher (design answers, P15 salvage round).
+func _fill_row_pips(row: Button, stats: Array) -> void:
+	var box: Control = row.get_node_or_null("Pips")
+	if box == null: return
+	box.visible = stats[0] > 0
+	if not box.visible: return
+	_fill_pips(box, stats[3], -1)
+	box.get_node("Plus").visible = stats[4] > stats[3]
 
 # A held row (its kind gone while the pointer is over the panel) reads 0, muted, with an empty bar.
 func _fill_row(row: Button, count: int, fraction: float) -> void:
@@ -1426,9 +1496,32 @@ func _show_panel(row: Dictionary, bright: bool) -> void:
 	_fill_bar(body.get_node("HealthRow"), row.has("health"), row.get("fraction", 0.0), View.bar_color(row, row.get("fraction", 0.0)), row.get("health", ""))
 	var progress: Color = get_theme_color("muted", &"Tokens") if row.get("paused", false) or row.get("ghost", false) else _panel_style.border_color
 	_fill_bar(body.get_node("ProgressRow"), row.has("percent"), row.get("percent", 0) / 100.0, progress, "%d %%" % row.get("percent", 0))
+	_show_tier(row)
 	body.get_node("KeyRow").visible = row.has("key")
 	body.get_node("KeyRow/Key").text = row.get("key", "")
 	body.get_node("KeyRow/Value").text = row.get("value", "")
+
+func _show_tier(row: Dictionary) -> void:
+	var tier: Control = _panel.get_node("Box/Top/Tier")
+	tier.visible = row.has("pips")
+	if not tier.visible: return
+	var fresh: bool = now_msec.call() - _tier_ups.get(row.unit_id, -PIP_FLASH_MSEC) < PIP_FLASH_MSEC
+	_fill_pips(tier.get_node("Pips"), row.tier, row.tier if fresh else -1)
+	tier.get_node("Note").visible = row.has("tier_note")
+
+# The screen hands every step's events over: a tier-up starts its pip's flash, credits from an own crate flash the credits slab.
+func salvaged(events: Array[Dictionary]) -> void:
+	for event: Dictionary in events:
+		if event.type != "salvage": continue
+		if event.credits == 0: _tier_ups[event.unit_id] = now_msec.call()
+		elif _own_unit(event.unit_id): _brighten([_credits_slab])
+	for id: int in _tier_ups.keys():
+		if now_msec.call() - _tier_ups[id] >= PIP_FLASH_MSEC: _tier_ups.erase(id)
+
+func _own_unit(id: int) -> bool:
+	if _last.is_empty(): return false
+	var i: int = _last[0].units.index_of(id)
+	return i != -1 and _last[0].units.owner[i] == _last[2]
 
 func _fill_bar(row: Node, shown: bool, fraction: float, colour: Color, number: String) -> void:
 	row.visible = shown

@@ -23,6 +23,9 @@ const CUES := {
 	"frc_launch": {"shares": "launch", "sound": "explosion", "limit": 4, "pitch": 1.5, "jitter": 0.0, "gain_db": -6.0, "ui": false, "licensed": "frc_launch"},
 	"usa_battery": {"shares": "launch", "sound": "explosion", "limit": 4, "pitch": 1.5, "jitter": 0.0, "gain_db": -6.0, "ui": false, "licensed": "usa_battery"},
 	"laser": {"shares": "carbine", "sound": "carbine", "limit": 4, "pitch": 2.0, "jitter": 0.0, "gain_db": -3.0, "ui": false},
+	# Zero Hour's SalvageUpgrade and CrateMoney have no pack file here: the ping's rising blips, pitched away from the team ping.
+	"salvage": {"sound": "ping", "limit": 2, "pitch": 0.8, "jitter": 0.0, "gain_db": -4.0, "ui": false},
+	"salvage_credits": {"shares": "salvage", "sound": "ping", "limit": 2, "pitch": 1.5, "jitter": 0.0, "gain_db": -8.0, "ui": false},
 	"impact": {"sound": "explosion", "limit": 4, "pitch": 1.0, "jitter": 0.0, "gain_db": 0.0, "ui": false, "licensed": "impact"},
 	"infantry_death": {"sound": "infantry_death", "limit": 3, "pitch": 1.0, "jitter": 0.0, "gain_db": 0.0, "ui": false},
 	"vehicle_death": {"sound": "vehicle_death", "limit": 4, "pitch": 1.0, "jitter": 0.05, "gain_db": 0.0, "ui": false, "licensed": "vehicle_death"},

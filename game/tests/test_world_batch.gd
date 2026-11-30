@@ -17,7 +17,7 @@ const DEUTAN: Array = [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.0
 const MIN_DELTA_E: float = 20.0
 
 func cases() -> Array[Callable]:
-	return [test_sort_key_orders_layers_then_depth, test_unit_in_front_of_factory_draws_later, test_unit_behind_factory_draws_earlier, test_air_kind_draws_above_ground, test_build_one_submission, test_empty_state, test_rise_from_work, test_damage_stage_edges, test_building_rises_with_work, test_supply_stack_shrinks, test_small_pile_inside_footprint, test_shadow_only_with_flag, test_lab_roles_mapped, test_back_to_front_across_objects, test_lifts_clear_unit_height, test_top_lift_by_role, test_golden_output, test_shot_dash, test_rocket_streak, test_laser_beam, test_depth_order_matches_sorted, test_unit_item_rewrite_leaves_nothing_stale, test_structure_items_follow_units, test_scrap_tier_picks_the_turret, test_team_colours_by_player, test_team_colours_delta_e, test_colour_remap_reset_between_matches, test_one_v_one_colours_unchanged]
+	return [test_sort_key_orders_layers_then_depth, test_unit_in_front_of_factory_draws_later, test_unit_behind_factory_draws_earlier, test_air_kind_draws_above_ground, test_build_one_submission, test_empty_state, test_rise_from_work, test_damage_stage_edges, test_building_rises_with_work, test_supply_stack_shrinks, test_small_pile_inside_footprint, test_shadow_only_with_flag, test_lab_roles_mapped, test_back_to_front_across_objects, test_lifts_clear_unit_height, test_top_lift_by_role, test_golden_output, test_shot_dash, test_rocket_streak, test_laser_beam, test_depth_order_matches_sorted, test_unit_item_rewrite_leaves_nothing_stale, test_structure_items_follow_units, test_scrap_tier_picks_the_turret, test_team_colours_by_player, test_team_colours_delta_e, test_colour_remap_reset_between_matches, test_one_v_one_colours_unchanged, test_salvage_crate_heap, test_crate_ring_counts_down, test_salvage_flash_and_chevron]
 
 func _find(items: Array[Dictionary], id: int) -> Dictionary:
 	for item in items:
@@ -500,4 +500,57 @@ func test_one_v_one_colours_unchanged(runner) -> bool:
 	Palette.clear_team_colours()
 	for owner in range(1, 9):
 		runner.check(Palette.owner_colors(owner)[0] == Palette.OWNER_BASE[owner - 1] and Palette.owner_colors(owner, true)[0] == Palette.OWNER_BRIGHT[owner - 1], "TC4 owner %d keeps its slot colour in both sets" % owner)
+	return true
+
+# P15 salvage round, crate B: an FRC heap on a cream mat in its own colours, hull-high, at the cell centre.
+func test_salvage_crate_heap(runner) -> bool:
+	var items: Array[Dictionary] = WorldBatch.crate_items([{"cell": [4, 7], "until": 1050}], 0)
+	runner.check(items.size() == 1 and items[0].role == &"salvage_heap" and items[0].anchor == Vector2(4.5, 7.5) and items[0].layer == WorldBatch.LAYER_GROUND, "SC1 a crate is one ground item at its cell centre, got %s" % [items])
+	var batch := WorldBatch.new()
+	batch.build(items, {}, 1, false)
+	runner.check(batch.colors.has(Color.WHITE) and batch.colors.has(Palette.SKIN) and batch.colors.has(Palette.CRATE[0]), "SC1 white, grey and the cream mat draw")
+	runner.check(not Palette.OWNER_BASE.any(func(owner: Color) -> bool: return batch.colors.has(owner)) and not batch.colors.has(Palette.NEUTRAL), "SC1 no owner colour and not the old amber")
+	var top: float = 0.0
+	for part in Shapes.parts(&"salvage_heap", 1).size(): top = maxf(top, Array(Bake.mesh(&"salvage_heap", part, 0, 1).lifts).max())
+	runner.check(is_equal_approx(top, 1.9 * Bake.Z_SCALE), "SC1 the heap stands as high as the Light Tank's hull, 1.9 units, got %.2f px" % top)
+	return true
+
+func _ring_alphas(left: float) -> Array:
+	var item: Dictionary = WorldBatch.crate_items([{"cell": [4, 7], "until": 0}], 0)[0]
+	item.ring = left
+	var batch := WorldBatch.new()
+	batch.build([item], {}, 1, false)
+	var plain := WorldBatch.new()
+	item.erase("ring")
+	plain.build([item], {}, 1, false)
+	var ring: PackedColorArray = batch.colors.slice(0, batch.colors.size() - plain.colors.size())
+	return [ring.size() / 3.0, Array(ring).filter(func(color: Color) -> bool: return is_equal_approx(color.a, WorldBatch.CRATE_SPENT_ALPHA)).size() / 6.0]
+
+# The ring sits under the heap; 16 white dashes on a dark under-stroke, spent ones dim as the crate's life runs out.
+func test_crate_ring_counts_down(runner) -> bool:
+	var items: Array[Dictionary] = WorldBatch.crate_items([{"cell": [1, 1], "until": 1050}, {"cell": [2, 2], "until": 525}, {"cell": [3, 3], "until": 0}], 0)
+	runner.check(items.map(func(item: Dictionary) -> float: return item.ring) == [1.0, 0.5, 0.0], "SC2 life left from the crate's until against its longest life, got %s" % [items.map(func(item: Dictionary) -> float: return item.ring)])
+	var fresh: Array = _ring_alphas(1.0)
+	runner.check(fresh == [128.0, 0.0], "SC2 a fresh crate: 16 dashes in two strokes, none dim, got %s" % [fresh])
+	var half: Array = _ring_alphas(0.5)
+	runner.check(half == [128.0, 32.0], "SC2 half its life: 8 dashes dim, two pieces in each of two strokes, got %s" % [half])
+	var claimed := WorldBatch.new()
+	claimed.build(WorldBatch.crate_items([{"cell": [1, 1], "until": 1050, "claimed_by": 2}], 0), {}, 1, false)
+	var unclaimed := WorldBatch.new()
+	unclaimed.build(WorldBatch.crate_items([{"cell": [1, 1], "until": 1050}], 0), {}, 1, false)
+	var owner: Color = Palette.owner_colors(2)[0]
+	runner.check(claimed.colors.has(owner) and not unclaimed.colors.has(owner), "SC2 a crate a unit is fetching wears its owner's colour on the ring's top stroke")
+	return true
+
+func test_salvage_flash_and_chevron(runner) -> bool:
+	var tier_up := WorldBatch.new()
+	tier_up.build([], {}, 0, false, [{"type": &"salvage", "anchor": Vector2(4, 4), "age": 0, "id": 1, "tier_up": true}])
+	var credits := WorldBatch.new()
+	credits.build([], {}, 0, false, [{"type": &"salvage", "anchor": Vector2(4, 4), "age": 0, "id": 1, "tier_up": false}])
+	runner.check(credits.triangle_count == 4 and credits.colors.has(WorldBatch.MUZZLE_COLOR) and credits.colors.has(WorldBatch.HIT_COLOR), "SF1 a crate's credits flash warm white over orange, got %d triangles" % credits.triangle_count)
+	runner.check(tier_up.triangle_count == 20 and tier_up.colors.has(Color.WHITE) and tier_up.colors.has(WorldBatch.MARK_UNDER), "SF1 a tier-up adds two white chevrons on a dark under-stroke, got %d triangles" % tier_up.triangle_count)
+	var later := WorldBatch.new()
+	later.build([], {}, 0, false, [{"type": &"salvage", "anchor": Vector2(4, 4), "age": 12, "id": 1, "tier_up": true}])
+	var top := func(points: PackedVector2Array) -> float: return Array(points).map(func(point: Vector2) -> float: return point.y).min()
+	runner.check(later.triangle_count == 16 and top.call(later.points) < top.call(tier_up.points), "SF1 the flash is gone and the chevron has risen, got %d triangles" % later.triangle_count)
 	return true

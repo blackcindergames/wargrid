@@ -16,7 +16,7 @@ const GROUND_UNITS: Array[StringName] = [&"light_vehicle", &"bulldozer", &"colle
 # The Twin-Gun is drawn 1.2 cells long as picked (user, 2026-11-30): hull and turret limits.
 const REACH_EXCEPTIONS := {&"tank_china_heavy": [0.75, 0.94]}
 const TURRET_POSES: Array[StringName] = [&"tank_usa", &"tank_china", &"tank_china_gatling", &"tank_frc", &"tank_usa_heavy", &"tank_china_heavy", &"tank_frc_heavy", &"light_vehicle"]
-const BUILDINGS := {&"heavy_factory": 3, &"power_plant": 2, &"war_factory": 3, &"supply_depot": 3, &"command_center": 3, &"barracks": 2, &"defence_usa": 1, &"defence_china": 1, &"defence_frc": 1, &"rubble_1": 1, &"rubble_2": 2, &"rubble_3": 3}
+const BUILDINGS := {&"heavy_factory": 3, &"power_plant": 2, &"war_factory": 3, &"supply_depot": 3, &"command_center": 3, &"barracks": 2, &"defence_usa": 1, &"defence_china": 1, &"defence_frc": 1, &"rubble_1": 1, &"rubble_2": 2, &"rubble_3": 3, &"salvage_heap": 1}
 const DEPTH_EPSILON := 0.02
 const STEP := 1.0
 const OWNER_SLOTS: Array[int] = [Shapes.SLOT_ROOF, Shapes.SLOT_ROOF_DARK, Shapes.SLOT_OWNER_FLAT]

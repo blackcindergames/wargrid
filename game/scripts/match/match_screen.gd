@@ -828,6 +828,7 @@ func _collect_note(note: SimPump.Note) -> void:
 	_ensure_sound()
 	_sound.collect_step(note.tick, note.events, note.results)
 	_visuals.collect_step(note.tick, note.events, note.results)
+	hud.salvaged(note.events)
 
 func _play_again() -> void:
 	if driver.can_restart(): _restart()

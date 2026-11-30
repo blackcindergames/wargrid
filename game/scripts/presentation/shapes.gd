@@ -125,6 +125,8 @@ static func _build_parts(role_name: StringName, detail: int, variant: int) -> Ar
 			found.append(_part(&"body", &"fixed", pile.slice(0, 1)))
 			found.append(_part(&"crates", &"fixed", pile.slice(1).filter(func(prim: Dictionary) -> bool: return prim.offset.z < 1.0)))
 			found.append(_part(&"stack", &"fixed", pile.slice(1).filter(func(prim: Dictionary) -> bool: return prim.offset.z >= 1.0)))
+		&"salvage_heap":
+			_append_salvage_heap(found)
 		&"light_vehicle":
 			found.append(_part(&"body", &"heading", [_prim(&"box", Vector3.ZERO, Vector3(0.78, 0.42, 2.5), SLOT_ROOF)]))
 			found.append(_part(&"cab", &"heading", [_prim(&"box", Vector3(-0.08, 0, 2.5), Vector3(0.36, 0.36, 1.5), SLOT_ROOF_DARK)]))
@@ -192,6 +194,13 @@ static func _scrap_turret(tier: int) -> Array:
 		1:
 			return [_prim(&"box", Vector3(0, 0, 1.9), Vector3(0.42, 0.38, 1.1), SLOT_ROOF), _prim(&"box", Vector3(-0.06, 0.26, 1.9), Vector3(0.24, 0.14, 0.8), SLOT_ROOF), _prim(&"box", Vector3(0.46, 0, 2.25), Vector3(0.5, 0.1, 0.42), SLOT_MACHINE)]
 	return [_prim(&"box", Vector3(0, 0, 1.9), Vector3(0.46, 0.42, 1.2), SLOT_ROOF), _prim(&"box", Vector3(-0.06, 0.28, 1.9), Vector3(0.24, 0.14, 0.9), SLOT_ROOF), _prim(&"box", Vector3(-0.1, -0.27, 1.9), Vector3(0.18, 0.12, 0.6), SLOT_ROOF)] + _twin(0.5, 0.09, 2.3, 0.54, 0.09)
+
+# Crate B of the P15 salvage round (user, 2026-11-30), from docs/images/p15-salvage/source/salvage-shapes.js; colours in Palette.CRATE.
+static func _append_salvage_heap(found: Array[Dictionary]) -> void:
+	found.append(_part(&"mat", &"fixed", [_prim(&"box", Vector3(0.04, 0, 0), Vector3(0.84, 0.74, 0.06), SLOT_SKIN)]))
+	found.append(_part(&"heap", &"fixed", [_prim(&"box", Vector3(-0.14, 0.06, 0.06), Vector3(0.34, 0.32, 1.3), SLOT_MACHINE), _prim(&"box", Vector3(0.13, -0.08, 0.06), Vector3(0.2, 0.24, 1.84), SLOT_ROOF_DARK),
+		_prim(&"box", Vector3(-0.2, -0.24, 0.06), Vector3(0.2, 0.18, 0.9), SLOT_ROOF), _prim(&"cylinder", Vector3(0.16, 0.21, 0.06), Vector3(0.24, 0.24, 0.3), SLOT_SMOKE), _prim(&"cylinder", Vector3(0.36, -0.06, 0.06), Vector3(0.16, 0.16, 1.5), SLOT_SMOKE)]))
+	found.append(_part(&"top", &"fixed", [_prim(&"box", Vector3(-0.18, 0.08, 1.36), Vector3(0.16, 0.14, 0.4), SLOT_ROOF), _prim(&"cylinder", Vector3(0.16, 0.21, 0.36), Vector3(0.09, 0.09, 0.04), SLOT_MACHINE)]))
 
 # 0.16 cell wide, 4.5 units tall: dark legs, torso in the full owner colour, light head.
 static func _soldier() -> Array:
