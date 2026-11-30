@@ -14,6 +14,7 @@ const GROUPS_UNITS_ONLY: String = "Groups hold units only"
 const SPOT_CELLS := Vector2(2, 2)
 # Two seconds of ticks (queue follow-up round's accidental-cancel window).
 const ACCIDENT_TICKS: int = 60
+const WHEEL_QUIET_MSEC: int = 100
 
 var selected_ids: Array[int] = []
 var selected_building_id: int = -1
@@ -22,12 +23,21 @@ var inspected_id: int = -1
 var _screen: Node
 var _selecting: bool = false
 var _dragged: bool = false
-var _start: Vector2
+var _start: Vector2 # on the plane, so a camera move under a drag keeps the box on the ground
+var _pointer: Vector2
 var _start_selection: Array[int] = []
 var _shift: bool = false
 var _double: bool = false
 var _ctrl: bool = false
 var _alt: bool = false
+# Native macOS sends trackpad scrolls as pan gestures, so its wheel events are notches with a small accelerated factor.
+var wheel_notches: bool = OS.get_name() == "macOS"
+# A browser's pixel-mode notch is factor 3 (100 px x 0.03), so a web burst needs that much per stop.
+var wheel_step: float = 3.0 if OS.has_feature("web") else 1.0
+var now_msec: Callable = Time.get_ticks_msec
+var _wheel_msec: int = -WHEEL_QUIET_MSEC
+var _wheel_direction: int = 0
+var _wheel_sum: float = 0.0
 var _placement_kind: String = ""
 var _sub_grid: bool = false
 var _preview_origin: Vector2i
@@ -63,6 +73,7 @@ func handle(event: InputEvent) -> void:
 	_hover(event, on_hud)
 	# A press that began on the map ends over a panel: only a drag goes on there, never a click, an order or the ghost.
 	if on_hud and not _selecting: return
+	if _wheel_zoom(event): return
 	if _card_key(event) or _group_key(event) or _camera_key(event) or _ping_key(event) or _ping_input(event): return
 	if _placement_kind.is_empty() and (_combat_input(event) or _sub_grid_escape(event)): return
 	if not _placement_kind.is_empty():
@@ -70,6 +81,21 @@ func handle(event: InputEvent) -> void:
 		return
 	if _building_input(event): return
 	_selection_input(event, on_hud)
+
+# Web trackpads and Windows precision touchpads send bursts of small wheel events (Godot 4.7.2 platform/web/display_server_web.cpp:687-707, platform/windows/display_server_windows.cpp:6471-6484), so within a burst the factors add up to one stop each.
+func _wheel_zoom(event: InputEvent) -> bool:
+	var wheel := event as InputEventMouseButton
+	if wheel == null or not wheel.pressed or not wheel.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: return false
+	var direction: int = 1 if wheel.button_index == MOUSE_BUTTON_WHEEL_UP else -1
+	var now: int = now_msec.call()
+	var quiet: bool = now - _wheel_msec >= WHEEL_QUIET_MSEC or direction != _wheel_direction
+	_wheel_msec = now
+	_wheel_direction = direction
+	_wheel_sum = 0.0 if quiet else _wheel_sum + wheel.factor
+	if not (quiet or wheel_notches or _wheel_sum >= wheel_step): return true
+	_wheel_sum = 0.0
+	_screen.change_zoom(direction, wheel.position)
+	return true
 
 func takes_orders() -> bool:
 	return not _screen.shown_over() and not _screen.frozen() and not _screen._playtest.holds_match()
@@ -438,7 +464,8 @@ func _selection_input(event: InputEvent, on_hud: bool) -> void:
 			if event.pressed:
 				_selecting = true
 				_dragged = false
-				_start = event.position
+				_pointer = event.position
+				_start = _screen._view.make_canvas_position_local(_pointer)
 				_start_selection = selected_ids.duplicate()
 				_shift = event.shift_pressed
 				_double = event.double_click
@@ -451,14 +478,12 @@ func _selection_input(event: InputEvent, on_hud: bool) -> void:
 				MOUSE_BUTTON_RIGHT:
 					if not selected_ids.is_empty():
 						_move(Iso.plane_to_world(_screen._view.make_canvas_position_local(event.position)))
-				MOUSE_BUTTON_WHEEL_UP:
-					_screen.change_zoom(1)
-				MOUSE_BUTTON_WHEEL_DOWN:
-					_screen.change_zoom(-1)
 
 func _update_drag(point: Vector2) -> void:
-	_dragged = _dragged or _start.distance_to(point) >= 6.0
-	var rect := Rect2(_start, point - _start).abs()
+	_pointer = point
+	var start: Vector2 = _screen._view.get_global_transform_with_canvas() * _start
+	_dragged = _dragged or start.distance_to(point) >= 6.0
+	var rect := Rect2(start, point - start).abs()
 	_screen._selection_box.position = rect.position
 	_screen._selection_box.size = rect.size
 	_screen._selection_box.visible = _dragged
@@ -475,8 +500,7 @@ func _finish_selection(point: Vector2, on_hud: bool) -> void:
 	var plane: Vector2 = _screen._view.make_canvas_position_local(point)
 	var pick: Dictionary = {"tier": "ground", "id": -1}
 	if _dragged:
-		var from: Vector2 = _screen._view.make_canvas_position_local(_start)
-		picked = _screen._view.pick_entities(Rect2(from, plane - from), _screen.hud.blocking_rects())
+		picked = _screen._view.pick_entities(Rect2(_start, plane - _start), _screen.hud.blocking_rects())
 	else:
 		pick = _screen._view.resolve_pick(plane)
 	var own: bool = _owner(pick) == _screen.local_player
@@ -587,6 +611,7 @@ func _enter_placement(kind: String) -> void:
 
 # The camera moved under a standing pointer, so the ghost goes where the pointer now is; over a panel it stays, as it does for motion.
 func camera_moved() -> void:
+	if _selecting: _update_drag(_pointer)
 	if _placement_kind.is_empty() or _screen.hud.blocks(_screen.get_viewport().get_mouse_position()): return
 	_update_preview(_screen._view.get_local_mouse_position())
 

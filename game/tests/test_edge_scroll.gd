@@ -22,7 +22,7 @@ func _scene(runner, overlays, size: Array) -> Array:
 	main.orders.selected_ids.assign([ids.builder])
 	main._refresh()
 	var camera: Camera2D = main.get_node("Camera2D")
-	camera.position = Iso.world_to_plane(Vector2(32, 32))
+	camera.position = Iso.world_to_plane(Vector2(24, 16))
 	camera.force_update_scroll()
 	await SkirmishTests._frames(runner)
 	return [port, main, ids]

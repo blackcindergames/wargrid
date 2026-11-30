@@ -1,5 +1,6 @@
 extends SceneTree
 
+const MatchScreen = preload("res://scripts/match/match_screen.gd")
 const LabCapture = preload("res://scripts/lab/lab_capture.gd")
 const Skirmish = preload("res://scripts/simulation/skirmish.gd")
 const SkirmishScene = preload("res://scenes/skirmish.tscn")
@@ -32,6 +33,7 @@ var _frames: int = 0
 var _failed: bool = false
 
 func _initialize() -> void:
+	MatchScreen.default_stop = 0 # these shots and crops were framed at zoom 1
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	if args.size() != 1 or not args[0].is_absolute_path():
 		printerr("usage: godot --path game --fixed-fps 30 --script res://scripts/lab/readme_capture.gd -- /ABSOLUTE/OUTPUT_DIR")

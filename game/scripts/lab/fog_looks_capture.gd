@@ -49,9 +49,9 @@ func _run(directory: String) -> void:
 	var main: Node = await _scene()
 	for shot: Array in [["start-note", main.FOG_NOTE], ["start-note-b", NOTE_B]]:
 		main.hud.show_note(shot[1], main.FOG_NOTE_MSEC)
-		while main._camera.zoom.x < 1.0: main.change_zoom(1)
+		main.snap_zoom(0)
 		if not await _save(directory.path_join(shot[0] + ".png")): return
-		main.change_zoom(-1)
+		main.snap_zoom(-6)
 		if not await _save(directory.path_join(shot[0] + "-far.png")): return
 	_port.free()
 	var sim: RefCounted = Skirmish.create(true, "human", FACTIONS, MAP)

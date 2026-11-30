@@ -14,6 +14,19 @@
    {"id": "twin_gun_answer", "text": "Did you know how to answer the Twin-Gun Tank, and in time?"},
    {"id": "worth_it", "text": "Did the heavy building feel worth its price and the wait?"}
   ]},
+ {"id": "p24-camera", "title": "Zoom in small steps",
+  "new": ["The wheel (or a trackpad pinch) zooms in small eased steps toward the pointer, from about 32 cells across to 10.", "A match starts at the farthest view, the same for every player.", "A short middle click eases back out to that start view; a middle-drag still drags the map.", "The wheel also zooms while you place a building or drag a selection box.", "The camera stops about a quarter screen past the map edge."],
+  "try": [
+   {"id": "steps", "text": "Zoom in and out with the wheel over different spots and see whether the point under the pointer stays put"},
+   {"id": "reset", "text": "Middle-click to zoom out to the start view"},
+   {"id": "busy", "text": "Zoom while placing a building and while dragging a selection box"},
+   {"id": "edge", "text": "Pan to a corner of the map and look at how much empty canvas shows"}
+  ],
+  "questions": [
+   {"id": "stop_short", "text": "Where did the zoom stop short, too close or too far?"},
+   {"id": "steps_used", "text": "Did you use several zoom steps, or stay at one?"},
+   {"id": "far_infantry", "text": "At the farthest view, could you find and click your infantry?"}
+  ]},
  {"id": "p7-team-online", "title": "Team up against two bots online",
   "new": ["Host a match with a friend against two bots: on Play choose vs Friend, then Opponents 2 bots, pick the map and both bot factions, and Create match. Your friend joins with the code. You run the bots, so if you leave the match ends for both of you.", "You start side by side. The host is blue and the guest is teal in both windows; the bots are red and orange. Right-click one of your friend's units and your selection moves there instead of attacking.", "Ping the map for your friend: press G (or click Ping above the dock) and click a spot, or Alt+click. Your friend hears a short tone and sees a ring there, with an arrow at the screen edge if it is off screen. It fades after 30 seconds.", "If one of you leaves while both are still in the match, the other sees a Match ended panel that says who left. If you are the guest, have lost all your buildings and your host plays on, you may watch or leave from the menu (Esc) without ending the match.", "Known, not new: when an order is refused online, the unit voice answers before the refusal sounds."],
   "try": [

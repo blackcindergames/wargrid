@@ -161,8 +161,10 @@ func test_placement_input(runner) -> bool:
 			runner.check(main.orders._placement_kind == "usa_power_plant" and main.get_node("WorldView")._preview_cells == [Vector2i(8,4),Vector2i(9,4),Vector2i(8,5),Vector2i(9,5)],"Bs2 transformed snapped preview")
 			var position: Vector2 = camera.position
 			main.pan_camera(Vector2.RIGHT,1.0)
+			var stop: int = main.zoom_stop
 			main.change_zoom(1)
-			runner.check(camera.position != position and camera.zoom.x == zoom,"Bs2 placement pans the camera and holds the zoom")
+			main.ease_zoom(1.0)
+			runner.check(camera.position != position and main.zoom_stop == stop + 1 and is_equal_approx(camera.zoom.x, main.stop_zoom(stop + 1)),"Bs2 placement pans the camera and zooms")
 			key(main,KEY_ESCAPE)
 			runner.check(main.orders.selected_ids == [1] and main.orders._placement_kind.is_empty() and main.driver.pump.live().snapshot() == before and main.driver.queued().is_empty(),"Bs2 cancel no order spend preserves selection")
 	build_key(main,"usa_power_plant")

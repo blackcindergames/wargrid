@@ -37,7 +37,7 @@ const SimPump = preload("res://scripts/match/sim_pump.gd")
 var freeze_sessions: String = "user://test-freeze-playtests-%d" % OS.get_process_id()
 
 func cases() -> Array[Callable]:
-	return [test_skirmish_ready_and_tick, test_combat_context_input, test_match_hud_and_restart, test_combat_view, test_hud_layout_and_focus, test_hud_build_line, test_enemy_selection_read_only, test_rally_input_and_marker, test_supply_pile_labels, test_attack_move_hint_and_rejection, test_selection_prunes_dead, test_order_marks_own_only, test_health_bar_clear_of_boxes, test_result_panel_layout, test_result_stats_from_sim, test_result_panel_focus, test_result_panel_keys, test_enter_in_text_field_keeps_match, test_change_setup_leaves, test_result_panel_unit, test_play_again_routes_by_driver, test_silent_keys_explain, test_hud_strings_use_display_names, test_hud_font_size_is_shared, test_defence_attack_scene, test_enter_unload_scene, test_right_click_pile_gathers, test_right_click_pile_in_launcher_flow, test_frc_laborer_right_click_pile, test_one_snapshot_per_refresh, test_refresh_waits_for_next_frame, test_auto_pick_samples_present_time, test_hud_summaries_are_pinned, test_input_script_offline, test_offline_driver_stamps_like_the_scene, test_sb1_submit_takes_no_snapshot, test_sb1_economy_input_reads_shown, test_sb1_combat_input_reads_shown, test_sb1_pick_of_unit_dead_since_shown, test_sb1_result_uses_shown_team, test_sb1_setup_shown_allows_input, test_sb1_idle_offline_ticks_take_no_snapshot, test_offline_driver_bot_memory_on_simulation, test_offline_driver_no_tick_hash_rows_after_the_end, test_orders_turn_input_into_payloads, test_hud_reads_only_state_and_orders, test_sb2_refusal_next_step, test_sb2_refusal_survives_accepted_result, test_one_line_one_beep_per_drain, test_due_failure_beeps_once, test_no_refusal_over_a_card, test_sb2_restart_drops_held_answer, test_sb2_answer_waits_for_unpause, test_sb3_submit_queues, test_sb3_match_log_equals_recorder, test_sb3_restart_drops_old_notes, test_sb3_paused_posts_nothing, test_sb3_over_stops_refreshing, test_sb3_process_drains, test_sb3_refusal_waits_in_queue, test_sb3_one_view_per_tick, test_sb3_record_reads_live_without_queue, test_ph_refused_post_keeps_queue_and_preview, test_freeze_card_on_a_failed_pump, test_freeze_leave_reaches_the_launcher, test_failure_first_met_while_leaving, test_freeze_card_copy_and_layout, test_freeze_card_keeps_the_focus, test_freeze_flush_keeps_the_queue, test_hover_equals_click, test_click_results, test_shift_toggles_on_the_map, test_hud_blocks_the_map, test_entering_the_hud_clears_hover, test_drag_across_a_panel, test_card_takes_a_click_after_a_drag, test_releases_on_a_panel_are_the_huds, test_view_player_changes_display_reads_only, test_slab_buttons_take_no_focus, test_drag_box_ends_with_the_match, test_match_starts_with_builder_selected, test_offline_bot_row_marked, test_sb5a_header_names_mode, test_sb5a_offline_log_equals_inline_in_worker_mode, test_sb5a_exit_tree_stops_worker, test_sb5a_offline_waits_for_room, test_sb5a_job_zero_null_ends_match, test_sb5a_failure_clears_pending_build, test_sb5a_pause_posts_nothing]
+	return [test_skirmish_ready_and_tick, test_far_view_picks_a_rifleman, test_combat_context_input, test_match_hud_and_restart, test_combat_view, test_hud_layout_and_focus, test_hud_build_line, test_enemy_selection_read_only, test_rally_input_and_marker, test_supply_pile_labels, test_attack_move_hint_and_rejection, test_selection_prunes_dead, test_order_marks_own_only, test_health_bar_clear_of_boxes, test_result_panel_layout, test_result_stats_from_sim, test_result_panel_focus, test_result_panel_keys, test_enter_in_text_field_keeps_match, test_change_setup_leaves, test_result_panel_unit, test_play_again_routes_by_driver, test_silent_keys_explain, test_hud_strings_use_display_names, test_hud_font_size_is_shared, test_defence_attack_scene, test_enter_unload_scene, test_right_click_pile_gathers, test_right_click_pile_in_launcher_flow, test_frc_laborer_right_click_pile, test_one_snapshot_per_refresh, test_refresh_waits_for_next_frame, test_auto_pick_samples_present_time, test_hud_summaries_are_pinned, test_input_script_offline, test_offline_driver_stamps_like_the_scene, test_sb1_submit_takes_no_snapshot, test_sb1_economy_input_reads_shown, test_sb1_combat_input_reads_shown, test_sb1_pick_of_unit_dead_since_shown, test_sb1_result_uses_shown_team, test_sb1_setup_shown_allows_input, test_sb1_idle_offline_ticks_take_no_snapshot, test_offline_driver_bot_memory_on_simulation, test_offline_driver_no_tick_hash_rows_after_the_end, test_orders_turn_input_into_payloads, test_hud_reads_only_state_and_orders, test_sb2_refusal_next_step, test_sb2_refusal_survives_accepted_result, test_one_line_one_beep_per_drain, test_due_failure_beeps_once, test_no_refusal_over_a_card, test_sb2_restart_drops_held_answer, test_sb2_answer_waits_for_unpause, test_sb3_submit_queues, test_sb3_match_log_equals_recorder, test_sb3_restart_drops_old_notes, test_sb3_paused_posts_nothing, test_sb3_over_stops_refreshing, test_sb3_process_drains, test_sb3_refusal_waits_in_queue, test_sb3_one_view_per_tick, test_sb3_record_reads_live_without_queue, test_ph_refused_post_keeps_queue_and_preview, test_freeze_card_on_a_failed_pump, test_freeze_leave_reaches_the_launcher, test_failure_first_met_while_leaving, test_freeze_card_copy_and_layout, test_freeze_card_keeps_the_focus, test_freeze_flush_keeps_the_queue, test_hover_equals_click, test_click_results, test_shift_toggles_on_the_map, test_hud_blocks_the_map, test_entering_the_hud_clears_hover, test_drag_across_a_panel, test_card_takes_a_click_after_a_drag, test_releases_on_a_panel_are_the_huds, test_view_player_changes_display_reads_only, test_slab_buttons_take_no_focus, test_drag_box_ends_with_the_match, test_match_starts_with_builder_selected, test_offline_bot_row_marked, test_sb5a_header_names_mode, test_sb5a_offline_log_equals_inline_in_worker_mode, test_sb5a_exit_tree_stops_worker, test_sb5a_offline_waits_for_room, test_sb5a_job_zero_null_ends_match, test_sb5a_failure_clears_pending_build, test_sb5a_pause_posts_nothing]
 
 func _setup(runner):
 	var main = Scene.instantiate()
@@ -60,6 +60,28 @@ func _arena(main) -> Dictionary:
 	main.orders.selected_ids.assign([ids.infantry, ids.tank])
 	main._refresh()
 	return ids
+
+func test_far_view_picks_a_rifleman(runner) -> bool:
+	var main = await _setup(runner)
+	var ids: Dictionary = _arena(main)
+	var camera: Camera2D = main.get_node("Camera2D")
+	var view: Node2D = main.get_node("WorldView")
+	main.snap_zoom(main.STOP_FARTHEST)
+	camera.position = main.clamp_camera(Iso.world_to_plane(Vector2(10.5, 10.5)))
+	camera.force_update_scroll()
+	var box: Rect2 = view._pick_bounds(view._rows.index_of(ids.infantry))
+	var screen: Rect2 = view.get_global_transform_with_canvas() * box
+	runner.check(screen.size.x >= 15.0 and screen.size.y >= 7.0, "CK20 a rifleman's pick box at the farthest stop is about 16 x 8 screen px, got %s" % screen.size)
+	var helper := BaseScene.new()
+	var inset: Vector2 = Vector2.ONE / camera.zoom.x
+	# The left half only: the arena's tank one cell to the right is drawn in front and wins the overlap.
+	for point: Vector2 in [box.get_center(), box.position + inset, Vector2(box.position.x, box.end.y) + Vector2(inset.x, -inset.y)]:
+		main.orders.selected_ids.clear()
+		helper.pointer(main, point, MOUSE_BUTTON_LEFT, true)
+		helper.pointer(main, point, MOUSE_BUTTON_LEFT, false)
+		runner.check(main.orders.selected_ids == [ids.infantry], "CK20 a click 1 screen px inside the rifleman's box at the farthest stop selects it, at %s got %s" % [point, main.orders.selected_ids])
+	main.free()
+	return true
 
 func test_skirmish_ready_and_tick(runner) -> bool:
 	var main = await _setup(runner)
@@ -1101,6 +1123,8 @@ func test_input_script_offline(runner) -> bool:
 	var helper = BaseScene.new()
 	var main = await _setup(runner)
 	var ids: Dictionary = _ic_world(main)
+	main.get_node("Camera2D").position = Iso.world_to_plane(Vector2(4.5, 14.5)) # the view the chain was recorded with, before the camera limit
+	main.get_node("Camera2D").force_update_scroll()
 	var seen: Array = [0]
 	var rows := PackedStringArray()
 	var at = func(x: float, y: float) -> Vector2: return Iso.world_to_plane(Vector2(x, y)) + Vector2(0, -8)
@@ -2196,13 +2220,14 @@ func test_hud_blocks_the_map(runner) -> bool:
 		for spot: Array in [["the slab", slab.position + Vector2(6, 4)], ["the checklist", checklist.get_global_rect().position + Vector2(4, 4)], ["the panel", panel.get_center()], ["the strip", _rect_of(main, "HUD/Hud/TopStrip").get_center()]]:
 			_push_button(port, spot[1], MOUSE_BUTTON_WHEEL_UP, true)
 			_push_button(port, spot[1], MOUSE_BUTTON_WHEEL_UP, false)
-			runner.check(main.get_node("Camera2D").zoom.x == 1.0, "MR1 %s: the wheel over %s leaves the zoom, got %.1f" % [at, spot[0], main.get_node("Camera2D").zoom.x])
+			runner.check(main.zoom_stop == 0, "MR1 %s: the wheel over %s leaves the zoom, got stop %d" % [at, spot[0], main.zoom_stop])
 		var ground := Vector2(size[1].x / 2.0, 300)
 		runner.check(main.get_node("WorldView").resolve_pick(main.get_node("WorldView").get_global_transform_with_canvas().affine_inverse() * ground).tier == "ground", "MR1 %s fixture: open ground at %s" % [at, ground])
 		_push_button(port, ground, MOUSE_BUTTON_WHEEL_UP, true)
 		_push_button(port, ground, MOUSE_BUTTON_WHEEL_UP, false)
-		runner.check(main.get_node("Camera2D").zoom.x == 2.0, "MR1 %s: the wheel over open ground zooms" % at)
-		main.get_node("Camera2D").zoom = Vector2.ONE
+		main.ease_zoom(1.0)
+		runner.check(main.zoom_stop == 1 and is_equal_approx(main.get_node("Camera2D").zoom.x, main.stop_zoom(1)), "MR1 %s: the wheel over open ground zooms" % at)
+		main.snap_zoom(0)
 		main.get_node("Camera2D").force_update_scroll()
 		_push_click(port, ground)
 		await _frames(runner)
@@ -2390,7 +2415,7 @@ func test_view_player_changes_display_reads_only(runner) -> bool:
 	runner.check(not strip.find_child("PowerGroup", true, false).visible, "VP2 the strip reads player 2's faction (no power)")
 	runner.check(view.order_marks() == [Iso.world_to_plane(Vector2(16.5, 14.5))], "VP2 order marks show player 2's units only, got " + str(view.order_marks()))
 	main._reset_camera()
-	runner.check(main.get_node("Camera2D").position == Iso.world_to_plane(Vector2(main.driver.first_note.starts[2]) + Vector2(0.5, 0.5)), "VP2 the camera resets onto player 2's start")
+	runner.check(main.get_node("Camera2D").position == main.clamp_camera(Iso.world_to_plane(Vector2(main.driver.first_note.starts[2]) + Vector2(0.5, 0.5))), "VP2 the camera resets onto player 2's start")
 	var at := Vector2(76, 688)
 	var one: int = view._rows.index_of(ids.stacked)
 	var rival: int = view._rows.index_of(ids.rival)
@@ -2491,6 +2516,7 @@ func test_drag_box_ends_with_the_match(runner) -> bool:
 		runner.check(main.shown_over() if ending == "victory" else main.frozen(), "SE1 fixture (%s): the card is up" % ending)
 		var zoom: Vector2 = main.get_node("Camera2D").zoom
 		main.change_zoom(1)
+		main.ease_zoom(1.0)
 		runner.check(not main.orders.is_selecting() and not box.visible and not main.orders.busy() and main.get_node("Camera2D").zoom != zoom, "SE1 the %s card ends the drag: no box, zoom free, got selecting %s box %s busy %s" % [ending, main.orders.is_selecting(), box.visible, main.orders.busy()])
 		main.free()
 	return true

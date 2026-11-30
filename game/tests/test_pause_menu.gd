@@ -439,14 +439,14 @@ func _pages_layout(runner, available: bool) -> void:
 		port.free()
 
 const PAD_ROWS: Array = [["Two-finger swipe", "Pan (trackpad)"], ["Pinch", "Zoom (trackpad)"]]
-const MOUSE_ROWS: Array = [["Left-click", "Select a unit or a building"], ["Left-drag", "Select the units in a box"], ["Shift+click", "Add or remove a unit"], ["Double-click", "Select that kind on screen"], ["Alt+double-click", "Select that kind on the map"], ["Left-click", "Place the building (right-click cancels)"], ["Right-click", "Move, attack, gather or enter"], ["Right-click", "Set the rally point (factory or barracks selected)"], ["Right-click", "Cancel the last queued of that unit (on its button)"], ["Right-drag", "Pan, faster the farther you drag"], ["Middle-drag", "Drag the map along"], ["Wheel", "Zoom"]]
+const WEB_PAD_ROWS: Array = [["Two-finger swipe or pinch", "Zoom (trackpad)"]]
+const MOUSE_ROWS: Array = [["Left-click", "Select a unit or a building"], ["Left-drag", "Select the units in a box"], ["Shift+click", "Add or remove a unit"], ["Double-click", "Select that kind on screen"], ["Alt+double-click", "Select that kind on the map"], ["Left-click", "Place the building (right-click cancels)"], ["Right-click", "Move, attack, gather or enter"], ["Right-click", "Set the rally point (factory or barracks selected)"], ["Right-click", "Cancel the last queued of that unit (on its button)"], ["Right-drag", "Pan, faster the farther you drag"], ["Middle-drag", "Drag the map along"], ["Middle-click", "Zoom back out to the start view"], ["Wheel", "Zoom toward the pointer"]]
 
 func test_mouse_rows_in_button_order(runner) -> bool:
-	for mac: bool in [false, true]:
-		var mouse: Array = PauseMenu.controls(false, mac)[0]
+	for platform: Array in [[false, false, []], [false, true, PAD_ROWS], [true, true, WEB_PAD_ROWS]]:
+		var mouse: Array = PauseMenu.controls(platform[0], platform[1])[0]
 		var rows: Array = mouse[1].map(func(row: Array) -> Array: return [row[1], row[2]])
-		var want: Array = MOUSE_ROWS + (PAD_ROWS if mac else [])
-		runner.check(mouse[0] == "Mouse" and rows == want, "CL4 mac=%s: the Mouse rows in button order, got %s" % [mac, rows])
+		runner.check(mouse[0] == "Mouse" and rows == MOUSE_ROWS + platform[2], "CL4 web=%s mac=%s: the Mouse rows in button order, got %s" % [platform[0], platform[1], rows])
 	return true
 
 const PROBES: Array[String] = ["pan", "home", "last_attack", "grid", "build", "back", "attack_move", "stop", "unload", "ping", "recall", "save", "add", "esc", "mute", "perf"]
@@ -479,8 +479,8 @@ static func _shown_texts(list: Control) -> Array:
 	return list.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
 
 # Written apart from controls(), so dropping a gesture or a qualifier from the table fails here.
-const REQUIRED_MOUSE: Array = [["Left-click", "Select a unit"], ["Left-drag", "box"], ["Shift+click", "Add or remove"], ["Double-click", "on screen"], ["Alt+double-click", "on the map"], ["Right-click", "Move, attack"], ["Right-click", "Set the rally point"], ["Right-click", "Cancel the last queued of that unit (on its button)"], ["Click or right-click", "Cancel the unit in production"], ["Left-click", "right-click cancels"], ["Right-drag", "faster the farther"], ["Middle-drag", "Drag the map"], ["Wheel", "Zoom"], ["Screen edge", "Pan"], ["Top-right production icons", "Click: select its building"]]
-static var mac_mouse: Array = [["Two-finger swipe", "Pan (trackpad)"], ["Pinch", "Zoom (trackpad)"]] if OS.has_feature("macos") or OS.has_feature("web_macos") else []
+const REQUIRED_MOUSE: Array = [["Left-click", "Select a unit"], ["Left-drag", "box"], ["Shift+click", "Add or remove"], ["Double-click", "on screen"], ["Alt+double-click", "on the map"], ["Right-click", "Move, attack"], ["Right-click", "Set the rally point"], ["Right-click", "Cancel the last queued of that unit (on its button)"], ["Click or right-click", "Cancel the unit in production"], ["Left-click", "right-click cancels"], ["Right-drag", "faster the farther"], ["Middle-drag", "Drag the map"], ["Middle-click", "Zoom back out to the start view"], ["Wheel", "Zoom toward the pointer"], ["Screen edge", "Pan"], ["Top-right production icons", "Click: select its building"]]
+static var mac_mouse: Array = (WEB_PAD_ROWS if OS.has_feature("web") else PAD_ROWS) if OS.has_feature("macos") or OS.has_feature("web_macos") else []
 const REQUIRED_WORDS := {"attack_move": "armed units", "last_attack": "your or an ally's base", "esc": "then the menu"}
 
 func test_controls_list_shows_every_row(runner) -> bool:

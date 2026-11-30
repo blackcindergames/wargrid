@@ -2371,7 +2371,7 @@ func test_ph_preview_on_steady_step(runner) -> bool:
 	return true
 
 func _start_plane(main, seat: int) -> Vector2:
-	return Iso.world_to_plane(Vector2(main.driver.first_note.starts[seat]) + Vector2(0.5, 0.5))
+	return main.clamp_camera(Iso.world_to_plane(Vector2(main.driver.first_note.starts[seat]) + Vector2(0.5, 0.5)))
 
 func test_view_player_after_the_online_seat(runner) -> bool:
 	var before := [SkirmishMain.map_path, SkirmishMain.starts, SkirmishMain.match_seed]

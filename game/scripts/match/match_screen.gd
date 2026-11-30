@@ -14,7 +14,10 @@ const Hud = preload("res://scripts/match/hud.gd")
 const HudModel = preload("res://scripts/match/hud_model.gd")
 const ResultPanel = preload("res://scripts/match/result_panel.gd")
 const LAUNCHER_SCENE: String = "res://scenes/launcher.tscn"
-const ZOOMS: Array[float] = [0.5, 1.0, 2.0]
+const STOPS_PER_DOUBLING: int = 6
+const STOP_FARTHEST: int = -4
+const STOP_CLOSEST: int = 6
+const ZOOM_EASE_SECONDS: float = 0.15
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Skirmish = preload("res://scripts/simulation/skirmish.gd")
 const SoundPlayer = preload("res://scripts/presentation/sound_player.gd")
@@ -41,7 +44,7 @@ const GLIDE_SNAP_PX: float = 4.0
 const DOCK_HEIGHT: float = 168.0
 # Screen px: a camera panned further off the Headquarters than this recentres on it instead of going back.
 const JUMP_NEAR_PX: float = 24.0
-const FOG_NOTE: String = "Grey = fog: enemies hidden"
+const FOG_NOTE: String = "Dim ground = fog: enemies there are hidden"
 # Zero Hour's message line holds 7.5 s; a first-match read needs more than the 2 s of a group note.
 const FOG_NOTE_MSEC: int = 6000
 static var factions: Dictionary = Registry.Factions.DEFAULT_SKIRMISH
@@ -50,6 +53,8 @@ static var starts: Array[int] = []
 # The chosen starts of players and bots the match began with, so a rematch keeps them.
 static var placement: Dictionary = {}
 static var match_seed: int = 0
+# The stop a match starts at, a rematch returns to and a middle click eases back to; tests pin it at 1.0.
+static var default_stop: int = STOP_FARTHEST
 var driver: RefCounted
 var orders: RefCounted = Orders.new(self)
 var mouse_pan: RefCounted = MousePan.new(self)
@@ -61,13 +66,21 @@ var _last_result_tick: int = -1
 var _last_result_sequence: int = -1
 var shown_state: Dictionary = {}
 var _shown_note: String = ""
-var _camera_bounds: Rect2
+var map_size: Vector2
 var _glide_from: Vector2
 var _glide_to: Vector2
 var _glide_world: Vector2
 var _jump_back: Variant = null
 var _glide_left: float = 0.0
 var _glide_seconds: float = GLIDE_MAX_SECONDS
+var zoom_stop: int = default_stop
+# [tick, stop] per change of the target stop, for the playtest record.
+var zoom_changes: Array = []
+var _ease_left: float = 0.0
+var _ease_from: float = 1.0
+var _ease_to: float = 1.0
+var _ease_cursor: Vector2 = Vector2.ZERO
+var _ease_swapped: bool = false
 @onready var _view: Node2D = $WorldView
 @onready var _camera: Camera2D = $Camera2D
 var _perf: Label
@@ -105,7 +118,7 @@ func _ready() -> void:
 	view_player = local_player
 	# The launcher may have seen the focus-out during the scene load; headless has no window focus to read.
 	_focused = DisplayServer.get_name() == "headless" or DisplayServer.window_is_focused()
-	get_viewport().size_changed.connect(func() -> void: _pointer_in = false) # the cached pointer is in the old picture's coordinates
+	get_viewport().size_changed.connect(_resized)
 	if driver == null: driver = OfflineDriver.new(local_player)
 	_result_panel = ResultPanel.new()
 	_result_panel.play_again_pressed.connect(_play_again)
@@ -211,16 +224,20 @@ func _place_floor() -> void:
 func _place_perf() -> void:
 	_perf.place(_playtest.slot_for(_perf.size))
 
+func _resized() -> void:
+	_pointer_in = false # the cached pointer is in the old picture's coordinates
+	if map_size != Vector2.ZERO: _move_camera(_camera.position) # a wider window needs a wider margin
+
 func _reset_camera() -> void:
 	_jump_back = null
 	var size: Array = driver.current().view.map.size
-	_camera_bounds = Rect2(Vector2.ZERO, Vector2.ZERO)
-	for corner: Variant in [Vector2(size[0], 0), Vector2(0, size[1]), Vector2(size[0], size[1])]:
-		_camera_bounds = _camera_bounds.expand(Iso.world_to_plane(corner))
+	map_size = Vector2(size[0], size[1])
 	var start: Vector2i = driver.first_note.starts.get(view_player, Vector2i(-1, -1))
 	var focus := Vector2(start) + Vector2(0.5, 0.5) if start.x >= 0 else Vector2(size[0], size[1]) / 2.0
 	_glide_left = 0.0
-	_camera.position = Iso.world_to_plane(focus)
+	zoom_changes = []
+	snap_zoom(default_stop)
+	_camera.position = clamp_camera(Iso.world_to_plane(focus))
 
 func _create_world() -> void:
 	driver.create(map_path, starts, factions, match_seed)
@@ -247,7 +264,7 @@ func _map_id() -> String:
 
 func _match_record(header: Dictionary, lines: PackedStringArray) -> Dictionary:
 	var record: Dictionary = driver.record()
-	var played: Dictionary = _header(header).merged({"end_tick": record.tick, "end_digest": record.digest, "result": _result_text(record.match), "commands": lines, "accidental_cancels": orders.accidental_cancels, "next_clicks": hud.next_clicks})
+	var played: Dictionary = _header(header).merged({"end_tick": record.tick, "end_digest": record.digest, "result": _result_text(record.match), "commands": lines, "accidental_cancels": orders.accidental_cancels, "zoom_start": default_stop, "zoom_changes": zoom_changes, "next_clicks": hud.next_clicks})
 	if record.has("tick_hashes"): played.tick_hashes = record.tick_hashes
 	return played
 
@@ -437,6 +454,7 @@ func _process(delta: float) -> void:
 	if arrows != Vector2.ZERO: pan_camera(arrows, delta)
 	elif mouse_pan.anchoring() and not orders.is_selecting(): _pan_by(mouse_pan.anchor_offset() * minf(delta, EDGE_STEP_MAX))
 	elif not mouse_pan.grabbing(): edge_scroll(delta)
+	ease_zoom(delta)
 	glide_camera(delta)
 	var view: Rect2 = get_viewport().get_visible_rect()
 	_pings.advance(view, _view.get_global_transform_with_canvas(), minf(view.end.y - DOCK_HEIGHT, hud.dock_top()))
@@ -527,7 +545,7 @@ func _below() -> Vector2:
 	return Vector2(0.0, DOCK_HEIGHT / 2.0) / _camera.zoom.x
 
 func _landing(world: Vector2) -> Vector2:
-	return (Iso.world_to_plane(world) + _below()).clamp(_camera_bounds.position, _camera_bounds.end)
+	return clamp_camera(Iso.world_to_plane(world) + _below())
 
 func glide_seconds_left() -> float:
 	return _glide_left
@@ -556,23 +574,71 @@ func glide_camera(delta: float) -> void:
 
 func _move_camera(plane: Vector2) -> void:
 	var before: Vector2 = _camera.position
-	_camera.position = plane.clamp(_camera_bounds.position, _camera_bounds.end)
+	_camera.position = clamp_camera(plane)
 	if _camera.position == before: return
 	_camera.force_update_scroll()
 	orders.camera_moved()
 
-func change_zoom(direction: int) -> void:
-	if orders.busy():
-		return
-	var index: int = ZOOMS.find(_camera.zoom.x)
-	index = clampi(index + signi(direction), 0, ZOOMS.size() - 1)
-	_camera.zoom = Vector2.ONE * ZOOMS[index]
-	_view.set_zoom(ZOOMS[index])
-	# The dock offset is in screen px, so a glide under way retargets for the new zoom.
-	if _glide_left <= 0.0: return
-	var back: Variant = _jump_back
-	centre_camera(_glide_world)
-	_jump_back = back
+# At most a quarter screen of canvas past the map edge along each centre line (user, 2026-11-15); half would hide the map's bottom corner under the dock.
+func clamp_camera(plane: Vector2) -> Vector2:
+	var reach: Vector2 = get_viewport().get_visible_rect().size / (4.0 * _camera.zoom.x)
+	var margin: float = maxf(Iso.plane_to_world(Vector2(reach.x, 0.0)).x, Iso.plane_to_world(Vector2(0.0, reach.y)).x)
+	var world: Vector2 = Iso.plane_to_world(plane)
+	var low: Vector2 = Vector2(margin, margin).min(map_size / 2.0)
+	return Iso.world_to_plane(world.clamp(low, map_size - low))
+
+static func stop_zoom(stop: int) -> float:
+	return pow(2.0, float(stop) / STOPS_PER_DOUBLING)
+
+func snap_zoom(stop: int) -> void:
+	zoom_stop = stop
+	_ease_left = 0.0
+	_camera.zoom = Vector2.ONE * stop_zoom(stop)
+	_view.set_zoom(stop_zoom(stop))
+
+func zoom_easing() -> bool:
+	return _ease_left > 0.0
+
+# `at` is the screen point that keeps its world point; the centre when absent.
+func change_zoom(direction: int, at: Vector2 = Vector2.INF) -> void:
+	_zoom_to(clampi(zoom_stop + signi(direction), STOP_FARTHEST, STOP_CLOSEST), at)
+
+func reset_zoom() -> void:
+	_zoom_to(default_stop, Vector2.INF)
+
+# A step during an ease moves the clamped target and restarts the ease from the zoom on screen.
+func _zoom_to(stop: int, at: Vector2) -> void:
+	if stop == zoom_stop: return
+	zoom_stop = stop
+	zoom_changes.append([shown_state.get("tick", 0), stop])
+	_ease_from = _camera.zoom.x
+	_ease_to = stop_zoom(stop)
+	_ease_left = ZOOM_EASE_SECONDS
+	_ease_swapped = false
+	_ease_cursor = get_viewport().get_visible_rect().size / 2.0 if at == Vector2.INF else at
+
+func ease_zoom(delta: float) -> void:
+	if _ease_left <= 0.0: return
+	_ease_left = maxf(_ease_left - delta, 0.0)
+	var t: float = 1.0 - _ease_left / ZOOM_EASE_SECONDS
+	# Log space, so every stop takes the same time.
+	_apply_zoom(_ease_to if _ease_left == 0.0 else _ease_from * pow(_ease_to / _ease_from, 1.0 - pow(1.0 - t, 3.0)))
+	if _ease_swapped or t < 0.5: return
+	_ease_swapped = true
+	_view.set_zoom(_ease_to)
+
+func _apply_zoom(zoom: float) -> void:
+	var old: float = _camera.zoom.x
+	_camera.zoom = Vector2.ONE * zoom
+	if _glide_left > 0.0:
+		# The dock offset is in screen px, so the glide lands for the zoom on screen; it owns the position.
+		_glide_to = _landing(_glide_world)
+		orders.camera_moved()
+	else:
+		var centre: Vector2 = get_viewport().get_visible_rect().size / 2.0
+		var before: Vector2 = _camera.position
+		_move_camera(_camera.position + (_ease_cursor - centre) * (1.0 / old - 1.0 / zoom))
+		if _camera.position == before: orders.camera_moved() # the zoom alone moved the picture
 
 func _unhandled_input(event: InputEvent) -> void:
 	# A field passes on shortcuts it does not use (Cmd+S, Ctrl+1); orders ignore modifiers, so they would fire.
@@ -796,8 +862,6 @@ func _restart_world() -> void:
 	_last_result_sequence = -1
 	stepped_results.clear()
 	_selection_box.hide()
-	_camera.zoom = Vector2.ONE
-	_view.set_zoom(1.0)
 	_reset_camera()
 	var empty: Array[Vector2i] = []
 	_view.set_build_preview(empty, false)

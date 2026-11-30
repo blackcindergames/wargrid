@@ -13,13 +13,14 @@ const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Scene = preload("res://scenes/skirmish.tscn")
 const Skirmish = preload("res://scripts/simulation/skirmish.gd")
 const SimPump = preload("res://scripts/match/sim_pump.gd")
+const MatchScreen = preload("res://scripts/match/match_screen.gd")
 const LINE: String = "HUD/Hud/AlertLine"
-const AWAY := Vector2(-200, 100)
+const AWAY := Vector2(192, 544) # world (20, 14), inside the camera limit at every stop
 # Half the 168 px dock below the dock line (hud-v5-layout.md), in HUD px.
 const ABOVE: float = 84.0
 
 func cases() -> Array[Callable]:
-	return [test_h_glides_to_the_headquarters, test_h_again_returns_to_where_you_were, test_arrival_ring, test_h_lands_above_the_dock, test_zoom_mid_glide_keeps_the_landing,test_h_centres_on_the_headquarters, test_h_without_one, test_space_without_an_event, test_open_menu_holds_h_and_space, test_space_jumps_to_the_last_hit, test_space_prefers_own_and_survives_the_target, test_space_after_a_click_presses_nothing, test_keys_in_placement_and_sub_grid, test_alert_line_text_and_timer, test_alert_line_layout]
+	return [test_camera_stops_a_quarter_screen_past_the_map, test_zoom_keeps_the_cursor_point, test_zoom_stops_clamp_and_restart_resets, test_zoom_changes_reach_the_record, test_h_glides_to_the_headquarters, test_h_again_returns_to_where_you_were, test_arrival_ring, test_h_lands_above_the_dock, test_zoom_mid_glide_keeps_the_landing,test_h_centres_on_the_headquarters, test_h_without_one, test_space_without_an_event, test_open_menu_holds_h_and_space, test_space_jumps_to_the_last_hit, test_space_prefers_own_and_survives_the_target, test_space_after_a_click_presses_nothing, test_keys_in_placement_and_sub_grid, test_alert_line_text_and_timer, test_alert_line_layout]
 
 func _world(runner) -> Array:
 	var main = await SkirmishTests.new()._setup(runner)
@@ -38,7 +39,7 @@ func _key(main, code: Key, ctrl: bool = false, settle: bool = true) -> void:
 
 static func _plane(main, world: Vector2) -> Vector2:
 	var below: Vector2 = Vector2(0.0, ABOVE) / main.get_node("Camera2D").zoom.x
-	return (Iso.world_to_plane(world) + below).clamp(main._camera_bounds.position, main._camera_bounds.end)
+	return main.clamp_camera(Iso.world_to_plane(world) + below)
 
 func _hit(main, target: int, id: int = 9, ahead: int = 1) -> void:
 	var tick: int = main.shown_state.tick + ahead
@@ -66,13 +67,12 @@ func test_h_glides_to_the_headquarters(runner) -> bool:
 	runner.check(eased > 0.6 and eased < 1.0, "CK10 a 40 px hop has eased out past half the way at 0.075 s, got %.2f" % eased)
 	main.glide_camera(0.085)
 	runner.check(camera.position.is_equal_approx(expected), "CK10 a 40 px hop is done by 0.16 s, wanted %s, got %s" % [expected, camera.position])
-	var bounds: Rect2 = main._camera_bounds
-	var west := Vector2(bounds.position.x, bounds.get_center().y)
-	var east := Vector2(bounds.end.x, bounds.get_center().y)
+	var west: Vector2 = main.clamp_camera(Vector2(-100000, 0))
+	var east: Vector2 = main.clamp_camera(Vector2(100000, 0))
 	camera.position = west
 	main.centre_camera(Iso.plane_to_world(east - Vector2(0.0, ABOVE)))
 	main.glide_camera(0.3)
-	runner.check(not camera.position.is_equal_approx(east), "CK10 a %d px jump across the map is still gliding at 0.3 s, got %s" % [int(bounds.size.x), camera.position])
+	runner.check(not camera.position.is_equal_approx(east), "CK10 a %d px jump across the map is still gliding at 0.3 s, got %s" % [int(east.x - west.x), camera.position])
 	main.centre_camera(Iso.plane_to_world(east - Vector2(0.0, ABOVE)))
 	main.glide_camera(0.17)
 	runner.check(camera.position.is_equal_approx(east), "CK10 a retarget near the end takes the short time from where the camera is, done by 0.17 s, got %s" % camera.position)
@@ -106,10 +106,11 @@ func test_h_glides_to_the_headquarters(runner) -> bool:
 	main.glide_camera(0.15)
 	var mid: Vector2 = camera.position
 	main.glide_camera(1.0)
-	runner.check(mid.y < main._camera_bounds.end.y and is_equal_approx(camera.position.y, main._camera_bounds.end.y), "CK10 the glide heads for the clamped target, mid-way %s, and stops on the bound, got %s" % [mid, camera.position])
-	main.centre_camera(Iso.plane_to_world(Vector2(0.0, main._camera_bounds.end.y - 10.0)))
+	var bottom: Vector2 = main.clamp_camera(Vector2(0, 100000))
+	runner.check(mid.y < bottom.y and camera.position.is_equal_approx(bottom), "CK10 the glide heads for the clamped target, mid-way %s, and stops on the bound, got %s" % [mid, camera.position])
+	main.centre_camera(Iso.plane_to_world(bottom - Vector2(0.0, 10.0)))
 	main.glide_camera(1.0)
-	runner.check(is_equal_approx(camera.position.y, main._camera_bounds.end.y), "CK10 a target near the bottom bound stays clamped after the dock shift, got %s" % camera.position)
+	runner.check(camera.position.is_equal_approx(bottom), "CK10 a target near the bottom bound stays clamped after the dock shift, got %s" % camera.position)
 	camera.position = expected + Vector2(2, 0)
 	main._jump_back = null # a first H: a second one this near goes back (CK14)
 	_key(main, KEY_H, false, false)
@@ -128,7 +129,7 @@ func test_h_lands_above_the_dock(runner) -> bool:
 		var camera: Camera2D = main.get_node("Camera2D")
 		var height: float = main.get_viewport().get_visible_rect().size.y
 		for zoom: int in ([0, 1] if size.y == 720 else [0]):
-			main.change_zoom(zoom)
+			main.snap_zoom(zoom * 6)
 			camera.position = AWAY
 			_key(main, KEY_H)
 			var on_screen: float = (Iso.world_to_plane(Vector2(5.5, 5.5)) - camera.get_screen_center_position()).y * camera.zoom.y + height / 2.0
@@ -146,6 +147,8 @@ func test_zoom_mid_glide_keeps_the_landing(runner) -> bool:
 	_key(main, KEY_H, false, false)
 	main.glide_camera(0.1)
 	main.change_zoom(1)
+	main.ease_zoom(0.05)
+	main.ease_zoom(1.0)
 	main.glide_camera(1.0)
 	var expected: Vector2 = _plane(main, Vector2(5.5, 5.5))
 	runner.check(expected != before and camera.position.is_equal_approx(expected), "CK12 a zoom mid-glide lands above the dock at the new zoom, wanted %s, got %s" % [expected, camera.position])
@@ -445,3 +448,96 @@ func test_alert_line_layout(runner) -> bool:
 		runner.check(HudTests._rect(main, LINE) == rect, "CK9 the shorter text shrinks the line back%s, got %s want %s" % [at, HudTests._rect(main, LINE), rect])
 		port.free()
 	return true
+
+func _screen_of(main, plane: Vector2) -> Vector2:
+	return main.get_viewport().get_canvas_transform() * plane
+
+func test_zoom_keeps_the_cursor_point(runner) -> bool:
+	var main = (await _world(runner))[0]
+	var camera: Camera2D = main.get_node("Camera2D")
+	main.snap_zoom(-3)
+	camera.position = Iso.world_to_plane(main.map_size / 2.0)
+	camera.force_update_scroll()
+	var cursor := Vector2(900, 200)
+	var held: Vector2 = main.get_viewport().get_canvas_transform().affine_inverse() * cursor
+	main.change_zoom(1, cursor)
+	var worst: float = 0.0
+	while main.zoom_easing():
+		main.ease_zoom(1.0 / 60.0)
+		worst = maxf(worst, _screen_of(main, held).distance_to(cursor))
+	runner.check(worst <= 1.0 and is_equal_approx(camera.zoom.x, main.stop_zoom(-2)), "CK13 the point under the cursor stays under it across a step, worst %.3f px at zoom %s" % [worst, camera.zoom.x])
+	main.free()
+	return true
+
+func test_camera_stops_a_quarter_screen_past_the_map(runner) -> bool:
+	var main = (await _world(runner))[0]
+	var camera: Camera2D = main.get_node("Camera2D")
+	var size: Vector2 = main.map_size
+	var screen: Vector2 = main.get_viewport().get_visible_rect().size
+	for stop: int in [MatchScreen.STOP_FARTHEST, 0, MatchScreen.STOP_CLOSEST]:
+		main.snap_zoom(stop)
+		var quarter: Vector2 = screen / (4.0 * camera.zoom.x)
+		for direction: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN, Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+			camera.position = Iso.world_to_plane(size / 2.0)
+			main._move_camera(camera.position + direction * 100000.0)
+			var reach: Array = [Vector2(quarter.x, 0), Vector2(-quarter.x, 0), Vector2(0, quarter.y), Vector2(0, -quarter.y)].map(func(offset: Vector2) -> Vector2: return Iso.plane_to_world(camera.position + offset))
+			var inside: bool = reach.all(func(world: Vector2) -> bool: return world.x > -0.001 and world.y > -0.001 and world.x < size.x + 0.001 and world.y < size.y + 0.001)
+			var touching: bool = reach.any(func(world: Vector2) -> bool: return minf(minf(world.x, world.y), minf(size.x - world.x, size.y - world.y)) < 0.001)
+			runner.check(inside and touching, "CK17 at stop %d heading %s the camera stops with a quarter screen of canvas at most along the centre lines, quarter-screen points %s on a %s map" % [stop, direction, reach, size])
+	main.free()
+	return true
+
+func test_zoom_stops_clamp_and_restart_resets(runner) -> bool:
+	var main = (await _world(runner))[0]
+	var camera: Camera2D = main.get_node("Camera2D")
+	main.snap_zoom(5)
+	main.change_zoom(1)
+	main.change_zoom(1)
+	main.ease_zoom(1.0)
+	runner.check(main.zoom_stop == 6 and camera.zoom.x == 2.0, "CK18 the closest stop is zoom 2.0 and a second notch stays, got stop %d zoom %s" % [main.zoom_stop, camera.zoom.x])
+	var at: Vector2 = camera.position
+	main.change_zoom(1)
+	runner.check(not main.zoom_easing() and camera.position == at, "CK18 a notch at the end stop moves nothing")
+	main.snap_zoom(5)
+	main.change_zoom(1)
+	main.ease_zoom(0.05)
+	runner.check(is_equal_approx(main._view._zoom, main.stop_zoom(5)), "CK18 the detail keeps the old stop before the ease's midpoint, got %s" % main._view._zoom)
+	main.ease_zoom(0.05)
+	runner.check(main._view._zoom == 2.0 and main.zoom_easing(), "CK18 the detail swaps to the new stop at the midpoint, got %s" % main._view._zoom)
+	main.ease_zoom(1.0)
+	main.snap_zoom(-3)
+	main.change_zoom(-1)
+	main.change_zoom(-1)
+	main.ease_zoom(1.0)
+	runner.check(main.zoom_stop == -4 and is_equal_approx(camera.zoom.x, 0.6299605), "CK18 the farthest stop is zoom 0.63, got stop %d zoom %s" % [main.zoom_stop, camera.zoom.x])
+	main.snap_zoom(0)
+	main.change_zoom(1)
+	main.ease_zoom(0.05)
+	var part: float = camera.zoom.x
+	main.change_zoom(1)
+	main.ease_zoom(0.002)
+	runner.check(absf(camera.zoom.x - part) < 0.02, "CK18 the second notch restarts from the zoom on screen, %s then %s a moment later" % [part, camera.zoom.x])
+	main.ease_zoom(1.0)
+	runner.check(part > 1.0 and part < main.stop_zoom(1) and is_equal_approx(camera.zoom.x, main.stop_zoom(2)), "CK18 a notch mid-ease moves the target on from the zoom on screen, got %s then %s" % [part, camera.zoom.x])
+	var saved: int = MatchScreen.default_stop
+	MatchScreen.default_stop = MatchScreen.STOP_FARTHEST
+	main.change_zoom(1)
+	main._restart_world()
+	runner.check(main.zoom_stop == -4 and not main.zoom_easing() and is_equal_approx(camera.zoom.x, main.stop_zoom(-4)) and main.zoom_changes.is_empty(), "CK18 a restart returns to the default stop and ends the ease, got stop %d" % main.zoom_stop)
+	MatchScreen.default_stop = saved
+	main.free()
+	return true
+
+func test_zoom_changes_reach_the_record(runner) -> bool:
+	var main = (await _world(runner))[0]
+	for i in 3: BaseScene.tick(main)
+	main.change_zoom(1)
+	main.change_zoom(-1)
+	main.change_zoom(-1)
+	var tick: int = main.shown_state.tick
+	runner.check(main.zoom_changes == [[tick, 1], [tick, 0], [tick, -1]], "CK19 each target change is a [tick, stop] pair, got %s" % [main.zoom_changes])
+	runner.check(tick > 0, "CK19 the match is past tick 0, got %d" % tick)
+	runner.check(main.playtest_match().get("zoom_changes") == main.zoom_changes and main.playtest_match().get("zoom_start") == MatchScreen.default_stop, "CK19 the match record carries them and the starting stop")
+	main.free()
+	return true
+
