@@ -72,6 +72,8 @@ var _reservation_mismatches: int = 0
 var _reservation_opens: int = 0
 var _reserved_allocations: int = 0
 var _navigation_builds: int = 0
+var _navigation_version: int = 0
+var _standing_grid: Dictionary = {}
 var _units_removed: bool = false
 var _crates: Array[Dictionary] = []
 var _navigation_local: int = 0
@@ -575,6 +577,9 @@ func _set_intent(unit: Dictionary, mode: String, target_id: Variant = null, goal
 	unit.combat.mode = mode
 	unit.combat.target_id = target_id
 	unit.combat.goal = goal.duplicate() if goal != null else null
+	if unit.combat.has("crate"):
+		unit.combat.crate = null
+		unit.combat.idle_since = _tick
 	unit.combat.repath_tick = _tick
 	unit.combat.retarget = false
 
@@ -849,11 +854,15 @@ func view_state(team: int = -1) -> Dictionary:
 	var buildings: Array = _shown_buildings(team)
 	Profiler.end(&"view.buildings", part)
 	var result: Dictionary = {"tick": _tick, "map": _view_map(team, buildings), "players": _player_snapshots(true), "buildings": buildings, "sources": _sorted_copies(_sources) if team <= 0 else _fog.pile_rows(team, _sources), "command_results": _command_results.duplicate(true), "match": _match.duplicate(true) if _match != null else null, "units": units}
-	var crates: Array = _crates.filter(func(crate: Dictionary) -> bool: return team <= 0 or _fog.unit_lit(team, crate.cell[0], crate.cell[1]))
-	if not crates.is_empty(): result.crates = crates.duplicate(true)
+	var crates: Array = _seen_crates(team)
+	if not crates.is_empty(): result.crates = crates
 	if team > 0: result.fog = _fog.mask(team)
 	Profiler.end(&"view_state", zone)
 	return result
+
+func _seen_crates(team: int) -> Array:
+	var lit: Array = _crates.filter(func(crate: Dictionary) -> bool: return team <= 0 or _fog.unit_lit(team, crate.cell[0], crate.cell[1]))
+	return Salvage.mark_claims(self, lit.duplicate(true), team)
 
 # Terrain, source and shown-building blocks only: the full snapshot would draw a never-seen enemy base through the fog.
 func _view_map(team: int, buildings: Array) -> Dictionary:
@@ -926,11 +935,15 @@ func bot_state(player: int = -1) -> Dictionary:
 		var unit: Dictionary = _entities[id]
 		if not _shown(team, unit): continue
 		var row := {"id": unit.id, "owner": unit.owner, "kind": unit.kind, "position": unit.position.duplicate(), "hp": int(unit.hp), "combat": null}
-		if unit.combat != null: row.combat = {"mode": unit.combat.mode, "target_id": unit.combat.target_id}
+		if unit.combat != null:
+			row.combat = {"mode": unit.combat.mode, "target_id": unit.combat.target_id}
+			if team <= 0 or team_of(unit.owner) == team: row.combat.merge({"fetching": Salvage.fetching(unit), "tier_up": unit.combat.has("crate") and Salvage.can_tier_up(unit)})
 		if unit.has("hole_id"): row.hole_id = unit.hole_id
 		if unit.has("container_id"): row.container_id = unit.container_id
 		entities.append(row)
 	var result := {"tick": _tick, "entities": entities, "buildings": _shown_buildings(team), "players": _sorted_copies(_players), "last_sequences": _sequence_rows() if team <= 0 else _sequence_rows().filter(func(row: Dictionary) -> bool: return row.player == player)}
+	var crates: Array = _seen_crates(team)
+	if not crates.is_empty(): result.crates = crates
 	if team > 0 and not _fog.revealed: result.fog = _fog.mask(team)
 	Profiler.end(&"bot_state", zone)
 	return result
@@ -1109,6 +1122,8 @@ func _replace_union(cells: Array[Vector2i], prebuilt: RefCounted = null) -> Dict
 		elif how == "local": _navigation_local += 1
 	if _navigation.snapshot() == map:
 		return {"ok": true, "error": ""}
+	_navigation_version += 1
+	_standing_grid = {}
 	_path_queue.clear()
 	var ids: Array = _entities.keys()
 	ids.sort()
@@ -1168,8 +1183,12 @@ func _in_bounds(point: Vector2) -> bool:
 	var size: Array = _navigation.snapshot().size
 	return point.is_finite() and point.x >= 0 and point.y >= 0 and point.x < size[0] and point.y < size[1]
 
-func preview_build(player: int, builder_id: int, kind: String, origin: Vector2i) -> Dictionary:
-	var result: Dictionary = Construction.preview(self,player,builder_id,kind,origin)
+# Only the drivers' standing ghost passes standing, so _validate and place never see the cached grid.
+func preview_build(player: int, builder_id: int, kind: String, origin: Vector2i, standing: bool = false) -> Dictionary:
+	var key: Array = [_navigation_version, kind, origin]
+	var cached: RefCounted = _standing_grid.grid if standing and _standing_grid.get("key") == key else null
+	var result: Dictionary = Construction.preview(self,player,builder_id,kind,origin,cached)
+	if standing and result.get("navigation") != null: _standing_grid = {"key": key, "grid": result.navigation}
 	result.erase("navigation")
 	return result
 

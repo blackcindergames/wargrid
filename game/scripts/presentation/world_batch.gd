@@ -8,6 +8,7 @@ const Bake = preload("res://scripts/presentation/shape_bake.gd")
 const Palette = preload("res://scripts/presentation/palette.gd")
 const Director = preload("res://scripts/presentation/visual_director.gd")
 const ViewRows = preload("res://scripts/simulation/view_rows.gd")
+const Shared = preload("res://scripts/simulation/definitions/shared.gd")
 
 const LAYER_GROUND := 1
 const LAYER_AIR := 2
@@ -25,6 +26,21 @@ const RING_SEGMENTS := 8
 const RING_FILL_ALPHA := 0.25
 const RING_LINE_ALPHA := 0.9
 const DASH_COLOR := Color("fff2b0")
+# Weapon families differ by shape and timing, not hue (user, 2026-11-15); the dark edge keeps light effects readable on sand.
+const EDGE_COLOR := Color("2b2620")
+const BEAM_CORE := Color("ffffff")
+# The laser alone is cyan, flash ice white (P15 laser round, user, 2026-12-01).
+const LASER_CORE := Color("65f2ff")
+const LASER_UNDERLAY := Color("20d9f0", 0.28)
+const LASER_CORE_HALF_WIDTH := 1.25
+const LASER_UNDER_HALF_WIDTH := 2.5
+const LASER_DASH := 10.0
+const LASER_GAP := 2.5
+const FLASH_CENTRE := Color("ffffff")
+const FLASH_RIM := Color("cffaff")
+const FLASH_SATELLITES: Array[Vector2] = [Vector2(-1.0, -0.8), Vector2(1.0, -0.7), Vector2(-0.9, 0.8), Vector2(1.0, 0.6)]
+const ROCKET_FLAME := Color("ffb347")
+const ROCKET_TAIL := 20.0
 const DASH_HALF_LENGTH := 6.0
 const DASH_HALF_WIDTH := 1.0
 const DASH_FROM_LIFT := 16.0
@@ -34,7 +50,20 @@ const MUZZLE_LIFT := 16.0
 const MUZZLE_COLOR := Color("ffe680")
 const HIT_COLOR := Color("ff8a3c")
 const FADE_COLOR := Color("1c1a18")
-const INFANTRY_ROLES := [&"infantry", &"rocket_infantry", &"laborer"]
+const INFANTRY_ROLES := [&"infantry", &"rocket_infantry", &"sapper", &"laborer"]
+# The crate's pickup ring (P15 salvage round): white dashes on a dark under-stroke at the real reach; spent dashes dim.
+const CRATE_DASHES: int = 16
+const CRATE_DASH_SHARE: float = 0.58
+const CRATE_SPENT_ALPHA: float = 0.18
+const MARK_UNDER := Color("0b1016")
+# The P15 Sapper round page's glow: rgba(255,244,214,0.7) fading to clear over 6 px.
+const CORE_GLOW := Color("fff4d6", 0.7)
+const CORE_GLOW_RADIUS: float = 6.0
+const CORE_GLOW_SEGMENTS: int = 8
+const CORE_GLOW_SPOT := Shapes.SAPPER_CORE + Vector3(0.02, 0, 0.4)
+const SALVAGE_FLASH_TICKS: int = 8
+const SALVAGE_LIFT: float = 26.0
+const SALVAGE_RISE: float = 10.0
 
 var points := PackedVector2Array()
 var colors := PackedColorArray()
@@ -56,13 +85,14 @@ static var _ring_mesh := PackedVector2Array()
 static var _ring_colors: Dictionary = {}
 static var _ring_version: int = 0
 
-# [role, layer] per unit kind; test kinds replace Registry.air_kinds, which drops the cache.
+# [role, layer, body draws its salvage tier] per unit kind; test kinds replace Registry.air_kinds, which drops the cache.
 static func kind_info(kind: String) -> Array:
 	if not is_same(Registry.air_kinds, _kind_air):
 		_kind_info.clear()
 		_kind_air = Registry.air_kinds
 	if not _kind_info.has(kind):
-		_kind_info[kind] = [Shapes.role(kind), LAYER_AIR if Registry.air_kinds.has(kind) else LAYER_GROUND]
+		var role: StringName = Shapes.role(kind)
+		_kind_info[kind] = [role, LAYER_AIR if Registry.air_kinds.has(kind) else LAYER_GROUND, Shapes.TIERED_ROLES.has(role)]
 	return _kind_info[kind]
 
 # Roof height in px of a building kind's baked shape, for things drawn above it.
@@ -116,6 +146,7 @@ static func write_unit_item(item: Dictionary, rows: ViewRows, i: int) -> void:
 		item.rise = 1.0
 		item.boxes = 0
 		item.variant = 0
+		item.tiered = info[2]
 	item.id = rows.id[i]
 	item.owner = rows.owner[i]
 	item.anchor = Vector2(rows.x[i], rows.y[i])
@@ -124,6 +155,8 @@ static func write_unit_item(item: Dictionary, rows: ViewRows, i: int) -> void:
 	item.hp = rows.hp[i]
 	item.max_hp = rows.max_hp[i]
 	item.horde = (rows.flags[i] & ViewRows.HORDE) != 0
+	item.tier = rows.tier[i]
+	if item.tiered: item.variant = item.tier
 
 static func structure_items(state: Dictionary) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
@@ -147,6 +180,16 @@ static func structure_items(state: Dictionary) -> Array[Dictionary]:
 		found.append(item)
 	return found
 
+# Shown only to a player whose faction salvages (world_view.gd); `ring` is the crate's life left, 0 to 1.
+static func crate_items(crates: Array, tick: int) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	for crate: Dictionary in crates:
+		var item := _item({"id": 0, "owner": Palette.CRATE_OWNER}, "", &"salvage_heap", LAYER_GROUND, Vector2(crate.cell[0] + 0.5, crate.cell[1] + 0.5), Vector2i.ONE, 0.0, 1.0, -1)
+		item.ring = clampf(float(crate.until - tick) / Shared.SALVAGE_CRATE.max_ticks, 0.0, 1.0)
+		item.claimed_by = crate.get("claimed_by", -1)
+		found.append(item)
+	return found
+
 static func pile_in_fog(state: Dictionary, source: Dictionary) -> bool:
 	var fog: PackedByteArray = mask_of(state)
 	if fog.is_empty(): return false
@@ -164,7 +207,7 @@ static func mask_of(state: Dictionary) -> PackedByteArray:
 	return fog if fog is PackedByteArray else PackedByteArray()
 
 static func _item(row: Dictionary, kind: String, role: StringName, layer: int, anchor: Vector2, footprint: Vector2i, heading: float, rise: float, target_id: int) -> Dictionary:
-	return {"id": row.id, "kind": kind, "owner": row.get("owner", 0), "role": role, "layer": layer, "anchor": anchor, "footprint": footprint, "heading": heading, "target_id": target_id, "hp": row.get("hp", 0), "max_hp": row.get("max_hp", 0), "rise": rise, "boxes": 0, "variant": 0, "shadow": 0.0, "horde": false, "ghost": false, "dim": false}
+	return {"id": row.id, "kind": kind, "owner": row.get("owner", 0), "role": role, "layer": layer, "anchor": anchor, "footprint": footprint, "heading": heading, "target_id": target_id, "hp": row.get("hp", 0), "max_hp": row.get("max_hp", 0), "rise": rise, "boxes": 0, "variant": 0, "tier": 0, "shadow": 0.0, "horde": false, "ghost": false, "dim": false}
 
 # Integer percent maths: exactly 70 % and 35 % count as the worse stage.
 static func damage_stage(hp: int, max_hp: int) -> int:
@@ -204,6 +247,7 @@ func build(items: Array[Dictionary], turret_angles: Dictionary, detail: int, sha
 		var item: Dictionary = items[key & mask]
 		if shadows and item.shadow > 0.0: _append_quad(Iso.world_to_plane(item.anchor), item.shadow, shadow_colors)
 		if item.horde: _append_ring(Iso.world_to_plane(item.anchor), item.owner)
+		if item.has("ring"): _append_crate_ring(Iso.world_to_plane(item.anchor), item.ring, item.claimed_by)
 	for key in keys:
 		_append_body(items[key & mask], detail, turret_angles)
 	for effect in effects: _append_effect(effect)
@@ -229,6 +273,21 @@ func _append_body(item: Dictionary, detail: int, turret_angles: Dictionary) -> v
 		mesh_points = lowered
 	points.append_array(move * mesh_points)
 	colors.append_array(_mesh_colors(body, item.owner, item.get("dim", false)))
+	if item.role == &"sapper": _append_core_glow(move.origin, bucket * TAU / Shapes.HEADING_BUCKETS)
+
+# The round's steady light: a soft cream disc on the core's front face, fading as the core turns away from the camera.
+func _append_core_glow(anchor: Vector2, angle: float) -> void:
+	var facing: float = cos(angle - PI / 4.0)
+	if facing <= 0.0: return
+	var spot: Vector2 = Vector2(CORE_GLOW_SPOT.x, CORE_GLOW_SPOT.y).rotated(angle)
+	var centre: Vector2 = anchor + Iso.world_to_plane(spot) - Vector2(0, CORE_GLOW_SPOT.z * Bake.Z_SCALE)
+	var inner := Color(CORE_GLOW, CORE_GLOW.a * facing)
+	var outer := Color(CORE_GLOW, 0.0)
+	for i in CORE_GLOW_SEGMENTS:
+		var a := Vector2.from_angle(TAU * i / CORE_GLOW_SEGMENTS) * CORE_GLOW_RADIUS
+		var b := Vector2.from_angle(TAU * (i + 1) / CORE_GLOW_SEGMENTS) * CORE_GLOW_RADIUS
+		points.append_array(PackedVector2Array([centre, centre + a, centre + b]))
+		colors.append_array(PackedColorArray([inner, outer, outer]))
 
 # All parts of one object at one heading, concatenated in draw order.
 static func _body(role: StringName, detail: int, variant: int, bucket: int, turret_bucket: int) -> Dictionary:
@@ -274,21 +333,128 @@ func _append_effect(effect: Dictionary) -> void:
 	match effect.type:
 		&"muzzle": _append_quad(at + Vector2(0, -MUZZLE_LIFT), maxf(6.0 - age, 2.0), _quad_colors_for(MUZZLE_COLOR))
 		&"hit": _append_quad(at + Vector2(0, -8), 3.0 + age, _quad_colors_for(Color(HIT_COLOR, 1.0 - age / 6.0)))
+		&"blast":
+			_append_quad(at + Vector2(0, -6), 10.0 + 3.0 * age, _quad_colors_for(Color(HIT_COLOR, 1.0 - age / Director.BLAST_TICKS)))
+			_append_quad(at + Vector2(0, -6), maxf(12.0 - 2.0 * age, 2.0), _quad_colors_for(MUZZLE_COLOR))
 		&"fade": _append_quad(at, 9.0, _quad_colors_for(Color(FADE_COLOR, 0.6 * (1.0 - age / Director.FADE_TICKS))))
-		&"dash": _append_dash(at + Vector2(0, -DASH_FROM_LIFT), Iso.world_to_plane(effect.to) + Vector2(0, -DASH_TO_LIFT), (age + 1.0) / (Director.DASH_TICKS + 1))
+		&"beam": _append_beam(_laser_origin(at, effect), Iso.world_to_plane(effect.to) + Vector2(0, -DASH_TO_LIFT), effect.get("shooter"), effect.age)
+		&"salvage": _append_salvage(at, age, effect.tier_up)
+		&"dash": _append_dash(at + Vector2(0, -DASH_FROM_LIFT), Iso.world_to_plane(effect.to) + Vector2(0, -DASH_TO_LIFT), _flown(age), effect.get("rocket", false))
 
-# A short bright streak on its way from the attacker to the target, as one quad.
-func _append_dash(from: Vector2, to: Vector2, along: float) -> void:
+static func _flown(age: float) -> float:
+	return (age + 1.0) / (Director.DASH_TICKS + 1)
+
+# A short bright streak with a dark edge on its way from the attacker to the target; a rocket is a white head with a flame and a smoke tail.
+func _append_dash(from: Vector2, to: Vector2, along: float, rocket: bool) -> void:
 	var centre: Vector2 = from.lerp(to, along)
 	var direction: Vector2 = (to - from).normalized()
-	var half: Vector2 = direction * DASH_HALF_LENGTH
-	var side: Vector2 = direction.orthogonal() * DASH_HALF_WIDTH
-	var a: Vector2 = centre - half - side
-	var b: Vector2 = centre + half - side
-	var c: Vector2 = centre + half + side
-	var d: Vector2 = centre - half + side
-	points.append_array(PackedVector2Array([a, b, c, a, c, d]))
-	colors.append_array(_quad_colors_for(DASH_COLOR))
+	if rocket:
+		_append_rocket(from, centre, direction)
+		return
+	_append_box(centre, direction, DASH_HALF_LENGTH + 1.0, DASH_HALF_WIDTH + 1.0, EDGE_COLOR)
+	_append_box(centre, direction, DASH_HALF_LENGTH, DASH_HALF_WIDTH, DASH_COLOR)
+
+func _append_rocket(from: Vector2, head: Vector2, direction: Vector2) -> void:
+	var back: Vector2 = head - direction * minf(ROCKET_TAIL, from.distance_to(head))
+	var wide: Vector2 = direction.orthogonal() * 1.5
+	var thin: Vector2 = direction.orthogonal() * 0.5
+	var smoke := Color(EDGE_COLOR, 0.9)
+	var gone := Color(EDGE_COLOR, 0.0)
+	points.append_array(PackedVector2Array([head - wide, head + wide, back + thin, head - wide, back + thin, back - thin]))
+	colors.append_array(PackedColorArray([smoke, smoke, gone, smoke, gone, gone]))
+	_append_box(head - direction * 3.0, direction, 3.0, 1.5, ROCKET_FLAME)
+	_append_quad(head, 3.0, _quad_colors_for(EDGE_COLOR))
+	_append_quad(head, 2.0, _quad_colors_for(BEAM_CORE))
+
+func _append_box(centre: Vector2, direction: Vector2, half_length: float, half_width: float, color: Color) -> void:
+	var half: Vector2 = direction * half_length
+	var side: Vector2 = direction.orthogonal() * half_width
+	points.append_array(PackedVector2Array([centre - half - side, centre + half - side, centre + half + side, centre - half - side, centre + half + side, centre - half + side]))
+	colors.append_array(_quad_colors_for(color))
+
+# The whole line at once on the rocket's head, then the flash where the rocket vanishes.
+func _append_beam(from: Vector2, cut: Vector2, shooter: Variant, age: int) -> void:
+	if age >= Director.LINE_FROM and age < Director.LINE_FROM + Director.LINE_TICKS:
+		var head: Vector2 = cut
+		if shooter != null and age < Director.DASH_TICKS: head = (Iso.world_to_plane(shooter) + Vector2(0, -DASH_FROM_LIFT)).lerp(cut, _flown(age))
+		_append_laser_line(from, head)
+	if age >= Director.DASH_TICKS: _append_laser_flash(cut, age - Director.DASH_TICKS)
+
+# The muzzle as the baked shape draws it at this facing (owner's match, user, 2026-12-01); 16 px over the anchor while no facing is known.
+func _laser_origin(at: Vector2, effect: Dictionary) -> Vector2:
+	var muzzle: Array = _muzzle(effect.role) if effect.has("role") else []
+	if muzzle.is_empty(): return at + Vector2(0, -DASH_FROM_LIFT)
+	var hull: float = Bake.bucket(effect.hull) * TAU / Shapes.HEADING_BUCKETS
+	var turret: float = Bake.bucket(effect.turret) * TAU / Shapes.HEADING_BUCKETS
+	return at + Iso.world_to_plane(muzzle[0].rotated(hull) + muzzle[1].rotated(turret)) - Vector2(0, muzzle[2] * Bake.Z_SCALE)
+
+# [turret pivot, front face of the turret's foremost box, its mid height]; empty for a role without a turret.
+static func _muzzle(role: StringName) -> Array:
+	var found: Array = []
+	for part: Dictionary in Shapes.parts(role, 1):
+		if part.angle != &"turret": continue
+		var front: Dictionary = part.prims.reduce(func(best: Dictionary, prim: Dictionary) -> Dictionary: return prim if prim.offset.x + prim.size.x / 2.0 > best.offset.x + best.size.x / 2.0 else best)
+		found = [part.pivot, Vector2(front.offset.x + front.size.x / 2.0, front.offset.y), front.offset.z + front.size.z / 2.0]
+	return found
+
+# Flat dashes from the laser, the last one clipped at the end; the underlay sits under each dash only, so the gaps stay open.
+func _append_laser_line(from: Vector2, to: Vector2) -> void:
+	var direction: Vector2 = (to - from).normalized()
+	var length: float = from.distance_to(to)
+	var start: float = 0.0
+	while start < length:
+		var end: float = minf(length, start + LASER_DASH)
+		var centre: Vector2 = from + direction * (start + end) / 2.0
+		_append_box(centre, direction, (end - start) / 2.0 + 0.25, LASER_UNDER_HALF_WIDTH, LASER_UNDERLAY)
+		_append_box(centre, direction, (end - start) / 2.0, LASER_CORE_HALF_WIDTH, LASER_CORE)
+		start += LASER_DASH + LASER_GAP
+
+func _append_laser_flash(at: Vector2, age: int) -> void:
+	var alpha: float = 1.0 - float(age) / Director.FLASH_TICKS
+	_append_quad(at, 8.0, _quad_colors_for(Color(FLASH_RIM, LASER_UNDERLAY.a * alpha)))
+	_append_quad(at, 5.5, _quad_colors_for(Color(FLASH_RIM, alpha)))
+	_append_quad(at, 3.5, _quad_colors_for(Color(FLASH_CENTRE, alpha)))
+	for direction: Vector2 in FLASH_SATELLITES: _append_quad(at + direction.normalized() * (7.0 + 3.0 * age), 1.5, _quad_colors_for(Color(FLASH_RIM, alpha)))
+
+func _append_line(from: Vector2, to: Vector2, half_width: float, color: Color) -> void:
+	var side: Vector2 = (to - from).normalized().orthogonal() * half_width
+	points.append_array(PackedVector2Array([from - side, to - side, to + side, from - side, to + side, from + side]))
+	colors.append_array(_quad_colors_for(color))
+
+# A warm flash at the unit; a tier-up adds the round's white chevron rising off it, a fainter one under it.
+func _append_salvage(at: Vector2, age: float, tier_up: bool) -> void:
+	if age < SALVAGE_FLASH_TICKS:
+		var fade: float = 1.0 - age / SALVAGE_FLASH_TICKS
+		_append_quad(at + Vector2(0, -12), 5.5 + age, _quad_colors_for(Color(HIT_COLOR, fade)))
+		_append_quad(at + Vector2(0, -12), 4.0 + age, _quad_colors_for(Color(MUZZLE_COLOR, fade)))
+	if not tier_up: return
+	var along: float = age / Director.SALVAGE_TICKS
+	var alpha: float = clampf((1.0 - along) * 3.0, 0.0, 1.0)
+	var tip: Vector2 = at + Vector2(0, -SALVAGE_LIFT - SALVAGE_RISE * along)
+	_append_chevron(tip + Vector2(0, 7), 0.4 * alpha)
+	_append_chevron(tip, alpha)
+
+func _append_chevron(tip: Vector2, alpha: float) -> void:
+	for stroke: Array in [[2.25, MARK_UNDER], [1.0, Color.WHITE]]:
+		var color := Color(stroke[1], alpha)
+		_append_line(tip + Vector2(-7, 6), tip, stroke[0], color)
+		_append_line(tip, tip + Vector2(7, 6), stroke[0], color)
+
+# A unit driving to the crate on its own turns the ring into its owner's colour (salvage fetch rule, user, 2026-11-30).
+func _append_crate_ring(centre: Vector2, left: float, claimed_by: int) -> void:
+	var lit: int = ceili(CRATE_DASHES * left - 1e-6)
+	var step: float = TAU / CRATE_DASHES
+	var top: Color = Palette.owner_colors(claimed_by, bright_owners)[0] if claimed_by >= 0 else Color.WHITE
+	for stroke: Array in [[1.75, MARK_UNDER], [0.75, top]]:
+		for i in CRATE_DASHES:
+			var color := Color(stroke[1], 1.0 if i < lit else CRATE_SPENT_ALPHA)
+			var start: float = -PI / 2.0 + i * step
+			var middle: float = start + step * CRATE_DASH_SHARE / 2.0
+			_append_line(centre + _on_crate_ring(start), centre + _on_crate_ring(middle), stroke[0], color)
+			_append_line(centre + _on_crate_ring(middle), centre + _on_crate_ring(start + step * CRATE_DASH_SHARE), stroke[0], color)
+
+static func _on_crate_ring(angle: float) -> Vector2:
+	return Vector2(cos(angle), sin(angle) * 0.5) * 32.0 * sqrt(2.0) * Shared.SALVAGE_CRATE.radius
 
 # A flat ellipse under the unit: translucent fill, then a thin ring, 24 triangles in all.
 func _append_ring(centre: Vector2, owner: int) -> void:

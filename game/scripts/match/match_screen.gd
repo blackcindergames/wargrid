@@ -424,7 +424,8 @@ func _drain_notes() -> bool:
 	_take_pings()
 	# A stall frame (online, waiting for the peer) is not a step frame; counting it would inflate the split share.
 	var advanced: bool = driver.current().tick != tick_before
-	if not is_processing() or (advanced and _clock.stepped(Engine.get_process_frames(), driver.current().tick)) or (not advanced and _note() != _shown_note):
+	# A worker steps off main, so holding its view a frame keeps no step out of this one.
+	if not is_processing() or (advanced and (driver.sim_mode() == "worker" or _clock.stepped(Engine.get_process_frames(), driver.current().tick))) or (not advanced and _note() != _shown_note):
 		_refresh()
 		return true
 	return false
@@ -655,8 +656,8 @@ func _refresh() -> void:
 	_show(driver.current().view)
 
 func _note() -> String:
-	# The rematch line changes without a tick, so a finished match still redraws its panel.
-	return hud.refusal + driver.notice() + driver.rematch_line()
+	# The rematch line and the end change without a tick, so a finished match still redraws its panel.
+	return hud.refusal + driver.notice() + driver.rematch_line() + str(driver.over())
 
 func shown_over() -> bool:
 	return shown_state.get("match") != null and shown_state.match.status in ["won", "draw"]
@@ -715,12 +716,12 @@ func _take_results(state: Dictionary) -> void:
 			_last_result_sequence = result.sequence
 
 # A kind row narrows the selection to its kind; with Shift it drops that kind.
-func _select_kind(kind: String, shift: bool) -> void:
+func _select_kind(kinds: Array, shift: bool) -> void:
 	if not orders.takes_orders(): return
 	var units: RefCounted = shown_state.units
 	orders.selected_ids.assign(orders.selected_ids.filter(func(id: int) -> bool:
 		var i: int = units.index_of(id)
-		return (i != -1 and units.kinds[units.kind[i]] == kind) != shift))
+		return (i != -1 and kinds.has(units.kinds[units.kind[i]])) != shift))
 	_reshow()
 
 func _hud_selection() -> Dictionary:
@@ -828,6 +829,7 @@ func _collect_note(note: SimPump.Note) -> void:
 	_ensure_sound()
 	_sound.collect_step(note.tick, note.events, note.results)
 	_visuals.collect_step(note.tick, note.events, note.results)
+	hud.salvaged(note.events)
 
 func _play_again() -> void:
 	if driver.can_restart(): _restart()

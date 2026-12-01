@@ -33,7 +33,7 @@ const BUTTON_STATES: Array[String] = ["normal", "hover", "pressed", "hover_press
 const SMALL: int = 12
 
 func cases() -> Array[Callable]:
-	return [test_theme_tokens, test_type_scale, test_no_rounding_or_shadow, test_match_surfaces_keep_their_size, test_hud_reads_only_its_input, test_side_effects_live_in_the_screen, test_power_reads_used_over_available, test_forecast_forms, test_hover_previews_the_purchase, test_build_button_hover_inset, test_swatch_slot_colour, test_strip_anchor_without_tick, test_strip_patches_values, test_strip_holds_while_on_the_card, test_strip_skips_refused_purchases, test_chip_stack, test_esc_chip_only_when_esc_opens_the_menu, test_menu_chip_keeps_its_width, test_menu_chip_opens_the_menu, test_online_notice_top_centre, test_stack_follows_size_changes, test_slab_rect, test_slab_china_with_overlays, test_armed_button_look, test_slab_order_buttons, test_slab_buttons_hold_still, test_production_runs, test_production_time_left, test_now_producing_reads, test_now_holds_under_pointer, test_hold_ends_with_another_producer, test_queue_fresh_after_kind_rows, test_after_next_list, test_unit_glyphs, test_cell_cost_clear_of_chip, test_newest_of_kind_skips_pending, test_shift_batch_size, test_shift_queues_five, test_pending_cancels_pick_distinct, test_now_cancels_on_either_click, test_held_now_after_a_lost_cancel, test_held_now_release_and_mark, test_after_next_forgets_a_hidden_hover, test_shift_counts_orders_in_flight, test_rematch_forgets_cancels, test_glyphs_warm_with_the_hud, test_cell_card_teaches_cancel, test_accidental_cancels_and_next_clicks, test_next_hover_hint, test_cancel_flashes, test_cancel_while_the_note_is_open, test_cells_count_without_a_bar, test_queue_full_at_9, test_right_click_cell_cancels_newest_of_kind, test_queue_cancels_in_one_frame, test_production_panel_layout, test_unload_row_above_the_orders, test_unload_needs_its_own_rider, test_card_by_selection, test_card_click_equals_key, test_card_lattice, test_cell_names_fit, test_cell_costs_by_credits, test_blocked_cells, test_blocked_press_equals_key, test_build_click_sounds, test_cell_card_timing, test_open_cell_card_waits_for_a_change, test_cell_card_lines, test_prerequisite_hint, test_counter_lines_match_damage, test_faction_guide_counters, test_counter_line_on_the_cell_card, test_right_labels_on_the_name_line, test_key_labels, test_floor_follows_a_resize, test_panel_states_layout, test_panel_values, test_panel_edge_colours, test_owner_colours_contrast, test_side_band_contrast, test_panel_edge_is_the_body_colour, test_kind_rows, test_six_kinds_at_most, test_roster_fits, test_row_click_narrows_and_shift_removes, test_rows_hold_under_the_pointer, test_rows_let_go_when_the_pointer_leaves_the_window, test_fresh_selection_over_the_panel_drops_the_hold, test_row_bar_is_the_health_sum, test_row_hover, test_rows_footer, test_collector_label_table, test_no_drop_off_label, test_collector_labels_in_a_mixed_army, test_idle_header, test_rebuild_count, test_unchanged_refresh_keeps_layout, test_refusal_line_place, test_refusal_timer_and_replace, test_accepted_answer_clears, test_placement_refusal_after_the_click_only, test_local_hints_on_the_line, test_esc_placement_layer, test_esc_attack_move_layer, test_esc_sub_grid_layer, test_esc_selection_layer, test_esc_inspection_layer, test_esc_layers_in_order, test_esc_in_the_frame_of_a_card_key, test_esc_and_back_in_one_frame, test_esc_during_a_drag_with_the_sub_grid_open, test_esc_as_the_builder_dies, test_ping_key_then_click_pings, test_ping_button_then_click_pings, test_armed_ping_esc_disarms, test_alt_click_ground_pings, test_alt_double_click_unit_sends_no_ping, test_ping_replaces_own_older, test_enemy_ping_not_shown, test_ping_expires_30s, test_edge_arrow_click_jumps, test_edge_arrow_outside_edge_band, test_ping_button_only_with_teammate, test_ping_full_frame_refusal_silent, test_ping_invalid_target_silent, test_ping_hud_layout, test_ping_in_dock_band_gets_arrow, test_accepted_ping_keeps_refusal_line, test_ping_hidden_after_teammate_left, test_alt_double_click_ground_pings_once, test_ping_in_leave_tick_applies, test_ping_esc_backs_out_one_layer, test_modes_disarm_ping, test_ping_chip_key_follows_layout, test_edge_arrow_jumps_on_release, test_own_ping_silent_teammate_heard]
+	return [test_theme_tokens, test_type_scale, test_no_rounding_or_shadow, test_match_surfaces_keep_their_size, test_hud_reads_only_its_input, test_side_effects_live_in_the_screen, test_power_reads_used_over_available, test_forecast_forms, test_hover_previews_the_purchase, test_build_button_hover_inset, test_swatch_slot_colour, test_strip_anchor_without_tick, test_strip_patches_values, test_strip_holds_while_on_the_card, test_strip_skips_refused_purchases, test_chip_stack, test_esc_chip_only_when_esc_opens_the_menu, test_menu_chip_keeps_its_width, test_menu_chip_opens_the_menu, test_online_notice_top_centre, test_stack_follows_size_changes, test_slab_rect, test_slab_china_with_overlays, test_armed_button_look, test_slab_order_buttons, test_slab_buttons_hold_still, test_production_runs, test_production_time_left, test_now_producing_reads, test_now_holds_under_pointer, test_hold_ends_with_another_producer, test_queue_fresh_after_kind_rows, test_after_next_list, test_unit_glyphs, test_cell_cost_clear_of_chip, test_newest_of_kind_skips_pending, test_shift_batch_size, test_shift_queues_five, test_pending_cancels_pick_distinct, test_now_cancels_on_either_click, test_held_now_after_a_lost_cancel, test_held_now_release_and_mark, test_after_next_forgets_a_hidden_hover, test_shift_counts_orders_in_flight, test_rematch_forgets_cancels, test_glyphs_warm_with_the_hud, test_cell_card_teaches_cancel, test_accidental_cancels_and_next_clicks, test_next_hover_hint, test_cancel_flashes, test_cancel_while_the_note_is_open, test_cells_count_without_a_bar, test_queue_full_at_9, test_right_click_cell_cancels_newest_of_kind, test_queue_cancels_in_one_frame, test_production_panel_layout, test_unload_row_above_the_orders, test_unload_needs_its_own_rider, test_card_by_selection, test_card_click_equals_key, test_card_lattice, test_cell_names_fit, test_cell_costs_by_credits, test_blocked_cells, test_blocked_press_equals_key, test_build_click_sounds, test_cell_card_timing, test_open_cell_card_waits_for_a_change, test_cell_card_lines, test_prerequisite_hint, test_counter_lines_match_damage, test_faction_guide_counters, test_counter_line_on_the_cell_card, test_right_labels_on_the_name_line, test_key_labels, test_floor_follows_a_resize, test_panel_states_layout, test_panel_values, test_panel_edge_colours, test_owner_colours_contrast, test_side_band_contrast, test_panel_edge_is_the_body_colour, test_kind_rows, test_kind_rows_cap, test_more_cell_bar_is_the_pooled_health, test_more_cell_clicks_and_holds, test_roster_fits, test_row_click_narrows_and_shift_removes, test_rows_hold_under_the_pointer, test_rows_let_go_when_the_pointer_leaves_the_window, test_fresh_selection_over_the_panel_drops_the_hold, test_row_bar_is_the_health_sum, test_row_hover, test_rows_footer, test_collector_label_table, test_no_drop_off_label, test_collector_labels_in_a_mixed_army, test_idle_header, test_rebuild_count, test_unchanged_refresh_keeps_layout, test_refusal_line_place, test_refusal_timer_and_replace, test_accepted_answer_clears, test_placement_refusal_after_the_click_only, test_local_hints_on_the_line, test_esc_placement_layer, test_esc_attack_move_layer, test_esc_sub_grid_layer, test_esc_selection_layer, test_esc_inspection_layer, test_esc_layers_in_order, test_esc_in_the_frame_of_a_card_key, test_esc_and_back_in_one_frame, test_esc_during_a_drag_with_the_sub_grid_open, test_esc_as_the_builder_dies, test_ping_key_then_click_pings, test_ping_button_then_click_pings, test_armed_ping_esc_disarms, test_alt_click_ground_pings, test_alt_double_click_unit_sends_no_ping, test_ping_replaces_own_older, test_enemy_ping_not_shown, test_ping_expires_30s, test_edge_arrow_click_jumps, test_edge_arrow_outside_edge_band, test_ping_button_only_with_teammate, test_ping_full_frame_refusal_silent, test_ping_invalid_target_silent, test_ping_hud_layout, test_ping_in_dock_band_gets_arrow, test_accepted_ping_keeps_refusal_line, test_ping_hidden_after_teammate_left, test_alt_double_click_ground_pings_once, test_ping_in_leave_tick_applies, test_ping_esc_backs_out_one_layer, test_modes_disarm_ping, test_ping_chip_key_follows_layout, test_edge_arrow_jumps_on_release, test_own_ping_silent_teammate_heard, test_tier_pips_on_the_panel, test_tier_pips_on_kind_rows, test_ability_line_on_the_cell_card, test_salvage_line_on_the_cell_card, test_tier_flash_housekeeping]
 
 # The match scene's economy column as skirmish.tscn has it; the Hud adds the rest.
 static func _economy() -> VBoxContainer:
@@ -556,7 +556,7 @@ func test_build_button_hover_inset(runner) -> bool:
 	var armed: StyleBoxFlat = plant.get_theme_stylebox("hover") as StyleBoxFlat
 	runner.check(plant.theme_type_variation == &"HudButtonArmed" and armed.border_color == _token("sel") and armed.border_width_left == 2, "SL9 the armed build cell keeps its cyan look under the pointer")
 	runner.check(plant.mouse_default_cursor_shape == Control.CURSOR_POINTING_HAND, "SL9 an armed cell keeps the pointing hand")
-	var well: Button = main.get_node("HUD/Economy/Card/S")
+	var well: Button = main.get_node("HUD/Economy/Card/D")
 	var fill: StyleBoxFlat = well.get_theme_stylebox("normal") as StyleBoxFlat
 	runner.check(fill.bg_color == Color("#0f1820") and fill.border_color == _token("line") and fill.border_width_left == 1 and fill.border_width_bottom == 1 and well.get_theme_stylebox("hover") == fill, "SL9 a well: the page's #0f1820 with a 1 px line outline (3-14), no hover look")
 	runner.check(well.mouse_default_cursor_shape == Control.CURSOR_ARROW, "SL9 a well keeps the arrow")
@@ -647,7 +647,7 @@ func test_strip_holds_while_on_the_card(runner) -> bool:
 		runner.check(_strip_now(main) == held, "TS7 on %s the slabs keep their held rects %s, got %s" % [row[0], held, _strip_now(main)])
 	runner.check(held[1].size.x > rest[1].size.x and held[2].size.x > rest[2].size.x and held[1].position == rest[1].position, "TS7 entering the card grows both slabs to their widest forecast, rest %s held %s" % [rest, held])
 	var plant: Rect2 = _cell(main, "china_power_plant").get_global_rect()
-	var well: Button = main.get_node("HUD/Economy/Card/S")
+	var well: Button = main.get_node("HUD/Economy/Card/D")
 	for spot: Array in [["the gap between two cells", Vector2(plant.end.x + 2.0, plant.get_center().y)], ["a well", well.get_global_rect().get_center()]]:
 		_move(port, spot[1])
 		await _frames(runner)
@@ -1273,7 +1273,7 @@ func _slab_world(runner, main, loaded: bool, credits: int = 50000) -> Dictionary
 # Every prerequisite `_slab_world` lacks, so no build or factory cell there is blocked by one.
 static func _prerequisites(main) -> void:
 	var sim = main.driver.pump.live()
-	for row: Array in [["usa_power_plant", Vector2i(17, 26)], ["usa_supply_center", Vector2i(2, 22)], ["china_supply_center", Vector2i(6, 26)], ["frc_supply_center", Vector2i(10, 26)], ["frc_barracks", Vector2i(14, 26)]]:
+	for row: Array in [["usa_power_plant", Vector2i(17, 26)], ["usa_supply_center", Vector2i(2, 22)], ["china_supply_center", Vector2i(6, 26)], ["frc_supply_center", Vector2i(10, 26)], ["frc_barracks", Vector2i(14, 26)], ["usa_factory", Vector2i(21, 26)], ["frc_factory", Vector2i(26, 26)]]:
 		Fixture.add_completed(sim, 1, row[0], row[1])
 	BaseScene.publish(main)
 
@@ -1556,7 +1556,7 @@ func _note_form_holds(runner) -> void:
 	runner.check(main._playtest.holds_match() and _queued(main, "stop").is_empty() and not main.orders._attack_move_mode, "SL4 the note form holds the match: Stop and Attack move do nothing")
 	var mixed: Array = ids.tanks + [ids.infantry]
 	_select(main, mixed)
-	for shift: bool in [false, true]: main.hud.row_clicked.emit("china_tank", shift)
+	for shift: bool in [false, true]: main.hud.row_clicked.emit(["china_tank"], shift)
 	runner.check(main.orders.selected_ids == mixed, "SL4 the note form holds the match: a kind-row click and Shift-click keep the selection, got %s" % [main.orders.selected_ids])
 	main.free()
 	overlays._end(saved)
@@ -1962,15 +1962,19 @@ func test_unit_glyphs(runner) -> bool:
 	var tank: Texture2D = UnitGlyphs.texture(MEDIUM)
 	runner.check(tank != null and UnitGlyphs.texture("usa_tank") == tank and UnitGlyphs.texture("frc_tank") == tank, "UG1 the factions' main tanks share one glyph")
 	runner.check(UnitGlyphs.texture(ROTARY) != null and UnitGlyphs.texture(ROTARY) != tank, "UG1 the Rotary Gun Tank has its own")
+	var heavy: Texture2D = UnitGlyphs.texture("usa_heavy_tank")
+	runner.check(heavy != null and heavy != tank and heavy != UnitGlyphs.texture(ROTARY) and UnitGlyphs.texture("china_heavy_tank") == heavy and UnitGlyphs.texture("frc_heavy_tank") == heavy, "UG1 the three heavies share a glyph of their own, not the tank's")
 	for kinds: Array in [["usa_rifle_infantry", "frc_rifle_infantry", MILITIA], ["usa_rocket_infantry", "frc_rocket_infantry", "china_rocket_infantry"], ["usa_builder", DOZER], ["china_collector"]]:
 		var first: Texture2D = UnitGlyphs.texture(kinds[0])
 		runner.check(first != null and first.get_width() > 0 and kinds.all(func(kind: String) -> bool: return UnitGlyphs.texture(kind) == first), "UG1 %s share one glyph" % [kinds])
 	var own: Array = ["usa_light_vehicle", "frc_light_vehicle", "usa_collector", "frc_builder"].map(UnitGlyphs.texture)
 	var shared: Array = [tank, UnitGlyphs.texture(ROTARY), UnitGlyphs.texture(MILITIA), UnitGlyphs.texture("china_rocket_infantry"), UnitGlyphs.texture(DOZER), UnitGlyphs.texture("china_collector")]
 	runner.check(own.all(func(texture: Texture2D) -> bool: return texture != null and own.count(texture) == 1 and not shared.has(texture)), "UG1 the Scout Car, Armed Pickup, Supply Helicopter and Laborer each have a glyph of their own (user, 2026-11-23)")
+	var sapper: Texture2D = UnitGlyphs.texture("frc_suicide_infantry")
+	runner.check(sapper != null and not shared.has(sapper) and not own.has(sapper) and sapper != heavy, "UG1 the Sapper has a glyph of its own, not the Rifleman's")
 	var units: Array = []
 	for faction: String in ["usa", "china", "frc"]:
-		for producer: String in ["_command_center", "_supply_center", "_barracks", "_factory"]: units.append_array(Registry.kind(faction + producer).produces)
+		for producer: String in ["_command_center", "_supply_center", "_barracks", "_factory", "_heavy_factory"]: units.append_array(Registry.kind(faction + producer).produces)
 	runner.check(not units.is_empty() and units.all(func(kind: String) -> bool: return UnitGlyphs.texture(kind) != null), "UG1 every produced unit has a glyph, got none for %s" % [units.filter(func(kind: String) -> bool: return UnitGlyphs.texture(kind) == null)])
 	runner.check(UnitGlyphs.texture("china_factory") == null, "UG1 buildings have none (P2.6)")
 	var scene: Array = await _port_scene(runner)
@@ -2327,7 +2331,7 @@ func test_glyphs_warm_with_the_hud(runner) -> bool:
 	runner.check(warmed.size() == UnitGlyphs.PATHS.size(), "UG4 a ready HUD holds all %d glyphs, got %d" % [UnitGlyphs.PATHS.size(), warmed.size()])
 	var kinds: Array = []
 	for faction: String in ["usa", "china", "frc"]:
-		for producer: String in ["_command_center", "_supply_center", "_barracks", "_factory"]: kinds.append_array(Registry.kind(faction + producer).produces)
+		for producer: String in ["_command_center", "_supply_center", "_barracks", "_factory", "_heavy_factory"]: kinds.append_array(Registry.kind(faction + producer).produces)
 	runner.check(kinds.all(func(kind: String) -> bool: return warmed.values().has(UnitGlyphs.texture(kind))) and UnitGlyphs._cache.size() == warmed.size(), "UG4 every produced unit's glyph comes from the warm cache, nothing rasterised later")
 	hud.free()
 	return true
@@ -2768,9 +2772,9 @@ func test_card_by_selection(runner) -> bool:
 		_select(main, case[1], case[2], case[3])
 		runner.check(_card(main) == case[4], "CD1 %s: the card %s, got %s" % [case[0], case[4], _card(main)])
 	_sub_grid(main, ids.builder)
-	runner.check(_card(main) == ["1000 Q Power Plant", "1500 W Supply Depot", "500 E Barracks", "2000 R Vehicle Factory", "1200 A Rotary Gun Tower", "", "", "", "", "", "", "V Back"], "CD1 Build: the China sub-grid with Back on V, got %s" % [_card(main)])
+	runner.check(_card(main) == ["1000 Q Power Plant", "1500 W Supply Depot", "500 E Barracks", "2000 R Vehicle Factory", "1200 A Rotary Gun Tower", "2000 S Tank Arsenal", "", "", "", "", "", "V Back"], "CD1 Build: the China sub-grid with Back on V, got %s" % [_card(main)])
 	_sub_grid(main, ids.frc_builder)
-	runner.check(_card(main) == ["", "1500 W Supply Cache", "500 E Barracks", "2500 R Vehicle Yard", "800 A Tunnel Hub", "", "", "", "", "", "", "V Back"], "CD1 Build: FRC's Q stays a well, got %s" % [_card(main)])
+	runner.check(_card(main) == ["", "1500 W Supply Cache", "500 E Barracks", "2500 R Vehicle Yard", "800 A Tunnel Hub", "2000 S Scrap Yard", "", "", "", "", "", "V Back"], "CD1 Build: FRC's Q stays a well, got %s" % [_card(main)])
 	# At 500 credits the Supply Cache cell is blocked and arms nothing.
 	_set_credits(main, 1500)
 	BaseScene.new().key(main, KEY_W)
@@ -3303,20 +3307,21 @@ func test_faction_guide_counters(runner) -> bool:
 	var pairs: int = 0
 	for faction: String in GuideModel.FACTIONS:
 		for kind: String in GuideModel.roster(faction):
-			if GuideModel.is_worker(kind):
+			if GuideModel.no_counters(kind):
 				var none: Dictionary = GuideModel.counters(kind)
-				runner.check(GuideModel.FACTIONS.all(func(f: String) -> bool: return none.beats[f].is_empty() and none.weak[f].is_empty()), "FG1 worker %s has no counters" % kind)
+				runner.check(GuideModel.FACTIONS.all(func(f: String) -> bool: return none.beats[f].is_empty() and none.weak[f].is_empty()), "FG1 worker or one-shot %s has no counters" % kind)
 				continue
 			var mine: Dictionary = GuideModel.counters(kind)
 			for other_faction: String in GuideModel.FACTIONS:
 				for other: String in GuideModel.roster(other_faction):
-					if GuideModel.is_worker(other): continue
+					if GuideModel.no_counters(other): continue
 					pairs += 1
 					var theirs: Dictionary = GuideModel.counters(other)
 					runner.check(mine.beats[other_faction].has(other) == theirs.weak[faction].has(kind), "FG1 %s beats %s exactly when %s lists it under Weak against" % [kind, other, other])
-	runner.check(pairs == 144, "FG1 144 combat pairs checked, got %d" % pairs)
-	runner.check(GuideModel.roster("usa") == ["usa_rifle_infantry", "usa_rocket_infantry", "usa_light_vehicle", "usa_tank", "usa_builder", "usa_collector"], "FG1 USA roster cheapest first, workers last, got %s" % [GuideModel.roster("usa")])
-	runner.check(GuideModel.roster("frc").count("frc_builder") == 1 and GuideModel.roster("frc").size() == 5, "FG1 the Laborer builds and gathers: listed once, got %s" % [GuideModel.roster("frc")])
+	runner.check(pairs == 225, "FG1 225 combat pairs checked, got %d" % pairs)
+	runner.check(GuideModel.roster("usa") == ["usa_rifle_infantry", "usa_rocket_infantry", "usa_light_vehicle", "usa_tank", "usa_heavy_tank", "usa_builder", "usa_collector"], "FG1 USA roster cheapest first, workers last, got %s" % [GuideModel.roster("usa")])
+	runner.check(GuideModel.roster("frc").count("frc_builder") == 1 and GuideModel.roster("frc").size() == 7, "FG1 the Laborer builds and gathers: listed once, got %s" % [GuideModel.roster("frc")])
+	runner.check(GuideModel.roster("frc").has("frc_suicide_infantry"), "FG1 the human-only Sapper is in the guide though no bot list has it")
 	var insurgent: Dictionary = GuideModel.counters("frc_rifle_infantry")
 	runner.check(insurgent.weak.usa.is_empty() and insurgent.closest_weak.usa == "" and insurgent.closest_weak.china == "china_tank", "FG1 the Insurgent's empty Weak against names the Rotary Gun Tank as closest, not the Rifleman it beats, got %s" % insurgent.closest_weak)
 	var rotary: Dictionary = GuideModel.counters("china_tank")
@@ -3342,7 +3347,7 @@ func test_faction_guide_counters(runner) -> bool:
 func test_counter_lines_match_damage(runner) -> bool:
 	for kind: String in Registry.units():
 		var line: String = HudModel.COUNTER_LINES.get(kind, "")
-		var armed: bool = not Registry.kind(kind).get("weapon", "").is_empty()
+		var armed: bool = not Registry.kind(kind).get("weapon", "").is_empty() and not GuideModel.one_shot(kind)
 		runner.check(not armed or INTENDED.has(kind), "CL1 %s has an intended row from its Zero Hour role" % kind)
 		runner.check(line == _counter_expected(kind), "CL1 %s reads the rule's '%s', got '%s'" % [kind, _counter_expected(kind), line])
 		runner.check(_refuted(kind, line).is_empty(), "CL1 every claim on %s's line holds, refuted %s" % [kind, _refuted(kind, line)])
@@ -3760,7 +3765,7 @@ static func _panel_height(main) -> float:
 	return main.get_node("HUD/Hud/SelectionPanel").size.y
 
 static func _rows_height(kinds: int) -> float:
-	return [76.0, 98.0, 128.0, 128.0, 158.0, 158.0][kinds - 1]
+	return [76.0, 98.0, 128.0, 128.0, 158.0, 158.0][mini(kinds, 6) - 1]
 
 func test_kind_rows(runner) -> bool:
 	var main = await SkirmishTests.new()._setup(runner)
@@ -3781,7 +3786,7 @@ func test_kind_rows(runner) -> bool:
 		for kind: String in ROSTERS[faction]: groups.append([kind, 1])
 		groups.reverse()
 		_rows_world(main, groups)
-		var expected: Array = ROSTERS[faction].map(func(kind: String) -> String: return "Row_" + kind)
+		var expected: Array = _capped_rows(ROSTERS[faction])
 		runner.check(_row_names(main) == expected, "KR1 %s roster order %s, got %s" % [faction, expected, _row_names(main)])
 	_rows_world(main, [["china_tank", 12]])
 	await _frames(runner)
@@ -3799,27 +3804,123 @@ func _rows_contained(runner, main, label: String) -> void:
 		var count_rect: Rect2 = (row.get_node("Count") as Control).get_global_rect()
 		runner.check(not name_rect.intersects(count_rect), "KR2 %s: %s name and count do not meet, got %s %s" % [label, row.name, name_rect, count_rect])
 
-# A seventh kind needs the six-cell cap with `+N kinds` built first (hud-v5-layout.md, "Kind rows").
-func test_six_kinds_at_most(runner) -> bool:
-	var factions: Array = Registry.Factions.FACTIONS.keys()
-	factions.sort()
-	runner.check(factions == ["china", "frc", "usa"], "KC1 the definitions hold usa, china and frc, got %s" % [factions])
-	for faction: String in factions:
-		var count: int = _fielded_units(faction).size()
-		runner.check(count > 0, "KC1 %s fields no selectable unit kinds; the roster read is broken" % faction)
-		runner.check(count <= 6, "KC1 %s fields %d selectable unit kinds; past six, build the kind-row cap (`+N kinds`, docs/reference/hud-v5-layout.md \"Kind rows\") first" % [faction, count])
+const NINE: Array = [["usa_tank", 2], ["usa_light_vehicle", 1], ["usa_rifle_infantry", 3], ["usa_rocket_infantry", 1], ["usa_collector", 1], ["usa_builder", 1], ["china_tank", 2], ["china_rifle_infantry", 4], ["china_builder", 1]]
+const NINE_ORDER: Array = ["china_tank", "usa_light_vehicle", "usa_tank", "china_rifle_infantry", "usa_rifle_infantry", "usa_rocket_infantry", "usa_collector", "china_builder", "usa_builder"]
+const SEVEN_ORDER: Array = ["china_tank", "usa_light_vehicle", "usa_tank", "usa_rifle_infantry", "usa_rocket_infantry", "usa_collector", "usa_builder"]
+
+# The rows a roster-ordered kind list shows: past six, five kinds and the `+N kinds` cell (hud-v5-layout.md, "Kind rows").
+static func _capped_rows(kinds: Array) -> Array:
+	var names: Array = kinds.map(func(kind: String) -> String: return "Row_" + kind)
+	return names if names.size() <= 6 else names.slice(0, 5) + ["Row_more"]
+
+func test_kind_rows_cap(runner) -> bool:
+	var main = await SkirmishTests.new()._setup(runner)
+	var seven: Array = SEVEN_ORDER.map(func(kind: String) -> Array: return [kind, 1])
+	seven.reverse()
+	for case: Array in [[seven, SEVEN_ORDER, "7 selected · 7 kinds", "+2 kinds", "2"], [NINE, NINE_ORDER, "16 selected · 9 kinds", "+4 kinds", "4"]]:
+		var ids: Dictionary = _rows_world(main, case[0])
+		await _frames(runner)
+		var label: String = case[2]
+		runner.check(_row_names(main) == _capped_rows(case[1]), "KC1 %s: five kinds in roster order, then +N kinds, got %s" % [label, _row_names(main)])
+		var header: Label = _many(main, "Header") as Label
+		runner.check(header != null and header.text.begins_with(case[2]), "KC1 the header counts every kind, '%s', got '%s'" % [case[2], header.text if header != null else "none"])
+		var more: Button = _row(main, "more")
+		if more == null: continue
+		var first: Rect2 = _row(main, case[1][0]).get_global_rect()
+		var cell: Rect2 = more.get_global_rect()
+		runner.check(cell.size == Vector2(186, 26) and is_equal_approx(cell.position.x - first.position.x, 190.0) and is_equal_approx(cell.position.y - first.position.y, 60.0), "KC1 %s: the sixth cell is a 186x26 row, second column, third line, got %s from %s" % [label, cell, first])
+		var name_label: Label = more.get_node("Name")
+		var row_name: Label = _row(main, case[1][0]).get_node("Name")
+		runner.check(name_label.text == case[3] and (more.get_node("Count") as Label).text == case[4] and name_label.theme_type_variation == row_name.theme_type_variation, "KC1 %s: the cell reads '%s' with the summed count %s in the row's type, got '%s' %s" % [label, case[3], case[4], name_label.text, (more.get_node("Count") as Label).text])
+		runner.check(absf(_panel_height(main) - 158.0) <= 1.0 and _many(main, "Footer").is_visible_in_tree(), "KC1 %s: three lines, 158 high with the footer, got %.1f" % [label, _panel_height(main)])
+		_rows_contained(runner, main, label)
+		runner.check(ids.size() == case[1].size(), "KC1 fixture")
+	main.free()
 	return true
 
-# The start unit, then every unit its builds and the start building produce or spawn.
-static func _fielded_units(faction: String) -> Dictionary:
-	var row: Dictionary = Registry.faction(faction)
-	var kinds: Array = [row.get("start_unit", "")]
-	for building: String in Registry.kind(kinds[0]).get("builds", []) + [row.get("start_building", "")]:
-		kinds.append_array(Registry.kind(building).get("produces", []) + Registry.kind(building).get("spawns_on_complete", []))
-	var found: Dictionary = {}
-	for kind: String in kinds:
-		if Registry.kind(kind).has("class"): found[kind] = true
-	return found
+func test_more_cell_bar_is_the_pooled_health(runner) -> bool:
+	var main = await SkirmishTests.new()._setup(runner)
+	var ids: Dictionary = _rows_world(main, NINE)
+	var view: Dictionary = main.driver.current().view
+	var units: RefCounted = view.units
+	var collector: int = units.index_of(ids.usa_collector[0])
+	units.hp[collector] = units.max_hp[collector] / 2
+	var sums: Array = [0, 0]
+	for kind: String in NINE_ORDER.slice(5):
+		for id: int in ids[kind]:
+			sums[0] += units.hp[units.index_of(id)]
+			sums[1] += units.max_hp[units.index_of(id)]
+	_pick(main, _all(ids), -1, -1)
+	var more: Button = _row(main, "more")
+	runner.check(more != null, "KC2 the +4 kinds cell shows")
+	if more != null:
+		var bar: ColorRect = more.get_node("Track/Bar")
+		var pooled: float = float(sums[0]) / sums[1]
+		runner.check(pooled < 1.0 and is_equal_approx(bar.anchor_right, pooled) and bar.color == View.health_color(pooled), "KC2 the bar pools the four folded kinds' health, %.3f, got %.3f %s" % [pooled, bar.anchor_right, bar.color])
+	main.free()
+	return true
+
+func test_more_cell_clicks_and_holds(runner) -> bool:
+	var scene: Array = await _port_scene(runner)
+	var port: SubViewport = scene[2]
+	var main = scene[3]
+	var ids: Dictionary = _rows_world(main, NINE)
+	await _frames(runner)
+	var clicks: Array = []
+	main.hud.row_clicked.connect(func(kinds: Array, shift: bool) -> void: clicks.append([kinds, shift]))
+	var folded: Array = NINE_ORDER.slice(5)
+	var inside: Array[int] = []
+	var outside: Array[int] = []
+	for kind: String in ids: (inside if folded.has(kind) else outside).append_array(ids[kind])
+	inside.sort()
+	outside.sort()
+	var more: Control = _row(main, "more")
+	runner.check(more != null, "KC3 the +4 kinds cell shows")
+	if more == null:
+		_end_port(scene)
+		return true
+	_row_click(port, more, false)
+	await _frames(runner)
+	runner.check(clicks == [[folded, false]] and main.orders.selected_ids == inside, "KC3 a click keeps the four folded kinds, got %s %s" % [clicks, main.orders.selected_ids])
+	_pick(main, _all(ids), -1, -1)
+	_move(port, Vector2(900, 200))
+	await _frames(runner)
+	_row_click(port, _row(main, "more"), true)
+	await _frames(runner)
+	runner.check(clicks.back() == [folded, true] and main.orders.selected_ids == outside, "KC3 a shift-click removes the four folded kinds, got %s %s" % [clicks, main.orders.selected_ids])
+	_pick(main, _all(ids), -1, -1)
+	_move(port, Vector2(900, 200))
+	await _frames(runner)
+	_move(port, _row(main, "more").get_global_rect().get_center())
+	await _frames(runner)
+	var sim = main.driver.pump.live()
+	for id: int in ids[folded[0]]: sim.remove_object(id)
+	BaseScene.publish(main)
+	await _frames(runner)
+	var survivors: Array[int] = inside.filter(func(id: int) -> bool: return not ids[folded[0]].has(id))
+	_row_click(port, _row(main, "more"), false)
+	await _frames(runner)
+	runner.check(clicks.size() == 3 and main.orders.selected_ids == survivors, "KC4 one folded kind died under the pointer: a click still keeps the rest, got %s %s" % [clicks, main.orders.selected_ids])
+	_pick(main, _all(ids), -1, -1)
+	_move(port, Vector2(900, 200))
+	await _frames(runner)
+	_move(port, _row(main, "more").get_global_rect().get_center())
+	await _frames(runner)
+	for id: int in survivors: sim.remove_object(id)
+	BaseScene.publish(main)
+	await _frames(runner)
+	var held: Button = _row(main, "more")
+	runner.check(held != null and _row_names(main) == _capped_rows(NINE_ORDER.filter(func(kind: String) -> bool: return kind != folded[0])) and (held.get_node("Count") as Label).text == "0" and _colour(held.get_node("Name")) == _token("muted") and is_zero_approx((held.get_node("Track/Bar") as Control).anchor_right), "KC4 the folded kinds died under the pointer: the cell holds at 0, muted, empty bar, got %s" % [_row_names(main)])
+	if held != null:
+		var before: Array[int] = main.orders.selected_ids.duplicate()
+		_row_click(port, held, false)
+		await _frames(runner)
+		runner.check(clicks.size() == 3 and main.orders.selected_ids == before, "KC4 a click on the held cell changes nothing, got %s %s" % [clicks, main.orders.selected_ids])
+	_move(port, Vector2(900, 200))
+	await _frames(runner)
+	runner.check(_row_names(main) == NINE_ORDER.slice(0, 5).map(func(kind: String) -> String: return "Row_" + kind), "KC4 the pointer left: five kinds, no cell, got %s" % [_row_names(main)])
+	_end_port(scene)
+	return true
 
 func test_roster_fits(runner) -> bool:
 	var overlays = OverlayTests.new()
@@ -3890,7 +3991,7 @@ func test_row_click_narrows_and_shift_removes(runner) -> bool:
 	var ids: Dictionary = _rows_world(main, [["usa_tank", 2], ["usa_rifle_infantry", 3], ["usa_rocket_infantry", 1]])
 	await _frames(runner)
 	var clicks: Array = []
-	if main.hud.has_signal("row_clicked"): main.hud.row_clicked.connect(func(kind: String, shift: bool) -> void: clicks.append([kind, shift]))
+	main.hud.row_clicked.connect(func(kinds: Array, shift: bool) -> void: clicks.append([kinds, shift]))
 	var row: Control = _row(main, "usa_rifle_infantry")
 	runner.check(row != null, "KR3 the rifle row shows")
 	if row == null:
@@ -3898,7 +3999,7 @@ func test_row_click_narrows_and_shift_removes(runner) -> bool:
 		return true
 	_row_click(port, row, false)
 	await _frames(runner)
-	runner.check(clicks == [["usa_rifle_infantry", false]] and main.orders.selected_ids == ids.usa_rifle_infantry, "KR3 a click narrows to the riflemen, got %s %s" % [clicks, main.orders.selected_ids])
+	runner.check(clicks == [[["usa_rifle_infantry"], false]] and main.orders.selected_ids == ids.usa_rifle_infantry, "KR3 a click narrows to the riflemen, got %s %s" % [clicks, main.orders.selected_ids])
 	_pick(main, _all(ids), -1, -1)
 	_move(port, Vector2(900, 200))
 	await _frames(runner)
@@ -3906,7 +4007,7 @@ func test_row_click_narrows_and_shift_removes(runner) -> bool:
 	await _frames(runner)
 	var rest: Array[int] = ids.usa_rifle_infantry + ids.usa_rocket_infantry
 	rest.sort()
-	runner.check(clicks.back() == ["usa_tank", true] and main.orders.selected_ids == rest, "KR3 a shift-click removes the tanks, got %s %s" % [clicks, main.orders.selected_ids])
+	runner.check(clicks.back() == [["usa_tank"], true] and main.orders.selected_ids == rest, "KR3 a shift-click removes the tanks, got %s %s" % [clicks, main.orders.selected_ids])
 	_pick(main, _all(ids), -1, -1)
 	_move(port, Vector2(900, 200))
 	await _frames(runner)
@@ -5041,4 +5142,192 @@ func test_own_ping_silent_teammate_heard(runner) -> bool:
 	_run_to(main, at + 8)
 	runner.check(_marks(main).has(1) and announcer._last_started.get("ping", -1) >= at, "PT2 the teammate's ping 60 ticks later plays its tone, started %d" % announcer._last_started.get("ping", -1))
 	_end_ping_match(online)
+	return true
+
+# A bare Hud with its slab, as the screen builds it; free `[0]` when done.
+static func _slab_hud(runner) -> Array:
+	var parent := Control.new()
+	parent.size = Vector2(1280, 720)
+	runner.root.add_child(parent)
+	var hud = Hud.new()
+	parent.add_child(hud)
+	var economy := _economy()
+	parent.add_child(economy)
+	hud.setup(economy)
+	return [parent, hud, economy]
+
+static func _bare_selection(ids: Array[int], building: int = -1) -> Dictionary:
+	return {"ids": ids, "building_id": building, "inspected_id": -1, "placement_kind": "", "resume_id": -1, "notice": "", "bright_owners": false, "over": false, "esc_opens_menu": true, "attack_move": false}
+
+# "on", "off" or "flash" per pip, from the style each draws.
+static func _pip_looks(box: Node) -> Array:
+	var looks: Array = []
+	for pip: Node in box.get_children().filter(func(child: Node) -> bool: return child is Panel and child.visible):
+		var style: StyleBoxFlat = (pip as Panel).get_theme_stylebox("panel")
+		looks.append("off" if not style.draw_center else ("flash" if style.bg_color == _token("sel") else "on"))
+	return looks
+
+static func _with_tiers(sim, tiers: Dictionary) -> Dictionary:
+	var view: Dictionary = sim.view_state()
+	for id: int in tiers: view.units.tier[view.units.index_of(id)] = tiers[id]
+	return view
+
+# P15 salvage round, tier B: one pip per gun tier at the right end of the name row, filled to the gun tier; the top tier adds the credits note.
+func test_tier_pips_on_the_panel(runner) -> bool:
+	var made: Array = _slab_hud(runner)
+	var hud = made[1]
+	var sim = Fixture.make_world()
+	sim.add_player(2, 1000)
+	var pickup: int = sim.spawn(1, Vector2(8.5, 8.5), "frc_light_vehicle")
+	var scrap: int = sim.spawn(1, Vector2(11.5, 8.5), "frc_heavy_tank")
+	var tank: int = sim.spawn(1, Vector2(14.5, 8.5), "usa_tank")
+	var enemy: int = sim.spawn(2, Vector2(20.5, 8.5), "frc_light_vehicle")
+	var light: int = sim.spawn(1, Vector2(17.5, 8.5), "frc_tank")
+	var view: Dictionary = _with_tiers(sim, {scrap: 2, light: 1})
+	var clock: Array[int] = [5000]
+	hud.now_msec = func() -> int: return clock[0]
+	var tier: Control = _part(hud, "SelectionPanel", "Tier")
+	var note: Label = tier.get_node("Note")
+	hud.update_hud(view, _bare_selection([pickup]), 1, 1)
+	await _frames(runner)
+	runner.check(tier.is_visible_in_tree() and _pip_looks(tier.get_node("Pips")) == ["on", "off", "off"] and not note.visible, "TP1 an Armed Pickup at its base gun fills one pip, no note, got %s" % [_pip_looks(tier.get_node("Pips"))])
+	var pips: Array = [0, 1, 2].map(func(i: int) -> Rect2: return (tier.get_node("Pips/Pip%d" % i) as Control).get_global_rect())
+	var panel: Rect2 = _part(hud, "SelectionPanel", "Box").get_global_rect()
+	runner.check(pips.all(func(rect: Rect2) -> bool: return rect.size == Vector2(7, 7)) and is_equal_approx(pips[1].position.x - pips[0].position.x, 10.0) and absf(pips[2].end.x - panel.end.x) <= 0.5 and absf(pips[0].position.y - panel.position.y) <= 1.0, "TP1 7 px pips 3 apart, ending at the content's right edge on the name row's top, got %s in %s" % [pips, panel])
+	hud.update_hud(view, _bare_selection([scrap]), 1, 1)
+	await _frames(runner)
+	var name_rect: Rect2 = _part(hud, "SelectionPanel", "Name").get_global_rect()
+	var name_label: Label = _part(hud, "SelectionPanel", "Name")
+	runner.check(_pip_looks(tier.get_node("Pips")) == ["on", "on", "on"] and note.is_visible_in_tree() and note.text == "· crates give credits" and _colour(note) == _token("muted"), "TP2 a Scrap Tank at its top tier fills three pips and adds the muted credits note, got %s '%s'" % [_pip_looks(tier.get_node("Pips")), note.text])
+	runner.check(name_rect.position.x + Hud._text_width(name_label, name_label.text) < tier.get_global_rect().position.x and panel.encloses(tier.get_global_rect()), "TP2 the name and the pips with their note fit the name row")
+	hud.update_hud(view, _bare_selection([light]), 1, 1)
+	runner.check(_pip_looks(tier.get_node("Pips")) == ["on", "on"] and note.visible, "TP2 a Light Tank has two tiers until ground batch A (user, 2026-12-01): at tier 1 both pips and the credits note, got %s" % [_pip_looks(tier.get_node("Pips"))])
+	hud.update_hud(view, _bare_selection([pickup]), 1, 1)
+	runner.check(_pip_looks(tier.get_node("Pips")) == ["on", "off", "off"], "TP2 back on the Armed Pickup the panel draws three pips again, got %s" % [_pip_looks(tier.get_node("Pips"))])
+	hud.update_hud(view, _bare_selection([tank]), 1, 1)
+	runner.check(not tier.visible, "TP3 a Battle Tank, no salvager, shows no pips")
+	var events: Array[Dictionary] = [{"type": "salvage", "tick": 9, "unit_id": scrap, "tier": 2, "credits": 0}]
+	hud.salvaged(events)
+	hud.update_hud(view, _bare_selection([scrap]), 1, 1)
+	runner.check(_pip_looks(tier.get_node("Pips")) == ["on", "on", "flash"], "TP4 the pip a crate just filled shows sel, got %s" % [_pip_looks(tier.get_node("Pips"))])
+	clock[0] = 5999
+	hud.update_hud(view, _bare_selection([scrap]), 1, 1)
+	runner.check(_pip_looks(tier.get_node("Pips"))[2] == "flash", "TP4 for about a second")
+	clock[0] = 6000
+	hud.update_hud(view, _bare_selection([scrap]), 1, 1)
+	runner.check(_pip_looks(tier.get_node("Pips")) == ["on", "on", "on"], "TP4 then it is filled like the others, got %s" % [_pip_looks(tier.get_node("Pips"))])
+	var slab: Control = hud.get_node("TopStrip").find_child("Credits", true, false).get_parent()
+	while slab != null and not slab is PanelContainer: slab = slab.get_parent()
+	var credits: Array[Dictionary] = [{"type": "salvage", "tick": 9, "unit_id": enemy, "tier": 2, "credits": 40}]
+	hud.salvaged(credits)
+	runner.check(slab.modulate == Color.WHITE, "TP5 an enemy's credits crate leaves the credits slab alone")
+	credits[0].unit_id = pickup
+	hud.salvaged(credits)
+	runner.check(slab.modulate == Hud.FLASH, "TP5 an own credits crate flashes the credits slab")
+	made[0].free()
+	return true
+
+func test_tier_flash_housekeeping(runner) -> bool:
+	var made: Array = _slab_hud(runner)
+	var hud = made[1]
+	var sim = Fixture.make_world()
+	var scrap: int = sim.spawn(1, Vector2(11.5, 8.5), "frc_heavy_tank")
+	var view: Dictionary = _with_tiers(sim, {scrap: 2})
+	var clock: Array[int] = [5000]
+	hud.now_msec = func() -> int: return clock[0]
+	var tier: Control = _part(hud, "SelectionPanel", "Tier")
+	hud.update_hud(view, _bare_selection([scrap]), 1, 1)
+	var events: Array[Dictionary] = [{"type": "salvage", "tick": 9, "unit_id": scrap, "tier": 2, "credits": 0}, {"type": "salvage", "tick": 9, "unit_id": 9999, "tier": 2, "credits": 0}]
+	hud.salvaged(events)
+	hud.update_hud(view, _bare_selection([scrap]), 1, 1)
+	runner.check(hud._tier_ups.keys() == [scrap], "TP6 only a unit the viewer's view holds starts a flash, got %s" % [hud._tier_ups.keys()])
+	runner.check(_pip_looks(tier.get_node("Pips")) == ["on", "on", "flash"], "TP6 premise: the shown pip flashes, got %s" % [_pip_looks(tier.get_node("Pips"))])
+	clock[0] = 6000
+	hud._process(0.0)
+	runner.check(hud._tier_ups.is_empty() and _pip_looks(tier.get_node("Pips")) == ["on", "on", "on"], "TP6 a flash ends on its own frame even when no refresh or step arrives, got %s" % [_pip_looks(tier.get_node("Pips"))])
+	clock[0] = 7000
+	hud.salvaged(events.slice(0, 1))
+	hud.reset()
+	runner.check(hud._tier_ups.is_empty(), "TP6 a reset forgets the flashes")
+	made[0].free()
+	return true
+
+func test_tier_pips_on_kind_rows(runner) -> bool:
+	var made: Array = _slab_hud(runner)
+	var hud = made[1]
+	var sim = Fixture.make_world()
+	var ids: Array[int] = []
+	for at in 2: ids.append(sim.spawn(1, Vector2(8.5 + at * 2, 8.5), "frc_heavy_tank"))
+	for at in 3: ids.append(sim.spawn(1, Vector2(8.5 + at * 2, 12.5), "frc_tank"))
+	ids.append(sim.spawn(1, Vector2(8.5, 16.5), "frc_rifle_infantry"))
+	var view: Dictionary = _with_tiers(sim, {ids[1]: 2, ids[2]: 1, ids[3]: 1, ids[4]: 1})
+	hud.update_hud(view, _bare_selection(ids), 1, 1)
+	await _frames(runner)
+	var rows: Control = _part(hud, "SelectionPanel", "Rows")
+	var scrap: Node = rows.get_node("Row_frc_heavy_tank")
+	var light: Node = rows.get_node("Row_frc_tank")
+	runner.check(_pip_looks(scrap.get_node("Pips")) == ["on", "off", "off"] and scrap.get_node("Pips/Plus").visible, "TR1 Scrap Tanks at tiers 0 and 2: the lowest, plus, got %s" % [_pip_looks(scrap.get_node("Pips"))])
+	runner.check(_pip_looks(light.get_node("Pips")) == ["on", "on"] and not light.get_node("Pips/Plus").visible, "TR1 three Light Tanks at their top tier 1: both of their two pips, no plus, got %s" % [_pip_looks(light.get_node("Pips"))])
+	runner.check(rows.get_node("Row_frc_rifle_infantry").get_node_or_null("Pips") == null, "TR1 a money salvager's row has no pips")
+	for row: Node in [scrap, light]:
+		var box: Rect2 = (row.get_node("Pips") as Control).get_global_rect()
+		var at: Rect2 = (row as Control).get_global_rect()
+		var pip: Rect2 = (row.get_node("Pips/Pip0") as Control).get_global_rect()
+		var title: Label = row.get_node("Name")
+		runner.check(absf(box.end.x - (at.end.x - 42.0)) <= 0.5 and absf(pip.get_center().y - (at.position.y + 11.0)) <= 0.5, "TR2 %s pips end 42 from the row's right, centred on its 22 px line, got %s in %s" % [row.name, box, at])
+		runner.check(title.get_global_rect().position.x + Hud._text_width(title, title.text) < box.position.x and not box.intersects((row.get_node("Count") as Control).get_global_rect()), "TR2 %s name and count stay clear of the pips" % row.name)
+	made[0].free()
+	return true
+
+# Whole-branch player-experience review (user, 2026-12-01): a new unit's card says what it does, above its counter line, inside the card.
+func test_ability_line_on_the_cell_card(runner) -> bool:
+	var made: Array = _slab_hud(runner)
+	var hud = made[1]
+	var sim = Fixture.make_world()
+	var barracks: int = Fixture.add_completed(sim, 1, "frc_barracks", Vector2i(10, 10))
+	var armor: int = Fixture.add_completed(sim, 1, "usa_heavy_factory", Vector2i(16, 10))
+	var arsenal: int = Fixture.add_completed(sim, 1, "china_heavy_factory", Vector2i(22, 10))
+	var card: Control = hud.get_node("CellCard")
+	for case: Array in [[barracks, "frc_suicide_infantry", "Blows up beside its target · Hurts your own units nearby"], [armor, "usa_heavy_tank", "Shoots down rockets fired near it"], [arsenal, "china_heavy_tank", "Two shells a volley · Slow and very tough"], [barracks, "frc_rifle_infantry", ""]]:
+		hud.update_hud(sim.view_state(), _bare_selection([], case[0]), 1, 1)
+		var cell: Button = made[2].get_node("Card").get_children().filter(func(button: Button) -> bool: return button.get_meta("action") == case[1])[0]
+		hud.now_msec = func() -> int: return 0
+		cell.mouse_entered.emit()
+		hud.now_msec = func() -> int: return 1000
+		hud._process(0.0)
+		await _frames(runner)
+		var line: Label = card.find_child("Ability", true, false)
+		var shown: bool = line.is_visible_in_tree()
+		runner.check(shown != case[2].is_empty() and (not shown or (line.text.replace("\n", " · ") == case[2] and _colour(line) == _token("text"))), "TC1 %s: the ability line %s, got '%s'" % [case[1], "'%s' in text" % case[2] if shown else "absent", line.text if shown else ""])
+		var counter: Label = card.find_child("Counter", true, false)
+		if shown and counter.visible: runner.check(line.get_global_rect().end.y <= counter.get_global_rect().position.y, "TC1 %s: the ability line sits above the counter line" % case[1])
+		var at: Rect2 = card.get_global_rect()
+		var lines: Array = card.find_child("Lines", true, false).get_children().filter(func(control: Control) -> bool: return control.visible)
+		var outside: Array = lines.filter(func(control: Control) -> bool: return not at.encloses(control.get_global_rect()))
+		var wide: Array = [line, counter].filter(func(label: Label) -> bool: return label.visible and Array(label.text.split("\n")).any(func(part: String) -> bool: return Hud._text_width(label, part) > Hud.CELL_CARD_WIDTH - 16.0))
+		runner.check(at.size.x == Hud.CELL_CARD_WIDTH and outside.is_empty() and wide.is_empty() and Rect2(Vector2.ZERO, made[0].size).encloses(at), "TC1 %s: 248 wide, every line inside the card and the view, none wider than the card's text room, got %s outside, %s too wide" % [case[1], outside.map(func(control: Control) -> String: return str(control.name)), wide.map(func(label: Label) -> String: return label.text)])
+		cell.mouse_exited.emit()
+	made[0].free()
+	return true
+
+func test_salvage_line_on_the_cell_card(runner) -> bool:
+	var made: Array = _slab_hud(runner)
+	var hud = made[1]
+	var sim = Fixture.make_world()
+	var yard: int = Fixture.add_completed(sim, 1, "frc_factory", Vector2i(10, 10))
+	var barracks: int = Fixture.add_completed(sim, 1, "frc_barracks", Vector2i(16, 10))
+	var card: Control = hud.get_node("CellCard")
+	for case: Array in [[yard, "frc_light_vehicle", true], [yard, "frc_tank", true], [barracks, "frc_rifle_infantry", false]]:
+		hud.update_hud(sim.view_state(), _bare_selection([], case[0]), 1, 1)
+		var cell: Button = made[2].get_node("Card").get_children().filter(func(button: Button) -> bool: return button.get_meta("action") == case[1])[0]
+		hud.now_msec = func() -> int: return 0
+		cell.mouse_entered.emit()
+		hud.now_msec = func() -> int: return 1000
+		hud._process(0.0)
+		await _frames(runner)
+		var line: Label = card.find_child("Salvage", true, false)
+		var shown: bool = line.is_visible_in_tree()
+		runner.check(shown == case[2] and (not shown or (line.text.replace("\n", " ") == "Crates upgrade its gun, then pay credits" and _colour(line) == _token("text") and card.get_global_rect().encloses(line.get_global_rect()))), "TC1 %s: the salvage line %s, got '%s'" % [case[1], "in text inside the card" if case[2] else "absent", line.text if shown else ""])
+		cell.mouse_exited.emit()
+	made[0].free()
 	return true

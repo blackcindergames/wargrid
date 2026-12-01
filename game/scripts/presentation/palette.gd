@@ -21,6 +21,9 @@ const SMOKE := Color("2a2c2e")
 const FALLBACK := Color("808080")
 # Owner 0 is neutral supply: amber crates (palette-proposal.json, impact_heat_resources).
 const NEUTRAL := Color("f7c871")
+# Crate B's own slot colours (salvage-shapes.js): grey boxes, the tallest cargo white, dark drum and tyre, cream mat.
+const CRATE_OWNER: int = -2
+const CRATE := [Color("b4c0c7"), Color("ffffff"), OWNER_SIDE, OWNER_SIDE_DARK, MACHINE, SMOKE, Color("ffffff"), SKIN]
 const SAND := Color("a88e5c")
 const DEFAULT_BIOME := 1
 const HEALTH_GREEN := Color("5cc85a")
@@ -49,6 +52,7 @@ static func clear_team_colours() -> void:
 
 # Eight slots: the Shapes slots; bright swaps in the Neon hues.
 static func owner_colors(owner: int, bright: bool = false) -> PackedColorArray:
+	if owner == CRATE_OWNER: return PackedColorArray(CRATE)
 	var owned: bool = owner >= 1 and owner <= OWNER_BASE.size()
 	var base: Color = OWNER_BASE[owner - 1] if owned else (NEUTRAL if owner == 0 else FALLBACK)
 	if bright and owned: base = OWNER_BRIGHT[owner - 1]

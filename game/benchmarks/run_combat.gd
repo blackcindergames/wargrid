@@ -86,7 +86,7 @@ func _measure(layout: String) -> bool:
 				if tick >= WARMUP and defenders.has(event.attacker_id): defence_shots += 1
 				if tick >= WARMUP and ramped.has(event.attacker_id): ramp_shots += 1
 				if first_shot == -1: first_shot = tick
-			else:
+			elif event.type == "death":
 				deaths += 1
 		if tick == WARMUP: credits_at_window = state.players[0].credits
 		if tick >= WARMUP:

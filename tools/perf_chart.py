@@ -307,7 +307,7 @@ CAPTION = (
     "As of = when that area was last measured; areas drawn from rendered runs update only at milestone gates."
 )
 DECK_NOTE = (
-    "The two Steam Deck rows are one goal. The 3v3 match ran at 58 frames per second there on 2026-11-22, "
+    "The two Steam Deck rows are one goal. The 3v3 match ran at 62 frames per second there on 2026-12-01, "
     "but the CPU work behind a frame must fit in 16.7 ms on most frames (p95) and 33.3 ms on the slowest (p99); "
     "the planned worker thread is the route to that, not yet measured on this build."
 )

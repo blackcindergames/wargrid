@@ -66,6 +66,8 @@ const WIDE_PICK_WIDTH: float = 36.0
 const HINT_TICKS: int = 40
 const MUZZLE_LIFT: float = 20.0
 const HEALTH_BAR := Vector2(24, 3)
+# Above every vehicle's radius but the Twin-Gun's, which gets a diamond as wide as its body.
+const WIDE_RADIUS: float = 0.85
 const SELECT_COLOR := Color("8cff87")
 # Arrival ring, picked in the queue follow-up round (user, 2026-11-23); the dark under-stroke is art direction §11's.
 const ARRIVAL_HOME := Color("9cbcff")
@@ -228,7 +230,7 @@ func set_view(view: Dictionary, selected_ids: Array[int]) -> void:
 	Profiler.end(&"view.structures_key", zone)
 	var batch_zone: int = Profiler.begin()
 	zone = Profiler.begin()
-	_rebuild_items(WorldBatch.structure_items(_state))
+	_rebuild_items(WorldBatch.structure_items(_state), WorldBatch.crate_items(shown_crates(), _state.get("tick", 0)))
 	Profiler.end(&"view.objects", zone)
 	zone = Profiler.begin()
 	_track_poses()
@@ -245,7 +247,7 @@ func set_view(view: Dictionary, selected_ids: Array[int]) -> void:
 	Profiler.end(&"view.batch", batch_zone)
 
 # Ids only ascend, so one merge pass keeps a unit's item across ticks.
-func _rebuild_items(structures: Array[Dictionary]) -> void:
+func _rebuild_items(structures: Array[Dictionary], crates: Array[Dictionary]) -> void:
 	var old: Array[Dictionary] = _unit_items
 	var next: Array[Dictionary] = []
 	var j: int = 0
@@ -260,6 +262,7 @@ func _rebuild_items(structures: Array[Dictionary]) -> void:
 	_items = []
 	for i in _order: _items.append(next[i])
 	_items.append_array(structures)
+	_items.append_array(crates)
 
 # Interpolation (High only): each moving unit is drawn between its previous and its current tick.
 # More than one tick at once (online catch-up, a restart) snaps instead of blending.
@@ -379,6 +382,7 @@ func resume_candidate() -> int:
 func _half_width(kind: String) -> float:
 	var row: Dictionary = Registry.kind(kind)
 	if row.get("class", "") == "infantry": return 6.0
+	if row.get("radius", 0.0) > WIDE_RADIUS: return 32.0 * row.radius - 4.0
 	var weapon: Dictionary = CombatDefinitions.weapon(row.get("weapon", ""))
 	return 15.0 if weapon.get("damage_type", "") == "armor_piercing" else 12.0
 
@@ -412,12 +416,11 @@ func horde_count() -> int:
 	return _items.filter(func(item: Dictionary) -> bool: return item.horde).size()
 
 # Zero Hour draws a salvage crate only for the faction that can pick it up.
-func crate_marks() -> Array[Vector2]:
-	var marks: Array[Vector2] = []
+func shown_crates() -> Array:
+	if _state.get("crates", []).is_empty(): return []
 	for player: Dictionary in _state.get("players", []):
-		if player.id != view_player or not Registry.kind(Registry.faction(player.get("faction", "")).get("start_unit", "")).has("salvage"): continue
-		for crate: Dictionary in _state.get("crates", []): marks.append(Iso.world_to_plane(Vector2(crate.cell[0] + 0.5, crate.cell[1] + 0.5)))
-	return marks
+		if player.id == view_player and Registry.kind(Registry.faction(player.get("faction", "")).get("start_unit", "")).has("salvage"): return _state.get("crates", [])
+	return []
 
 func pick_target(plane_point: Vector2, own: int) -> int:
 	var teams: Dictionary = _teams()
@@ -468,7 +471,6 @@ func _draw() -> void:
 
 # One pass per command type: all rects here, then all lines, then text.
 func _draw_rects() -> void:
-	for mark in crate_marks(): draw_rect(Rect2(mark - Vector2(2, 2), Vector2(4, 4)), Color("e8c547"))
 	for i in _order:
 		var selected: bool = _selection.has(_rows.id[i])
 		if _wants_bar(_unit_items[i], selected): _draw_health(health_rect(_vehicle_bounds(_kind_of(i), _drawn_position(i))).position, _unit_items[i], selected)

@@ -658,7 +658,7 @@ func test_f33_red_ghost_refused_after_a_two_step_frame(runner) -> bool:
 	main.free()
 	return true
 
-# The armed preview runs once per physics step, so a slow frame pays it up to max_physics_steps_per_frame times (guide 12).
+# The armed preview runs once per physics step; a held ghost reuses its gap-closing grid, so a slow frame builds it once (guide 12).
 func test_preview_once_per_physics_step(runner) -> bool:
 	var main = await _placing(runner)
 	var sim = main.driver.pump.live()
@@ -670,9 +670,11 @@ func test_preview_once_per_physics_step(runner) -> bool:
 	tick(main)
 	runner.check(sim.navigation_builds() == first + 1,"PV1 fixture: a Power Plant closing the gap between two barracks needs a full grid, got %d builds" % (sim.navigation_builds() - first))
 	var before: int = sim.navigation_builds()
+	var start: int = sim.tick()
 	for i in 4: main._physics_process(1.0 / 30.0)
-	main._drain_notes()
-	runner.check(sim.navigation_builds() - before == 4,"PV1 four physics steps and one drain cost four previews, got %d" % (sim.navigation_builds() - before))
+	var answered: Array = main.driver.drain().map(func(note) -> int: return note.preview.get("tick", -1))
+	runner.check(sim.navigation_builds() == before,"PV1 four physics steps and one drain reuse the held grid, got %d builds" % (sim.navigation_builds() - before))
+	runner.check(answered == [start + 1, start + 2, start + 3, start + 4],"PV1 each of the four steps answered the preview, answer ticks %s from tick %d" % [answered, start])
 	main.free()
 	return true
 
@@ -685,7 +687,7 @@ func test_build_menu_from_capabilities(runner) -> bool:
 	main.orders.selected_ids.assign([1])
 	publish(main)
 	key(main,HudModel.BUILD_KEY)
-	runner.check(_menu_texts(main) == ["Q 800 Power Plant","W 2000 Supply Depot","E 600 Barracks","R 2000 Vehicle Factory","A 1000 Missile Battery"],"M1 the builder's sub-grid lists its builds by role, got %s" % [_menu_texts(main)])
+	runner.check(_menu_texts(main) == ["Q 800 Power Plant","W 2000 Supply Depot","E 600 Barracks","R 2000 Vehicle Factory","A 1000 Missile Battery","S 2000 Armor Works"],"M1 the builder's sub-grid lists its builds by role, got %s" % [_menu_texts(main)])
 	main.orders.selected_ids.clear()
 	main.orders.selected_building_id = factory
 	main._refresh()

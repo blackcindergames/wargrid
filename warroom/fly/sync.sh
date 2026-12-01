@@ -42,4 +42,6 @@ for f in game/fonts/PublicSans-*.ttf; do put "$f"; done
 # Named by the stage controls and by round6.html at run time, not in any round file.
 for f in docs/images/hud-v5/source/worlds/w-*.png; do put "$f"; done
 put docs/images/hud-v5/layout.json
+# Loaded by heavies.html through XHR, which links() does not see.
+put docs/images/map-art/shapes-picked.json
 echo "site: $(find "$site" -type f | wc -l | tr -d ' ') files"

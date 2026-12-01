@@ -219,8 +219,8 @@ team_oracle() {
 [ -z "$remote" ] || [ "$scenario" = match ] || fail "WARGRID_RELAY_URL supports only match"
 match_wait=${WARGRID_MATCH_WAIT:-180}
 # Moves with every simulation tune that changes a 2v2 match; re-read it from the oracle line, never edit it to pass.
-# P22 fog plus P23 movement (2026-11-30).
-TEAM_PIN=7bf862c4610f3046
+# P22 fog plus P23 movement, P15 heavy buildings after wave 0 (2026-11-30), then P15 salvage crates (2026-12-01).
+TEAM_PIN=37bac7483c3aae29
 
 case $scenario in
   match|proxy-clean|proxy-burst)
@@ -235,7 +235,7 @@ case $scenario in
     wait_exit "$pid1" "$match_wait"; wait_exit "$pid2" "$match_wait"
     expect_end s1 match_over; expect_end s2 match_over
     [ "$(end_tick s1)" = "$(end_tick s2)" ] || fail "terminal ticks differ"
-    [ "$(end_tick s1)" = 14013 ] || fail "terminal tick $(end_tick s1), pinned 14013"
+    [ "$(end_tick s1)" = 32656 ] || fail "terminal tick $(end_tick s1), pinned 32656"
     [ "$(end_winner s1)" = 2 ] && [ "$(end_winner s2)" = 2 ] || fail "winners $(end_winner s1) / $(end_winner s2), pinned 2"
     oracle; same_hashes "$out/s1.tsv" "$out/s2.tsv" "$out/oracle.tsv"
     [ -n "$remote" ] || ! grep -q ' DESYNC ' "$out/relay.log" || fail "relay logged a DESYNC in a clean match"
@@ -254,11 +254,11 @@ case $scenario in
     wait_exit "$pid1" $((2 * match_wait)); wait_exit "$pid2" $((2 * match_wait))
     expect_end s1 match_over; expect_end s2 match_over
     [ "$(end_tick s1)" = "$(end_tick s2)" ] || fail "terminal ticks differ"
-    [ "$(end_tick s1)" = 14013 ] || fail "second match terminal tick $(end_tick s1), pinned 14013"
+    [ "$(end_tick s1)" = 32656 ] || fail "second match terminal tick $(end_tick s1), pinned 32656"
     [ "$(end_winner s1)" = 2 ] && [ "$(end_winner s2)" = 2 ] || fail "second match winners $(end_winner s1) / $(end_winner s2), pinned 2"
     for name in s1 s2; do
       [ "$(grep -c '^NETCLIENT MAP' "$out/$name.log")" = 2 ] || fail "$name: expected two MAP lines"
-      [ "$(grep -c '^NETCLIENT OVER TICK 14013$' "$out/$name.log")" = 1 ] || fail "$name: expected one OVER TICK 14013"
+      [ "$(grep -c '^NETCLIENT OVER TICK 32656$' "$out/$name.log")" = 1 ] || fail "$name: expected one OVER TICK 32656"
     done
     grep -q '^NETCLIENT AGAIN SEAT 2$' "$out/s1.log" || fail "s1: no AGAIN line from seat 2"
     grep -q '^NETCLIENT AGAIN SEAT 1$' "$out/s2.log" || fail "s2: no AGAIN line from seat 1"
@@ -375,7 +375,7 @@ case $scenario in
     [ "$(grep '^NETCLIENT ROOM MAP' "$out/s2.log" | tr '\n' ' ')" = "NETCLIENT ROOM MAP ashfall NETCLIENT ROOM MAP skirmish " ] || fail "s2 room maps: $(grep '^NETCLIENT ROOM MAP' "$out/s2.log" | tr '\n' ' ')"
     for name in s1 s2; do grep -q '^NETCLIENT MAP skirmish ' "$out/$name.log" || fail "$name: the match is not on the host's last map"; done
     grep -q '^NETCLIENT PICK SEAT 2 [a-z]' "$out/s1.log" || fail "s1: the host never saw the guest's faction"
-    [ "$(end_tick s1)" = 14013 ] && [ "$(end_tick s2)" = 14013 ] || fail "terminal ticks $(end_tick s1) / $(end_tick s2), pinned 14013"
+    [ "$(end_tick s1)" = 32656 ] && [ "$(end_tick s2)" = 32656 ] || fail "terminal ticks $(end_tick s1) / $(end_tick s2), pinned 32656"
     oracle; same_hashes "$out/s1.tsv" "$out/s2.tsv" "$out/oracle.tsv"
     ! grep -q ' DESYNC ' "$out/relay.log" || fail "relay logged a DESYNC"
     echo "lobby terminal tick $(end_tick s1)" ;;

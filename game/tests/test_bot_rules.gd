@@ -17,7 +17,7 @@ const B: int = 4
 const DUE: int = 1000
 
 func cases() -> Array[Callable]:
-	return [test_bot_collector_quota_per_supply_centre, test_bot_seat_idle_unit_ignores_enemy_beyond_reach, test_no_enemy_building_attack_before_first_wave, test_wave_gaps_90_then_60, test_wave_leaves_when_ready_cost_reaches_target, test_wave_size_counts_unit_cost_not_count, test_unit_cost_is_build_list_mean, test_wave_take_alternates_vehicles_and_infantry, test_wave_take_goes_on_with_the_other_kind_when_one_runs_out, test_wave_stops_at_exact_target, test_wave_capped_by_cost_rest_guards_home, test_wave_zero_takes_at_most_16, test_wave_leaves_at_wait_cap, test_nothing_ready_at_wait_cap_leaves_with_first_ready, test_late_arrival_waits_for_next_wave, test_wave_targets_grow_then_hold_at_32, test_attack_tick_gates_gather, test_released_by_timer_size_wait_cap, test_bot_without_building_launches_no_wave, test_team_bots_leave_within_one_round, test_team_wave_takes_from_every_live_bot, test_team_target_sums_cost_of_live_bots, test_teammate_without_first_decision_not_counted, test_team_waves_share_objective, test_defeated_enemy_with_defence_is_no_victim, test_team_waves_alternate_human_target, test_three_enemies_least_recent_first, test_objective_repicked_once_for_team, test_detouring_wave_returns_to_team_objective, test_lone_bot_is_team_of_one, test_dead_teammate_does_not_hold_clock, test_last_live_joiner_takes_up_to_left, test_rally_units_sent_to_defend_skip_the_join, test_team_forms_on_either_side_of_due, test_released_by_is_first_team_decision, test_dead_teammate_decision_keeps_released_by_timer, test_stale_joiner_does_not_join_the_old_wave, test_repick_skips_a_defeated_players_defence, test_team_share_covers_what_mates_cannot, test_team_share_with_three_bots_does_not_hang_on_joiner_order, test_unhit_wave_ignores_enemy_unit_in_defence_radius, test_hit_wave_takes_best_scored_armed_enemy_within_reach, test_detour_scores_units_and_buildings_together, test_unarmed_enemy_is_never_a_detour, test_detour_is_measured_from_the_hit_units, test_unit_death_counts_as_a_hit, test_hit_without_candidate_carries_on, test_detour_ends_when_target_dies, test_detour_ends_after_calm_without_a_hit, test_detour_is_kept_while_hits_continue, test_objective_dies_during_detour, test_detour_target_dies_the_tick_it_is_chosen, test_two_waves_hit_at_once_detour_separately, test_kiter_is_let_go_then_taken_after_let_go_ticks, test_defence_near_objective_raises_target, test_defence_on_route_raises_target, test_defence_raises_target_by_def_units_times_unit_cost, test_wave_zero_not_raised_by_defence, test_softer_objective_when_target_unmet, test_no_soft_objective_goes_anyway, test_unfinished_defence_not_counted, test_defence_completing_in_the_judging_tick_counts_at_the_next_decision, test_team_waves_follow_the_softer_objective, test_detour_returns_to_the_softer_objective, test_defence_at_exactly_def_reach_counts, test_softer_takes_best_score_not_first_or_nearest, test_retarget_follows_br5_order_not_id, test_route_points_every_8_cells, test_defence_route_starts_at_team_mean_rally, test_br7_data_share_and_lapse, test_br7_hold_starts_at_wave_one, test_br7_barracks_spends_only_the_rest, test_br7_hold_ends_at_the_share, test_br7_hold_lapses_after_hold_lapse_without_income, test_br7_hold_kept_while_income_rises, test_br7_lowest_factory_id_buys, test_br7_rebuild_hold_while_builder_lives, test_br7_rebuild_hold_only_while_short_of_the_price, test_br7_factory_refused_for_another_reason_does_not_hold, test_br7_lapse_clock_sees_income_after_a_buy, test_br8_wave_marches_at_its_slowest_speed, test_br8_detour_goes_uncapped_and_the_return_is_capped, test_bot_line_shows_each_field, test_bot_line_after_launch_counts_exactly, test_bot_line_late_and_gone, test_bot_line_leaves_state_and_memory, test_bot_line_counts_ready_against_guarded_target]
+	return [test_bot_collector_quota_per_supply_centre, test_bot_seat_idle_unit_ignores_enemy_beyond_reach, test_no_enemy_building_attack_before_first_wave, test_wave_gaps_90_then_60, test_wave_leaves_when_ready_cost_reaches_target, test_wave_size_counts_unit_cost_not_count, test_unit_cost_is_build_list_mean, test_wave_take_alternates_vehicles_and_infantry, test_wave_take_goes_on_with_the_other_kind_when_one_runs_out, test_wave_stops_at_exact_target, test_wave_capped_by_cost_rest_guards_home, test_wave_zero_takes_at_most_16, test_wave_leaves_at_wait_cap, test_nothing_ready_at_wait_cap_leaves_with_first_ready, test_late_arrival_waits_for_next_wave, test_wave_targets_grow_then_hold_at_32, test_attack_tick_gates_gather, test_released_by_timer_size_wait_cap, test_bot_without_building_launches_no_wave, test_team_bots_leave_within_one_round, test_team_wave_takes_from_every_live_bot, test_team_target_sums_cost_of_live_bots, test_teammate_without_first_decision_not_counted, test_team_waves_share_objective, test_defeated_enemy_with_defence_is_no_victim, test_team_waves_alternate_human_target, test_three_enemies_least_recent_first, test_objective_repicked_once_for_team, test_detouring_wave_returns_to_team_objective, test_lone_bot_is_team_of_one, test_dead_teammate_does_not_hold_clock, test_last_live_joiner_takes_up_to_left, test_rally_units_sent_to_defend_skip_the_join, test_team_forms_on_either_side_of_due, test_released_by_is_first_team_decision, test_dead_teammate_decision_keeps_released_by_timer, test_stale_joiner_does_not_join_the_old_wave, test_repick_skips_a_defeated_players_defence, test_team_share_covers_what_mates_cannot, test_team_share_with_three_bots_does_not_hang_on_joiner_order, test_unhit_wave_ignores_enemy_unit_in_defence_radius, test_hit_wave_takes_best_scored_armed_enemy_within_reach, test_detour_scores_units_and_buildings_together, test_unarmed_enemy_is_never_a_detour, test_detour_is_measured_from_the_hit_units, test_unit_death_counts_as_a_hit, test_hit_without_candidate_carries_on, test_detour_ends_when_target_dies, test_detour_ends_after_calm_without_a_hit, test_detour_is_kept_while_hits_continue, test_objective_dies_during_detour, test_detour_target_dies_the_tick_it_is_chosen, test_two_waves_hit_at_once_detour_separately, test_kiter_is_let_go_then_taken_after_let_go_ticks, test_defence_near_objective_raises_target, test_defence_on_route_raises_target, test_defence_raises_target_by_def_units_times_unit_cost, test_wave_zero_not_raised_by_defence, test_softer_objective_when_target_unmet, test_no_soft_objective_goes_anyway, test_unfinished_defence_not_counted, test_defence_completing_in_the_judging_tick_counts_at_the_next_decision, test_team_waves_follow_the_softer_objective, test_detour_returns_to_the_softer_objective, test_defence_at_exactly_def_reach_counts, test_softer_takes_best_score_not_first_or_nearest, test_retarget_follows_br5_order_not_id, test_route_points_every_8_cells, test_defence_route_starts_at_team_mean_rally, test_br7_data_share_and_lapse, test_br7_hold_starts_at_wave_one, test_br7_barracks_spends_only_the_rest, test_br7_hold_ends_at_the_share, test_br7_hold_lapses_after_hold_lapse_without_income, test_br7_hold_kept_while_income_rises, test_br7_lowest_factory_id_buys, test_br7_rebuild_hold_while_builder_lives, test_br7_rebuild_hold_only_while_short_of_the_price, test_br7_factory_refused_for_another_reason_does_not_hold, test_br7_lapse_clock_sees_income_after_a_buy, test_heavy_building_waits_for_wave_zero, test_lone_bot_first_tank_as_before_heavies, test_factory_class_buys_heavy_every_third, test_factory_waits_for_heavy_pick, test_lone_bot_buys_heavies_after_its_building, test_br8_wave_marches_at_its_slowest_speed, test_br8_detour_goes_uncapped_and_the_return_is_capped, test_bot_line_shows_each_field, test_bot_line_after_launch_counts_exactly, test_bot_line_late_and_gone, test_bot_line_leaves_state_and_memory, test_bot_line_counts_ready_against_guarded_target]
 
 func _world() -> RefCounted:
 	var sim = Simulation.new([], Vector2i(48, 32))
@@ -192,10 +192,11 @@ func test_unit_cost_is_build_list_mean(runner) -> bool:
 	runner.check(Skirmish.faction_unit_cost("usa") == 531 and Skirmish.faction_unit_cost("china") == 512 and Skirmish.faction_unit_cost("frc") == 387, "BR3 unit cost is USA 531, China 512, FRC 387, got %d, %d, %d" % [Skirmish.faction_unit_cost("usa"), Skirmish.faction_unit_cost("china"), Skirmish.faction_unit_cost("frc")])
 	for faction: String in ["usa", "china", "frc"]:
 		var kinds: Array = []
-		for producer: String in Registry.faction(faction).units_for: kinds.append_array(Registry.faction(faction).units_for[producer])
+		for producer: String in Registry.faction(faction).units_for:
+			if not Registry.faction(faction).bot_after_first_wave.has(producer): kinds.append_array(Registry.faction(faction).units_for[producer])
 		var sum: int = 0
 		for kind: String in kinds: sum += floori(Registry.kind(kind).cost / float(Registry.kind(kind).get("quantity", 1)))
-		runner.check(Skirmish.faction_unit_cost(faction) == floori(sum / float(kinds.size())), "BR3 %s unit cost is the integer mean over its units_for kinds" % faction)
+		runner.check(Skirmish.faction_unit_cost(faction) == floori(sum / float(kinds.size())) and not kinds.has(faction + "_heavy_tank"), "BR3 %s unit cost is the integer mean over its units_for kinds, leaving out the buildings that wait for wave 0 (the heavy)" % faction)
 	runner.check(Skirmish.unit_cost("china_rifle_infantry") == 150 and Skirmish.unit_cost("usa_tank") == 900, "BR3 a Militia order of two costs 150 per unit, a tank 900")
 	return true
 
@@ -1425,6 +1426,80 @@ func test_br7_lapse_clock_sees_income_after_a_buy(runner) -> bool:
 	runner.check(trained == first + Skirmish.HOLD_LAPSE + Skirmish.DECISION_TICKS, "BR7 income equal to the collector's price is still income: the lapse clock restarts at the next held decision and the barracks buys at tick %d, got %d" % [first + Skirmish.HOLD_LAPSE + Skirmish.DECISION_TICKS, trained])
 	return true
 
+const HEAVY_BASE := ["usa_power_plant", "usa_supply_center", "usa_barracks", "usa_factory", "usa_heavy_factory"]
+const LINE_FIRST_TANK_TICK: int = 2402
+const HEAVY_RUN_TICKS: int = 18000
+const HEAVY_WAIT_TICKS: int = 1800
+
+func _builds(sim: RefCounted) -> Array:
+	return sim.snapshot().pending_commands.filter(func(command: Dictionary) -> bool: return command.player == SEAT and command.type == "build").map(func(command: Dictionary) -> String: return command.building_kind)
+
+func test_heavy_building_waits_for_wave_zero(runner) -> bool:
+	var early: RefCounted = _br7(5000, BASE, 2, true)
+	stock(early, SEAT, "usa_builder", 1)
+	_decide_br7(early)
+	runner.check(_builds(early).is_empty(), "BR9 before the team's wave 0 has launched the bot does not start the heavy building, though its builder is idle and it holds 5,000, got %s" % [_builds(early)])
+	var later: RefCounted = _br7(5000, BASE, 2)
+	stock(later, SEAT, "usa_builder", 1)
+	_decide_br7(later)
+	runner.check(_builds(later) == ["usa_heavy_factory"], "BR9 once wave 0 has launched the heavy building is the next build, got %s" % [_builds(later)])
+	return true
+
+func test_lone_bot_first_tank_as_before_heavies(runner) -> bool:
+	var sim = Skirmish.create()
+	var first: int = -1
+	while first < 0 and sim.tick() < Skirmish.FIRST_WAVE_TICK:
+		Skirmish.issue_opponent(sim)
+		sim.step()
+		if sim.snapshot().entities.any(func(unit: Dictionary) -> bool: return unit.owner == SEAT and unit.kind == "usa_tank"): first = sim.tick()
+	runner.check(first == LINE_FIRST_TANK_TICK, "BR9 a lone USA bot's first tank stands at tick %d, as before the heavy building existed, got %d" % [LINE_FIRST_TANK_TICK, first])
+	return true
+
+func test_factory_class_buys_heavy_every_third(runner) -> bool:
+	var sim: RefCounted = _br7(20000, HEAVY_BASE, 2)
+	stock(sim, SEAT, "usa_collector", 3)
+	var bought: Array = []
+	while sim.tick() < 4000 and bought.size() < 6:
+		if Skirmish.decides(sim.tick(), SEAT): bought.append_array(_decide_br7(sim).filter(func(kind: String) -> bool: return Registry.kind(kind).get("class", "") == "vehicle"))
+		sim.step()
+	runner.check(bought.slice(0, 6) == ["usa_heavy_tank", "usa_tank", "usa_light_vehicle", "usa_heavy_tank", "usa_tank", "usa_light_vehicle"], "BR9 once the heavy building stands the heavy is due first, then two line vehicles (least owned) per heavy, the building not due waiting, got %s" % [bought])
+	return true
+
+# A lone USA bot against an idle seat; its waves are removed at launch (_play) so the idle seat survives. Vehicles are listed in the order they first stand.
+func test_lone_bot_buys_heavies_after_its_building(runner) -> bool:
+	var sim = Skirmish.create()
+	var rec: Dictionary = _log()
+	var placed: int = -1
+	var done: int = -1
+	var seen := {}
+	var vehicles: Array = []
+	while sim.tick() < HEAVY_RUN_TICKS and not sim.match_over():
+		_play(sim, rec, sim.tick() + Skirmish.DECISION_TICKS)
+		var snap: Dictionary = sim.snapshot()
+		for building: Dictionary in snap.buildings:
+			if building.owner != SEAT or building.kind != "usa_heavy_factory": continue
+			if placed < 0: placed = sim.tick()
+			if done < 0 and building.completed: done = sim.tick()
+		for unit: Dictionary in snap.entities:
+			if unit.owner != SEAT or seen.has(unit.id) or Registry.kind(unit.kind).get("class", "") != "vehicle" or Registry.is_builder(unit.kind) or not Registry.collects(unit.kind).is_empty(): continue
+			seen[unit.id] = true
+			vehicles.append([sim.tick(), unit.kind])
+	var launched: int = rec.launches[0].tick if not rec.launches.is_empty() else -1
+	var after: Array = vehicles.filter(func(entry: Array) -> bool: return entry[0] > done).map(func(entry: Array) -> String: return entry[1])
+	runner.check(sim.tick() >= HEAVY_RUN_TICKS and launched > 0 and placed > launched and done > placed, "BR9 the heavy building is placed after wave 0 left (tick %d) and finished, got placed %d, done %d, run to %d" % [launched, placed, done, sim.tick()])
+	var first: Array = vehicles.filter(func(entry: Array) -> bool: return entry[1] == "usa_heavy_tank")
+	runner.check(not first.is_empty() and first[0][0] - done <= HEAVY_WAIT_TICKS, "BR9 the first heavy stands within %d ticks of its building, got %s, building done at %d" % [HEAVY_WAIT_TICKS, first.slice(0, 1), done])
+	runner.check(after.size() >= 6 and absi(after.count("usa_heavy_tank") * 3 - after.size()) <= 2, "BR9 from then on about one vehicle in three is a heavy, got %s" % [after])
+	return true
+
+func test_factory_waits_for_heavy_pick(runner) -> bool:
+	var sim: RefCounted = _br7(1000, HEAVY_BASE, 4)
+	stock(sim, SEAT, "usa_collector", 3)
+	stock(sim, SEAT, "usa_tank", 1)
+	stock(sim, SEAT, "usa_light_vehicle", 1)
+	runner.check(_decide_br7(sim).is_empty(), "BR9 with the heavy the pick and 1,000 credits, short of its 1,100 but enough for a tank, nothing is bought: the bot saves for the heavy, got %s" % [_produced(sim)])
+	return true
+
 # Four scouts (2.4 cells/s) and riflemen (0.8) launched as one wave; the scouts pull ahead.
 func _split(sim: RefCounted, rec: Dictionary) -> Array:
 	_ready(sim, "usa_light_vehicle", 4)
@@ -1531,11 +1606,12 @@ func test_bot_line_after_launch_counts_exactly(runner) -> bool:
 	for unit: Dictionary in _army(sim):
 		if not stocked.has(unit.id): sim.remove_object(unit.id)
 	_play(sim, rec, Skirmish.FIRST_WAVE_TICK + 2 * Skirmish.DECISION_TICKS)
+	while _producer_entries(sim).all(func(entry: String) -> bool: return entry.ends_with(":-")) and sim.tick() < Skirmish.FIRST_WAVE_TICK + 6000:
+		_play(sim, rec, sim.tick() + Skirmish.DECISION_TICKS)
 	var home: Array = _army(sim)
 	var vehicles: int = home.filter(func(unit: Dictionary) -> bool: return Registry.kind(unit.kind).get("class", "") == "vehicle").size()
 	var ready: int = 0
-	for unit: Dictionary in home:
-		if stocked.has(unit.id): ready += Skirmish.unit_cost(unit.kind)
+	for unit: Dictionary in home: ready += Skirmish.unit_cost(unit.kind)
 	var due: int = _memory(sim).due
 	runner.check((due - sim.tick()) % Skirmish.TICKS_PER_SECOND != 0, "BL1 the timer check needs a tick that is not a whole second from due")
 	var heads: Array = _producer_entries(sim).filter(func(entry: String) -> bool: return not entry.ends_with(":-"))

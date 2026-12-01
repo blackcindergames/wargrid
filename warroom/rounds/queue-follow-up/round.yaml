@@ -1,4 +1,5 @@
 # yaml-language-server: $schema=../round.schema.json
+closed: 2026-11-23
 title: 'Queue follow-up: production panel, cancel, glyphs, arrival pulse'
 intro: >-
   Blocks the queue follow-up package; nothing of it is built yet. Every picture is your draft v2 of the

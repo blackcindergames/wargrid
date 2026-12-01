@@ -4,6 +4,7 @@ const Simulation = preload("res://scripts/simulation/simulation.gd")
 const Definitions = preload("res://scripts/simulation/economy_definitions.gd")
 const Construction = preload("res://scripts/simulation/construction.gd")
 const Combat = preload("res://scripts/simulation/combat.gd")
+const Salvage = preload("res://scripts/simulation/salvage.gd")
 const Profiler = preload("res://scripts/debug/profiler.gd")
 const MapData = preload("res://scripts/simulation/map_data.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
@@ -39,11 +40,12 @@ static func unit_cost(kind: String) -> int:
 	@warning_ignore("integer_division")
 	return int(row.get("cost", 0)) / int(row.get("quantity", 1))
 
-# Integer mean over the faction's build list, never scaled.
+# Integer mean over what the opening can build, never scaled: leaving out the heavy keeps every wave target as before the heavies.
 static func faction_unit_cost(faction_id: String) -> int:
 	var kinds: Array = []
 	var producers: Dictionary = Registry.faction(faction_id).units_for
-	for producer: String in producers: kinds.append_array(producers[producer])
+	for producer: String in producers:
+		if not Registry.faction(faction_id).bot_after_first_wave.has(producer): kinds.append_array(producers[producer])
 	@warning_ignore("integer_division")
 	return _cost_sum(kinds) / kinds.size()
 
@@ -141,7 +143,8 @@ static func _decide(sim: RefCounted, player: int, attack_tick: int, state: Dicti
 	_observe(ctx, state, wave_clock)
 	var buildings: Array = state.buildings.filter(func(building: Dictionary) -> bool: return building.owner == player)
 	var faction: String = _faction(state, player)
-	_build(ctx, state, buildings, faction)
+	ctx.faction = faction
+	_build(ctx, state, buildings, faction, wave_clock.wave > 0)
 	_produce(ctx, state, buildings, faction, wave_clock)
 	var defending: Dictionary = _defend(ctx, state, buildings)
 	_scout(ctx, state, _bot(sim, player), wave_clock, defending)
@@ -157,7 +160,7 @@ static func _send(ctx: Dictionary, payload: Dictionary) -> bool:
 	ctx.sequence += 1
 	return true
 
-static func _build(ctx: Dictionary, state: Dictionary, buildings: Array, faction: String) -> void:
+static func _build(ctx: Dictionary, state: Dictionary, buildings: Array, faction: String, late: bool) -> void:
 	var builder: int = -1
 	for unit: Dictionary in state.entities:
 		if unit.owner == ctx.player and Registry.is_builder(unit.kind) and not unit.has("hole_id"):
@@ -168,7 +171,7 @@ static func _build(ctx: Dictionary, state: Dictionary, buildings: Array, faction
 		if building.completed or building.has("hole_id"): continue
 		if building.builder_id == null: _send(ctx, {"type": "resume_build", "builder_id": builder, "building_id": building.id})
 		return
-	var kind: String = _first_missing(buildings, faction)
+	var kind: String = _first_missing(buildings, faction, late)
 	if kind.is_empty(): return
 	var cost: int = Definitions.building(kind).cost
 	var site: Vector2i = _slot(ctx.sim, kind, ctx.player)
@@ -199,8 +202,9 @@ static func _site_lit(ctx: Dictionary, state: Dictionary, kind: String, site: Ve
 		if state.fog[cell.y * width + cell.x] != 1: return false
 	return true
 
-static func _first_missing(buildings: Array, faction: String) -> String:
+static func _first_missing(buildings: Array, faction: String, late: bool) -> String:
 	for kind: String in build_order(faction):
+		if not late and Registry.faction(faction).bot_after_first_wave.has(kind): continue
 		if not buildings.any(func(building: Dictionary) -> bool: return building.kind == kind or building.get("rebuild", {}).get("kind") == kind): return kind
 	return ""
 
@@ -218,7 +222,7 @@ static func _produce(ctx: Dictionary, state: Dictionary, buildings: Array, facti
 	for building: Variant in buildings:
 		if not building.completed or not building.queue.is_empty(): continue
 		var row: Dictionary = Registry.kind(building.kind)
-		var kind: String = unit_for(faction, building.kind, owned)
+		var kind: String = _unit_pick(faction, building.kind, buildings, owned, _bot(ctx.sim, ctx.player))
 		var collector: String = _collector_kind(row)
 		if row.produces.has(start_unit) and replace_builder: kind = start_unit
 		elif not collector.is_empty() and owned.count(collector) + queued.count(collector) < per_depot * depots: kind = collector
@@ -235,6 +239,10 @@ static func _buy(ctx: Dictionary, building: Dictionary, kind: String, owned: Arr
 	if ctx.credits < cost or not _send(ctx, {"type": "produce", "building_id": building.id, "unit_kind": kind}): return false
 	ctx.credits -= cost
 	owned.append(kind)
+	var faction: Dictionary = Registry.faction(ctx.faction)
+	var bot: Dictionary = _bot(ctx.sim, ctx.player)
+	if faction.bot_after_first_wave.has(building.kind): bot.line_before_heavy = faction.bot_line_per_heavy
+	elif _is_factory(ctx.faction, building.kind): bot.line_before_heavy = bot.get("line_before_heavy", 0) - 1
 	return true
 
 # BR7, from wave 1: an idle factory short of its pick's price holds the credits while vehicles are short of the faction's share of army value, and a lost factory is saved for while the builder lives and its price is not met; a hold lapses for one decision after HOLD_LAPSE ticks without income.
@@ -249,13 +257,14 @@ static func _spend_rest(ctx: Dictionary, rest: Array, buildings: Array, faction:
 		if not _is_army(entry[0]): continue
 		army += entry[1]
 		if _is_vehicle(entry[0]): vehicles += entry[1]
-	var missing: String = _first_missing(buildings, faction)
+	var missing: String = _first_missing(buildings, faction, true)
 	var held: bool = has_builder and _is_factory(faction, missing) and ctx.credits < Definitions.building(missing).cost
 	var bought := {}
 	for building: Dictionary in rest:
 		if held or vehicles * 100 >= share * army: break
 		if not _is_factory(faction, building.kind): continue
-		var pick: String = unit_for(faction, building.kind, owned)
+		var pick: String = _unit_pick(faction, building.kind, buildings, owned, _bot(ctx.sim, ctx.player))
+		if pick.is_empty(): continue
 		if not _buy(ctx, building, pick, owned):
 			if ctx.credits >= Definitions.unit(pick).cost: continue
 			held = true
@@ -268,7 +277,7 @@ static func _spend_rest(ctx: Dictionary, rest: Array, buildings: Array, faction:
 	bot.erase("hold_credits")
 	for building: Dictionary in rest:
 		if bought.has(building.id): continue
-		var kind: String = unit_for(faction, building.kind, owned)
+		var kind: String = _unit_pick(faction, building.kind, buildings, owned, _bot(ctx.sim, ctx.player))
 		if not kind.is_empty(): _buy(ctx, building, kind, owned)
 
 # The lapse clock restarts whenever credits rose since the last held decision; stored after this decision's buys, so a buy never hides income.
@@ -285,6 +294,13 @@ static func _is_vehicle(kind: String) -> bool:
 
 static func _is_factory(faction: String, kind: String) -> bool:
 	return Registry.faction(faction).units_for.get(kind, []).any(_is_vehicle)
+
+# Decision 15-3: once the heavy building stands, every bot_line_per_heavy line vehicles are followed by a heavy, and the factory not due waits.
+static func _unit_pick(faction: String, producer: String, buildings: Array, owned: Array, bot: Dictionary) -> String:
+	var late: Array = Registry.faction(faction).bot_after_first_wave
+	var heavy_up: bool = buildings.any(func(building: Dictionary) -> bool: return late.has(building.kind) and building.completed and not building.has("hole_id") and _is_factory(faction, building.kind))
+	if heavy_up and _is_factory(faction, producer) and late.has(producer) != (bot.get("line_before_heavy", 0) <= 0): return ""
+	return unit_for(faction, producer, owned)
 
 static func _collector_kind(row: Dictionary) -> String:
 	if not row.receives_supply: return ""
@@ -413,19 +429,30 @@ static func _waving(bot: Dictionary) -> Dictionary:
 		for id: int in wave.ids: waving[id] = true
 	return waving
 
-# Idle units outside any wave, split by whether they already stand at the rally.
-static func _rally_split(bot: Dictionary, mine: Dictionary, skip: Dictionary, rally: Vector2) -> Dictionary:
+# Idle units outside any wave, split by whether they already stand at the rally; a salvager on a fetch trip or beside a free crate stays out.
+static func _rally_split(bot: Dictionary, mine: Dictionary, skip: Dictionary, rally: Vector2, crates: Array) -> Dictionary:
 	var waving: Dictionary = _waving(bot)
 	var ready: Array = []
 	var walking: Array = []
 	for id: int in mine:
-		if waving.has(id) or skip.has(id) or not _idle(mine[id]): continue
+		if waving.has(id) or skip.has(id) or not _idle(mine[id]) or _salvaging(mine[id], crates): continue
 		(ready if _at_rally(mine[id].position, rally) else walking).append(id)
 	return {"ready": ready, "walking": walking}
 
+# shortcut: ignores the unit's failed-crate list and the guarded check, so it may skip the rally until an unfetched crate expires (about 1000 ticks), upgrade when bots idle there in play.
+static func _salvaging(unit: Dictionary, crates: Array) -> bool:
+	if unit.combat.fetching: return true
+	if not unit.combat.tier_up: return false
+	var limit: float = Salvage.FETCH_RADIUS * Salvage.FETCH_RADIUS
+	for crate: Dictionary in crates:
+		var dx: float = unit.position[0] - (crate.cell[0] + 0.5)
+		var dy: float = unit.position[1] - (crate.cell[1] + 0.5)
+		if dx * dx + dy * dy <= limit and not crate.has("claimed_by"): return true
+	return false
+
 static func _gather(ctx: Dictionary, state: Dictionary, bot: Dictionary, mine: Dictionary, enemies: Array, skip: Dictionary, clock: Dictionary) -> void:
 	var rally: Vector2 = _rally(ctx.sim, ctx.player)
-	var split: Dictionary = _rally_split(bot, mine, skip, rally)
+	var split: Dictionary = _rally_split(bot, mine, skip, rally, state.get("crates", []))
 	if not split.walking.is_empty(): _send(ctx, {"type": "move", "entity_ids": split.walking, "target": [rally.x, rally.y]})
 	_wave(ctx, state, bot, mine, enemies, split.ready, clock)
 
@@ -615,7 +642,7 @@ static func _joiners(ctx: Dictionary, live: Array[int]) -> Array:
 	others.sort_custom(func(a: int, b: int) -> bool: return next_decision(ctx.tick, a) < next_decision(ctx.tick, b))
 	return others
 
-# Ready units of the live teammates, counted before they decide; their own _defend may still take some at the join.
+# Ready units of the live teammates, counted before they decide (salvagers left out, as _rally_split does); their own _defend may still take some at the join.
 static func _mates_ready(ctx: Dictionary, state: Dictionary, live: Array) -> Array:
 	var rallies := {}
 	var waving := {}
@@ -625,8 +652,9 @@ static func _mates_ready(ctx: Dictionary, state: Dictionary, live: Array) -> Arr
 		for wave: Dictionary in _bot(ctx.sim, player).waves:
 			for id: int in wave.ids: waving[id] = true
 	var kinds: Array = []
+	var crates: Array = state.get("crates", [])
 	for unit: Dictionary in state.entities:
-		if not rallies.has(unit.owner) or waving.has(unit.id) or not _idle(unit): continue
+		if not rallies.has(unit.owner) or waving.has(unit.id) or not _idle(unit) or _salvaging(unit, crates): continue
 		if _at_rally(unit.position, rallies[unit.owner]): kinds.append(unit.kind)
 	return kinds
 
@@ -891,7 +919,7 @@ static func _home_text(bot: Dictionary, mine: Dictionary) -> String:
 
 # The target is the number _form compares: the plain one until an enemy building gives it guards.
 static func _ready_text(ctx: Dictionary, state: Dictionary, bot: Dictionary, mine: Dictionary, clock: Dictionary, live: Array[int]) -> String:
-	var ready: Array = _rally_split(bot, mine, {}, _rally(ctx.sim, ctx.player)).ready
+	var ready: Array = _rally_split(bot, mine, {}, _rally(ctx.sim, ctx.player), state.get("crates", [])).ready
 	var kinds: Array = ready.map(func(id: int) -> String: return mine[id].kind)
 	kinds.append_array(_mates_ready(ctx, state, live))
 	var scan: Dictionary = _scan_target(ctx, state, _enemies(ctx, state), clock, live)

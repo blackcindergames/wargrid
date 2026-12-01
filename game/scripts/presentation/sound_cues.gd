@@ -22,6 +22,10 @@ const CUES := {
 	"china_launch": {"shares": "launch", "sound": "explosion", "limit": 4, "pitch": 1.5, "jitter": 0.0, "gain_db": -6.0, "ui": false, "licensed": "china_launch"},
 	"frc_launch": {"shares": "launch", "sound": "explosion", "limit": 4, "pitch": 1.5, "jitter": 0.0, "gain_db": -6.0, "ui": false, "licensed": "frc_launch"},
 	"usa_battery": {"shares": "launch", "sound": "explosion", "limit": 4, "pitch": 1.5, "jitter": 0.0, "gain_db": -6.0, "ui": false, "licensed": "usa_battery"},
+	"laser": {"shares": "carbine", "sound": "carbine", "limit": 4, "pitch": 2.0, "jitter": 0.0, "gain_db": -3.0, "ui": false},
+	# Gains put the tier-up near cannon loudness and credits about 5 LU under it, since credits repeat at the top tier.
+	"salvage": {"sound": "salvage_upgrade", "limit": 2, "pitch": 1.0, "jitter": 0.0, "gain_db": -10.0, "ui": false},
+	"salvage_credits": {"shares": "salvage", "sound": "salvage_credits", "limit": 2, "pitch": 1.0, "jitter": 0.0, "gain_db": -25.0, "ui": false},
 	"impact": {"sound": "explosion", "limit": 4, "pitch": 1.0, "jitter": 0.0, "gain_db": 0.0, "ui": false, "licensed": "impact"},
 	"infantry_death": {"sound": "infantry_death", "limit": 3, "pitch": 1.0, "jitter": 0.0, "gain_db": 0.0, "ui": false},
 	"vehicle_death": {"sound": "vehicle_death", "limit": 4, "pitch": 1.0, "jitter": 0.05, "gain_db": 0.0, "ui": false, "licensed": "vehicle_death"},
@@ -34,7 +38,7 @@ const CUES := {
 }
 
 # No catch-all: a new weapon needs a row (spec section 2).
-const SHOT_BY_WEAPON := {"rifle": "rifle_burst", "militia_gun": "carbine", "scout_gun": "usa_mg", "pickup_gun": "frc_mg", "tunnel_gun": "frc_mg", "rotary_gun": "china_rotary", "rotary_tower_gun": "china_rotary_tower", "cannon": "cannon", "pickup_cannon": "frc_cannon", "light_tank_gun": "frc_cannon", "light_tank_gun_plus": "frc_cannon", "rocket": "launch", "battery": "usa_battery", "pickup_rocket": "frc_launch"}
+const SHOT_BY_WEAPON := {"rifle": "rifle_burst", "sapper_charge": "vehicle_death", "militia_gun": "carbine", "scout_gun": "usa_mg", "pickup_gun": "frc_mg", "tunnel_gun": "frc_mg", "rotary_gun": "china_rotary", "rotary_tower_gun": "china_rotary_tower", "cannon": "cannon", "pickup_cannon": "frc_cannon", "light_tank_gun": "frc_cannon", "light_tank_gun_plus": "frc_cannon", "rocket": "launch", "battery": "usa_battery", "pickup_rocket": "frc_launch", "twin_gun": "china_cannon", "scrap_gun": "frc_cannon", "scrap_gun_1": "frc_cannon", "scrap_gun_2": "frc_cannon"}
 # Zero Hour gives every faction its own fire sound; these weapons are shared between factions here.
 const SHOT_BY_FACTION := {"frc": {"rifle": "frc_rifle", "rocket": "frc_launch"}, "china": {"cannon": "china_cannon", "rocket": "china_launch"}}
 const SHOT_BY_DAMAGE := {"small_arms": "carbine", "rapid_fire": "carbine", "gattling": "carbine", "armor_piercing": "cannon", "infantry_missile": "launch", "explosion": "launch"}

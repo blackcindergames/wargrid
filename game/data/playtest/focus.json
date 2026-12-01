@@ -1,4 +1,35 @@
 [
+ {"id": "p15-sapper", "title": "The Sapper",
+  "new": ["The FRC Barracks trains the Sapper (200, key E). It runs at its target and blows up on contact: 500 damage to everything within a small ring around it, itself included.", "The blast hurts your own units too, but never your other Sappers, so a pack does not set itself off. An enemy Sapper in the ring dies.", "Bots do not train Sappers yet.", "The Sapper is a small robot with a glowing chest core, and its build button has its own picture.", "Known, not new: it only blows up by its own attack; shooting it dead does not set it off."],
+  "try": [
+   {"id": "setup", "text": "Play FRC against a China bot on Dry Wells"},
+   {"id": "tank", "text": "Send three Sappers at a tank or a Twin-Gun Tank"},
+   {"id": "infantry", "text": "Send one Sapper into a group of enemy infantry"},
+   {"id": "building", "text": "Send one Sapper at an enemy building"},
+   {"id": "parked", "text": "Park two Sappers next to your own tank and let the bot attack them"}
+  ],
+  "questions": [
+   {"id": "blast_seen", "text": "Could you see and hear where each Sapper blew up?"},
+   {"id": "reached", "text": "Did your Sappers reach their targets under fire, and how many died on the way?"},
+   {"id": "own_losses", "text": "Did the blast hurt your own units when you did not expect it?"},
+   {"id": "worth_it", "text": "Was a Sapper worth its 200?"}
+  ]},
+ {"id": "p15-heavies", "title": "Heavy tanks",
+  "new": ["Each faction has a heavy tank, built in its own building once your vehicle factory stands: USA Armor Works (Heavy Tank), China Tank Arsenal (Twin-Gun Tank), FRC Scrap Yard (Scrap Tank). The building costs 2000 and takes 45 seconds; the enemy can see it go up.", "The Scrap Tank's gun grows with salvage: when FRC units kill a vehicle it leaves a crate for about 30 seconds. Drive the Scrap Tank onto it. Two crates give the two-barrel gun, and the turret grows with each one.", "The Twin-Gun Tank is slow and hard to stop with tanks. Rocket infantry is its answer.", "The USA Heavy Tank's laser shoots down rockets fired near it.", "A salvager standing idle drives to a crate within about 3 cells by itself, while its gun can still grow. Pips beside its name show how far its gun has grown.", "The FRC Light Tank has two gun steps: one crate upgrades it, and after that crates pay credits.", "Select seven or more kinds of unit: the panel shows five rows and a +N kinds row. Click it to keep those kinds, Shift+click to drop them.", "Known, not new: the heavy buildings are stand-in shapes, and the line tanks keep their older look until the map-art redraw."],
+  "try": [
+   {"id": "setup", "text": "Play FRC against a China bot on Dry Wells"},
+   {"id": "scrap_yard", "text": "Build a Scrap Yard and note the minute your first Scrap Tank rolls out"},
+   {"id": "crate", "text": "Drive a Scrap Tank onto a crate and watch its turret grow"},
+   {"id": "twin_gun", "text": "Note the minute the bot's first Twin-Gun Tank arrives, and stop it"},
+   {"id": "laser", "text": "In a second match as USA, keep a Heavy Tank beside your army when rocket infantry attacks and watch for the beam"},
+   {"id": "more_kinds", "text": "Box-select your whole army and use the +N kinds row"}
+  ],
+  "questions": [
+   {"id": "light_tanks", "text": "Did you still build Light Tanks once Scrap Tanks were possible?"},
+   {"id": "growth_seen", "text": "Did you notice a Scrap Tank grow without looking for it?"},
+   {"id": "twin_gun_answer", "text": "Did you know how to answer the Twin-Gun Tank, and in time?"},
+   {"id": "worth_it", "text": "Did the heavy building feel worth its price and the wait?"}
+  ]},
  {"id": "p24-camera", "title": "Zoom in small steps",
   "new": ["The wheel (or a trackpad pinch) zooms in small eased steps toward the pointer, from about 32 cells across to 10.", "A match starts at the farthest view, the same for every player.", "A short middle click eases back out to that start view; a middle-drag still drags the map.", "The wheel also zooms while you place a building or drag a selection box.", "The camera stops about a quarter screen past the map edge."],
   "try": [

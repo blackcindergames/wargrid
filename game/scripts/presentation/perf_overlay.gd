@@ -59,8 +59,14 @@ func refresh_text() -> void:
 	var lines: String = "FPS %d%s\nFrame %.1f / p95 %.1f / max %.1f ms\nSim step %.2f / p95 %.2f ms\nUnits %d | Buildings %d | Tick %d | split %d%%" % [
 		Engine.get_frames_per_second(), _mode_text(), frame.last, frame.p95, frame.max, step.last, step.p95, _units, _buildings, _tick, roundi(split_share * 100.0)]
 	var more: String = str(extra.call()) if extra.is_valid() else ""
-	if not more.is_empty(): lines += "\n" + more
+	if not more.is_empty(): lines += "\n" + _fold(more)
 	text = lines
+
+# The bot line grows with every army producer, so its producers and objective go on a second line to stay beside the HUD.
+static func _fold(line: String) -> String:
+	var parts: PackedStringArray = line.split(" | ")
+	if parts.size() < 7: return line
+	return " | ".join(parts.slice(0, 5)) + "\n" + " | ".join(parts.slice(5))
 
 func _mode_text() -> String:
 	return "" if mode.is_empty() else " | Sim: " + mode.replace("-fallback", " (fallback)")

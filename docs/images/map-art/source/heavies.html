@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wargrid P15 heavies</title>
+<link rel="stylesheet" href="../../hud-v5/source/hud.css">
+<style>
+body{margin:0;background:#08090a;overflow:hidden}
+#err{position:fixed;left:0;right:0;top:0;z-index:9;background:#b3261e;color:#fff;font:600 14px ui-monospace,Menlo,monospace;padding:8px 14px;white-space:pre-wrap}
+#err:empty{display:none}
+#stage{position:relative;width:1280px;height:720px;overflow:hidden;transform-origin:0 0}
+#stage canvas{position:absolute;left:0;top:0}
+.lab{position:absolute;left:12px;font:600 12px/1.2 "Public Sans",Arial,sans-serif;color:#dfe7ec;background:rgba(8,9,10,.72);padding:3px 7px;letter-spacing:.02em}
+</style>
+</head>
+<body>
+<div id="err"></div>
+<div id="stage"><canvas id="c" width="1280" height="720"></canvas></div>
+<script>
+addEventListener('error', (e) => { document.getElementById('err').textContent += e.message + '\n'; });
+</script>
+<script src="draw.js"></script>
+<script src="heavies.js"></script>
+<script>
+'use strict';
+// Draws the P15 heavy-tank round (warroom/rounds/p15-heavies): #pic=<state>&ground=sand|dark&zoom=0.5|1|2[&scale=2].
+// The picked map-art shapes are read synchronously so a headless screenshot sees a finished frame.
+const PICKED = (() => { const x = new XMLHttpRequest(); x.open('GET', '../shapes-picked.json', false); x.send(); return JSON.parse(x.responseText); })();
+const LINE = {}; PICKED.shapes.forEach((s) => { LINE[s.id] = s; });
+const H = window.HEAVIES, P = new URLSearchParams(location.hash.slice(1));
+const state = P.get('pic') || 'china-citadel', dark = P.get('ground') === 'dark', groupZoom = +(P.get('zoom') || 1), scale = +(P.get('scale') || 1);
+const OWNER = PICKED.palette.owner_base[0];
+const GROUND = dark ? '#7b7566' : '#a88e5c';
+const SMALL = 0.66; // largest scale whose hull stays inside the line tanks' 0.5-cell reach (auditUnit)
+
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16));
+const toHex = (a) => '#' + a.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const shade = (h, k) => toHex(hex(h).map((v) => v * k));
+// Slot colours of the picked look: owner top, darkened owner, picked sides, machine, smoke, owner, skin.
+const SLOTS = [OWNER, shade(OWNER, 0.75), PICKED.palette.side, PICKED.palette.side_dark, '#8098a5', '#2a2c2e', OWNER, '#d8c8ae'];
+
+const STATES = {
+  'china-citadel': () => ({ rows: [['Heavy: ' + H.china.A.name, [H.china.A]], ['Line tank: ' + LINE.china_tank.name, [LINE.china_tank]]], faction: 'china', heavies: [H.china.A] }),
+  'china-deck': () => ({ rows: [['Heavy: ' + H.china.B.name, [H.china.B]], ['Line tank: ' + LINE.china_tank.name, [LINE.china_tank]]], faction: 'china', heavies: [H.china.B] }),
+  'china-drum': () => ({ rows: [['Heavy: ' + H.china.C.name, [H.china.C]], ['Line tank: ' + LINE.china_tank.name, [LINE.china_tank]]], faction: 'china', heavies: [H.china.C] }),
+  'size-big': () => STATES['china-citadel'](),
+  'size-cell': () => { const s = H.shrink(H.china.A, SMALL, 'china_heavy_A_cell', 3 / 3.35); return { rows: [['Heavy in one cell, line height', [s]], ['Line tank: ' + LINE.china_tank.name, [LINE.china_tank]]], faction: 'china', heavies: [s] }; },
+  'usa-wide': () => ({ rows: [['Heavy: ' + H.usa.A.name, [H.usa.A]], ['Line tank: ' + LINE.usa_tank.name, [LINE.usa_tank]]], faction: 'usa', heavies: [H.usa.A] }),
+  'usa-deck': () => ({ rows: [['Heavy: ' + H.usa.B.name, [H.usa.B]], ['Line tank: ' + LINE.usa_tank.name, [LINE.usa_tank]]], faction: 'usa', heavies: [H.usa.B] }),
+  'frc-swap': () => ({ rows: H.frc.A.map((s) => [s.name, [s]]).concat([['Line tank: ' + LINE.frc_tank.name, [LINE.frc_tank]]]), faction: 'frc', heavies: H.frc.A, tiers: true }),
+  'frc-scrap': () => ({ rows: H.frc.B.map((s) => [s.name, [s]]).concat([['Line tank: ' + LINE.frc_tank.name, [LINE.frc_tank]]]), faction: 'frc', heavies: H.frc.B, tiers: true }),
+};
+
+const cv = document.getElementById('c'), stage = document.getElementById('stage');
+cv.width = 1280 * scale; cv.height = 720 * scale; cv.style.width = '1280px'; cv.style.height = '720px';
+stage.style.transform = `scale(${scale})`;
+const g = cv.getContext('2d'); g.scale(scale, scale);
+
+function label(text, y) { const d = document.createElement('div'); d.className = 'lab'; d.textContent = text; d.style.top = y + 'px'; stage.appendChild(d); }
+
+// Ground cells with a slight per-cell shade, clipped to a band.
+function ground(y0, y1, zoom, ox, oy) {
+  g.save(); g.beginPath(); g.rect(0, y0, 1280, y1 - y0); g.clip();
+  g.fillStyle = GROUND; g.fillRect(0, y0, 1280, y1 - y0);
+  const span = Math.ceil(1280 / (32 * zoom)) + 4;
+  for (let cx = -span; cx < span; cx++) for (let cy = -span; cy < span; cy++) {
+    const x = ox + 32 * (cx - cy) * zoom, y = oy + 16 * (cx + cy) * zoom;
+    if (x < -64 * zoom || x > 1280 + 64 * zoom || y < y0 - 32 * zoom || y > y1 + 32 * zoom) continue;
+    const n = (Math.imul(cx * 73856093 ^ cy * 19349663, 2654435761) >>> 0) % 7;
+    g.fillStyle = shade(GROUND, 0.97 + n * 0.01);
+    g.beginPath(); g.moveTo(x, y - 16 * zoom); g.lineTo(x + 32 * zoom, y); g.lineTo(x, y + 16 * zoom); g.lineTo(x - 32 * zoom, y); g.closePath(); g.fill();
+  }
+  g.restore();
+}
+
+const unit = (shape, x, y, zoom, heading, turret) => drawShape(g, shape, { x, y, zoom, heading, turret, slots: SLOTS, shadow: true });
+
+function rowsBand(rows, top, rowH) {
+  ground(0, top + rows.length * rowH, 2, 640, 0);
+  rows.forEach(([name, [shape]], r) => {
+    const y = top + r * rowH + rowH * 0.62;
+    label(name, top + r * rowH + 6);
+    for (let k = 0; k < 8; k++) unit(shape, 108 + k * 150, y, 2, (k * Math.PI) / 4, (k * Math.PI) / 4);
+  });
+}
+
+// A small formation at the group zoom: the heavies among the faction's line units, turrets not all aligned.
+function group(def, top) {
+  const z = groupZoom, ox = 640 - 32 * z * 0.5, oy = top + 18 + (720 - top) / 2 - 16 * z * 9.5;
+  ground(top, 720, z, ox, oy);
+  g.fillStyle = '#08090a'; g.fillRect(0, top - 2, 1280, 2);
+  label('In a group at zoom ' + z + (def.tiers ? ' · Scrap Tanks tier 0, 1, 2 from left to right, same heading' : ''), top + 8);
+  const f = def.faction, items = [];
+  const at = (shape, cx, cy, h, t) => items.push({ shape, cx, cy, h, t: t == null ? h : t });
+  def.heavies.forEach((s, i) => at(s, 4 + i * 1.8, 4 - i * 1.8, 0.6, 0.6));
+  [[2.6, 6.4], [7.4, 3.6], [6.2, 6]].forEach(([cx, cy], i) => at(LINE[f + '_tank'], cx, cy, 0.6, 0.6 + i * 0.5));
+  [[2.4, 4.4], [4.4, 2.2]].forEach(([cx, cy]) => at(LINE[f + '_light_vehicle'], cx, cy, 0.7));
+  [[5, 7], [5.4, 7.3], [5.8, 6.9], [9, 2.6], [9.3, 3]].forEach(([cx, cy]) => at(LINE[f + '_rifle_infantry'], cx, cy, 0.6));
+  items.sort((a, b) => a.cx + a.cy - (b.cx + b.cy));
+  for (const it of items) unit(it.shape, ox + 32 * (it.cx - it.cy) * z, oy + 16 * (it.cx + it.cy) * z, z, it.h, it.t);
+}
+
+function measure(def) {
+  if (parent === window) return;
+  const top = (s) => Math.max(...s.parts.flatMap((p) => p.prims.map((q) => q.offset[2] + q.size[2])));
+  const reach = (s) => { let hull = 0, tur = 0;
+    for (let b = 0; b < 64; b++) { const a = (b * Math.PI * 2) / 64;
+      s.parts.forEach((p) => projectShape({ ...s, parts: [p] }, { heading: a, turret: a, detail: 0 }).forEach((t) => t.pts.forEach((q) => {
+        const gy = (q[1] + q[2]) / 16, gx = q[0] / 32, r = Math.hypot((gx + gy) / 2, (gy - gx) / 2);
+        if (p.angle === 'turret') tur = Math.max(tur, r); else hull = Math.max(hull, r); }))); }
+    return [hull, tur]; };
+  const rows = [];
+  def.heavies.forEach((s) => {
+    const [hull, tur] = reach(s), a = auditUnit(s), pre = def.tiers ? s.name + ': ' : '';
+    rows.push([pre + 'hull reach (line ≤ 0.5 cell)', hull.toFixed(2), hull <= 0.501]);
+    rows.push([pre + 'turret reach (line ≤ 0.75)', tur.toFixed(2), tur <= 0.751]);
+    rows.push([pre + 'paint order, 8 headings', a.issues.some((i) => /paint|hidden/.test(i)) ? 'wrong' : 'clean', !a.issues.some((i) => /paint|hidden/.test(i))]);
+    rows.push([pre + 'height (line tanks 3.0)', top(s).toFixed(2)]);
+    rows.push([pre + 'triangles at zoom 1', String(countTriangles(s, 1))]);
+  });
+  const line = LINE[def.faction + '_tank'];
+  rows.push(['Line tank triangles at zoom 1', String(countTriangles(line, 1))]);
+  parent.postMessage({ type: 'wr:measure', rows }, location.origin);
+}
+
+const def = (STATES[state] || (() => { throw new Error('unknown state ' + state); }))();
+const rowH = def.tiers ? 92 : 128, bandTop = 4;
+rowsBand(def.rows, bandTop, rowH);
+group(def, bandTop + def.rows.length * rowH + 2);
+measure(def);
+addEventListener('message', (e) => { if (e.origin === location.origin && e.source === parent && e.data?.type === 'wr:ask-measure') measure(def); });
+</script>
+</body>
+</html>

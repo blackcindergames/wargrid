@@ -50,7 +50,7 @@ Early development; the latest build is on the [Releases](https://github.com/blac
 What is done and what comes next (generated from [packages](docs/packages.md) and [STATUS](docs/STATUS.md)):
 
 <!-- roadmap:begin -->
-**23 of 49 parts done**
+**25 of 52 parts done**
 
 | | What | State |
 | --- | --- | --- |
@@ -76,8 +76,11 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 | ✅ | A lobby for every match | Done |
 | ✅ | Know what beats what | Done |
 | ✅ | Straight routes | Done |
-| ⏭ | First new units | Next |
-| 📋 | Fog of war | Planned |
+| ✅ | First new units | Done |
+| ⏭ | Shots you can see fly | Next |
+| 📋 | Tanks that leave the cliff | Planned |
+| 📋 | Bots that fight back | Planned |
+| ✅ | Fog of war | Done |
 | ✅ | A camera like Zero Hour | Done |
 | 📋 | See the whole map | Planned |
 | 📋 | Hear the whole battlefield | Planned |
@@ -112,19 +115,19 @@ Performance against the low-end budget (generated):
 
 | Area | Status | Budget used | vs last run | As of |
 | --- | --- | --- | --- | --- |
-| **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 188% | 🆕 first run | 2026-11-22 |
-| **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 108% | 🆕 first run | 2026-11-22 |
-| Drawing the screen | 🟢 OK | ████████░░ 82% | 🔻 4% better | 2026-11-30 |
-| Drawing the screen, big map (Ashfall) | 🟢 OK | ███████░░░ 77% | 🔻 2% better | 2026-11-30 |
-| Combat, normal fights | 🟢 OK | ███████░░░ 76% | 🔺 1% worse | 2026-11-30 |
-| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 55% | ➖ same | 2026-11-30 |
-| Unit movement | 🟢 OK | ████░░░░░░ 48% | 🔺 3% worse | 2026-11-30 |
-| Unit movement, slowest moments | 🟢 OK | ████░░░░░░ 42% | 🔺 1% worse | 2026-11-30 |
-| Online play overhead | 🟢 OK | █░░░░░░░░░ 11% | ➖ same | 2026-11-30 |
+| **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 180% | 🔻 4% better | 2026-12-01 |
+| **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 105% | 🔻 3% better | 2026-12-01 |
+| Drawing the screen | 🟡 Close | █████████░ 90% | 🔻 1% better | 2026-12-01 |
+| Drawing the screen, big map (Ashfall) | 🟡 Close | ████████░░ 89% | 🔺 4% worse | 2026-12-01 |
+| Combat, normal fights | 🟢 OK | ███████░░░ 78% | 🔻 5% better | 2026-12-01 |
+| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 55% | 🔻 1% better | 2026-12-01 |
+| Unit movement | 🟢 OK | ████░░░░░░ 47% | 🔻 12% better | 2026-12-01 |
+| Unit movement, slowest moments | 🟢 OK | ████░░░░░░ 43% | 🔺 2% worse | 2026-12-01 |
+| Online play overhead | 🟢 OK | █░░░░░░░░░ 11% | ➖ same | 2026-12-01 |
 
 Percent of the limit for a low-end device, estimated from this Mac, except the Steam Deck rows, which are measured on the Deck (see the ledger for how). 🔺 = used more of the limit than last run. Small changes can be run-to-run noise. As of = when that area was last measured; areas drawn from rendered runs update only at milestone gates.
 
-The two Steam Deck rows are one goal. The 3v3 match ran at 58 frames per second there on 2026-11-22, but the CPU work behind a frame must fit in 16.7 ms on most frames (p95) and 33.3 ms on the slowest (p99); the planned worker thread is the route to that, not yet measured on this build.
+The two Steam Deck rows are one goal. The 3v3 match ran at 62 frames per second there on 2026-12-01, but the CPU work behind a frame must fit in 16.7 ms on most frames (p95) and 33.3 ms on the slowest (p99); the planned worker thread is the route to that, not yet measured on this build.
 
 **Tracked, no route under the limit yet**
 
@@ -132,14 +135,14 @@ These areas are over their limit and no known change brings them under it yet, s
 
 | Area | Latest on this Mac | Recent runs → | vs recent runs | As of |
 | --- | --- | --- | --- | --- |
-| Background upkeep, huge crowds (stress) | mean 2.05 ms | ▄▃▄▃▆▅▅▄ | 🔻 2% faster | 2026-11-30 |
-| Combat, huge battles (stress) | p95 3.20 ms | ▃▃▄▄█▅▅▅ | ➖ same, +2% (noise ±41%) | 2026-11-30 |
-| Background upkeep, armies on the move (stress) | mean 1.41 ms | ▃▃▄▃▇▅▄▄ | 🔻 4% faster | 2026-11-30 |
-| Combat, big armies in the open (stress) | p95 1.96 ms | ▄▃▃▃▄▅▅▅ | ➖ same, -2% (noise ±41%) | 2026-11-30 |
-| Combat, big armies packed close (stress) | p95 1.87 ms | ▅▃▄▃▄▅▅▅ | ➖ same, +1% (noise ±41%) | 2026-11-30 |
-| 3v3 match, background upkeep (real 3v3) | mean 1.11 ms | ▄██▇█▄▃▃ | 🔻 2% faster | 2026-11-30 |
-| 3v3 match, simulation (real 3v3) | p95 2.84 ms | ▃▅▅▄█▄▄▄ | ➖ same | 2026-11-30 |
-| 3v3 match, bots and simulation (real 3v3) | p95 3.17 ms | ▄▇▇▆█▄▃▄ | ➖ same | 2026-11-30 |
+| Background upkeep, huge crowds (stress) | mean 2.10 ms | ▄▄▄▄▄▄▄▄ | 🔺 2% slower | 2026-12-01 |
+| Combat, huge battles (stress) | p95 3.17 ms | ▄▄▄▄▄▄▄▄ | ➖ same, +1% (noise ±41%) | 2026-12-01 |
+| Background upkeep, armies on the move (stress) | mean 1.46 ms | ▅▄▄▄▄▄▄▅ | 🔺 4% slower | 2026-12-01 |
+| Combat, big armies in the open (stress) | p95 1.98 ms | ▄▄▄▄▄▄▄▄ | ➖ same | 2026-12-01 |
+| Combat, big armies packed close (stress) | p95 1.89 ms | ▄▄▄▄▄▄▆▄ | ➖ same, +2% (noise ±41%) | 2026-12-01 |
+| 3v3 match, background upkeep (real 3v3) | mean 1.09 ms | ▅▄▄▄▄▄▅▄ | ➖ same | 2026-12-01 |
+| 3v3 match, simulation (real 3v3) | p95 2.42 ms | ▄▄▅▄▄▄▂▂ | 🔻 12% faster | 2026-12-01 |
+| 3v3 match, bots and simulation (real 3v3) | p95 2.81 ms | ▅▄▅▄▄▄▂▂ | 🔻 9% faster | 2026-12-01 |
 
 Details: [performance ledger](docs/reference/performance.md).
 <!-- perf-table:end -->
