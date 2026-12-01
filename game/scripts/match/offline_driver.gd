@@ -95,10 +95,13 @@ func drain() -> Array[SimPump.Note]:
 		_answers.append_array(note.issued)
 		if not note.preview.is_empty(): _preview_answer = note.preview
 		if show_bots and not note.bot_lines.is_empty(): _bot_lines = note.bot_lines
-		# A post after the end leaves the tick standing; only a note whose tick moved is a row.
-		if not note.tick_hash.is_empty() and note.tick > _last.tick: _tick_hashes.append("%d\t%s" % [note.tick, note.tick_hash])
-		_last = note
+		_file_row(note)
 	return notes
+
+# A post after the end leaves the tick standing; only a note whose tick moved is a row.
+func _file_row(note: SimPump.Note) -> void:
+	if not note.tick_hash.is_empty() and note.tick > _last.tick: _tick_hashes.append("%d\t%s" % [note.tick, note.tick_hash])
+	_last = note
 
 # The P22 dev key shows another team's fog; jobs posted from now on carry it.
 func set_view_team(team: int) -> void:
@@ -232,8 +235,11 @@ func over() -> bool:
 func leave() -> void:
 	pass
 
+# A stopped pump's completed notes still file their hash rows, so a leave keeps the last one; nothing else is read from them.
 func stop() -> void:
 	pump.stop()
+	if not pump.failure().is_empty(): return
+	for note: SimPump.Note in pump.drain(): _file_row(note)
 
 func detach() -> void:
 	pass
@@ -248,8 +254,7 @@ func match_header() -> Dictionary:
 	return {"mode": "offline", "factions": factions, "teams": teams(), "bots": []}
 
 func match_log() -> Dictionary:
-	var played: Dictionary = pump.record()
-	_read_failure()
-	var logged: Dictionary = match_header().merged({"commands": Lockstep.log_lines(played.commands)})
+	var filed: Dictionary = record()
+	var logged: Dictionary = match_header().merged({"commands": Lockstep.log_lines(filed.commands), "record": filed})
 	if not _failure.is_empty(): logged.end = "sim pump failed: " + _failure
 	return logged

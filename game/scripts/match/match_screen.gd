@@ -263,7 +263,7 @@ func _map_id() -> String:
 	return map_path.get_file().get_basename()
 
 func _match_record(header: Dictionary, lines: PackedStringArray) -> Dictionary:
-	var record: Dictionary = driver.record()
+	var record: Dictionary = header.record if header.has("record") else driver.record()
 	var played: Dictionary = _header(header).merged({"end_tick": record.tick, "end_digest": record.digest, "result": _result_text(record.match), "commands": lines, "accidental_cancels": orders.accidental_cancels, "zoom_start": default_stop, "zoom_changes": zoom_changes, "next_clicks": hud.next_clicks})
 	if record.has("tick_hashes"): played.tick_hashes = record.tick_hashes
 	return played

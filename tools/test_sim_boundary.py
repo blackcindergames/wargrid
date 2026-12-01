@@ -105,7 +105,8 @@ PUMP_COUNTS: dict[str, int] = {
     # +1 each: step reads has_room() before it builds a job or takes a tick (SB5a Task 7).
     # +3 online: step reads failure(), _end_on_failure() reads it, failure() passes it on (SB5a Task 7).
     # +1 each: adopt sets the local team's fogged view; +2 offline: the fog dev key sets and reads it (P22 Task 3).
-    "game/scripts/match/offline_driver.gd": 16,
+    # +2 offline: stop reads failure() and drains the stopped pump's hash rows; -1: match_log reads record() (SB6 Task 5b).
+    "game/scripts/match/offline_driver.gd": 17,
     # -1 online: start() reads job zero's digest from first_note, no pump.query (SB5b Task 4).
     "game/scripts/match/online_driver.gd": 17,
 }
