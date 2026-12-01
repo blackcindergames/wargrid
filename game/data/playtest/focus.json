@@ -5,7 +5,8 @@
    {"id": "setup", "text": "Play FRC against a China bot on Dry Wells"},
    {"id": "tank", "text": "Send three Sappers at a tank or a Twin-Gun Tank"},
    {"id": "infantry", "text": "Send one Sapper into a group of enemy infantry"},
-   {"id": "building", "text": "Send one Sapper at an enemy building"}
+   {"id": "building", "text": "Send one Sapper at an enemy building"},
+   {"id": "parked", "text": "Park two Sappers next to your own tank and let the bot attack them"}
   ],
   "questions": [
    {"id": "blast_seen", "text": "Could you see and hear where each Sapper blew up?"},

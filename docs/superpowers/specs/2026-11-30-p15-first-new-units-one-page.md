@@ -41,6 +41,7 @@ Already ruled out by data: the 0.9-radius Twin-Gun leaves the factory, follows t
 **Slice 4, the Sapper (15-6 to 15-9; built 2026-12-01):** the FRC Barracks trains `frc_suicide_infantry` (200, 5 s, 120 HP, speed 1.0, sight 8, vision 6, key E). Its one shot hits the target, everything within 0.72 of the Sapper and the Sapper itself, 500 explosion each, in the same volley; allied Sappers in the ring are spared, enemy ones die (15-8); no bot list has it (15-9), the faction guide lists it from the Barracks. A blast effect where it stood replaces muzzle, streak and hit; the shot plays the vehicle-death explosion. Owner match: FRC against a China bot on Dry Wells with the `p15-sapper` focus card.
 
 - **Range 0.5, a recorded departure:** Zero Hour's 1 unit (0.04 cells) failed the rider's test of reaching a standing Rifleman one cell away: attackers approach to cell centres, and a Ranger's edge (radius 0.28) sits 0.32 from the next one, so any reach below that never closes. 0.5 (reach 0.4) is the round value above it.
+- **Trigger (user, 2026-12-01):** only its own attack; crushing sets it off later; automatic blasts watched in the match ([design answers](../../reference/design-answers-2026-11-08.md#p15)).
 - **Refuted if:** Sappers die before they arrive, so nobody trains a second batch; or three Sappers kill anything at no risk; or the blast is not seen.
 
 ## Owner match 1 (user, 2026-11-30)
@@ -70,7 +71,6 @@ Further units, asked after the match; transports, the Rocket Buggy and other gro
 - **Bots:** the heavy building is the last `build_order` entry, and its `units_for` list holds the heavy only.
 - **Before the match:** a headless bot-lab count (heavy share of army value at minute 10, Light Tanks built after the Scrap Tank is available, Scrap tier-ups) and a match card that says to drive the Scrap Tank onto a crate.
 - **Kind-row cap order:** roster order unchanged (15-10), so USA and China fold their builder and collector into `+N kinds`.
-- **Sapper trigger:** only its own attack sets it off; Zero Hour also fires the death weapon on explosion, laser, burn and crush deaths (`glainfantry.ini:1438-1440`), which would add chains through enemy fire. Left out for the slice; asked after the match if the Sapper feels too safe to kill.
 - **Sapper and counters:** no counter line and no Beats or Weak entries in the guide, since counter times compare sustained fire and a weapon that fires once has none; its guide card says "Blows up beside its target · Hurts your own units nearby" instead.
 - **A pack spends only what the target needs:** a Sapper whose target already takes lethal damage earlier in the same tick does not fire, as Zero Hour deals instant damage at once (GeneralsGameCode `0f43d371d`, `Weapon.cpp:1061-1067`); without it three Sappers reaching a Battle Tank together all died for one kill (review finding, 2026-12-01).
 - **Sapper look:** a stand-in soldier with a back pack and a detonator; the card shows the Rifleman glyph. Both go to the advisory round.
