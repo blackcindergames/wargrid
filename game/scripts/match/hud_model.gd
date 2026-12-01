@@ -143,6 +143,10 @@ const COUNTER_LINES := {
 	"usa_light_vehicle": "Weak against tanks", "frc_light_vehicle": "Weak against tanks", "china_tank": "Good against infantry at full spin · Weak against tanks",
 	"usa_tank": "Beats light vehicles", "china_light_vehicle": "Beats light vehicles", "frc_tank": "Beats light vehicles",
 	"usa_heavy_tank": "Beats light vehicles · Weak against infantry", "china_heavy_tank": "Beats light vehicles · Weak against infantry", "frc_heavy_tank": "Beats light vehicles · Weak against infantry"}
+# What a new unit does that its counter line cannot say, on the cell card and in the faction guide (user, 2026-12-01).
+const ABILITY_LINES := {
+	"usa_heavy_tank": "Shoots down rockets fired near it", "china_heavy_tank": "Two shells a volley · Slow and very tough",
+	"frc_suicide_infantry": "Blows up beside its target · Hurts your own units nearby"}
 
 const SLAB_WIDTH: float = 432.0
 const SLAB_CONTENT: float = SLAB_WIDTH - 20.0

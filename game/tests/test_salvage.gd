@@ -75,12 +75,12 @@ func test_taker_priority(runner) -> bool:
 	var capped = _world()
 	var money: int = capped.spawn(1, Vector2(10.5, 10.5), "frc_rifle_infantry")
 	var full: int = capped.spawn(1, Vector2(10.5, 11.0), "frc_tank")
-	capped._entities[full].combat.tier = 2
+	capped._entities[full].combat.tier = 1
 	var cash: int = _credits(capped, 1)
 	_crate_cell(capped, [10, 10])
 	capped.step()
 	var winners: Array = capped.snapshot().combat_events.filter(func(e: Dictionary) -> bool: return e.type == "salvage").map(func(e: Dictionary) -> int: return e.unit_id)
-	runner.check(_tier(capped, full) == 2 and _credits(capped, 1) > cash and _crates(capped).is_empty() and winners == [money], "Sv10 a salvager at its top tier gets no priority: the lowest id takes the crate, got %s" % [winners])
+	runner.check(_tier(capped, full) == 1 and _credits(capped, 1) > cash and _crates(capped).is_empty() and winners == [money], "Sv10 a salvager at its top tier gets no priority: the lowest id takes the crate, got %s" % [winners])
 	var pair = _world()
 	var first: int = pair.spawn(1, Vector2(10.5, 10.5), "frc_tank")
 	var second: int = pair.spawn(1, Vector2(10.5, 11.0), "frc_light_vehicle")
@@ -96,12 +96,11 @@ func test_salvage_event(runner) -> bool:
 	sim.step()
 	var events: Array = sim.snapshot().combat_events.filter(func(e: Dictionary) -> bool: return e.type == "salvage")
 	runner.check(events == [{"type": "salvage", "tick": sim.tick() - 1, "unit_id": tank, "tier": 1, "credits": 0}], "Sv11 a tier-up raises one salvage event with credits 0, got %s" % [events])
-	sim._entities[tank].combat.tier = 2
 	var before: int = _credits(sim, 1)
 	_crate_at(sim, tank)
 	sim.step()
 	events = sim.snapshot().combat_events.filter(func(e: Dictionary) -> bool: return e.type == "salvage")
-	runner.check(events.size() == 1 and events[0].tier == 2 and events[0].credits == _credits(sim, 1) - before and events[0].credits >= 25, "Sv11 a payout raises one salvage event with the credits paid, got %s" % [events])
+	runner.check(events.size() == 1 and events[0].tier == 1 and events[0].credits == _credits(sim, 1) - before and events[0].credits >= 25, "Sv11 a payout raises one salvage event with the credits paid, got %s" % [events])
 	return true
 
 func test_fetch_and_return(runner) -> bool:
@@ -125,7 +124,7 @@ func test_fetch_range_and_eligibility(runner) -> bool:
 	var sim = _world()
 	var far: int = sim.spawn(1, Vector2(10.5, 10.5), "frc_tank")
 	var capped: int = sim.spawn(1, Vector2(20.5, 10.5), "frc_tank")
-	sim._entities[capped].combat.tier = 2
+	sim._entities[capped].combat.tier = 1
 	var money: int = sim.spawn(1, Vector2(10.5, 20.5), "frc_rifle_infantry")
 	var laborer: int = sim.spawn(1, Vector2(20.5, 20.5), "frc_builder")
 	var usa: int = sim.spawn(1, Vector2(5.5, 5.5), "usa_tank")
@@ -253,7 +252,7 @@ func test_fetch_yields_to_combat(runner) -> bool:
 func test_fetch_after_moving(runner) -> bool:
 	var sim = _world()
 	var home := Vector2(10.5, 10.5)
-	var tank: int = sim.spawn(1, Vector2(6.5, 10.5), "frc_tank")
+	var tank: int = sim.spawn(1, Vector2(6.5, 10.5), "frc_heavy_tank")
 	Fixture.send(sim, {"type": "move", "entity_ids": [tank], "target": [home.x, home.y]})
 	_run_until(sim, 300, func() -> bool: return sim._entities[tank].status == "arrived")
 	runner.check(sim._entities[tank].status == "arrived", "Sv18 the tank finished a move")
@@ -425,10 +424,11 @@ func _tier_run(runner, kind: String, expected: Array, label: String) -> void:
 	_quiet(sim, target)
 	sim._entities[target].hp = 100000000
 	_attack(sim, [salvager], target)
+	var top: int = Registry.kind(kind).weapon_tiers.size() - 1
 	for step in expected.size():
 		_crate_at(sim, salvager)
 		sim.step()
-		runner.check(sim._entities[salvager].combat.tier == mini(step + 1, 2) and _crates(sim).is_empty(), "%s crate %d: tier %d, crate consumed" % [label, step + 1, mini(step + 1, 2)])
+		runner.check(sim._entities[salvager].combat.tier == mini(step + 1, top) and _crates(sim).is_empty(), "%s crate %d: tier %d, crate consumed" % [label, step + 1, mini(step + 1, top)])
 		sim._entities[salvager].combat.next_fire_tick = 0
 		sim._entities[target].hp = 100000000
 		sim.step()
@@ -450,11 +450,11 @@ func test_weapon_salvager_tiers(runner) -> bool:
 	var tank = _world()
 	var light: int = tank.spawn(1, Vector2(10.5, 10.5), "frc_tank")
 	var money: int = _credits(tank, 1)
-	for expected in [1, 2, 2]:
+	for expected in [1, 1]:
 		_crate_at(tank, light)
 		tank.step()
 		runner.check(tank._entities[light].combat.tier == expected, "Sv5 light tank tier %d" % expected)
-	runner.check(_credits(tank, 1) - money >= 25 and _credits(tank, 1) - money <= 75, "Sv5 the light tank's third crate pays")
+	runner.check(_credits(tank, 1) - money >= 25 and _credits(tank, 1) - money <= 75, "Sv5 the light tank's second crate pays (two tiers until ground batch A, user 2026-12-01)")
 	var cannon = _world()
 	var gun: int = cannon.spawn(1, Vector2(10.5, 10.5), "frc_light_vehicle")
 	var victim: int = cannon.spawn(2, Vector2(10.5, 15.5), "usa_rifle_infantry")
@@ -469,7 +469,7 @@ func test_weapon_salvager_tiers(runner) -> bool:
 			if shot.damage == 45000: ticks.append(shot.tick)
 	runner.check(ticks.size() >= 2 and ticks[1] - ticks[0] == 30, "Sv5 tier 1 fires the cannon, 45000 every 30 ticks, got " + str(ticks))
 	_tier_run(runner, "frc_light_vehicle", [45000, 50000, 50000], "Sv5 pickup")
-	_tier_run(runner, "frc_tank", [2500, 2500, 2500], "Sv5 light tank")
+	_tier_run(runner, "frc_tank", [2500, 2500], "Sv5 light tank")
 	return true
 
 func test_money_salvagers(runner) -> bool:
@@ -762,7 +762,7 @@ func test_bot_recall_rules_for_a_salvager_beside_a_crate(runner) -> bool:
 	runner.check(sent.size() == 1, "Sv25 of two salvagers beside one crate only the one that does not drive to it goes back to the rally, got %s" % [sent])
 	var full = _bot_scene()
 	var maxed: int = full.spawn(2, Vector2(30.5, 10.5), "frc_tank")
-	full._entities[maxed].combat.tier = 2
+	full._entities[maxed].combat.tier = 1
 	_crate_cell(full, [32, 10])
 	runner.check(_recalled(full, [maxed], 150) == [maxed], "Sv25 a salvager already at its top tier beside a crate goes back to the rally")
 	return true
@@ -822,13 +822,12 @@ func test_fetch_ends_when_the_top_tier_is_reached(runner) -> bool:
 	var home := Vector2(10.5, 10.5)
 	var sim = _world()
 	var tank: int = sim.spawn(1, home, "frc_tank")
-	sim._entities[tank].combat.tier = 1
 	_crate_cell(sim, [12, 10])
 	_run_until(sim, 130, func() -> bool: return _goal(sim, tank) != null)
 	_crate_at(sim, tank)
 	sim.step()
 	sim.step()
-	runner.check(_tier(sim, tank) == 2 and sim._entities[tank].combat.crate == null, "Sv17 a fetcher that tops out on the way drops its claim, got %s" % [sim._entities[tank].combat.crate])
+	runner.check(_tier(sim, tank) == 1 and sim._entities[tank].combat.crate == null, "Sv17 a fetcher that tops out on the way drops its claim, got %s" % [sim._entities[tank].combat.crate])
 	var cash: int = _credits(sim, 1)
 	_run_until(sim, 400, func() -> bool: return _goal(sim, tank) == null)
 	runner.check(_at(sim, tank, home, 0.6) and _cells(sim) == [[12, 10]] and _credits(sim, 1) == cash, "Sv17 it goes home and leaves the first crate for another")

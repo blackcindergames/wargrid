@@ -12,6 +12,10 @@ const Shared = preload("res://scripts/simulation/definitions/shared.gd")
 
 const LAYER_GROUND := 1
 const LAYER_AIR := 2
+# Per kind, cached: no salvage tier, a tier kept for its shots, or a tier its body also draws.
+const TIER_NONE := 0
+const TIER_KEPT := 1
+const TIER_DRAWN := 2
 const DEPTH_SCALE := 1024.0
 const ID_BITS := 20
 const DEPTH_BITS := 22
@@ -86,13 +90,15 @@ static var _ring_mesh := PackedVector2Array()
 static var _ring_colors: Dictionary = {}
 static var _ring_version: int = 0
 
-# [role, layer] per unit kind; test kinds replace Registry.air_kinds, which drops the cache.
+# [role, layer, tiers] per unit kind; test kinds replace Registry.air_kinds, which drops the cache.
 static func kind_info(kind: String) -> Array:
 	if not is_same(Registry.air_kinds, _kind_air):
 		_kind_info.clear()
 		_kind_air = Registry.air_kinds
 	if not _kind_info.has(kind):
-		_kind_info[kind] = [Shapes.role(kind), LAYER_AIR if Registry.air_kinds.has(kind) else LAYER_GROUND]
+		var role: StringName = Shapes.role(kind)
+		var tiers: int = (TIER_DRAWN if Shapes.TIERED_ROLES.has(role) else TIER_KEPT) if Registry.kind(kind).has("weapon_tiers") else TIER_NONE
+		_kind_info[kind] = [role, LAYER_AIR if Registry.air_kinds.has(kind) else LAYER_GROUND, tiers]
 	return _kind_info[kind]
 
 # Roof height in px of a building kind's baked shape, for things drawn above it.
@@ -146,6 +152,7 @@ static func write_unit_item(item: Dictionary, rows: ViewRows, i: int) -> void:
 		item.rise = 1.0
 		item.boxes = 0
 		item.variant = 0
+		item.tiers = info[2]
 	item.id = rows.id[i]
 	item.owner = rows.owner[i]
 	item.anchor = Vector2(rows.x[i], rows.y[i])
@@ -154,8 +161,9 @@ static func write_unit_item(item: Dictionary, rows: ViewRows, i: int) -> void:
 	item.hp = rows.hp[i]
 	item.max_hp = rows.max_hp[i]
 	item.horde = (rows.flags[i] & ViewRows.HORDE) != 0
+	if item.tiers == TIER_NONE: return
 	item.tier = rows.tier[i]
-	if Shapes.TIERED_ROLES.has(item.role): item.variant = item.tier
+	if item.tiers == TIER_DRAWN: item.variant = item.tier
 
 static func structure_items(state: Dictionary) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []

@@ -77,7 +77,7 @@ Further units, asked after the match; transports, the Rocket Buggy and other gro
 - **Kind-row cap order:** roster order unchanged (15-10), so USA and China fold their builder and collector into `+N kinds`.
 - **Sapper and counters:** no counter line and no Beats or Weak entries in the guide, since counter times compare sustained fire and a weapon that fires once has none; its guide card says "Blows up beside its target · Hurts your own units nearby" instead.
 - **A pack spends only what the target needs:** a Sapper whose target already takes lethal damage earlier in the same tick does not fire, as Zero Hour deals instant damage at once (GeneralsGameCode `0f43d371d`, `Weapon.cpp:1061-1067`); without it three Sappers reaching a Battle Tank together all died for one kill (review finding, 2026-12-01).
-- **Sapper look:** a stand-in soldier with a back pack and a detonator; the card shows the Rifleman glyph. Both go to the advisory round.
+- **Sapper look:** look C from the Sapper round (user, 2026-12-01): a compact robot with owner-colour shoulder plates, a cream visor band and a glowing chest core; its card glyph follows the body and is confirmed in an advisory round.
 
 ## Questions for the owner
 

@@ -417,6 +417,7 @@ func horde_count() -> int:
 
 # Zero Hour draws a salvage crate only for the faction that can pick it up.
 func shown_crates() -> Array:
+	if _state.get("crates", []).is_empty(): return []
 	for player: Dictionary in _state.get("players", []):
 		if player.id == view_player and Registry.kind(Registry.faction(player.get("faction", "")).get("start_unit", "")).has("salvage"): return _state.get("crates", [])
 	return []

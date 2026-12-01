@@ -574,14 +574,11 @@ func _build_cell_card() -> void:
 	_label(head, "Name", &"HudRow").custom_minimum_size.y = CELL_CARD_LINE
 	_card_line(head, "Numbers")
 	_card_line(lines, "Reason").add_theme_color_override("font_color", get_theme_color("warn", &"Tokens"))
-	var counter: Label = _card_line(lines, "Counter")
-	counter.add_theme_color_override("font_color", get_theme_color("text", &"Tokens"))
-	var salvage: Label = _card_line(lines, "Salvage")
-	salvage.add_theme_color_override("font_color", get_theme_color("text", &"Tokens"))
-	var cancel: Label = _card_line(lines, "Cancel")
-	cancel.add_theme_color_override("font_color", get_theme_color("text", &"Tokens"))
 	# A broken line keeps the card's 20 px line pitch.
-	for label: Label in [counter, salvage, cancel]: label.add_theme_constant_override("line_spacing", roundi(CELL_CARD_LINE - counter.get_theme_font("font").get_height(13)))
+	for line_name: String in ["Ability", "Counter", "Salvage", "Cancel"]:
+		var label: Label = _card_line(lines, line_name)
+		label.add_theme_color_override("font_color", get_theme_color("text", &"Tokens"))
+		label.add_theme_constant_override("line_spacing", roundi(CELL_CARD_LINE - label.get_theme_font("font").get_height(13)))
 	_cell_card.visible = false
 
 # The card's regular 13 px lines (the picture's body text).
@@ -948,6 +945,7 @@ func _show_cell_card() -> void:
 	line.text = reason
 	var room: float = CELL_CARD_WIDTH - _cell_card.get_theme_stylebox("panel").get_minimum_size().x
 	# Too wide for the card, a line breaks between its claims, never inside one.
+	_fit_line(_cell_card.find_child("Ability", true, false), HudModel.ABILITY_LINES.get(action, ""), room, " · ", "\n")
 	_fit_line(_cell_card.find_child("Counter", true, false), HudModel.COUNTER_LINES.get(action, ""), room, " · ", "\n")
 	_fit_line(_cell_card.find_child("Salvage", true, false), HudModel.salvage_line(action), room, ", ", ",\n")
 	_fit_line(_cell_card.find_child("Cancel", true, false), _cancel_line(action), room, ": ", ":\n")
@@ -1278,21 +1276,23 @@ func _build_rows(box: BoxContainer) -> void:
 
 func _pips(parent: Control) -> BoxContainer:
 	var box: BoxContainer = _box(parent, "Pips", HBoxContainer.new(), 3)
-	for i in 3:
-		var pip := Panel.new()
-		pip.name = "Pip%d" % i
-		pip.custom_minimum_size = Vector2(PIP, PIP)
-		pip.size_flags_vertical = SIZE_SHRINK_CENTER
-		pip.mouse_filter = MOUSE_FILTER_IGNORE
-		box.add_child(pip)
 	_label(box, "Plus", &"HudRow", "+").visible = false
 	return box
 
-# Filled up to `tier`, the base gun the first pip; `flash` is the pip index drawn in `sel`, or -1.
-func _fill_pips(box: Control, tier: int, flash: int) -> void:
-	for i in 3:
+# One pip per gun tier of the kind (`count`), filled up to `tier`, the base gun the first; `flash` is the pip index drawn in `sel`, or -1.
+func _fill_pips(box: Control, count: int, tier: int, flash: int) -> void:
+	while box.get_child_count() - 1 < count:
+		var added := Panel.new()
+		added.name = "Pip%d" % (box.get_child_count() - 1)
+		added.custom_minimum_size = Vector2(PIP, PIP)
+		added.size_flags_vertical = SIZE_SHRINK_CENTER
+		added.mouse_filter = MOUSE_FILTER_IGNORE
+		box.add_child(added)
+		box.move_child(added, -2)
+	for i in box.get_child_count() - 1:
+		var pip: Panel = box.get_child(i)
+		pip.visible = i < count
 		var look: StyleBox = _pip_looks["flash" if i == flash else ("on" if i <= tier else "off")]
-		var pip: Panel = box.get_node("Pip%d" % i)
 		# Every refresh lands here; only a change touches the theme (F38).
 		if pip.get_theme_stylebox("panel") != look: pip.add_theme_stylebox_override("panel", look)
 
@@ -1377,7 +1377,7 @@ func _show_rows(view: Dictionary, ids: Array[int], seat: int, bright: bool) -> v
 			var stats: Array = live.get(kind, [0, 0, 0])
 			for i in 3: sums[i] += stats[i]
 		_fill_row(_rows.get_node(_row_name(cell)), sums[0], float(sums[1]) / maxi(sums[2], 1))
-		if cell.size() == 1: _fill_row_pips(_rows.get_node(_row_name(cell)), live.get(cell[0], [0]))
+		if cell.size() == 1: _fill_row_pips(_rows.get_node(_row_name(cell)), cell[0], live.get(cell[0], [0]))
 	var idle: int = _labels.values().filter(HudModel.is_idle).size()
 	var header: String = "%d selected · %d %s" % [ids.size(), live.size(), "kind" if live.size() == 1 else "kinds"]
 	if idle > 0: header += " · %d idle %s" % [idle, "collector" if idle == 1 else "collectors"]
@@ -1442,12 +1442,12 @@ func _row_pips(row: Button, title: Label) -> void:
 	box.grow_vertical = GROW_DIRECTION_BOTH
 
 # A row fills to its lowest tier and adds `+` when a unit in it is higher (design answers, P15 salvage round).
-func _fill_row_pips(row: Button, stats: Array) -> void:
+func _fill_row_pips(row: Button, kind: String, stats: Array) -> void:
 	var box: Control = row.get_node_or_null("Pips")
 	if box == null: return
 	box.visible = stats[0] > 0
 	if not box.visible: return
-	_fill_pips(box, stats[3], -1)
+	_fill_pips(box, HudModel.tier_pips(kind), stats[3], -1)
 	box.get_node("Plus").visible = stats[4] > stats[3]
 
 # A held row (its kind gone while the pointer is over the panel) reads 0, muted, with an empty bar.
@@ -1511,7 +1511,7 @@ func _show_tier(row: Dictionary) -> void:
 	tier.visible = row.has("pips")
 	if not tier.visible: return
 	var fresh: bool = now_msec.call() - _tier_ups.get(row.unit_id, -PIP_FLASH_MSEC) < PIP_FLASH_MSEC
-	_fill_pips(tier.get_node("Pips"), row.tier, row.tier if fresh else -1)
+	_fill_pips(tier.get_node("Pips"), row.pips, row.tier, row.tier if fresh else -1)
 	tier.get_node("Note").visible = row.has("tier_note")
 
 # The screen hands every step's events over: a tier-up starts its pip's flash, credits from an own crate flash the credits slab.

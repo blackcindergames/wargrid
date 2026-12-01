@@ -345,6 +345,13 @@ func test_faction_guide_page(runner) -> bool:
 	await runner.process_frame
 	var sapper: Array = guide.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
 	runner.check(guide.find_child("Counters", true, false) == null and sapper.has("Blows up beside its target · Hurts your own units nearby") and sapper.has("0.5"), "G1 the Sapper's card says what it does instead of an empty counter grid, range 0.5, got %s" % [sapper])
+	for heavy: Array in [["usa", "usa_heavy_tank", "Shoots down rockets fired near it"], ["china", "china_heavy_tank", "Two shells a volley · Slow and very tough"]]:
+		guide.find_child("Tab_" + heavy[0], true, false).pressed.emit()
+		(guide.find_child("Roster", true, false).get_node(heavy[1]) as Button).pressed.emit()
+		await runner.process_frame
+		var said: Array = guide.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+		runner.check(said.has(heavy[2]) and guide.find_child("Counters", true, false) != null, "G1 the %s card says what it does above its counters (user, 2026-12-01), got %s" % [heavy[1], said])
+	runner.check(guide.find_children("*", "Label", true, false).any(func(label: Label) -> bool: return label.text.contains("Heavy Tank's laser") and label.text.contains("not counted")), "G1 the counters note says the Heavy Tank's laser is not counted")
 	guide.find_child("Tab_china", true, false).pressed.emit()
 	(guide.find_child("Roster", true, false).get_node("china_builder") as Button).pressed.emit()
 	await runner.process_frame

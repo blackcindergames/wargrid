@@ -1,6 +1,7 @@
 extends PanelContainer
 
 const Model = preload("res://scripts/match/faction_guide_model.gd")
+const HudModel = preload("res://scripts/match/hud_model.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const UnitGlyphs = preload("res://scripts/presentation/unit_glyphs.gd")
 const GAME_THEME = preload("res://ui/game_theme.tres")
@@ -8,7 +9,7 @@ signal back_requested
 const STATS: Array = [["COST", "cost"], ["TIME", "time"], ["HEALTH", "health"], ["SPEED", "speed"], ["RANGE", "range"], ["VISION", "vision"]]
 # By armour, so the roster speaks the damage strip's words: the Rotary Gun Tank is a light vehicle.
 const CLASSES := {"human": "Infantry", "light_vehicle": "Light vehicle", "tank": "Tank", "helicopter": "Aircraft", "builder_vehicle": "Vehicle"}
-const NOTE := "Counters: who wins a straight fight when both sides spend the same credits; close fights show only as Closest. Range, splash and groups are not counted; tanks do not crush infantry yet. The Rotary Gun Tank is counted once its guns spin up (1.6 s); FRC units with their base weapon, before salvage upgrades. Speed in cells a second; range and vision in cells."
+const NOTE := "Counters: who wins a straight fight when both sides spend the same credits; close fights show only as Closest. Range, splash and groups are not counted; tanks do not crush infantry yet. The Rotary Gun Tank is counted once its guns spin up (1.6 s); FRC units with their base weapon, before salvage upgrades. The Heavy Tank's laser, which shoots down rockets, is not counted. Speed in cells a second; range and vision in cells."
 var faction: String = Model.FACTIONS[0]
 var yours: String = ""
 var selected: String = ""
@@ -179,9 +180,9 @@ func _fill_card(kind: String) -> void:
 	if Model.is_worker(kind):
 		_card.add_child(_label(" · ".join(["Builds your base", "Gathers supplies"].filter(func(job: String) -> bool: return Registry.is_builder(kind) if job.begins_with("Builds") else not Registry.collects(kind).is_empty())), &"HudSmallLabel"))
 		return
-	if Model.one_shot(kind):
-		_card.add_child(_label("Blows up beside its target · Hurts your own units nearby", &"HudSmallLabel"))
-		return
+	var ability: String = HudModel.ABILITY_LINES.get(kind, "")
+	if not ability.is_empty(): _card.add_child(_label(ability, &"HudSmallLabel"))
+	if Model.one_shot(kind): return
 	_card.add_child(_counter_grid(Model.counters(kind)))
 
 # Row labels on the left of all three faction columns, so every column reads under Beats and Weak against (owner's note on layout A).
