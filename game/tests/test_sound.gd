@@ -225,7 +225,8 @@ func test_salvage_pickup_cue(runner) -> bool:
 	_feed(director, 1, [_salvage(1, 0), _salvage(2, 40), _salvage(3, 0)])
 	var got: Array[Dictionary] = director.update(state)
 	runner.check(_cues(got) == ["salvage", "salvage_credits"] and got[0].position == Vector2(5, 5) and got[1].position == Vector2(7, 5), "SD19 an own tier-up and an own credits crate each sound at the unit, the enemy's pickup is silent, got %s" % [got])
-	runner.check(Cues.CUES.salvage_credits.shares == "salvage" and Cues.CUES.salvage.sound == "ping" and Cues.CUES.salvage.pitch != 1.0 and Cues.CUES.salvage_credits.pitch != 1.0, "SD19 both reuse the ping file away from the team ping's pitch and share their voices")
+	runner.check(Cues.CUES.salvage_credits.shares == "salvage" and Cues.CUES.salvage.sound == "salvage_upgrade" and Cues.CUES.salvage_credits.sound == "salvage_credits" and Cues.CUES.salvage_credits.gain_db < Cues.CUES.salvage.gain_db, "SD19 each pickup has its own file apart from the team ping, credits below the tier-up, sharing their voices")
+	runner.check(ResourceLoader.exists("res://audio/sfx/salvage_upgrade.wav") and ResourceLoader.exists("res://audio/sfx/salvage_credits.wav"), "SD19 both salvage wavs ship")
 	return true
 
 func test_death_cues(runner) -> bool:

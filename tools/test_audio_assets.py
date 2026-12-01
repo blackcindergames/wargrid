@@ -17,8 +17,11 @@ SFX = {
     "infantry_death",
     "ping",
     "rifle_burst",
+    "salvage_credits",
+    "salvage_upgrade",
     "vehicle_death",
 }
+GENERATED_SFX = {"salvage_credits", "salvage_upgrade"}  # not from synth.py, so credited
 VOICE = {
     "allied_base_under_attack",
     "base_under_attack",
@@ -104,7 +107,7 @@ class AudioAssetsTest(unittest.TestCase):
 
     def test_every_file_credited(self) -> None:
         rows = credit_rows()
-        expected = {str(p.relative_to(AUDIO)) for p in audio_files() if p.parts[-2] != "sfx"}
+        expected = {str(p.relative_to(AUDIO)) for p in audio_files() if p.parts[-2] != "sfx" or p.stem in GENERATED_SFX}
         self.assertEqual(set(rows), expected)
 
     def test_licences(self) -> None:
@@ -117,6 +120,9 @@ class AudioAssetsTest(unittest.TestCase):
                 self.assertTrue(source.startswith("https://"), path)
             else:
                 self.assertEqual(licence, "GPL-3.0-or-later", path)
+                if path.startswith("sfx/"):
+                    self.assertIn("ChatGPT", source, path)
+                    continue
                 voice = "bryce" if path.startswith("voice/units/") else "kristin"
                 self.assertIn(f"en_US-{voice}-medium", source + " ".join(credit_rows()[path]), path)
 
