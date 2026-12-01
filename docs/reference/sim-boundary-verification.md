@@ -1387,13 +1387,13 @@ Owed: the Deck rerun of the three worker runs (`team` load, the window of the SB
 
 ## SB6
 
-Plan: [SB6 decision rows](../superpowers/plans/2026-11-29-sim-boundary-sb6.md) (branch `sb6-plan`). Task 1 and Task 3 only so far.
+Plan: SB6 decision rows, `docs/superpowers/plans/2026-11-29-sim-boundary-sb6.md` on branch `sb6-plan` (revision 3, `bacc3786`; not on this tree).
 
 ```text
-Resume record (updated 2026-12-01 evening, attended run start)
-Branch / base commit / working-tree state: sim-boundary-sb6 / 92a6c5fc (main 45f8043b merged; earlier merge 40de4a4e) / clean; plan revision 3 on sb6-plan bacc3786
-Last green task / next incomplete task: Task 1 and Task 3 / Task 2 (Web bench pages)
-Next exact action: Task 2; main since revision 3 removed DECK_NOTE from tools/perf_chart.py (Deck rows now via perf-history.csv and DECK_RATES) and moved History rows to performance-archive.md: Task 8 and G5 follow that
+Resume record (updated 2026-12-01 night)
+Branch / base commit / working-tree state: sim-boundary-sb6 / 92a6c5fc (main 45f8043b merged) / exports built at cee3d3cf; later commits change tests, bench-only code and notes
+Last green task / next incomplete task: Tasks 1 to 6, Task 9's Mac rows and placement check / Task 7 (Deck jobs B, H, C, D, L running), then Task 8
+Next exact action: collect and check each Deck job; Task 8 decides at forced High (H-offline, C-stress) and forced Low (B-offline, L-stress); Task 10 gate fix round, push, CI
 ```
 
 **Task 1, entry checks (2026-11-30, base `1b5ed323`):**
@@ -1424,3 +1424,5 @@ Next exact action: Task 2; main since revision 3 removed DECK_NOTE from tools/pe
 - **Task 7, the automatic pick splits by arm, and the verdict moves to forced qualities (user, 2026-12-01).** Job A (27 of 27 pages `ok`, Deck Firefox 161.0): on `skirmish3v3` every inline page's automatic pick chose Low (pick p95 16.2 to 17.5 ms against the 8.3 ms threshold) and every worker page High (7.3 to 7.5 ms); on `team` all 27 pages chose High. The Mac Firefox rows split the same way (inline 8.8 to 9.5 ms, Low; worker about 4.1 ms, High). So an `auto` folder compares Low inline with High worker, and `A-offline` is `NO VERDICT` by the Task 3 rule. Owner decision: SB6 decides at forced High and forced Low, GO only when both say GO; a forced-High job (`H-offline/`, `team` and `skirmish3v3`, 3 arms x 3 runs) is added and the stress loads run at forced High instead of `auto`; the `auto` rows are reported as a player-visible effect: with the worker, the Deck keeps High on `skirmish3v3`. This replaces For the owner 1's "both `auto` and `low`".
 - **Task 9, offline placement with the worker on (spec row):** native Mac offline skirmish with `WARGRID_SIM_THREAD=1`, the overlay showing `Sim: worker`. The owner built a supply cache, barracks, vehicle yard, tunnel hub and scrap yard: "everything is normal", the frame rate sometimes 118 instead of 120, "I don't think i would have perceived anything in the game if I didn't open the overlay" (user, 2026-12-01).
 - **Task 9, Mac rows (report-only, the no-harm bar of For the owner 3):** Mac Firefox 161.0, 18 pages (3 arms, `team` and `skirmish3v3`, 3 runs, `quality=auto`, all cross-origin isolated, `DIGESTS EQUAL` per load) and native Mac windowed (editor binary, `inline` and `worker`, both loads, 3 runs, `DIGESTS EQUAL` per load). Worker `cpu_ms.p99` against the threaded inline median plus the larger range: Firefox `team` 6.76 against 9.48, `skirmish3v3` 7.82 against 8.14 (worker at High, inline at Low after the split above); native `team` 4.99 against 7.02, `skirmish3v3` 5.93 against 5.99. `missed_share` within the bar on all four. The bar holds; native `skirmish3v3` by 0.06 ms. Report pages: Safari 27.2 (one `skirmish3v3` worker page) and Vivaldi 8.3.4191.47 (Chromium 156 base) standing in for Chromium (its Homebrew cask is disabled), both `ok`, cross-origin isolated, `sim_mode` worker.
+- **Low stress rows (decided for the owner, 2026-12-01 night, reversible):** with the job p99 guard set, a verdict needs `late_game_3v3` worker rows, and the stress loads had moved to forced High. Rather than judge the Low verdict on High stress rows, a job L runs the stress loads at forced Low too (`L-stress/`, 12 pages), so each quality decides on its own rows (gate review finding).
+- **Main-side copy in the measured window:** since Task 5c the offline driver deep-copies every accepted and bot command on main at each drain, in both arms (fair for the A/B). The sb5b drift baseline predates it, so a drift flag in Task 8 names it as a possible part of any difference.
