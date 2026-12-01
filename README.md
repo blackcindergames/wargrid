@@ -117,9 +117,9 @@ Performance against the low-end budget (generated):
 | --- | --- | --- | --- | --- |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 188% | 🆕 first run | 2026-11-22 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 108% | 🆕 first run | 2026-11-22 |
+| Drawing the screen | 🟡 Close | █████████░ 90% | 🔺 11% worse (busy host) | 2026-12-01 |
+| Drawing the screen, big map (Ashfall) | 🟡 Close | ████████░░ 85% | 🔺 10% worse (busy host) | 2026-12-01 |
 | Combat, normal fights | 🟢 OK | ████████░░ 82% | 🔺 9% worse | 2026-12-01 |
-| Drawing the screen | 🟢 OK | ████████░░ 82% | 🔻 4% better | 2026-11-30 |
-| Drawing the screen, big map (Ashfall) | 🟢 OK | ███████░░░ 77% | 🔻 2% better | 2026-11-30 |
 | Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 56% | 🔺 1% worse | 2026-12-01 |
 | Unit movement | 🟢 OK | █████░░░░░ 53% | 🔺 11% worse | 2026-12-01 |
 | Unit movement, slowest moments | 🟢 OK | ████░░░░░░ 42% | 🔻 1% better | 2026-12-01 |

@@ -15,9 +15,9 @@ Status: **UPDATE 2026-11-11 (PERFORMANCE NEXT, see the History rows at the end):
 | **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 134% | 🔻 12% better | 2026-12-01 |
 | **3v3 match, background upkeep (real 3v3)** | 🔴 Over | ██████████▶ 124% | 🔺 4% worse | 2026-12-01 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 108% | 🆕 first run | 2026-11-22 |
+| Drawing the screen | 🟡 Close | █████████░ 90% | 🔺 11% worse (busy host) | 2026-12-01 |
+| Drawing the screen, big map (Ashfall) | 🟡 Close | ████████░░ 85% | 🔺 10% worse (busy host) | 2026-12-01 |
 | Combat, normal fights | 🟢 OK | ████████░░ 82% | 🔺 9% worse | 2026-12-01 |
-| Drawing the screen | 🟢 OK | ████████░░ 82% | 🔻 4% better | 2026-11-30 |
-| Drawing the screen, big map (Ashfall) | 🟢 OK | ███████░░░ 77% | 🔻 2% better | 2026-11-30 |
 | Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 56% | 🔺 1% worse | 2026-12-01 |
 | Unit movement | 🟢 OK | █████░░░░░ 53% | 🔺 11% worse | 2026-12-01 |
 | Unit movement, slowest moments | 🟢 OK | ████░░░░░░ 42% | 🔻 1% better | 2026-12-01 |
@@ -34,8 +34,8 @@ Details:
 - combat stress p95: 175% of budget, exceeded (P15 first new units, 2026-12-01), 1% slower than auto 7908fecc (worst vs worst); run-to-run spread up to 41%
 - plumbing, movement layouts: 157% of budget, exceeded (P15 first new units, 2026-12-01), 2% slower than auto 7908fecc (worst vs worst); run-to-run spread not measured
 - plumbing, horde: 228% of budget, exceeded (P15 first new units, 2026-12-01), 2% slower than auto 7908fecc (worst vs worst); run-to-run spread not measured
-- rendered tick-frame p95: 82% of budget (P24 camera, zoom 0.445, 2026-11-30), 4% faster than P24 camera (worst vs worst); run-to-run spread not measured
-- Ashfall tick-frame p95: 77% of budget (P24 camera, zoom 0.445, 2026-11-30), 2% faster than P24 camera (worst vs worst); run-to-run spread not measured
+- rendered tick-frame p95: 90% of budget (P15 first new units, 2026-12-01), 11% slower than P24 camera, zoom 0.445 (worst vs worst); run-to-run spread not measured, busy host (load 3.1)
+- Ashfall tick-frame p95: 85% of budget (P15 first new units, 2026-12-01), 10% slower than P24 camera, zoom 0.445 (worst vs worst); run-to-run spread not measured, busy host (load 3.1)
 - lockstep p99: 11% of budget (P15 first new units, 2026-12-01), 4% slower than auto 7908fecc (worst vs worst); run-to-run spread not measured
 - deck frame p95: 188% of budget, exceeded (Deck frame goal main, 2026-11-22), no previous run; run-to-run spread not measured
 - deck frame p99: 108% of budget, exceeded (Deck frame goal main, 2026-11-22), no previous run; run-to-run spread not measured
