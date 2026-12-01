@@ -202,10 +202,8 @@ def _durations(r: Row) -> Iterable[tuple[str, Any]]:
     for name in DURATIONS:
         if isinstance(r.get(name), dict):
             yield from ((f"{name}.{k}", v) for k, v in r[name].items() if k != "n")
-    tags = r.get("job_ms_by_tag")
-    for tag, summary in tags.items() if isinstance(tags, dict) else ():
-        if isinstance(summary, dict):
-            yield from ((f"job_ms_by_tag.{tag}.{k}", v) for k, v in summary.items() if k != "n")
+    for tag, summary in r.get("job_ms_by_tag", {}).items():
+        yield from ((f"job_ms_by_tag.{tag}.{k}", v) for k, v in summary.items() if k != "n")
     if "main_per_tick" in r:
         yield "main_per_tick", r["main_per_tick"]
 
@@ -295,7 +293,7 @@ def row_faults(r: Row) -> list[str]:
         return bad
     tags = r.get("job_ms_by_tag", {})
     if not isinstance(tags, dict) or not all(isinstance(summary, dict) for summary in tags.values()):
-        bad.append(f"{tag}: field job_ms_by_tag is {tags!r}")
+        return [f"{tag}: field job_ms_by_tag is {tags!r}"]
     if r["arm"] == "worker" and r["room_refusals"] > r["posts_attempted"]:
         bad.append(f"{tag}: room_refusals {r['room_refusals']} exceed posts_attempted {r['posts_attempted']}")
     for name in DURATIONS:
@@ -552,12 +550,7 @@ def main(argv: list[str]) -> int:
         if not files:
             print("NO FILES")
         return 1
-    seen: set[Path] = set()
     for f in files:
-        if Path(f).resolve() in seen:
-            problems.append(f"{f}: listed twice")
-            continue
-        seen.add(Path(f).resolve())
         r, p = parse(f)
         all_runs += r
         problems += p

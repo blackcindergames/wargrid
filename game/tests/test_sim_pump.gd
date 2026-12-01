@@ -348,8 +348,7 @@ func test_sb6_bench_auto_quality(runner) -> bool:
 	return true
 
 func test_sb6_bench_auto_pick_spares_a_real_profile(runner) -> bool:
-	var ended: Array[int] = []
-	SimPump.end_for_test = func(code: int, _kill: bool) -> void: ended.append(code)
+	SimPump.end_for_test = func(_code: int, _kill: bool) -> void: pass
 	var bench = MatchBench.new()
 	bench.test_pairs = PackedStringArray(["driver=bogus"])
 	runner.root.add_child(bench)
@@ -2606,12 +2605,15 @@ func _stop_in_flight(runner, waiting: int) -> void:
 	var record: Dictionary = pump.record()
 	runner.check(record.tick == 1 and record.commands.size() == 1 and _replayed_digest(record.commands, record.tick, _sim()) == record.digest, "SB5A the record's log replays to its digest at tick %d" % record.tick)
 
-func _replayed_digest(commands: Array, end_tick: int, sim = null) -> String:
-	if sim == null: sim = Skirmish.create(true, "human", {}, Skirmish.MAP_PATH, [] as Array[int])
+func _advance(sim, commands: Array, end_tick: int) -> void:
 	for tick in end_tick:
 		for command in commands:
 			if command.tick == tick: sim.issue_command(command)
 		sim.step()
+
+func _replayed_digest(commands: Array, end_tick: int, sim = null) -> String:
+	if sim == null: sim = Skirmish.create(true, "human", {}, Skirmish.MAP_PATH, [] as Array[int])
+	_advance(sim, commands, end_tick)
 	return StateHash.digest(sim.snapshot())
 
 func test_sb5a_stop_is_idempotent(runner) -> bool:
@@ -4030,10 +4032,7 @@ func test_t0b_quit_helper_kills_only_a_live_worker_off_the_web(runner) -> bool:
 
 func test_sb6_leave_keeps_last_hash_row(runner) -> bool:
 	for mode in _modes():
-		var driver = _offline_driver()
-		SimPump.force_mode_for_test(mode)
-		driver.create(Skirmish.MAP_PATH, [] as Array[int], FACTIONS, 0)
-		SimPump.force_mode_for_test("")
+		var driver = _stall_driver(mode)
 		for tick in 30:
 			driver.step()
 			_idle(driver.pump)
@@ -4072,10 +4071,7 @@ func _stall_play(driver, unit: int, last_drained: bool = true, seen: Array = [])
 
 func _replay_driver_match(commands: Array, end_tick: int) -> String:
 	var sim = Skirmish.create(true, "human", FACTIONS, Skirmish.MAP_PATH, [] as Array[int], FACTIONS.size(), MatchSettings.teams(1, 1))
-	for tick in end_tick:
-		for command in commands:
-			if command.tick == tick: sim.issue_command(command)
-		sim.step()
+	_advance(sim, commands, end_tick)
 	return sim.tick_hash()
 
 func test_sb6_stall_record_replays(runner) -> bool:

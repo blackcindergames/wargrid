@@ -44,10 +44,6 @@ static func swap(driver: OfflineDriver, cause: String) -> void:
 	driver.pump = DeadPump.new(sim) if cause == "dead_worker" else HookPump.new(sim)
 	driver.pump.start()
 
-# True once the pump's worker owns the simulation; on the Web the start handshake takes frames.
-static func ready(pump: SimPump) -> bool:
-	return pump.mode() == "worker" and pump._worker_owns()
-
 # After the handshake: the held job must be a later one, not job zero.
 static func arm(driver: OfflineDriver, cause: String) -> void:
 	if cause == "owner_thread":

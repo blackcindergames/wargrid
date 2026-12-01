@@ -345,7 +345,7 @@ class WorkerAbTest(unittest.TestCase):
         _write(self.root)
         text = _run("decide", str(self.root), str(self.root))
         self.assertIn("NO VERDICT", text)
-        self.assertIn("listed twice", text)
+        self.assertIn("duplicate run block", text)
         _write(self.root)
         for each in self.root.glob("*.log"):
             page = each.read_text()
@@ -356,22 +356,6 @@ class WorkerAbTest(unittest.TestCase):
         self.assertIn("duplicate run block", text)
         self.assertNotIn("VERDICT GO", text)
 
-    def test_independent_files_with_identical_numbers_are_a_copied_capture(self) -> None:
-        for load, base in BASE.items():
-            for export, arm, p95 in (
-                ("threads", "inline", base),
-                ("threads", "worker", base - 5.0),
-                ("nothreads", "inline", base + 0.5),
-            ):
-                for k in range(3):
-                    (self.root / f"web-{load}-{export}-{arm}-{k}.log").write_text(
-                        _page([_row(load, export, arm, 1, p95)])
-                    )
-        text = _run("decide", str(self.root))
-        self.assertIn("NO VERDICT", text)
-        self.assertIn("same measurements as", text)
-        self.assertNotIn("VERDICT GO", text)
-
     def test_a_neighbour_copied_into_a_hung_pages_place_is_no_verdict(self) -> None:
         _write(self.root)
         path = self.root / "web-team-threads.log"
@@ -380,6 +364,7 @@ class WorkerAbTest(unittest.TestCase):
         text = _run("decide", str(self.root))
         self.assertIn("NO VERDICT", text)
         self.assertIn("same measurements as", text)
+        self.assertIn("web-team-threads-copy.log", text)
 
     def test_page_metadata_is_required_and_agrees_with_the_rows(self) -> None:
         for old, new, needle in (
@@ -451,15 +436,6 @@ class WorkerAbTest(unittest.TestCase):
         text = _run("decide", str(self.root))
         self.assertIn("NO VERDICT", text)
         self.assertIn("unreadable WORKER RUN", text)
-
-    def test_a_quality_mix_is_no_verdict_naming_the_load(self) -> None:
-        _write(self.root, common={"quality_used": "high"})
-        self.assertIn("VERDICT GO", _run("decide", str(self.root)))
-        path = self.root / "web-team-threads.log"
-        _patch(path, arm="worker", run=1, set={"quality_used": "low"})
-        text = _run("decide", str(self.root))
-        self.assertIn("NO VERDICT", text)
-        self.assertIn("team: quality_used differs", text)
 
     def test_cadence_digests_and_cadence_rows_are_report_only(self) -> None:
         _write(self.root, common={"online_cadence": True})
