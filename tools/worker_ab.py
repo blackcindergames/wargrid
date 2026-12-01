@@ -47,6 +47,7 @@ SHARES = ("missed_share", "depth_at_cap_share")
 IDENTITY = ("load", "arm", "export", "run", "start_tick", "end_tick", "isolated")
 TIMED = ("job_ms", "age_ms", "handoff_ms")
 ROW_ORIGIN = ("run", "file", "digests", "head", "run_header")
+CADENCE = {False: "offline", True: "online"}
 
 
 def files_of(paths: Iterable[str]) -> list[str]:
@@ -134,9 +135,9 @@ class Group:
         vals = self.vals(key)
         return max(vals) - min(vals)
 
-    def fmt(self, key: str, nd: int = 2) -> str:
+    def fmt(self, key: str, nd: int = 2, missing: str = "-") -> str:
         if not self.vals(key):
-            return "-"
+            return missing
         return f"{self.med(key):.{nd}f} [{self.rng(key):.{nd}f}]"
 
 
@@ -150,12 +151,21 @@ def group_runs(runs: list[Row]) -> Groups:
     return {k: Group(v) for k, v in g.items()}
 
 
+def _online(r: Row) -> bool:
+    return bool(r.get("online_cadence"))
+
+
+def _cadence_name(load: str, online: bool, runs: list[Row]) -> str:
+    return f"{load} {CADENCE[online]}" if len({_online(r) for r in runs}) > 1 else load
+
+
 def digest_notes(runs: list[Row]) -> tuple[list[str], list[str]]:
-    """Per load: DIGESTS EQUAL, or the first problem. Returns (lines, bad_reasons)."""
+    """Per load and cadence: DIGESTS EQUAL, or the first problem. Returns (lines, bad_reasons)."""
     lines: list[str] = []
     bad: list[str] = []
-    for load in sorted({r["load"] for r in runs}):
-        rs = [r for r in runs if r["load"] == load]
+    for load, online in sorted({(r["load"], _online(r)) for r in runs}):
+        rs = [r for r in runs if r["load"] == load and _online(r) == online]
+        name = _cadence_name(load, online, runs)
         problem = None
         for r in rs:
             step = ONLINE_DIGEST_EVERY if r.get("online_cadence") else DIGEST_EVERY
@@ -163,23 +173,23 @@ def digest_notes(runs: list[Row]) -> tuple[list[str], list[str]]:
             want = list(range(start // DIGEST_EVERY * DIGEST_EVERY, end + 1, step))
             if sorted(r["digests"]) != want:
                 span = f"{want[0]}..{want[-1]}" if want else "none"
-                problem = f"{load}: DIGEST ticks of {r['file']} run {r['run']} are not {span} every {step}"
+                problem = f"{name}: DIGEST ticks of {r['file']} run {r['run']} are not {span} every {step}"
                 break
         if not problem:
             ref = rs[0]["digests"]
             for r in rs[1:]:
                 differs = [t for t in sorted(set(ref) | set(r["digests"])) if ref.get(t) != r["digests"].get(t)]
                 if differs:
-                    problem = f"{load}: DIGEST differs at tick {differs[0]} ({r['file']} run {r['run']} arm {r['arm']})"
+                    problem = f"{name}: DIGEST differs at tick {differs[0]} ({r['file']} run {r['run']} arm {r['arm']})"
                     break
         if problem:
             bad.append(problem)
             lines.append("DIGESTS DIFFER " + problem)
         else:
             lines.append(
-                f"DIGESTS EQUAL {load} ({len(rs)} runs)"
+                f"DIGESTS EQUAL {name} ({len(rs)} runs)"
                 if len(rs) > 1
-                else f"DIGESTS ALONE {load} (1 run, nothing to compare)"
+                else f"DIGESTS ALONE {name} (1 run, nothing to compare)"
             )
     return lines, bad
 
@@ -249,8 +259,6 @@ def _label_faults(r: Row) -> list[str]:
 
 def _web_faults(r: Row) -> list[str]:
     web = r.get("web") is True
-    if not web and "sim_mode" not in r:
-        return []
     worker = r["arm"] == "worker"
     checks = [("sim_mode", r.get("sim_mode") == r["arm"])]
     if web:
@@ -469,10 +477,16 @@ def verdict_lines(groups: Groups, args: argparse.Namespace) -> tuple[str, list[s
     return ("PARK" if park else "DROP"), out
 
 
-def table(groups: Groups) -> None:
+def table(runs: list[Row]) -> None:
+    groups: Groups = {}
+    for online in (False, True):
+        part = [r for r in runs if _online(r) == online]
+        for (load, exp, arm), g in group_runs(part).items():
+            groups[(_cadence_name(load, online, runs), exp, arm)] = g
     print(
         "load | export | arm | n | cpu p95 | cpu p99 | cpu max | missed_share | main_per_tick | tick_rate | "
-        "worst 2s tps | depth_max | room_refusals | frame p50/p95/p99/max (report-only) | isolated"
+        "worst 2s tps | depth_max | room_refusals | frame p50/p95/p99/max (report-only) | isolated | "
+        "shown latency p95 (report-only)"
     )
     for (load, exp, arm), g in sorted(groups.items()):
         fr = "/".join(
@@ -482,10 +496,11 @@ def table(groups: Groups) -> None:
             f"{load} | {exp} | {arm} | {len(g.runs)} | {g.fmt('cpu_ms.p95')} | {g.fmt('cpu_ms.p99')} | {g.fmt('cpu_ms.max')} | "
             f"{g.fmt('missed_share', 4)} | {g.fmt('main_per_tick')} | {g.fmt('tick_rate')} | {g.fmt('pace_worst_2s_tps')} | "
             f"{max(g.vals('depth_max'), default='-')} | {max(g.vals('room_refusals'), default='-')} | {fr} | "
-            f"{all(r['isolated'] for r in g.runs)}"
+            f"{all(r['isolated'] for r in g.runs)} | {g.fmt('shown_latency_ms.p95', missing='n/a')}"
         )
     print(
-        "worker: load | export | job p50/p95/max | handoff p50/p95 | age p50/p95/max | refusal streak max | main waits (n, max ms)"
+        "worker: load | export | job p50/p95/max | handoff p50/p95 | age p50/p95/max | refusal streak max | "
+        "depth at cap share | main waits (n, max ms)"
     )
     for (load, exp, arm), g in sorted(groups.items()):
         if arm != "worker":
@@ -494,7 +509,8 @@ def table(groups: Groups) -> None:
         print(
             f"{load} | {exp} | {g.fmt('job_ms.p50')} / {g.fmt('job_ms.p95')} / {g.fmt('job_ms.max')} | "
             f"{g.fmt('handoff_ms.p50')} / {g.fmt('handoff_ms.p95')} | "
-            f"{g.fmt('age_ms.p50')} / {g.fmt('age_ms.p95')} / {g.fmt('age_ms.max')} | {g.fmt('refusal_streak_max', 0)} | {waits}"
+            f"{g.fmt('age_ms.p50')} / {g.fmt('age_ms.p95')} / {g.fmt('age_ms.max')} | {g.fmt('refusal_streak_max', 0)} | "
+            f"{g.fmt('depth_at_cap_share', 4)} | {waits}"
         )
 
 
@@ -544,7 +560,7 @@ def main(argv: list[str]) -> int:
         all_runs += r
         problems += p
     runs, reasons = validity(all_runs, problems)
-    groups = group_runs(runs)
+    groups = group_runs([r for r in runs if not _online(r)])
     if args.mode == "report":
         print("REPORT ONLY")
         for note in reasons + not_isolated(runs):
@@ -552,7 +568,7 @@ def main(argv: list[str]) -> int:
         for line in digest_notes(runs)[0] + refuter_lines(runs):
             print(line)
         if runs:
-            table(groups)
+            table(runs)
         print("AB DONE")
         return 0
     reasons += run_requirements(groups, args) + cadence_reasons(runs)
@@ -564,7 +580,7 @@ def main(argv: list[str]) -> int:
         print(f"{NO_VERDICT}: " + "; ".join(reasons))
         print("AB DONE")
         return 0
-    table(groups)
+    table(runs)
     verdict, lines = verdict_lines(groups, args)
     print("\n".join(lines))
     print("no-threads inline runs are not interleaved with the threaded page")

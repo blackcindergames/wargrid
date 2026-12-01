@@ -124,6 +124,42 @@ def pump_accesses(path, text):
     return [re.sub(r"\s+", "", m) for m in PUMP_ACCESS.findall(code)]
 
 
+STATIC_VAR = re.compile(r"^\s*static\s+var\s+(\w+)")
+SIMULATION = "game/scripts/simulation/"
+DEFINITIONS = SIMULATION + "definitions/definitions.gd"
+NAMED_CACHE = "named cache, filled before the freeze, dead after warm-up"
+# Protection of every static in the simulation (verification note, "Static variables in the simulation (9)").
+SIMULATION_STATICS: dict[tuple[str, str], str] = {
+    (DEFINITIONS, "_extra"): "test registry, not in _named_caches; test resets never run while a worker is active",
+    (DEFINITIONS, "_unit_cache"): NAMED_CACHE + ", recursively frozen",
+    (DEFINITIONS, "_building_cache"): NAMED_CACHE,
+    (DEFINITIONS, "_profile_cache"): NAMED_CACHE,
+    (DEFINITIONS, "radius_cache"): NAMED_CACHE,
+    (DEFINITIONS, "reach_cache"): NAMED_CACHE,
+    (DEFINITIONS, "air_kinds"): "derived lookup, not in _named_caches; _reset only, read-only from run_job; "
+    "test resets never run while a worker is active",
+    (SIMULATION + "skirmish.gd", "_skirmish_map"): "outer dictionary frozen by freeze_map; deep freeze owed to the GO plan",
+    (SIMULATION + "destination_allocation.gd", "last_cells_examined"): "shared diagnostic, the allowed allocation "
+    "diagnostic written after the freeze, read by test_allocation.gd",
+}  # fmt: skip
+
+
+def statics_in(rel, text):
+    names = (STATIC_VAR.match(strip_comment(line)) for line in text.splitlines())
+    return [(rel, m.group(1)) for m in names if m]
+
+
+def simulation_statics(root):
+    found = []
+    for path in sorted((root / SIMULATION).rglob("*.gd")):
+        found += statics_in(path.relative_to(root).as_posix(), path.read_text())
+    return found
+
+
+def unlisted_statics(found):
+    return [f"{rel}: {name}" for rel, name in found if (rel, name) not in SIMULATION_STATICS]
+
+
 SCREEN = "game/scripts/match/match_screen.gd"
 PAYLOAD_CLASSES = ("Job", "Note", "Slot")
 PURE_TYPE = re.compile(
@@ -258,6 +294,20 @@ class SimBoundary(unittest.TestCase):
             if re.search(r"^\s*func\s+_run_owned\b", p.read_text(), re.M)
         ]
         self.assertEqual(definers, [PUMP_FILE])
+
+    def test_simulation_statics_are_listed(self):
+        found = simulation_statics(ROOT)
+        self.assertEqual(unlisted_statics(found), [])
+        self.assertEqual(sorted(set(SIMULATION_STATICS) - set(found)), [], "gone: remove it from SIMULATION_STATICS")
+        self.assertEqual(len(SIMULATION_STATICS), 9)
+
+    def test_unlisted_static_is_named(self):
+        rel = "game/scripts/simulation/new_system.gd"
+        text = "extends RefCounted\nstatic var _cache: Dictionary = {}\n\tstatic var hot: int = 0\n# static var gone := 1\n"
+        self.assertEqual(statics_in(rel, text), [(rel, "_cache"), (rel, "hot")])
+        self.assertEqual(unlisted_statics(statics_in(rel, text)), [f"{rel}: _cache", f"{rel}: hot"])
+        listed = (DEFINITIONS, "_unit_cache")
+        self.assertEqual(unlisted_statics([listed]), [])
 
     def test_scan_covers_scripts(self):
         rels = {p.relative_to(ROOT).as_posix() for p in scanned_files(ROOT)}

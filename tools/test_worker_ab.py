@@ -20,7 +20,7 @@ def _row(load: str, export: str, arm: str, i: int, p95: float, **kw: Any) -> dic
         "load": load, "export": export, "arm": arm, "run": i, "build": "b1", "window_ticks": 1800, "start_tick": 600,
         "end_tick": 2400, "failed": "", "isolated": True, "frames": 5000,
         "cpu_ms": {"n": 5000, "p50": 3.0, "p95": p95, "p99": p95 + 1.0, "max": p95 + 3.0},
-        "frame_ms": {"n": 5000, "p50": 7.0, "p95": 8.0, "p99": 9.0, "max": 11.0},
+        "frame_ms": {"n": 5000, "p50": 7.0, "p95": 8.0, "p99": 9.0, "max": 11.0}, "sim_mode": arm,
         "missed_share": 0.0, "quality_used": "high", "depth_at_cap_share": 0.0, "main_per_tick": 15.0, "tick_rate": 30.0, "pace_worst_2s_tps": 29.8,
         "posts_attempted": 1800, "room_refusals": 0, "refusal_streak_max": 0, "depth_max": 1,
         "job_ms": {"n": 1800, "p50": 4.0, "p95": 6.0, "p99": 7.0, "max": 8.0},
@@ -476,6 +476,63 @@ class WorkerAbTest(unittest.TestCase):
         text = _run("decide", str(self.root))
         self.assertIn("DIGESTS DIFFER", text)
         self.assertIn("every 30", text)
+
+    def _mixed_cadence_folder(self) -> None:
+        for name, online in (("offline", False), ("online", True)):
+            rows = [
+                _row("team", "threads", arm, i, 9.0 + i + (0.5 if arm == "worker" else 0.0), online_cadence=online)
+                for arm in ("inline", "worker")
+                for i in (1, 2)
+            ]
+            (self.root / f"{name}-bench.log").write_text(_page(rows))
+
+    def test_report_partitions_by_cadence(self) -> None:
+        self._mixed_cadence_folder()
+        text = _run("report", str(self.root))
+        self.assertIn("DIGESTS EQUAL team offline (4 runs)", text)
+        self.assertIn("DIGESTS EQUAL team online (4 runs)", text)
+        self.assertNotIn("DIGESTS DIFFER", text)
+        self.assertIn("team offline | threads | worker | 2 |", text)
+        self.assertIn("team online | threads | worker | 2 |", text)
+        text = _run("decide", str(self.root))
+        self.assertIn("NO VERDICT", text)
+        self.assertIn("online-bench.log: online_cadence rows are report-only", text)
+        self.assertNotIn("offline-bench.log: online_cadence", text)
+        self.assertNotIn("VERDICT GO", text)
+
+    def test_a_folder_with_one_cadence_prints_unlabelled(self) -> None:
+        _write(self.root, common={"online_cadence": True})
+        text = _run("report", str(self.root))
+        self.assertIn("team | threads | worker | 3 |", text)
+        self.assertNotIn("team online", text)
+
+    def test_native_row_needs_sim_mode(self) -> None:
+        _write(self.root)
+        _patch(self.root / "web-team-threads.log", arm="worker", run=1, drop=("sim_mode",))
+        for mode in ("decide", "report"):
+            text = _run(mode, str(self.root))
+            self.assertIn("worker row: sim_mode missing", text, mode)
+        self.assertIn("NO VERDICT", _run("decide", str(self.root)))
+        _patch(self.root / "web-team-threads.log", arm="worker", run=1, set={"sim_mode": "inline"})
+        self.assertIn("worker row: sim_mode is 'inline'", _run("decide", str(self.root)))
+
+    def test_report_prints_shown_latency(self) -> None:
+        shown = {"n": 900, "p50": 30.0, "p95": 41.5, "p99": 50.0, "max": 60.0}
+        _write(self.root, common={"shown_latency_ms": shown}, worker={"shown_latency_ms": {**shown, "p95": 77.5}})
+        text = _run("report", str(self.root))
+        self.assertIn("41.50 [0.00]", text)
+        self.assertIn("77.50 [0.00]", text)
+        _write(self.root)
+        text = _run("report", str(self.root))
+        self.assertIn("n/a", text)
+        self.assertNotIn("NOTE", text.replace("not isolated", ""))
+        self.assertIn("VERDICT GO", _run("decide", str(self.root)))
+
+    def test_report_prints_depth_at_cap_share(self) -> None:
+        _write(self.root, worker={"depth_at_cap_share": 0.004})
+        text = _run("report", str(self.root))
+        self.assertIn("0.0040", text)
+        self.assertNotIn("REFUTER", text)
 
     def test_reasons_name_the_page_folder_and_file(self) -> None:
         page = self.root / "page-7"
