@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wargrid P15 Sapper</title>
+<link rel="stylesheet" href="../../hud-v5/source/hud.css">
+<style>
+body{margin:0;background:#08090a;overflow:hidden}
+#err{position:fixed;left:0;right:0;top:0;z-index:9;background:#b3261e;color:#fff;font:600 14px ui-monospace,Menlo,monospace;padding:8px 14px;white-space:pre-wrap}
+#err:empty{display:none}
+#stage{position:relative;width:940px;height:720px;overflow:hidden;transform-origin:0 0}
+#stage canvas{position:absolute;left:0;top:0}
+.lab0{position:absolute;font:600 12px/1.2 "Public Sans",Arial,sans-serif;color:#dfe7ec;background:rgba(8,9,10,.72);padding:3px 7px;letter-spacing:.02em;white-space:nowrap;z-index:2}
+</style>
+</head>
+<body>
+<div id="err"></div>
+<div id="stage"><canvas id="c" width="940" height="720"></canvas></div>
+<script>
+addEventListener('error', (e) => { document.getElementById('err').textContent += e.message + '\n'; });
+</script>
+<script src="../../map-art/source/draw.js"></script>
+<script src="sapper-shapes.js"></script>
+<script>
+'use strict';
+// Draws the P15 Sapper round (940 x 720) (warroom/rounds/p15-sapper): #pic=sapper-a..d&zoom=0.5|1|2&owner=drawn|1..8&glow=steady|pulse|none&a4=off|on[&scale=2].
+const P = new URLSearchParams(location.hash.slice(1));
+const state = P.get('pic') || 'sapper-b', zoom = +(P.get('zoom') || 1), scale = +(P.get('scale') || 1);
+const glow = P.get('glow') || 'steady', withA4 = P.get('a4') === 'on';
+const S = window.SAPPER;
+const opt = S.OPTIONS[state.replace('sapper-', '')];
+if (!opt) throw new Error('unknown state ' + state);
+const SAPPER = withA4 && opt.a4 ? opt.a4 : opt.shape;
+// palette.gd OWNER_BASE and owner_colors(): the host is blue, the first bot red.
+const OWNERS = ['#628ffa', '#d6120c', '#4ad49b', '#f8e425', '#0e92a7', '#7242fe', '#ec8600', '#f79cef'];
+const OWN = OWNERS[0], ENEMY = OWNERS[(+P.get('owner') || 2) - 1];
+const SIDE = '#1c2e39', SKIN = '#d8c8ae', GLOW = '255,244,214';
+const GROUNDS = { sand: '#a88e5c', dark: '#7b7566' };
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16));
+const toHex = (a) => '#' + a.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const shade = (h, k) => toHex(hex(h).map((v) => v * k));
+const lum = (h) => { const [r, g, b] = hex(h).map((c) => c / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const contrast = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+const slots = (base) => [base, shade(base, 0.75), SIDE, '#0e1b23', '#8098a5', '#2a2c2e', base, SKIN];
+const FACING = Math.PI / 4; // toward the camera
+const W = 940; // fits the War Room stage at True 100 % without scrolling
+
+const cv = document.getElementById('c'), stage = document.getElementById('stage');
+cv.width = W * scale; cv.height = 720 * scale; cv.style.width = W + 'px'; cv.style.height = '720px';
+stage.style.transform = `scale(${scale})`;
+const g = cv.getContext('2d'); g.scale(scale, scale);
+function label(text, x, y) {
+  if (x < -40 || x > W - 40) return;
+  const d = document.createElement('div'); d.className = 'lab0'; d.textContent = text; d.style.left = Math.max(4, Math.min(x, W - 4 - 8 * text.length)) + 'px'; d.style.top = y + 'px'; stage.appendChild(d);
+}
+
+// Ground cells around the band's centre; items sit at half-cell screen offsets u = cx - cy, v = cx + cy.
+function band(top, h, ground) {
+  const cx0 = W / 2, cy0 = top + h / 2, z = zoom;
+  g.save(); g.beginPath(); g.rect(0, top, W, h); g.clip();
+  g.fillStyle = ground; g.fillRect(0, top, W, h);
+  const span = Math.ceil(W / (32 * z)) + 4;
+  for (let cx = -span; cx < span; cx++) for (let cy = -span; cy < span; cy++) {
+    const x = cx0 + 32 * (cx - cy) * z, y = cy0 + 16 * (cx + cy) * z;
+    if (x < -64 * z || x > W + 64 * z || y < top - 32 * z || y > top + h + 32 * z) continue;
+    const n = (Math.imul(cx * 73856093 ^ cy * 19349663, 2654435761) >>> 0) % 7;
+    g.fillStyle = shade(ground, 0.97 + n * 0.01);
+    g.beginPath(); g.moveTo(x, y - 16 * z); g.lineTo(x + 32 * z, y); g.lineTo(x, y + 16 * z); g.lineTo(x - 32 * z, y); g.closePath(); g.fill();
+  }
+  g.restore();
+  g.fillStyle = '#08090a'; g.fillRect(0, top + h, W, 2);
+  return (u, v) => [cx0 + 32 * u * z, cy0 + 16 * v * z];
+}
+
+// The core's front face centre in px at zoom 1 and how square it faces the camera (0 hidden, 1 head on).
+function coreSpot(heading) {
+  const q = opt.core, a = (bucket(heading) * TAU) / 64, x = q.offset[0] + q.size[0] / 2;
+  const cx = x * Math.cos(a), cy = x * Math.sin(a);
+  return { dx: 32 * (cx - cy), dy: 16 * (cx + cy) - (q.offset[2] + q.size[2] / 2) * 3.5, face: Math.max(0, Math.cos(a - FACING)) };
+}
+// Page-only light: the game draws the core in its flat slot colour; a glow or pulse is presentation, never simulation.
+function halo(at, heading, pulse) {
+  const c = coreSpot(heading); if (!c.face || glow === 'none') return;
+  const x = at[0] + c.dx * zoom, y = at[1] + c.dy * zoom, r = 6 * zoom, a = 0.7 * c.face * pulse;
+  const grad = g.createRadialGradient(x, y, 0, x, y, r);
+  grad.addColorStop(0, `rgba(${GLOW},${a})`); grad.addColorStop(1, `rgba(${GLOW},0)`);
+  g.fillStyle = grad; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+}
+
+const KIND = { ins: S.INSURGENT, rock: S.ROCKET, lab: S.LABORER, sap: null };
+const NAMES = { ins: 'Insurgent', rock: 'Rocket Fighter', lab: 'Laborer', sap: 'Sapper' };
+// [kind, u, v, heading, enemy]
+const COL = (i) => -1.6 + 3 * i, ROW_YOURS = -6.4, ROW_ENEMY = -1.6;
+const LINEUP = ['ins', 'rock', 'lab', 'sap'].flatMap((k, i) => [[k, COL(i), ROW_YOURS, FACING, false], [k, COL(i), ROW_ENEMY, FACING, true]]);
+const SQUAD = [['ins', -12.6, -2.2, 0.3], ['ins', -10.8, -3.2, 0.1], ['sap', -11.2, -0.8, 0.4], ['rock', -9.2, -1.8, 0.2], ['ins', -8, -0.2, 0.5],
+  ['lab', -13, 1.2, 0.2], ['sap', -8.6, 2, 0.1], ['rock', -6.6, 1.2, 0.3], ['ins', -10.8, 2.8, 0.6]].map((r) => [...r, true]);
+const TURN = Array.from({ length: 8 }, (_, k) => ['sap', -1.4 + 1.55 * k, 6.6, (k * Math.PI) / 4, true]);
+const ALL = [...LINEUP, ...SQUAD, ...TURN];
+
+function drawBand(top, h, groundName, pulse, withLabels) {
+  const at = band(top, h, GROUNDS[groundName]);
+  const placed = ALL.map(([k, u, v, hd, enemy]) => ({ k, p: at(u, v), hd, enemy })).sort((a, b) => a.p[1] - b.p[1]);
+  for (const it of placed) drawShape(g, KIND[it.k] || SAPPER, { x: it.p[0], y: it.p[1], zoom, heading: it.hd, slots: slots(it.enemy ? ENEMY : OWN), shadow: true });
+  if (opt.core) placed.filter((it) => it.k === 'sap').forEach((it) => halo(it.p, it.hd, pulse));
+  if (!withLabels) return;
+  label((groundName === 'sand' ? 'Sand' : 'Dark ground') + ' · zoom ' + zoom, 8, top + 6);
+  const row = (v) => at(0, v)[1];
+  label('Yours', at(COL(0) - 2.2, 0)[0] - 40, row(ROW_YOURS) - 12 - 12 * zoom);
+  label('Enemy', at(COL(0) - 2.2, 0)[0] - 40, row(ROW_ENEMY) - 12 - 12 * zoom);
+  if (zoom >= 1) ['ins', 'rock', 'lab', 'sap'].forEach((k, i) => label(NAMES[k], at(COL(i), 0)[0] - 4 * NAMES[k].length, row(ROW_ENEMY) + 8 * zoom + 4));
+  label('Enemy squad: find the two Sappers', at(-9.8, 0)[0] - 110, top + 30);
+  label('One enemy Sapper at eight headings', at(4, 0)[0] - 110, row(6.6) - 34 - 12 * zoom);
+}
+
+function draw(t) {
+  const pulse = glow === 'pulse' ? 0.6 + 0.4 * Math.cos((t / 1600) * TAU) : 1;
+  g.clearRect(0, 0, W, 720);
+  drawBand(0, 358, 'sand', pulse, t === 0);
+  drawBand(360, 360, 'dark', pulse, t === 0);
+}
+
+// ---- Numbers ----
+const prims = (s) => s.parts.flatMap((p) => p.prims);
+const topOf = (s) => Math.max(...prims(s).map((q) => q.offset[2] + q.size[2]));
+const reachOf = (s) => Math.max(...prims(s).map((q) => Math.hypot(Math.abs(q.offset[0]) + q.size[0] / 2, Math.abs(q.offset[1]) + q.size[1] / 2)));
+function boxPx(tris) {
+  const xs = tris.flatMap((t) => t.pts.map((q) => q[0])), ys = tris.flatMap((t) => t.pts.map((q) => q[1]));
+  return `${(Math.max(...xs) - Math.min(...xs)).toFixed(1)} x ${(Math.max(...ys) - Math.min(...ys)).toFixed(1)} px`;
+}
+// As the game's SA5 (test_shape_audit.gd _owner_share): owner pixels over drawn pixels, mean of eight headings, lower of detail 0 and 2.
+function ownerShare(s) {
+  return Math.min(...[0, 2].map((detail) => {
+    let sum = 0;
+    for (let k = 0; k < 8; k++) {
+      const tris = projectShape(s, { heading: (k * Math.PI) / 4, detail }).map((t) => ({ part: 0, slot: t.slot, p: t.pts, d: t.pts.map((q) => (q[1] + q[2]) / 16) }));
+      const r = auditRaster(tris, 1); sum += r.owner / Math.max(r.drawn, 1);
+    }
+    return sum / 8;
+  }));
+}
+function measure() {
+  const s = SAPPER, rows = [], share = ownerShare(s), audit = auditUnit(s);
+  rows.push(['Height (units, px at zoom 1); Insurgent 4.5, 15.8 px', `${topOf(s).toFixed(2)}, ${(topOf(s) * 3.5).toFixed(1)} px`]);
+  rows.push(['Reach from centre (cells; drawing limit 0.5)', reachOf(s).toFixed(2), reachOf(s) <= 0.5]);
+  rows.push(['Facing you at zoom 1, whole unit', boxPx(projectShape(s, { heading: FACING }))]);
+  rows.push(['Insurgent facing you at zoom 1', boxPx(projectShape(S.INSURGENT, { heading: FACING }))]);
+  if (opt.core) {
+    const core = { ...s, parts: [{ ...s.parts[0], prims: [opt.core] }] };
+    rows.push(['Chest core facing you at zoom 1', boxPx(projectShape(core, { heading: FACING }))]);
+    const human = state === 'sapper-d', bg = human ? ENEMY : SIDE;
+    rows.push([`Core on ${human ? 'enemy torso' : 'dark chassis'} (WCAG)`, contrast(SKIN, bg).toFixed(2), contrast(SKIN, bg) >= 3]);
+    rows.push(['Headings of 8 that show the core', String(Array.from({ length: 8 }, (_, k) => coreSpot((k * Math.PI) / 4).face > 0.01).filter(Boolean).length)]);
+  }
+  rows.push(['Owner colour share (game floor: infantry 30 %)', (share * 100).toFixed(1) + ' %', share >= 0.3]);
+  rows.push(['Shape audit: reach, paint order at 8 headings', audit.ok ? 'pass' : audit.issues.join('; '), audit.ok]);
+  rows.push(['Triangles at zoom 1 (Insurgent ' + countTriangles(S.INSURGENT, 1) + ')', String(countTriangles(s, 1))]);
+  return rows;
+}
+
+draw(0);
+if (glow === 'pulse') { const t0 = performance.now(); const loop = (now) => { draw(now - t0 || 1); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+const post = () => { if (parent !== window) parent.postMessage({ type: 'wr:measure', rows: measure() }, location.origin); };
+document.fonts.ready.then(post);
+addEventListener('message', (e) => { if (e.origin === location.origin && e.source === parent && e.data?.type === 'wr:ask-measure') post(); });
+</script>
+</body>
+</html>

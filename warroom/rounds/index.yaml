@@ -36,3 +36,5 @@
   title: 'P15 Salvage: the crate on the map and the tier in the panel'
 - id: p15-laser
   title: 'P15 Laser: the beam that shoots down a rocket'
+- id: p15-sapper
+  title: 'P15 Sapper: a body you spot before it reaches you'

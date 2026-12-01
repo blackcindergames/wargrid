@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'P15 Sapper: a body you spot before it reaches you'
+intro: >-
+  The Sapper (FRC Barracks, 200, key E) runs up to its target and blows up. Only its own attack sets it off,
+  so shooting it first is always safe, and that is the counterplay (user, 2026-12-01): an enemy Sapper must
+  read as a Sapper at zoom 1 among Insurgents, Rocket Fighters and Laborers, by outline, not colour. A is
+  today's stand-in, B and C your sketch (A2, A3) in the game's boxes and colours, D a person. The build
+  waits for this round. Judge at zoom 1 at True 100 % (View, then Fit 100); pictures use the game's pixel
+  size, colours and infantry shapes, yours blue, the enemy red (Owner tries other colours). Conflicts: B
+  and C replace the infantry rule (owner-colour torso, light head, dark legs; art direction §4) with a dark
+  robot body, and FRC's army so far is people. With any body a Sapper shot dead still falls and fades like
+  infantry, with the infantry death sound, unless you ask. The design answer wants the build card's glyph
+  judged too; it follows in its own step once the body is picked, since it copies the body. Decided for
+  you (reversible): • the game's eight colour slots only, so no new colour; • the core light is drawn by
+  the page, presentation only and new effect code in the game; Core light off shows what the game draws
+  without it; • B's visor is a band round the head, as a front slit broke the paint order; • D has no
+  satchel, which pulled its owner colour under the infantry floor (30 %). A neutral answer records no
+  winner, and the build waits for your note.
+advisory: false
+steps: [body]
+render:
+  page: docs/images/p15-sapper/source/sapper.html
+  w: 940
+  h: 720
+  hash: pic={state}
+  pass: {zoom: zoom, owner: owner}
+controls:
+  zoom: ['1', '2', '0.5']
+  owner: true
+  fit: true
+  cvd: true
