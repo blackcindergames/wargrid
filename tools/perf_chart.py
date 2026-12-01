@@ -1,10 +1,11 @@
-"""Render docs/reference/perf-history.csv as a status table in the ledger and the README."""
+"""Render docs/reference/perf-history.csv as a status table in the ledger and a Steam Deck overview in the README."""
 
 import argparse
 import csv
 import math
 import os
 import shutil
+import statistics
 import sys
 import tempfile
 from pathlib import Path
@@ -173,28 +174,6 @@ NOISE_PCT: dict[str, float] = {
     "combat stress p95": _STRESS_SPREAD,
 }
 
-# A trend line keeps its source line's title, so its NOISE_PCT entry applies unchanged.
-TRENDS = (
-    Line(
-        "plumbing, horde",
-        ("plumbing",),
-        PLUMBING,
-        ("combat_hordes300:profile",),
-        "Background upkeep, huge crowds (stress)",
-    ),
-    Line("combat stress p95", ("combat_tick",), SIM_P95, ("hordes300",), "Combat, huge battles (stress)"),
-    Line(
-        "plumbing, movement layouts",
-        ("plumbing",),
-        PLUMBING,
-        ("movement_dense:profile",),
-        "Background upkeep, armies on the move (stress)",
-    ),
-    Line("combat stress p95", ("combat_tick",), SIM_P95, ("open",), "Combat, big armies in the open (stress)"),
-    Line("combat stress p95", ("combat_tick",), SIM_P95, ("dense",), "Combat, big armies packed close (stress)"),
-    *GOAL,
-)
-
 
 class Change(NamedTuple):
     kind: str  # "new", "method" or "pct"
@@ -208,50 +187,6 @@ def _change(latest: Point, prev: Point | None) -> Change:
     if prev.method != latest.method:
         return Change("method", prev=prev)
     return Change("pct", (latest.worst_pct / prev.worst_pct - 1) * 100, prev)
-
-
-SPARKS = "\u2581\u2582\u2583\u2584\u2585\u2586\u2587\u2588"
-SPARK_RUNS = 8
-
-
-def _sparkline(points: list[Point]) -> str:
-    values = [p.worst_pct for p in points[-SPARK_RUNS:]]
-    mid = sorted(values)[(len(values) - 1) // 2]
-    # Fixed steps of 5 % around the median: stretching each row to its own range made noise look like a spike.
-    return "".join(SPARKS[min(7, max(0, 3 + round((v / mid - 1) * 20)))] if mid else SPARKS[3] for v in values)
-
-
-def _trend_vs(points: list[Point], line: Line) -> str:
-    latest = points[-1]
-    earlier = [p for p in points[:-1] if p.method == latest.method][-3:]
-    if len(points) == 1:
-        return "\U0001f195 first run"
-    if not earlier:
-        return "\u26a0\ufe0f method changed"
-    base = sorted(earlier, key=lambda p: p.worst_pct)[(len(earlier) - 1) // 2]
-    if base.worst_pct == 0:
-        return "\U0001f195 first run"
-    pct = (latest.worst_pct / base.worst_pct - 1) * 100
-    noise = NOISE_PCT.get(line.title)
-    if f"{abs(pct):.0f}" == "0":
-        return "\u2796 same"
-    if noise is not None and abs(pct) <= noise:
-        return f"\u2796 same, {pct:+.0f}% (noise \u00b1{noise:.0f}%)"
-    return f"\U0001f53a {abs(pct):.0f}% slower" if pct > 0 else f"\U0001f53b {abs(pct):.0f}% faster"
-
-
-def trend_cells(rows: list[dict[str, str]], line: Line) -> tuple[str, str, str] | None:
-    points = series(rows, line)
-    if not points:
-        return None
-    latest = points[-1]
-    value = f"{line.budget.stat} {latest.worst_pct * line.budget.dev_ms / 100:.2f} ms"
-    same_method = [p for p in points if p.method == latest.method]
-    busy = " (busy host)" if latest.busy else ""
-    return value, _sparkline(same_method), _trend_vs(points, line) + busy
-
-
-PASS_FAIL = tuple(x for x in LINES if x.title not in {t.title for t in TRENDS})
 
 
 def areas(rows: list[dict[str, str]], lines: tuple[Line, ...] = LINES) -> list[tuple[Line, Point, Change]]:
@@ -305,11 +240,6 @@ CAPTION = (
     "Percent of the limit for a low-end device, estimated from this Mac, except the Steam Deck rows, which are measured on the Deck (see the ledger for how). "
     "\U0001f53a = used more of the limit than last run. Small changes can be run-to-run noise. "
     "As of = when that area was last measured; areas drawn from rendered runs update only at milestone gates."
-)
-DECK_NOTE = (
-    "The two Steam Deck rows are one goal. The 3v3 match ran at 62 frames per second there on 2026-12-01, "
-    "but the CPU work behind a frame must fit in 16.7 ms on most frames (p95) and 33.3 ms on the slowest (p99); "
-    "the planned worker thread is the route to that, not yet measured on this build."
 )
 BAR_CELLS = 10
 CLOSE_PCT = 85
@@ -369,53 +299,183 @@ def _ledger_block(rows: list[dict[str, str]]) -> str:
     return f"{status_table(rows)}\n\nDetails:\n\n{details}"
 
 
-TREND_HEAD = "**Tracked, no route under the limit yet**"
-TREND_INTRO = (
-    "These areas are over their limit and no known change brings them under it yet, so they show only how they move: "
-    "the last run against the median of the three runs before it, with a change inside the run-to-run spread shown as same. "
-    "Recent runs: one bar per run, oldest first; each step is about 5% above or below those runs' median. "
-    "Stress = far more units than a real match; real 3v3 = a 3v3 team match measured on this Mac. Every limit is in the ledger."
-)
+DECK_GOAL_FPS = 57.0
+DECK_GOAL_LONG_PER_S = 1.0
+IMAGES = Path("docs/images")
 
 
-def _tracked_rows(rows: list[dict[str, str]]) -> list[str]:
-    out = []
-    for line in TRENDS:
-        cells = trend_cells(rows, line)
-        if cells is not None:
-            out.append(f"| {line.name} | {' | '.join(cells)} | {series(rows, line)[-1].date} |")
-    return out
+class DeckRates(NamedTuple):
+    fps: float
+    long_per_s: float
+    units: int
 
 
-def _readme_block(rows: list[dict[str, str]]) -> str:
-    entries = _sorted_entries(rows, PASS_FAIL)
-    over = _over(entries)
-    head = (
-        f"**Checked against the limit: {over} of {len(entries)} areas over budget**"
-        if over
-        else "**Checked against the limit: nothing over budget**"
+# shortcut: the CSV holds milliseconds only, so frames per second, long frames per second (medians of 3) and the sim's unit count come from the label's History row in the archive; add an entry per new Deck label, move them into the CSV if a second non-millisecond metric appears.
+DECK_RATES = {"Deck frame goal main P15": DeckRates(61.72, 0.40, 250)}
+
+
+class Overview(NamedTuple):
+    fps: float
+    long_per_s: float
+    cpu_p95: float
+    units: int
+    runs: int
+    date: str
+    commit: str
+
+
+def deck_overview(rows: list[dict[str, str]]) -> Overview:
+    deck = [r for r in rows if r["machine"] == DECK_FF and r["metric"] == "frame_cpu" and r["scenario"] == "team"]
+    if not deck:
+        raise ValueError("no Steam Deck frame_cpu row in the CSV")
+    label = deck[-1]["label"]
+    if label not in DECK_RATES:
+        raise ValueError(f"DECK_RATES has no frames per second for Deck label {label!r}")
+    latest = [r for r in deck if r["label"] == label]
+    rates = DECK_RATES[label]
+    p95 = statistics.median(float(r["p95_ms"]) for r in latest)
+    return Overview(
+        rates.fps, rates.long_per_s, p95, rates.units, len(latest), latest[-1]["date"], latest[-1]["commit"]
     )
-    tracked_rows, busy_note = _tracked_rows(rows), []
-    if tracked_rows and all(" (busy host)" in r for r in tracked_rows):
-        tracked_rows = [r.replace(" (busy host)", "") for r in tracked_rows]
-        busy_note = ["The latest run of every tracked area was on a busy host."]
-    tracked = [
-        "| Area | Latest on this Mac | Recent runs → | vs recent runs | As of |",
-        "| --- | --- | --- | --- | --- |",
-        *tracked_rows,
+
+
+class Bar(NamedTuple):
+    name: str
+    hint: str
+    value: float
+    goal: float
+    floor: float
+    higher_is_better: bool
+    value_text: str
+    goal_text: str
+
+    @property
+    def passed(self) -> bool:
+        return self.value >= self.goal if self.higher_is_better else self.value <= self.goal
+
+    @property
+    def scale(self) -> float:
+        # Never clip: a bar far over its goal stays proportional.
+        return max(self.floor, self.value * 1.15, self.goal * 1.15)
+
+
+def bars(view: Overview) -> tuple[Bar, ...]:
+    return (
+        Bar(
+            "Frame rate",
+            "higher is better",
+            view.fps,
+            DECK_GOAL_FPS,
+            90.0,
+            True,
+            f"{view.fps:.0f} FPS",
+            f"goal \u2265 {DECK_GOAL_FPS:.0f}",
+        ),
+        Bar(
+            "Stutters (over 33 ms)",
+            "lower is better",
+            view.long_per_s,
+            DECK_GOAL_LONG_PER_S,
+            2.0,
+            False,
+            f"{view.long_per_s:.1f}/s",
+            f"goal \u2264 {DECK_GOAL_LONG_PER_S:.0f} per second",
+        ),
+        Bar(
+            "CPU, slowest frames",
+            "slowest 1 in 20, lower is better",
+            view.cpu_p95,
+            DECK_P95.target_ms,
+            40.0,
+            False,
+            f"{view.cpu_p95:.1f} ms",
+            f"limit {DECK_P95.target_ms} ms",
+        ),
+    )
+
+
+THEMES = {
+    "light": {
+        "card": "#f6f8fa",
+        "line": "#d1d9e0",
+        "fg": "#1f2328",
+        "muted": "#59636e",
+        "track": "#e6eaef",
+        "good": "#1a7f37",
+        "bad": "#cf222e",
+    },
+    "dark": {
+        "card": "#151b23",
+        "line": "#3d444d",
+        "fg": "#f0f6fc",
+        "muted": "#9198a1",
+        "track": "#262c36",
+        "good": "#3fb950",
+        "bad": "#f85149",
+    },
+}
+TITLE = "Steam Deck OLED \u00b7 Firefox \u00b7 3v3 match with six bots"
+BAR_X, BAR_W = 220, 400
+
+
+def overview_alt(view: Overview) -> str:
+    parts = [f"{b.name} {b.value_text}, {b.goal_text}: {'met' if b.passed else 'not met'}" for b in bars(view)]
+    return f"{TITLE}, about {view.units} units. " + ". ".join(parts) + "."
+
+
+def _bar_svg(bar: Bar, y: int, c: dict[str, str]) -> list[str]:
+    fill = c["good"] if bar.passed else c["bad"]
+    width = BAR_W * bar.value / bar.scale
+    mark = BAR_X + BAR_W * bar.goal / bar.scale
+    glyph = "\u2713" if bar.passed else "\u2717"
+    return [
+        f'<text x="28" y="{y + 12}" font-size="14" fill="{c["fg"]}">{bar.name}</text>',
+        f'<text x="28" y="{y + 29}" font-size="11" fill="{c["muted"]}">{bar.hint}</text>',
+        f'<rect x="{BAR_X}" y="{y}" width="{BAR_W}" height="22" rx="3" fill="{c["track"]}"/>',
+        f'<rect x="{BAR_X}" y="{y}" width="{width:.1f}" height="22" rx="3" fill="{fill}"/>',
+        f'<line x1="{mark:.1f}" y1="{y - 8}" x2="{mark:.1f}" y2="{y + 30}" stroke="{c["fg"]}" stroke-width="2" stroke-dasharray="4 3"/>',
+        f'<text x="{mark:.1f}" y="{y + 44}" font-size="11" fill="{c["muted"]}" text-anchor="middle">{bar.goal_text}</text>',
+        f'<text x="632" y="{y + 16}" font-size="15" font-weight="600" fill="{c["fg"]}">{bar.value_text} {glyph}</text>',
     ]
-    parts = [
-        "Performance against the low-end budget (generated):",
-        "\n".join([head, "", *_table_rows(entries)]),
-        CAPTION,
-        *([DECK_NOTE] if any(line.machine == DECK_FF for line, _, _ in entries) else []),
-        TREND_HEAD,
-        TREND_INTRO,
-        "\n".join(tracked),
-        *busy_note,
-        "Details: [performance ledger](docs/reference/performance.md).",
+
+
+def overview_svg(view: Overview, theme: str) -> str:
+    c = THEMES[theme]
+    body = [
+        f'<rect x="0.5" y="0.5" width="719" height="289" rx="10" fill="{c["card"]}" stroke="{c["line"]}"/>',
+        f'<text x="28" y="40" font-size="17" font-weight="600" fill="{c["fg"]}">{TITLE}</text>',
+        f'<text x="28" y="60" font-size="13" fill="{c["muted"]}">Web build \u00b7 Ashfall map, mid-fight, about {view.units} units</text>',
     ]
-    return "\n\n".join(parts)
+    for i, bar in enumerate(bars(view)):
+        body += _bar_svg(bar, 92 + 64 * i, c)
+    body.append(
+        f'<text x="28" y="282" font-size="12" fill="{c["muted"]}">Measured {view.date} \u00b7 build {view.commit} \u00b7 median of {view.runs} runs</text>'
+    )
+    font = (
+        "-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;Noto Sans&quot;, Helvetica, Arial, sans-serif"
+    )
+    return "\n".join(
+        [
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 290" font-family="{font}" role="img">',
+            f"<title>{overview_alt(view)}</title>",
+            *body,
+            "</svg>",
+            "",
+        ]
+    )
+
+
+def readme_block(view: Overview) -> str:
+    return "\n".join(
+        [
+            "<picture>",
+            f'  <source media="(prefers-color-scheme: dark)" srcset="{IMAGES}/perf-overview-dark.svg">',
+            f'  <img alt="{overview_alt(view)}" src="{IMAGES}/perf-overview-light.svg" width="720">',
+            "</picture>",
+            "",
+            "[Performance details](docs/reference/performance.md)",
+        ]
+    )
 
 
 def write_all(files: list[tuple[Path, str]]) -> None:
@@ -424,7 +484,10 @@ def write_all(files: list[tuple[Path, str]]) -> None:
         for path, text in files:
             with tempfile.NamedTemporaryFile("w", dir=path.parent, delete=False, suffix=".tmp") as handle:
                 handle.write(text)
-            shutil.copymode(path, handle.name)
+            if path.exists():
+                shutil.copymode(path, handle.name)
+            else:
+                os.chmod(handle.name, 0o644)
             temps.append((Path(handle.name), path))
         for tmp, path in temps:
             os.replace(tmp, path)
@@ -442,11 +505,15 @@ def main(argv: list[str] | None = None) -> int:
     rows = load_rows(args.csv)
     try:
         ledger = update_ledger(args.ledger.read_text(), _ledger_block(rows))
-        readme = update_ledger(args.readme.read_text(), _readme_block(rows), PT_BEGIN, PT_END)
+        view = deck_overview(rows)
+        readme = update_ledger(args.readme.read_text(), readme_block(view), PT_BEGIN, PT_END)
     except ValueError as err:
         print(err, file=sys.stderr)
         return 1
-    write_all([(args.ledger, ledger), (args.readme, readme)])
+    images = args.readme.parent / IMAGES
+    images.mkdir(parents=True, exist_ok=True)
+    svgs = [(images / f"perf-overview-{theme}.svg", overview_svg(view, theme)) for theme in THEMES]
+    write_all([(args.ledger, ledger), (args.readme, readme), *svgs])
     return 0
 
 

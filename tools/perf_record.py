@@ -172,6 +172,7 @@ GENERATED = (
     ":!docs/reference/perf-history.csv",
     ":!docs/reference/performance.md",
     ":!README.md",
+    ":!docs/images/perf-overview-*.svg",
 )
 
 
