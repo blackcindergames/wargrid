@@ -642,7 +642,7 @@ static func _joiners(ctx: Dictionary, live: Array[int]) -> Array:
 	others.sort_custom(func(a: int, b: int) -> bool: return next_decision(ctx.tick, a) < next_decision(ctx.tick, b))
 	return others
 
-# Ready units of the live teammates, counted before they decide; their own _defend may still take some at the join.
+# Ready units of the live teammates, counted before they decide (salvagers left out, as _rally_split does); their own _defend may still take some at the join.
 static func _mates_ready(ctx: Dictionary, state: Dictionary, live: Array) -> Array:
 	var rallies := {}
 	var waving := {}
@@ -652,8 +652,9 @@ static func _mates_ready(ctx: Dictionary, state: Dictionary, live: Array) -> Arr
 		for wave: Dictionary in _bot(ctx.sim, player).waves:
 			for id: int in wave.ids: waving[id] = true
 	var kinds: Array = []
+	var crates: Array = state.get("crates", [])
 	for unit: Dictionary in state.entities:
-		if not rallies.has(unit.owner) or waving.has(unit.id) or not _idle(unit): continue
+		if not rallies.has(unit.owner) or waving.has(unit.id) or not _idle(unit) or _salvaging(unit, crates): continue
 		if _at_rally(unit.position, rallies[unit.owner]): kinds.append(unit.kind)
 	return kinds
 
