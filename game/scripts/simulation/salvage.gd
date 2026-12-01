@@ -47,18 +47,18 @@ static func _taker(sim: Simulation, crate: Dictionary, salvagers: Array[int]) ->
 		var unit: Dictionary = sim._entities[id]
 		var reach: float = CombatDefinitions.radius(unit.kind) + Shared.SALVAGE_CRATE.radius + Combat.EDGE_EPS
 		if Vector2(unit.position[0], unit.position[1]).distance_squared_to(point) > reach * reach: continue
-		if _can_tier_up(unit): return id
+		if can_tier_up(unit): return id
 		if taker == -1: taker = id
 	return taker
 
-static func _can_tier_up(unit: Dictionary) -> bool:
+static func can_tier_up(unit: Dictionary) -> bool:
 	var row: Dictionary = Registry.kind(unit.kind)
 	return row.salvage == "weapon" and unit.combat.tier < row.weapon_tiers.size() - 1
 
 # Zero Hour's 25 percent level branch is money here (no veterancy; design section 6).
 static func collect(sim: Simulation, unit: Dictionary) -> void:
 	var paid: int = 0
-	if _can_tier_up(unit):
+	if can_tier_up(unit):
 		unit.combat.tier += 1
 	else:
 		var crate: Dictionary = Shared.SALVAGE_CRATE
@@ -88,22 +88,24 @@ static func claims(sim: Simulation, salvagers: Array) -> Dictionary:
 	var claimed: Dictionary = {}
 	for id: int in salvagers:
 		var unit: Dictionary = sim._entities[id]
-		if unit.combat != null and unit.combat.has("crate") and unit.combat.crate != null and _fetching(unit): claimed[Vector2i(unit.combat.crate[0], unit.combat.crate[1])] = unit.owner
+		if unit.combat != null and unit.combat.has("crate") and unit.combat.crate != null and fetching(unit): claimed[Vector2i(unit.combat.crate[0], unit.combat.crate[1])] = unit.owner
 	return claimed
 
-# View rows only: each crate a unit is driving to carries the owner of that unit as claimed_by.
-static func mark_claims(sim: Simulation, crates: Array) -> Array:
-	var claimed: Dictionary = claims(sim, sim._entities.keys())
+# View rows only: each crate a unit is driving to carries the owner of that unit as claimed_by, when the team sees that unit.
+static func mark_claims(sim: Simulation, crates: Array, team: int) -> Array:
+	if crates.is_empty(): return crates
+	var fetchers: Array = sim._entities.keys().filter(func(id: int) -> bool: return sim._entities[id].combat != null and sim._entities[id].combat.get("crate") != null and sim._shown(team, sim._entities[id]))
+	var claimed: Dictionary = claims(sim, fetchers)
 	for crate: Dictionary in crates:
 		var cell := Vector2i(crate.cell[0], crate.cell[1])
 		if claimed.has(cell): crate.claimed_by = claimed[cell]
 	return crates
 
-static func _fetching(unit: Dictionary) -> bool:
+static func fetching(unit: Dictionary) -> bool:
 	return unit.combat.mode == "guard" and unit.combat.goal != null
 
 static func _can_fetch(sim: Simulation, unit: Dictionary) -> bool:
-	if not _can_tier_up(unit): return false
+	if not can_tier_up(unit): return false
 	var combat: Dictionary = unit.combat
 	return combat.mode == "guard" and combat.goal == null and combat.target_id == null and unit.status != "moving" and unit.status != "path_pending" and sim._tick - combat.idle_since >= FETCH_CALM_TICKS
 

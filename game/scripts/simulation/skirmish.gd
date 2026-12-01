@@ -4,6 +4,7 @@ const Simulation = preload("res://scripts/simulation/simulation.gd")
 const Definitions = preload("res://scripts/simulation/economy_definitions.gd")
 const Construction = preload("res://scripts/simulation/construction.gd")
 const Combat = preload("res://scripts/simulation/combat.gd")
+const Salvage = preload("res://scripts/simulation/salvage.gd")
 const Profiler = preload("res://scripts/debug/profiler.gd")
 const MapData = preload("res://scripts/simulation/map_data.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
@@ -428,19 +429,30 @@ static func _waving(bot: Dictionary) -> Dictionary:
 		for id: int in wave.ids: waving[id] = true
 	return waving
 
-# Idle units outside any wave, split by whether they already stand at the rally.
-static func _rally_split(bot: Dictionary, mine: Dictionary, skip: Dictionary, rally: Vector2) -> Dictionary:
+# Idle units outside any wave, split by whether they already stand at the rally; a salvager on a fetch trip or beside a free crate stays out.
+static func _rally_split(bot: Dictionary, mine: Dictionary, skip: Dictionary, rally: Vector2, crates: Array) -> Dictionary:
 	var waving: Dictionary = _waving(bot)
 	var ready: Array = []
 	var walking: Array = []
 	for id: int in mine:
-		if waving.has(id) or skip.has(id) or not _idle(mine[id]): continue
+		if waving.has(id) or skip.has(id) or not _idle(mine[id]) or _salvaging(mine[id], crates): continue
 		(ready if _at_rally(mine[id].position, rally) else walking).append(id)
 	return {"ready": ready, "walking": walking}
 
+# shortcut: ignores the unit's failed-crate list and the guarded check, so it may skip the rally until an unfetched crate expires (about 1000 ticks), upgrade when bots idle there in play.
+static func _salvaging(unit: Dictionary, crates: Array) -> bool:
+	if unit.combat.fetching: return true
+	if not unit.combat.tier_up: return false
+	var limit: float = Salvage.FETCH_RADIUS * Salvage.FETCH_RADIUS
+	for crate: Dictionary in crates:
+		var dx: float = unit.position[0] - (crate.cell[0] + 0.5)
+		var dy: float = unit.position[1] - (crate.cell[1] + 0.5)
+		if dx * dx + dy * dy <= limit and not crate.has("claimed_by"): return true
+	return false
+
 static func _gather(ctx: Dictionary, state: Dictionary, bot: Dictionary, mine: Dictionary, enemies: Array, skip: Dictionary, clock: Dictionary) -> void:
 	var rally: Vector2 = _rally(ctx.sim, ctx.player)
-	var split: Dictionary = _rally_split(bot, mine, skip, rally)
+	var split: Dictionary = _rally_split(bot, mine, skip, rally, state.get("crates", []))
 	if not split.walking.is_empty(): _send(ctx, {"type": "move", "entity_ids": split.walking, "target": [rally.x, rally.y]})
 	_wave(ctx, state, bot, mine, enemies, split.ready, clock)
 
@@ -906,7 +918,7 @@ static func _home_text(bot: Dictionary, mine: Dictionary) -> String:
 
 # The target is the number _form compares: the plain one until an enemy building gives it guards.
 static func _ready_text(ctx: Dictionary, state: Dictionary, bot: Dictionary, mine: Dictionary, clock: Dictionary, live: Array[int]) -> String:
-	var ready: Array = _rally_split(bot, mine, {}, _rally(ctx.sim, ctx.player)).ready
+	var ready: Array = _rally_split(bot, mine, {}, _rally(ctx.sim, ctx.player), state.get("crates", [])).ready
 	var kinds: Array = ready.map(func(id: int) -> String: return mine[id].kind)
 	kinds.append_array(_mates_ready(ctx, state, live))
 	var scan: Dictionary = _scan_target(ctx, state, _enemies(ctx, state), clock, live)

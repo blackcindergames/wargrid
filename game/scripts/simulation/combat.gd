@@ -713,7 +713,7 @@ static func object_removed(sim: Simulation, id: int) -> void:
 	sim._end_reservations()
 
 static func _is_idle_guard(unit: Dictionary) -> bool:
-	return unit.combat.mode == "guard" and unit.combat.target_id == null and unit.status != "moving" and unit.status != "path_pending"
+	return unit.combat.mode == "guard" and unit.combat.target_id == null and (Salvage.fetching(unit) or (unit.status != "moving" and unit.status != "path_pending"))
 
 static func _victim_centre(victim: Dictionary) -> Vector2:
 	if not victim.has("origin"): return Vector2(victim.position[0], victim.position[1])

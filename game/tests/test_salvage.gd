@@ -7,9 +7,11 @@ const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const CombatDefinitions = preload("res://scripts/simulation/combat_definitions.gd")
 const Combat = preload("res://scripts/simulation/combat.gd")
 const Simulation = preload("res://scripts/simulation/simulation.gd")
+const Salvage = preload("res://scripts/simulation/salvage.gd")
+const Skirmish = preload("res://scripts/simulation/skirmish.gd")
 
 func cases() -> Array[Callable]:
-	return [test_weapon_tiers_share_range, test_crate_drop_rules, test_killer_is_first_lethal_shot, test_crate_expires, test_weapon_salvager_tiers,test_scrap_tank_cadence, test_money_salvagers, test_salvage_same_tick_cases, test_pickup_splash_vs_infantry, test_crate_drops_when_killer_dies_same_volley, test_crate_in_fog_not_in_view, test_taker_priority, test_salvage_event, test_fetch_and_return, test_fetch_range_and_eligibility, test_fetch_choices, test_fetch_cancelled_by_order, test_fetch_ends_when_crate_goes, test_fetch_yields_to_combat, test_fetch_after_moving, test_fetch_gives_up_on_unreachable_crate, test_retaliation_keeps_home, test_fetch_waits_for_calm, test_fetch_blocked_by_enemies, test_fetch_is_not_an_order, test_fetch_home_and_darkness]
+	return [test_weapon_tiers_share_range, test_crate_drop_rules, test_killer_is_first_lethal_shot, test_crate_expires, test_weapon_salvager_tiers,test_scrap_tank_cadence, test_money_salvagers, test_salvage_same_tick_cases, test_pickup_splash_vs_infantry, test_crate_drops_when_killer_dies_same_volley, test_crate_in_fog_not_in_view, test_taker_priority, test_salvage_event, test_fetch_and_return, test_fetch_range_and_eligibility, test_fetch_choices, test_fetch_cancelled_by_order, test_fetch_ends_when_crate_goes, test_fetch_yields_to_combat, test_fetch_after_moving, test_fetch_gives_up_on_unreachable_crate, test_retaliation_keeps_home, test_fetch_waits_for_calm, test_fetch_blocked_by_enemies, test_fetch_is_not_an_order, test_fetch_home_and_darkness, test_bot_salvager_beside_a_crate_is_not_recalled, test_bot_recall_rules_for_a_salvager_beside_a_crate, test_fetcher_shot_from_beyond_its_reach_retaliates, test_claim_of_an_unseen_unit_is_not_shown]
 
 # P22: a crate on a grey cell stays out of the team's view, or the fog would show where a vehicle died.
 func test_crate_in_fog_not_in_view(runner) -> bool:
@@ -703,4 +705,100 @@ func test_fetch_home_and_darkness(runner) -> bool:
 		dark.step()
 		if _goal(dark, eye) != null: out = true
 	runner.check(not out, "Sv24 a crate on a cell the unit's team cannot see is not fetched")
+	var back = _world()
+	var rover: int = back.spawn(1, Vector2(12.5, 10.5), "frc_tank")
+	while back.tick() < 60 or (back.tick() + rover) % 15 != 0: back.step()
+	_crate_cell(back, [14, 12])
+	back._entities[rover].combat.goal = [home.x, home.y]
+	Salvage.step(back)
+	runner.check(_goal(back, rover) == [home.x, home.y] and back._entities[rover].combat.crate == null, "Sv24 a unit that has arrived but still has its way home does not start another fetch from where it stands, got goal %s" % [_goal(back, rover)])
+	return true
+
+func _bot_orders(sim, id: int) -> Array:
+	return sim.snapshot().pending_commands.filter(func(command: Dictionary) -> bool: return command.player == 2 and command.type == "move" and command.entity_ids.has(id))
+
+func test_bot_salvager_beside_a_crate_is_not_recalled(runner) -> bool:
+	var sim = Skirmish.create(true, "ai", {1: "usa", 2: "frc"})
+	sim.spawn(2, Vector2(40.5, 10.5), "frc_light_vehicle")
+	var tank: int = sim.spawn(2, Vector2(30.5, 10.5), "frc_tank")
+	_crate_cell(sim, [32, 10])
+	var recalled: bool = false
+	var started: int = -1
+	for tick in range(400):
+		Skirmish.issue_opponent(sim, 2, 0)
+		recalled = recalled or ((not _crates(sim).is_empty() or _goal(sim, tank) != null) and not _bot_orders(sim, tank).is_empty())
+		sim.step()
+		if _goal(sim, tank) != null and started == -1: started = tick
+	runner.check(not recalled and started >= 60 and _tier(sim, tank) == 1 and _crates(sim).is_empty(), "Sv25 a bot's weapon salvager beside a fresh crate is not sent back to the rally, fetches it and tiers up (recalled %s, fetch at %d, tier %d)" % [recalled, started, _tier(sim, tank)])
+	return true
+
+# Ids of the units the bot sent a move order to while a crate still lay on the map.
+func _recalled(sim, ids: Array, ticks: int) -> Array:
+	var found: Array = []
+	for tick in range(ticks):
+		Skirmish.issue_opponent(sim, 2, 0)
+		for id: int in ids:
+			if not _crates(sim).is_empty() and not _bot_orders(sim, id).is_empty() and not found.has(id): found.append(id)
+		sim.step()
+	return found
+
+func _bot_scene() -> RefCounted:
+	var sim = Skirmish.create(true, "ai", {1: "usa", 2: "frc"})
+	sim.spawn(2, Vector2(40.5, 20.5), "frc_light_vehicle")
+	return sim
+
+func test_bot_recall_rules_for_a_salvager_beside_a_crate(runner) -> bool:
+	var far = _bot_scene()
+	var tank: int = far.spawn(2, Vector2(30.5, 10.5), "frc_tank")
+	_crate_cell(far, [34, 10])
+	runner.check(_recalled(far, [tank], 150) == [tank], "Sv25 a bot's salvager 4 cells from a crate, beyond fetch reach, still goes to the rally")
+	var shared = _bot_scene()
+	var first: int = shared.spawn(2, Vector2(30.5, 10.5), "frc_tank")
+	var second: int = shared.spawn(2, Vector2(33.5, 13.5), "frc_tank")
+	_crate_cell(shared, [33, 10])
+	var sent: Array = _recalled(shared, [first, second], 150)
+	runner.check(sent.size() == 1, "Sv25 of two salvagers beside one crate only the one that does not drive to it goes back to the rally, got %s" % [sent])
+	var full = _bot_scene()
+	var maxed: int = full.spawn(2, Vector2(30.5, 10.5), "frc_tank")
+	full._entities[maxed].combat.tier = 2
+	_crate_cell(full, [32, 10])
+	runner.check(_recalled(full, [maxed], 150) == [maxed], "Sv25 a salvager already at its top tier beside a crate goes back to the rally")
+	return true
+
+func test_fetcher_shot_from_beyond_its_reach_retaliates(runner) -> bool:
+	var sim = _world()
+	var home := Vector2(10.5, 10.5)
+	var tank: int = sim.spawn(1, home, "frc_tank")
+	_crate_cell(sim, [12, 10])
+	_run_until(sim, 130, func() -> bool: return _goal(sim, tank) != null)
+	var foe: int = sim.spawn(2, Vector2(11.5, 17.9), "frc_rocket_infantry")
+	var reach: float = Combat.reach_of("frc_tank")
+	var shot: int = _run_until(sim, 60, func() -> bool: return not _shots(sim, foe).is_empty())
+	var combat: Dictionary = sim._entities[tank].combat
+	runner.check(shot < 60 and sim._entities[tank].position[1] + reach < 17.9 - 0.4, "Sv26 setup: the foe hits the tank from beyond the tank's weapon reach")
+	runner.check(combat.mode == "retaliate" and combat.target_id == foe and combat.goal == [home.x, home.y] and combat.crate == null, "Sv26 a fetcher shot from beyond its reach drops the trip and answers the shooter, keeping its home, got %s" % [combat])
+	return true
+
+func test_claim_of_an_unseen_unit_is_not_shown(runner) -> bool:
+	var sim = EconomyFixture.check_fog(Simulation.new([], Vector2i(48, 48)))
+	sim.add_player(1, 0, "human", 11)
+	sim.add_player(2, 0, "human", 12)
+	sim.spawn(1, Vector2(10.5, 10.5), "usa_builder")
+	var rival: int = sim.spawn(2, Vector2(30.5, 10.5), "frc_tank")
+	sim.step()
+	_crate_cell(sim, [13, 10])
+	var combat: Dictionary = sim._entities[rival].combat
+	combat.goal = [30.5, 10.5]
+	combat.crate = [13, 10]
+	var unseen: Array = sim.view_state(11).get("crates", [])
+	runner.check(sim.view_state(11).units.size() == 1 and unseen.size() == 1 and not unseen[0].has("claimed_by"), "Sv27 a crate the team sees, driven to by a unit it cannot see, carries no claimed_by, got %s" % [unseen])
+	runner.check(sim.view_state().crates[0].get("claimed_by", 0) == 2 and sim.bot_state(1).crates[0].get("claimed_by", 0) == 0, "Sv27 the unfiltered view still names the claimant; the bot's view does not")
+	sim.spawn(1, Vector2(28.5, 10.5), "usa_builder")
+	sim.step()
+	combat.goal = [30.5, 10.5]
+	combat.crate = [13, 10]
+	runner.check(sim.view_state(11).crates[0].get("claimed_by", 0) == 2 and sim.bot_state(1).crates[0].get("claimed_by", 0) == 2, "Sv27 once the team sees the unit, the crate shows claimed_by")
+	var enemy_row: Dictionary = sim.bot_state(1).entities.filter(func(row: Dictionary) -> bool: return row.id == rival)[0]
+	var own_row: Dictionary = sim.bot_state(2).entities.filter(func(row: Dictionary) -> bool: return row.id == rival)[0]
+	runner.check(not enemy_row.combat.has("fetching") and not enemy_row.combat.has("tier_up") and own_row.combat.fetching and own_row.combat.tier_up, "Sv27 the bot's view carries fetch fields on its own team's units only")
 	return true
