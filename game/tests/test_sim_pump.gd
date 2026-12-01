@@ -465,16 +465,17 @@ func _inputs_online(runner) -> void:
 
 func test_sb6_watch_joins_dead_thread(runner) -> bool:
 	if not OS.has_feature("threads"): return true
-	var before: int = SimPump.live_workers()
 	var pump = _make(_sim(), "worker", BenchFaults.DeadPump)
 	pump.start()
+	# Read after start(): start() reaps earlier abandoned workers, which would hide a missing join.
+	var started: int = SimPump.live_workers()
 	runner.check(pump.post(_job()), "SB6 fixture: the dead thread's pump takes a job")
 	var end: int = Time.get_ticks_msec() + 5000
 	while pump.failure().is_empty() and Time.get_ticks_msec() < end:
 		pump.drain()
 		OS.delay_usec(200)
 	runner.check(pump.failure() == "dead thread", "SB6 fixture: the watch reports the dead thread, got '%s'" % pump.failure())
-	runner.check(SimPump.live_workers() == before, "SB6 the dead thread is joined by the report, before any stop (%d live, %d before)" % [SimPump.live_workers(), before])
+	runner.check(SimPump.live_workers() == started - 1, "SB6 the dead thread is joined by the report, before any stop (%d live, %d after start)" % [SimPump.live_workers(), started])
 	_stop_built()
 	SimPump.reset_process_latch_for_test()
 	return true
@@ -491,6 +492,13 @@ func test_sb6_lock_release_invariant(runner) -> bool:
 	pump.drain()
 	runner.check(pump.failure().begins_with("invariant:"), "SB6 two unpublished jobs over a cap of one fail the pump, got '%s'" % pump.failure())
 	_release(gated.gate, 2)
+	var queued: Dictionary = _gated()
+	queued.pump.post(_job())
+	queued.pump.post(_job())
+	queued.pump.cap_for_test(1)
+	queued.pump.post(_job())
+	runner.check(queued.pump.failure().begins_with("invariant:"), "SB6 a refused post over a lowered cap fails the pump before any drain, got '%s'" % queued.pump.failure())
+	_release(queued.gate, 2)
 	_stop_built()
 	SimPump.reset_process_latch_for_test()
 	return true
