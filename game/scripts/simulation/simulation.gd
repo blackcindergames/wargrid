@@ -72,6 +72,8 @@ var _reservation_mismatches: int = 0
 var _reservation_opens: int = 0
 var _reserved_allocations: int = 0
 var _navigation_builds: int = 0
+var _navigation_version: int = 0
+var _standing_grid: Dictionary = {}
 var _units_removed: bool = false
 var _crates: Array[Dictionary] = []
 var _navigation_local: int = 0
@@ -1112,6 +1114,8 @@ func _replace_union(cells: Array[Vector2i], prebuilt: RefCounted = null) -> Dict
 		elif how == "local": _navigation_local += 1
 	if _navigation.snapshot() == map:
 		return {"ok": true, "error": ""}
+	_navigation_version += 1
+	_standing_grid = {}
 	_path_queue.clear()
 	var ids: Array = _entities.keys()
 	ids.sort()
@@ -1171,8 +1175,12 @@ func _in_bounds(point: Vector2) -> bool:
 	var size: Array = _navigation.snapshot().size
 	return point.is_finite() and point.x >= 0 and point.y >= 0 and point.x < size[0] and point.y < size[1]
 
-func preview_build(player: int, builder_id: int, kind: String, origin: Vector2i) -> Dictionary:
-	var result: Dictionary = Construction.preview(self,player,builder_id,kind,origin)
+# Only the drivers' standing ghost passes standing, so _validate and place never see the cached grid.
+func preview_build(player: int, builder_id: int, kind: String, origin: Vector2i, standing: bool = false) -> Dictionary:
+	var key: Array = [_navigation_version, kind, origin]
+	var cached: RefCounted = _standing_grid.grid if standing and _standing_grid.get("key") == key else null
+	var result: Dictionary = Construction.preview(self,player,builder_id,kind,origin,cached)
+	if standing and result.get("navigation") != null: _standing_grid = {"key": key, "grid": result.navigation}
 	result.erase("navigation")
 	return result
 

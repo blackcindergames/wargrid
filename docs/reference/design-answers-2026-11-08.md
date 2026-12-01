@@ -1925,3 +1925,10 @@ The [mechanics question file](../questions/next-zh-mechanics.md) and the open po
 
 - Wargrid stays GPL-3.0-or-later; a Steam release would be a GPL build without the Steamworks SDK (option A of the IP strategy review, private). A proprietary or dual-licensed model is revisited only once the rights questions are answered and original maps exist (blueprint M9, Own maps).
 - Dropped: the relay and protocol as a separately licensed module, and extracting a generic simulation core; under A they buy nothing and nobody outside asks for them.
+
+## P25 bot answers (user, 2026-12-01)
+
+- P25 changes the bot's own orders only; the unit rules stay the player's. A hurt wave learns who hit it (defence buildings included) and retargets that attacker, switching at most about once per 10 s, after Zero-K's and Warzone 2100 NullBot's group retaliation.
+- A bot's chase lets go by PurpleWave's rule: a unit does not follow a fleeing target into the range of a threat that is not already hitting it, and holds at its own range instead (`Combat.scala`, PurpleWave 88c1056aa). Zero Hour's guard leash is not added unless the owner's match still shows long chases.
+- While infantry is most of what a bot has seen, two of every three barracks and line-factory picks are anti-infantry; the heavy factory keeps its turn. Zero-K, NullBot and PurpleWave all keep such a hedge.
+- Engine comparison: bot engines report, 2026-12-01 (private).

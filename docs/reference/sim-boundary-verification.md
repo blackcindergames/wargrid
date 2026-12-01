@@ -1313,3 +1313,74 @@ Candidate: `e1ed18c7` (branch `sim-boundary-sb5b`, clean tree, `config/version="
 | Device / browser | F3 through match and rematch | Music and overlapping combat heard | Silence, delay or crackle | Private browsing reload | Result |
 |---|---|---|---|---|---|
 | | | | | | Pending |
+
+## Review fixes (branch `sb-review-fixes`, 2026-11-30)
+
+Findings 1 and 2 of the combined simulation worker architecture review (private `sim-architecture-review-synthesis.md`, reviewed at `755711cd`). Re-checked on `main` at `755711cd`: the cited code had not moved. One adjustment: `_validate` calls `preview_build` for a build that is not yet due (`check_command`), so the grid cache sits behind a `standing` argument that only the pump's standing request passes, not in `preview_build` for every caller.
+
+**Finding 1, a standing preview rebuilds the grid: reproduced.** Headless probe (scratch script, not committed): the Ashfall team seats, a Power Plant closing the gap between two fixture barracks beside seat 1's start (origin 22,124), the standing request on every job for 60 ticks, development machine.
+
+| Tree | Mode | Grids in 60 ticks | Job ms mean / p50 / p95 / max |
+|---|---|---|---|
+| `755711cd` | inline | 60 | 25.73 / 25.75 / 26.10 / 26.33 |
+| `755711cd` | worker | 60 | 26.27 / 26.27 / 26.49 / 26.73 |
+| `755711cd`, no request | both | 0 | 0.13 / 0.12 / 0.12 to 0.14 / 0.78 to 0.80 |
+| fix | inline | 1 | 0.72 / 0.15 / 0.17 / 34.29 (the one build) |
+| fix | worker | 1 | 0.60 / 0.16 / 0.18 / 26.41 (the one build) |
+
+26 ms is above the 5 ms bar that would have retired it and below the synthesis' 30 ms confirm bar, so the letter of the synthesis settles neither way. The fix was kept: the review puts a job at about 143 ms on the target device (slowdown 5.5) against a 33 ms tick, for 8 production lines. Fix: `Simulation.preview_build(..., standing)` keeps the last gap-closing grid, keyed on `_navigation_version` (bumped in `_replace_union`), kind and origin; `Construction.preview` takes it through a `cached` argument that `place` and `_validate` never pass; `run_job` passes `standing`. Tests, each with the production change that turns it red (SBR1 to SBR3 run in both modes; PV1 is in `INLINE_UNDER_SWITCH` and runs inline only):
+
+- `test_standing_preview_one_grid_per_navigation` (SBR1): red when `run_job` stops passing `standing` (60 grids), when `_replace_union` stops bumping the version (no new grid after a placement elsewhere), when the cache is reachable from `_validate` (every caller reads it) or from `place` (one grid instead of two for the order on the ghost's spot), and when the key drops the origin (a ghost slid to a second gap builds no grid). That count is the direct guard that `place` never reads the cache; SBR2 guards the desync itself.
+- `test_standing_preview_keeps_digest` (SBR2): red when `place` reads the cached grid and the version bump is missing together, the desync the review describes; either guard alone keeps it green, as designed.
+- `test_preview_once_per_physics_step` (PV1): its second check now expects no grid for four more steps (it pinned the per-step cost this removes); the drain is `driver.drain()` and its notes must carry the preview ticks `start + 1` to `start + 4` (red with the preview on every second job; see the fix round 4 entry below).
+- `test_standing_preview_other_footprint_builds` (SBR3): a ghost swapped to a kind with another footprint on the same origin builds its own grid; red when the key drops `kind` (1 grid, then 0), both modes.
+
+**Finding 2, a worker's fresh view waits a frame: reproduced by test.** `test_refresh_waits_for_next_frame` (RF3, `test_skirmish_scene.gd`) now runs both modes: in worker mode a drained tick shows in the drain's own frame, inline still splits. Red before the change (worker shows tick 0), green after. Change: `_drain_notes` refreshes at once when `driver.sim_mode() == "worker"`; inline and `inline-fallback` keep `PresentationClock`. This supersedes SB5a plan decision 14 (keep the split in worker mode on one code path, the worker's split share report-only): the spec's "bypassed" now holds. The F3 split share reads 0 in worker mode.
+
+Fix round 2. The worker-switch suite went from 1 failure to 32 with the one-liner; a fresh Opus diagnosis sorted them:
+
+- **Real regression, fixed:** online, when the opponent leaves, `over()` turns true in a drain that does not advance the tick, and `_note()` did not change (the rematch line already named the leave), so a worker screen never showed the result panel; inline mostly worked because the deferred refresh landed after `_finish`, but inside the clock's retry window (a slow machine) the last tick refreshes in its own drain and the leave arrives a frame later, so inline missed the panel there too. `_note()` now includes `driver.over()`. Guards: `test_leave_panel_focus_after_pause` (N30) and `test_leave_panel_yields_focus` (N31) under the switch, red with that term removed (5 of 5 checks), green with it.
+- **Tests of the inline split,** forced inline under the switch (`INLINE_UNDER_SWITCH`): `test_base_scene.gd` `test_refresh_waits_for_next_frame` (RF5) and `test_sb1_repaint_keeps_step_pending` (RB5), `test_online_scene.gd` `test_stall_frames_are_not_step_frames` (N5) and `test_sb3_online_two_notes` (SB3, whose skirmish siblings were already there). SB3's script error had left its match screen live, which caused the later UI failures in its shard (PO4, PO38, LB15, TS2, CH2, RN5, ES, PI1, PI9, CG13); each passed in isolation.
+
+**Fix round 3: the end refresh is accepted** (user, 2026-11-30). The `over()` term gives `test_sb3_over_stops_refreshing` one refresh after the end when no rendered frame ran between the last tick and the next drain; that refresh draws the result the inline clock still held back. An explicit "end not yet shown" term (`driver.over() and not shown_over()`) gives the same single refresh against the old SB3 (measured: 1 refresh, 0 views, 0 results for both terms), and online a leave never sets `won` or `draw`, so `shown_over()` cannot mark that end as shown. SB3 now drains once more after the end, checks that the result shows, then expects no refresh; R8 counts 25 inline entries.
+
+CI on the round 2 commit also failed `test_auto_pick_samples_tick_and_draw_time` (Q12) once under the switch on Windows: when the worker's tick landed before `_process`, its drain now redraws there and that redraw went into the sample (6.53 instead of 5.0). Red every time when the test settles the pump without draining (5.27); it now settles and drains before setting the sample, green in both modes. The end double redraw inline (once from the note, once from the clock's pending refresh) costs one extra redraw per match; every side effect of that refresh is idempotent, so it stays.
+
+**Fix round 4 (gate reviews of Opus, Codex and Gemini on `0a4362ea`).**
+
+- **Fixed, version bump:** `_replace_union` bumped `_navigation_version` before its unchanged-map return, so rubble on a destroyed FRC barracks' own footprint dropped a held ghost's grid for nothing (Codex P2). The bump now sits below the return; its only reader is the key in `preview_build`, so nothing else relied on it. New `test_standing_preview_survives_same_footprint_rubble` (SBR4), inline: red with the bump above the return ("got 1 new grids"), green below, proven by reverting.
+- **Fixed, memory:** `_replace_union` also clears `_standing_grid` when the map changes, so a grid for a dead navigation is not kept for the rest of the match (Opus and Gemini P3). Not observable through the public interface, so no check turns red; the guard is that SBR1 to SBR4 stay green.
+- **Fixed, RF3:** the worker branch now waits two frames and expects `split_share() == 0.0`. Red with the `or` operands reversed at `match_screen.gd` `_drain_notes` (share 1.0: the clock then redraws a worker's tick a second time), green restored (Gemini P3).
+- **Fixed, PV1:** the drain is now `driver.drain()` and its notes must carry the preview ticks `start + 1` to `start + 4`. Red when the offline driver attaches the request to every second job (answer ticks `[-1, 3, -1, 5]`), green restored. The answer-tick check of `0a4362ea` alone did not close this (Codex P3).
+- **Fixed, docs:** guide 13 counts 25 inline cases and names the four redraw-split ones (Opus P2); determinism rules list `_navigation_version` and `_standing_grid` as peer-local state outside the snapshot; the interface and guide 11 say "no hashed state" and name the cache write; guide 01 step 6 notes the worker exception; guide 11's footer cites `sb-review-fixes`.
+- **Noted, SBR1's "answers like a fresh preview" half:** a stale grid from another gap does not change `ok` or `error` on this fixture, so with the origin dropped from the key the answer stays equal; the grid count is the guard (red with the origin dropped: 0 grids for the slid ghost). No small placement change made the answers differ.
+- **Reviewed, no change:** R8 counts 25 entries and mirrors the allowlist (Codex, Gemini); that is its job as the size guard of `INLINE_UNDER_SWITCH`.
+
+**Gate on the candidate `44929043` (night run 2026-11-30).** Run logs are private run logs.
+
+| Gate | Result on `44929043` |
+|---|---|
+| Per-task review, Finding 1 (Opus high, `755711cd..3ba55329`) | 0 P1/P2, 3 P3 (kind not pinned in the held key, PV1 lost its once-per-step evidence, ledger omitted the 30 ms bar); fixed in `0a4362ea` |
+| Gate review, Opus high, whole branch | 1 P2 (guide 13 counted 21 inline cases, code has 25), 6 P3; every claimed red mutation-confirmed |
+| Gate review, Gemini 4 Neon high (`agy`) | 0 P1/P2, 4 P3 (stale `_standing_grid`, RF3 operand order, guide 11 footer, PV1 mode claim) |
+| Gate review, Codex gpt-6.2-astra, read-only, added at the owner's word (user, 2026-11-30) | 1 P2 (`navigation_version` bumped before the unchanged-map return, perf only), 2 P3 (online SB3 forced inline loses the worker redraw, PV1 skipped steps), R8 mirror test flagged |
+| Fix round, union of the three | `1df60d5e`: see fix round 4 above |
+| Narrow Opus re-review of `1df60d5e` | 0 P1/P2, 4 docs P3; fixed in `44929043` |
+| Suite | 1956 cases, 166614 checks, 0 failures |
+| Suite, worker (`WARGRID_SIM_THREAD=1`) | 166607 checks, 0 failures |
+| `sh tools/run_checks.sh` | exit 0, 5 of 5 |
+| Worker digests | 4 matched |
+| Conformance | 97 passed |
+| Pump faults | 13 passed |
+| Pins | none moved |
+| Netplay, inline, every CI scenario | 28 of 28 `NETPLAY PASSED`, no reruns; worker online coverage is `test_online_scene.gd` `test_sb5a_worker_peer_against_inline_peer` (:2944) and the SB5b unsettled loopback (:3001) |
+| CI run 46503717930 | green on `821411ac` only, the tip before this night's fixes: all 16 jobs, Windows exported netplay 28 of 28 (exit 2304 on `58fd0089` not reproduced); `sh tools/compare_local_traces.sh 46503717930` exit 0, all replays matched |
+| Benchmark, label "Sim boundary review fixes" | recorded 27 rows, `PAIR GATE PASSED` 3 scenarios (all 6 pairs pass, medians 0.9937 to 0.9992 against limits 1.020 and 1.025); `BUDGET EXCEEDED` and `CEILING ALARM` on `hordes300`, report only (the user-accepted open dense row since 2026-11-07); load 1.43 at start, 1.82 at end, no Godot process at either end |
+
+The ledger rows `perf-history.csv` and `performance.md` are in the same commit. CI covers the old tip `821411ac`, not `44929043`.
+
+Owed before the merge: push the branch, CI on the new tip, then `sh tools/compare_local_traces.sh <run id>`. Owed after: a rendered benchmark rerun (the branch changes `game/scripts/`), and the Deck rerun of the three worker runs after SB6 Task 2 (it adds the Web Match Bench preset and the POST collector the run needs).
+
+Owed, after forcing online SB3 inline: its worker-mode checks of tick order, each tick's own sound results and visuals `[5, 6]` are no longer run in worker mode (Opus, Codex); only the pump-level order (`test_sb5a_two_notes_one_frame_pair_in_order`) still covers a worker. The synthesis' shown-latency metric for Finding 2 is not measured either. Worker mode was not restored tonight.
+
+Owed: the Deck rerun of the three worker runs (`team` load, the window of the SB5b Deck worker rows; expected CPU p95 within 18.22 to 18.60 ms and missed share at or below 0.0002). No Deck run this session.

@@ -424,7 +424,8 @@ func _drain_notes() -> bool:
 	_take_pings()
 	# A stall frame (online, waiting for the peer) is not a step frame; counting it would inflate the split share.
 	var advanced: bool = driver.current().tick != tick_before
-	if not is_processing() or (advanced and _clock.stepped(Engine.get_process_frames(), driver.current().tick)) or (not advanced and _note() != _shown_note):
+	# A worker steps off main, so holding its view a frame keeps no step out of this one.
+	if not is_processing() or (advanced and (driver.sim_mode() == "worker" or _clock.stepped(Engine.get_process_frames(), driver.current().tick))) or (not advanced and _note() != _shown_note):
 		_refresh()
 		return true
 	return false
@@ -655,8 +656,8 @@ func _refresh() -> void:
 	_show(driver.current().view)
 
 func _note() -> String:
-	# The rematch line changes without a tick, so a finished match still redraws its panel.
-	return hud.refusal + driver.notice() + driver.rematch_line()
+	# The rematch line and the end change without a tick, so a finished match still redraws its panel.
+	return hud.refusal + driver.notice() + driver.rematch_line() + str(driver.over())
 
 func shown_over() -> bool:
 	return shown_state.get("match") != null and shown_state.match.status in ["won", "draw"]

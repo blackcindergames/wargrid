@@ -101,7 +101,7 @@ func test_sb5a_runner_inline_list_and_pump_counts(runner) -> bool:
 	var base: String = "res://tests/test_base_scene.gd"
 	var online: String = "res://tests/test_online_scene.gd"
 	var skirmish: String = "res://tests/test_skirmish_scene.gd"
-	runner.check(Runner.INLINE_UNDER_SWITCH.size() == 21, "R8 the inline list holds 11 batching cases and 10 Profiler cases, got %d" % Runner.INLINE_UNDER_SWITCH.size())
+	runner.check(Runner.INLINE_UNDER_SWITCH.size() == 25, "R8 the inline list holds 11 batching cases, 10 Profiler cases and 4 redraw split cases, got %d" % Runner.INLINE_UNDER_SWITCH.size())
 	runner.check(Runner.case_mode(true, base, "test_preview_once_per_physics_step") == "inline", "R8 a batching case is forced inline under the switch")
 	runner.check(Runner.case_mode(true, skirmish, "test_sb1_submit_takes_no_snapshot") == "inline", "R8 a Profiler case is forced inline under the switch")
 	runner.check(Runner.case_mode(false, base, "test_preview_once_per_physics_step").is_empty(), "R8 nothing is forced without the switch")
