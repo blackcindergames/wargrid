@@ -341,6 +341,10 @@ func test_faction_guide_page(runner) -> bool:
 	await runner.process_frame
 	var empty: Array = guide.find_child("Counters", true, false).find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
 	runner.check(empty.count("None cleanly. Closest:") == 1 and empty.count("None cleanly.") == 2 and empty.has("Rotary Gun Tank") and not empty.has("Rifleman") and not empty.has("–"), "G1 the Insurgent's empty Weak against names a closest unit only where one wins, got %s" % [empty])
+	(guide.find_child("Roster", true, false).get_node("frc_suicide_infantry") as Button).pressed.emit()
+	await runner.process_frame
+	var sapper: Array = guide.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+	runner.check(guide.find_child("Counters", true, false) == null and sapper.has("Blows up beside its target · Hurts your own units nearby") and sapper.has("0.5"), "G1 the Sapper's card says what it does instead of an empty counter grid, range 0.5, got %s" % [sapper])
 	guide.find_child("Tab_china", true, false).pressed.emit()
 	(guide.find_child("Roster", true, false).get_node("china_builder") as Button).pressed.emit()
 	await runner.process_frame

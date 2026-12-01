@@ -9,7 +9,7 @@ const SAPPER := "frc_suicide_infantry"
 const BLAST: int = 500000
 
 func cases() -> Array[Callable]:
-	return [test_reaches_a_standing_rifleman_one_cell_away, test_blast_ring_spares_allied_sappers_only, test_blast_reaches_a_building_target, test_human_only_on_the_barracks]
+	return [test_reaches_a_standing_rifleman_one_cell_away, test_blast_ring_spares_allied_sappers_only, test_blast_reaches_a_building_target, test_human_only_on_the_barracks, test_pack_spends_only_what_the_target_needs]
 
 func _world() -> RefCounted:
 	var sim = Fixture.world()
@@ -53,7 +53,7 @@ func test_blast_ring_spares_allied_sappers_only(runner) -> bool:
 	sim.step()
 	var hits: Dictionary = _blast_hits(sim, sapper)
 	runner.check(hits.get(target, -1) == BLAST, "SP2 the target takes the 500 blast (explosion, full against tanks)")
-	runner.check(_died(sim, sapper) and not _alive(sim, sapper), "SP2 the Sapper dies in its own blast")
+	runner.check(hits.get(sapper, -1) == BLAST and not _alive(sim, sapper), "SP2 the Sapper's blast hits the Sapper itself")
 	runner.check(hits.has(enemy_near) and hits.has(ally_near) and hits.has(enemy_sapper), "SP2 enemies, allies and an enemy Sapper within 0.72 of the Sapper's edge are hit")
 	runner.check(not hits.has(ally_sapper), "SP3 an allied Sapper in the ring is spared, so a pack does not chain")
 	runner.check(not hits.has(enemy_far), "SP2 no second ring: a Rifleman 2 cells away is untouched")
@@ -77,4 +77,15 @@ func test_human_only_on_the_barracks(runner) -> bool:
 		for producer: String in Registry.faction(faction).units_for:
 			if Registry.faction(faction).units_for[producer].has(SAPPER): in_bot_lists = true
 	runner.check(not in_bot_lists, "SP5 bots never train the Sapper (15-9): it is in no units_for list")
+	return true
+
+func test_pack_spends_only_what_the_target_needs(runner) -> bool:
+	var sim = _world()
+	var tank: int = sim.spawn(2, Vector2(10.5, 10.5), "usa_tank")
+	var pack: Array[int] = []
+	for at in [Vector2(9.5, 10.5), Vector2(11.5, 10.5), Vector2(10.5, 9.5)]: pack.append(sim.spawn(1, at, SAPPER))
+	Fixture.send(sim, {"type": "attack", "entity_ids": pack, "target_id": tank, "player": 1})
+	sim.step()
+	var spent: Array = pack.filter(func(id: int) -> bool: return not _alive(sim, id))
+	runner.check(not _alive(sim, tank) and spent == [pack[0]], "SP6 three Sappers in reach of one Battle Tank on one tick: the lowest id detonates and kills it, the other two keep their charge, got %s spent" % [spent])
 	return true

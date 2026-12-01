@@ -80,7 +80,7 @@ static func facts(kind: String) -> Dictionary:
 	var weapon: Dictionary = _weapon(kind)
 	return {
 		"cost": str(row.cost), "time": "%d s" % ceili(row.ticks / float(Skirmish.TICKS_PER_SECOND)), "health": str(row.max_hp / 1000),
-		"speed": "%.1f" % row.speed, "range": "%d" % weapon.range if not weapon.is_empty() else "–",
+		"speed": "%.1f" % row.speed, "range": ("%.1f" % weapon.range).trim_suffix(".0") if not weapon.is_empty() else "–",
 		"vision": "%d" % row.vision if row.has("vision") else "–",
 		"trained_at": Registry.kind(producer).get("display_name", ""), "needs": Registry.kind(needs).get("display_name", "") if not needs.is_empty() else ""}
 

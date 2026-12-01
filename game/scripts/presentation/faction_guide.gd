@@ -179,6 +179,9 @@ func _fill_card(kind: String) -> void:
 	if Model.is_worker(kind):
 		_card.add_child(_label(" · ".join(["Builds your base", "Gathers supplies"].filter(func(job: String) -> bool: return Registry.is_builder(kind) if job.begins_with("Builds") else not Registry.collects(kind).is_empty())), &"HudSmallLabel"))
 		return
+	if Model.one_shot(kind):
+		_card.add_child(_label("Blows up beside its target · Hurts your own units nearby", &"HudSmallLabel"))
+		return
 	_card.add_child(_counter_grid(Model.counters(kind)))
 
 # Row labels on the left of all three faction columns, so every column reads under Beats and Weak against (owner's note on layout A).

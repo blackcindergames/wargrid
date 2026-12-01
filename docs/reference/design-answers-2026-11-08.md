@@ -1702,7 +1702,7 @@ Plan not written; private input `p15-data.md`.
 - **Terrorist blast (15-6):** the 500-damage 0.72 ring only (user, 2026-11-21).
 - **Terrorist scope (15-7):** stays the stretch (user, 2026-11-21; as the packages list).
 - **Terrorist chains (15-8):** a `not_similar` token in the Terrorist blast's `affects` plus one guarded line in `splash_victims` spares allied Terrorists only, enemy ones still die, as Zero Hour's NOT_SIMILAR; an armour row against the blast was rejected because it would have made batteries and rockets useless against Terrorists (user, 2026-11-21, after private `terrorist-armour.md` and the player-experience review).
-- **Terrorist for bots (15-9):** not in the bots' barracks list, human only for now (user, 2026-11-21).
+- **Terrorist for bots (15-9):** not in the bots' barracks list, human only for now (user, 2026-11-21). Kept for P15 after the Sapper was built; bot use of the Sapper goes to P25 Bots that fight back (user, 2026-12-01).
 - **Kind-row cap (15-10):** first in the package, roster order unchanged (user, 2026-11-21).
 - **Card slot (15-11):** the heavy goes last on the factory card, keys stay put (user, 2026-11-21).
 - **Display names (15-12):** `usa_heavy_tank` Heavy Tank, `china_heavy_tank` Twin-Gun Tank, `frc_heavy_tank` Scrap Tank, `frc_suicide_infantry` Sapper; named by weight, role or look like today's roster; Zero Hour's names (Paladin, Overlord, Marauder, Terrorist) stay source references only ([blueprint](../blueprint.md) §14) (user, 2026-11-22).

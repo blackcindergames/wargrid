@@ -375,6 +375,8 @@ static func fire(sim: Simulation, unit_ids: Array[int], moved_ids: Array[int]) -
 		var target: Dictionary = record(sim, combat.target_id)
 		if not valid_target(sim, unit.owner, combat.target_id) or not _in_range(sim, unit, target): continue
 		var weapon: Dictionary = weapon_of(unit)
+		# Zero Hour deals instant damage at once (Weapon.cpp:1061-1067), so a later Sapper never spends itself on a target already dead this tick.
+		if weapon.get("suicide", false) and damage.get(target.id, 0) >= target.hp: continue
 		var guard: Variant = _point_defence(sim, unit_ids, unit, target, weapon, lasers)
 		if guard != null:
 			_laser_cancel(shots, sim, unit_id, target, guard)
