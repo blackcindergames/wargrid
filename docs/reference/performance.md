@@ -15,8 +15,8 @@ Status: **UPDATE 2026-11-11 (PERFORMANCE NEXT, see the History rows at the end):
 | **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 133% | 🔻 1% better | 2026-12-01 |
 | **3v3 match, background upkeep (real 3v3)** | 🔴 Over | ██████████▶ 120% | 🔻 4% better | 2026-12-01 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 108% | 🆕 first run | 2026-11-22 |
-| Drawing the screen | 🟡 Close | █████████░ 90% | 🔺 11% worse (busy host) | 2026-12-01 |
-| Drawing the screen, big map (Ashfall) | 🟡 Close | ████████░░ 85% | 🔺 10% worse (busy host) | 2026-12-01 |
+| Drawing the screen | 🟡 Close | █████████░ 90% | 🔻 1% better | 2026-12-01 |
+| Drawing the screen, big map (Ashfall) | 🟡 Close | ████████░░ 89% | 🔺 4% worse | 2026-12-01 |
 | Combat, normal fights | 🟢 OK | ███████░░░ 78% | 🔻 5% better | 2026-12-01 |
 | Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 55% | 🔻 1% better | 2026-12-01 |
 | Unit movement | 🟢 OK | ████░░░░░░ 47% | 🔻 12% better | 2026-12-01 |
@@ -34,8 +34,8 @@ Details:
 - combat stress p95: 174% of budget, exceeded (auto e100e0ee, 2026-12-01), unchanged vs P15 first new units (worst vs worst); run-to-run spread up to 41%
 - plumbing, movement layouts: 161% of budget, exceeded (auto e100e0ee, 2026-12-01), 2% slower than P15 first new units (worst vs worst); run-to-run spread not measured
 - plumbing, horde: 231% of budget, exceeded (auto e100e0ee, 2026-12-01), 1% slower than P15 first new units (worst vs worst); run-to-run spread not measured
-- rendered tick-frame p95: 90% of budget (P15 first new units, 2026-12-01), 11% slower than P24 camera, zoom 0.445 (worst vs worst); run-to-run spread not measured, busy host (load 3.1)
-- Ashfall tick-frame p95: 85% of budget (P15 first new units, 2026-12-01), 10% slower than P24 camera, zoom 0.445 (worst vs worst); run-to-run spread not measured, busy host (load 3.1)
+- rendered tick-frame p95: 90% of budget (main after P15 merge, 2026-12-01), 1% faster than P15 first new units (worst vs worst); run-to-run spread not measured
+- Ashfall tick-frame p95: 89% of budget (main after P15 merge, 2026-12-01), 4% slower than P15 first new units (worst vs worst); run-to-run spread not measured
 - lockstep p99: 11% of budget (auto e100e0ee, 2026-12-01), unchanged vs P15 first new units (worst vs worst); run-to-run spread not measured
 - deck frame p95: 188% of budget, exceeded (Deck frame goal main, 2026-11-22), no previous run; run-to-run spread not measured
 - deck frame p99: 108% of budget, exceeded (Deck frame goal main, 2026-11-22), no previous run; run-to-run spread not measured
