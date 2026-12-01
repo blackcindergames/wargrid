@@ -312,7 +312,7 @@ The random pitch uses a generator that seeds itself, which is fine because nothi
 - [Art lab design](../superpowers/specs/2026-11-10-art-lab-design.md) and [art lab verification](../reference/art-lab-verification.md): the look, its measurements and the A/B answers.
 - [View rows design](../superpowers/specs/2026-11-12-view-rows-design.md) and [data layout decision](../reference/data-layout-decision.md): the hand-off format and what comes next.
 - [Sound spike design](../superpowers/specs/2026-11-08-sound-spike-design.md) and [sound spike note](../reference/sound-spike.md): cue table, mix, licences, attenuation.
-- [Performance ledger](../reference/performance.md): budgets and the rendered and headless rows quoted above.
+- [Performance ledger](../reference/performance.md): budgets; the rendered and headless rows quoted above are History rows in its [archive](../reference/performance-archive.md#history).
 - Previous: [4. The tick](04-the-tick.md). Chapter 2 covers the projection and terrain; chapter 11 the online start.
 
 ---
