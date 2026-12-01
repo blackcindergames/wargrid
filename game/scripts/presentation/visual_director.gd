@@ -10,9 +10,11 @@ const MUZZLE_TICKS := 4
 const HIT_TICKS := 6
 const TURRET_RATE := 0.15
 const DASH_TICKS := 6
-# The beam lights when the rocket streak reaches the cut point; its smoke puff then fades.
-const PUFF_TICKS := 15
-const BEAM_TICKS := DASH_TICKS - 1 + PUFF_TICKS
+# The laser line shows for 100 ms ending on the tick the rocket vanishes; the flash peaks then (P15 laser round, option D).
+const LINE_TICKS := 3
+const LINE_FROM := DASH_TICKS - LINE_TICKS + 1
+const FLASH_TICKS := 4
+const BEAM_TICKS := DASH_TICKS + FLASH_TICKS
 const SALVAGE_TICKS := 24
 
 var dropped: int = 0
@@ -132,7 +134,7 @@ func _add_beam(seen: Dictionary, died: Dictionary, event: Dictionary) -> void:
 	var from: Variant = _anchor(event.defender_id, died)
 	if seen.has(key) or from == null: return
 	seen[key] = true
-	_effects.append({"type": &"beam", "anchor": from, "to": Vector2(event.at[0], event.at[1]), "age": 0, "id": event.defender_id})
+	_effects.append({"type": &"beam", "anchor": from, "to": Vector2(event.at[0], event.at[1]), "shooter": _anchor(event.attacker_id, died), "age": 0, "id": event.defender_id})
 
 func _add_salvage(died: Dictionary, event: Dictionary) -> void:
 	var at: Variant = _anchor(event.unit_id, died)
