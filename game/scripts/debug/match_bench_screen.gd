@@ -36,7 +36,7 @@ var holds := Vector2i.ZERO
 var digests := PackedStringArray()
 
 var _long: int = 0
-var _open: bool = false
+var _window_open: bool = false
 var _done: bool = false
 var _t_first: int = 0
 var _open_usec: int = 0
@@ -151,14 +151,14 @@ func _feed_inputs(next: int) -> void:
 
 func _script(payload: Dictionary) -> void:
 	driver.submit(payload)
-	var live: bool = _open and not _done
+	var live: bool = _window_open and not _done
 	_asked.append(Engine.get_process_frames() if live else -1)
 	_asked_usec.append(Time.get_ticks_usec() if live else -1)
 	if live: _scripted += 1
 
 func _process(delta: float) -> void:
 	var started: int = Time.get_ticks_usec()
-	if _open and not _done:
+	if _window_open and not _done:
 		var interval: float = (started - _last_start) / 1000.0
 		_start_ms.append(interval)
 		if interval > LONG_MS: _long += 1
@@ -171,7 +171,7 @@ func _process(delta: float) -> void:
 	if _done: return
 	if pick_only: return _pick_decided()
 	_window()
-	if _open: _feel()
+	if _window_open: _feel()
 
 func _pick_decided() -> void:
 	if _auto_pending: return
@@ -181,12 +181,12 @@ func _pick_decided() -> void:
 func _refresh() -> void:
 	var started: int = Time.get_ticks_usec()
 	super()
-	if _open and not _done: _refresh_ms.append((Time.get_ticks_usec() - started) / 1000.0)
+	if _window_open and not _done: _refresh_ms.append((Time.get_ticks_usec() - started) / 1000.0)
 
 func _show(state: Dictionary, fresh: bool = true) -> void:
 	_last_view_tick = state.tick
 	if fresh: _note_shown(state.tick)
-	if fresh and _open and not _done:
+	if fresh and _window_open and not _done:
 		_views_shown += 1
 		_units.append(state.units.size())
 	super(state, fresh)
@@ -196,7 +196,7 @@ func _collect_note(note: SimPump.Note) -> void:
 	if _hold_on: _hold_drains.append(Time.get_ticks_usec())
 	_keep_digest(note)
 	_answered(note)
-	if _open and not _done:
+	if _window_open and not _done:
 		for event: Dictionary in note.events:
 			if event.type == "shot": _shots += 1
 			elif event.type == "death": _deaths += 1
@@ -239,7 +239,7 @@ func _window() -> void:
 		_seen_tick = t
 		_seen_usec = now
 	elif now - _seen_usec > STALL_USEC: return _close(t, "simulation stalled at tick %d" % t)
-	if not _open:
+	if not _window_open:
 		if t >= start_tick + BenchLoads.WARMUP: _begin(t)
 		return
 	if driver.over() and t < end: return _close(t, "match ended before the window end")
@@ -284,7 +284,7 @@ func _begin(t: int) -> void:
 	_open_usec = Time.get_ticks_usec()
 	_last_frame = _open_usec
 	_hold_next = _open_usec + HOLD_FIRST_USEC
-	_open = true
+	_window_open = true
 
 func _sample_frame() -> void:
 	var now: int = Time.get_ticks_usec()

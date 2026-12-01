@@ -145,14 +145,15 @@ func _probe(cause: String, arms: PackedStringArray, loads: PackedStringArray, de
 		await get_tree().physics_frame
 		if _terminal: return
 		if injected < 0 and Time.get_ticks_msec() - began >= FAULT_AT_MSEC:
-			injected = Time.get_ticks_msec()
 			BenchFaults.inject(driver, cause)
+			# After inject(): the pump swap's stop and start are not detection time.
+			injected = Time.get_ticks_msec()
 		driver.step()
 		driver.drain()
 		if injected >= 0 and BenchFaults.settled(cause, driver.failure(), Time.get_ticks_msec() - injected): break
 	var ms: int = Time.get_ticks_msec() - injected if injected >= 0 else 0
-	var passed: bool = injected >= 0 and BenchFaults.passes(cause, driver.failure())
 	BenchFaults.release(driver.pump)
+	var passed: bool = injected >= 0 and BenchFaults.passes(cause, driver.pump)
 	SimPump.force_mode_for_test("")
 	_emit("FAULT PROBE %s %d %s" % [cause, ms, "pass" if passed else "fail"])
 	_finish("WORKER BENCH DONE", 0)
