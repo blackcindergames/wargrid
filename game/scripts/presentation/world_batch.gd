@@ -56,6 +56,11 @@ const CRATE_DASHES: int = 16
 const CRATE_DASH_SHARE: float = 0.58
 const CRATE_SPENT_ALPHA: float = 0.18
 const MARK_UNDER := Color("0b1016")
+# The P15 Sapper round page's glow: rgba(255,244,214,0.7) fading to clear over 6 px.
+const CORE_GLOW := Color("fff4d6", 0.7)
+const CORE_GLOW_RADIUS: float = 6.0
+const CORE_GLOW_SEGMENTS: int = 8
+const CORE_GLOW_SPOT := Shapes.SAPPER_CORE + Vector3(0.02, 0, 0.4)
 const SALVAGE_FLASH_TICKS: int = 8
 const SALVAGE_LIFT: float = 26.0
 const SALVAGE_RISE: float = 10.0
@@ -267,6 +272,21 @@ func _append_body(item: Dictionary, detail: int, turret_angles: Dictionary) -> v
 		mesh_points = lowered
 	points.append_array(move * mesh_points)
 	colors.append_array(_mesh_colors(body, item.owner, item.get("dim", false)))
+	if item.role == &"sapper": _append_core_glow(move.origin, bucket * TAU / Shapes.HEADING_BUCKETS)
+
+# The round's steady light: a soft cream disc on the core's front face, fading as the core turns away from the camera.
+func _append_core_glow(anchor: Vector2, angle: float) -> void:
+	var facing: float = cos(angle - PI / 4.0)
+	if facing <= 0.0: return
+	var spot: Vector2 = Vector2(CORE_GLOW_SPOT.x, CORE_GLOW_SPOT.y).rotated(angle)
+	var centre: Vector2 = anchor + Iso.world_to_plane(spot) - Vector2(0, CORE_GLOW_SPOT.z * Bake.Z_SCALE)
+	var inner := Color(CORE_GLOW, CORE_GLOW.a * facing)
+	var outer := Color(CORE_GLOW, 0.0)
+	for i in CORE_GLOW_SEGMENTS:
+		var a := Vector2.from_angle(TAU * i / CORE_GLOW_SEGMENTS) * CORE_GLOW_RADIUS
+		var b := Vector2.from_angle(TAU * (i + 1) / CORE_GLOW_SEGMENTS) * CORE_GLOW_RADIUS
+		points.append_array(PackedVector2Array([centre, centre + a, centre + b]))
+		colors.append_array(PackedColorArray([inner, outer, outer]))
 
 # All parts of one object at one heading, concatenated in draw order.
 static func _body(role: StringName, detail: int, variant: int, bucket: int, turret_bucket: int) -> Dictionary:

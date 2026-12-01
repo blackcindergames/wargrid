@@ -17,7 +17,7 @@ const DEUTAN: Array = [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.0
 const MIN_DELTA_E: float = 20.0
 
 func cases() -> Array[Callable]:
-	return [test_sort_key_orders_layers_then_depth, test_unit_in_front_of_factory_draws_later, test_unit_behind_factory_draws_earlier, test_air_kind_draws_above_ground, test_build_one_submission, test_empty_state, test_rise_from_work, test_damage_stage_edges, test_building_rises_with_work, test_supply_stack_shrinks, test_small_pile_inside_footprint, test_shadow_only_with_flag, test_lab_roles_mapped, test_back_to_front_across_objects, test_lifts_clear_unit_height, test_top_lift_by_role, test_golden_output, test_shot_dash, test_rocket_streak, test_laser_beam, test_depth_order_matches_sorted, test_unit_item_rewrite_leaves_nothing_stale, test_structure_items_follow_units, test_scrap_tier_picks_the_turret, test_team_colours_by_player, test_team_colours_delta_e, test_colour_remap_reset_between_matches, test_one_v_one_colours_unchanged, test_salvage_crate_heap, test_crate_ring_counts_down, test_salvage_flash_and_chevron]
+	return [test_sort_key_orders_layers_then_depth, test_unit_in_front_of_factory_draws_later, test_unit_behind_factory_draws_earlier, test_air_kind_draws_above_ground, test_build_one_submission, test_empty_state, test_rise_from_work, test_damage_stage_edges, test_building_rises_with_work, test_supply_stack_shrinks, test_small_pile_inside_footprint, test_shadow_only_with_flag, test_lab_roles_mapped, test_back_to_front_across_objects, test_lifts_clear_unit_height, test_top_lift_by_role, test_golden_output, test_shot_dash, test_rocket_streak, test_laser_beam, test_depth_order_matches_sorted, test_unit_item_rewrite_leaves_nothing_stale, test_structure_items_follow_units, test_scrap_tier_picks_the_turret, test_unit_item_carries_the_tier, test_sapper_core_glow, test_team_colours_by_player, test_team_colours_delta_e, test_colour_remap_reset_between_matches, test_one_v_one_colours_unchanged, test_salvage_crate_heap, test_crate_ring_counts_down, test_salvage_flash_and_chevron]
 
 func _find(items: Array[Dictionary], id: int) -> Dictionary:
 	for item in items:
@@ -206,14 +206,14 @@ func test_top_lift_by_role(runner) -> bool:
 	runner.check(WorldBatch.top_lift("usa_power_plant") > WorldBatch.top_lift("usa_barracks"), "WB17 the power plant's drums rise above a barracks")
 	return true
 
-const GOLDEN_COLORS := "d7ea43fab6fd935a00f492c576b17ed14053cf02c14b67083e4910537651e9ab"
+const GOLDEN_COLORS := "ff8a438f3cd7452aecf4f9fdf0967e6e5dbf96987f158546920affaf8487d3e1"
 const GOLDEN_SHAPES: Array = [
-	[4836, 2532840.64577925, 5687827.45710373], [4860, 2535617.15463698, 5702249.19293213],
-	[5174, 2763471.04583418, 6024269.05712509], [5198, 2766247.55469191, 6038690.79295349],
-	[5630, 3062571.29604459, 6521059.67399216], [5654, 3065347.80490232, 6535481.40982056],
-	[5968, 3293201.69609952, 6857501.27401352], [5992, 3295978.20495725, 6871923.00984192],
-	[6366, 3547229.33398229, 7281387.45075607], [6390, 3550005.84284002, 7295809.18658447],
-	[6704, 3777859.73403722, 7617829.05077744], [6728, 3780636.24289495, 7632250.78660583]
+	[5164, 2746593.7618376, 6032642.12815475], [5188, 2749370.27069533, 6047063.86398315],
+	[5502, 2977224.16189253, 6369083.72817612], [5526, 2980000.67075026, 6383505.46400452],
+	[5862, 3216399.18940091, 6766229.62548447], [5886, 3219175.69825864, 6780651.36131287],
+	[6200, 3447029.58945584, 7102671.22550583], [6224, 3449806.09831357, 7117092.96133423],
+	[6508, 3638178.71369725, 7430163.76688766], [6532, 3640955.22255498, 7444585.50271606],
+	[6846, 3868809.11375219, 7766605.36690903], [6870, 3871585.62260991, 7781027.10273743]
 ]
 const SUM_TOLERANCE := 0.01 # libm trig differs by 1 ulp across platforms (1.5e-5 px, CI run 43101932602)
 
@@ -282,7 +282,7 @@ func test_golden_output(runner) -> bool:
 	var triangles: int = shapes.reduce(func(total: int, shape: Array) -> int: return total + shape[0], 0)
 	print("GOLDEN %s %d %s" % [colors, triangles, JSON.stringify(shapes)])
 	runner.check(triangles > 20000, "WB18 fixture is big (%d triangles)" % triangles)
-	runner.check(colors == GOLDEN_COLORS, "WB18 colours equal the pinned digest (was 89be5dc8 before the Sapper)")
+	runner.check(colors == GOLDEN_COLORS, "WB18 colours equal the pinned digest, got %s" % colors)
 	runner.check(shapes.size() == GOLDEN_SHAPES.size(), "WB18 one shape row per batch")
 	for i in mini(shapes.size(), GOLDEN_SHAPES.size()):
 		var got: Array = shapes[i]
@@ -470,6 +470,49 @@ func test_scrap_tier_picks_the_turret(runner) -> bool:
 		batch.build([heavy], {}, 1, false)
 		bodies.append(batch.points)
 	runner.check(bodies[0] != bodies[1] and bodies[1] != bodies[2] and bodies[0] != bodies[2], "WB23 each tier draws its own turret")
+	return true
+
+func test_unit_item_carries_the_tier(runner) -> bool:
+	var sim = Fixture.make_world()
+	sim.spawn(1, Vector2(10.5, 10.5), "frc_light_vehicle")
+	var units: Array = sim.snapshot().entities.filter(func(unit: Dictionary) -> bool: return unit.kind == "frc_light_vehicle")
+	runner.check(units.size() == 1, "WB25 fixture: an Armed Pickup spawned")
+	var item := {}
+	for tier in [2, 0]:
+		units[0].combat.tier = tier
+		WorldBatch.write_unit_item(item, ViewRows.from_units(units), 0)
+		runner.check(item.get("tier", -1) == tier and item.variant == 0, "WB25 an Armed Pickup's item carries salvage tier %d for its shots, its body stays variant 0, got %d and %d" % [tier, item.get("tier", -1), item.variant])
+	return true
+
+func _glow_centres(items: Array[Dictionary], heading: float) -> Array:
+	for item in items: item.heading = heading
+	var batch = WorldBatch.new()
+	batch.build(items, {}, 1, false)
+	var found: Array = []
+	for i in batch.colors.size():
+		var c: Color = batch.colors[i]
+		if c.a > 0.0 and Color(c, 1.0) == Color(WorldBatch.CORE_GLOW, 1.0): found.append([batch.points[i], c.a])
+	return found
+
+func test_sapper_core_glow(runner) -> bool:
+	var sim = Fixture.make_world()
+	sim.spawn(1, Vector2(10.5, 10.5), "frc_suicide_infantry")
+	sim.spawn(1, Vector2(12.5, 10.5), "frc_rifle_infantry")
+	var units: Array = sim.snapshot().entities.filter(func(unit: Dictionary) -> bool: return unit.kind in ["frc_suicide_infantry", "frc_rifle_infantry"])
+	runner.check(units.size() == 2, "WB24 fixture: a Sapper and a Rifleman spawned")
+	var rows = ViewRows.from_units(units)
+	var items: Array[Dictionary] = []
+	for i in rows.size():
+		items.append({})
+		WorldBatch.write_unit_item(items[i], rows, i)
+	var sapper: Dictionary = items[0] if items[0].role == &"sapper" else items[1]
+	var lit: Array = _glow_centres(items, PI / 4.0)
+	var at: Vector2 = Iso.world_to_plane(sapper.anchor)
+	runner.check(lit.size() == WorldBatch.CORE_GLOW_SEGMENTS and lit.all(func(hit: Array) -> bool: return is_equal_approx(hit[1], 0.7) and hit[0].distance_to(at + Vector2(0, -4.81)) < 0.01),
+		"WB24 a Sapper facing the camera draws one soft cream glow on its chest core and the Rifleman none, got %s" % [lit])
+	runner.check(_glow_centres(items, PI / 4.0 + PI).is_empty(), "WB24 a Sapper facing away shows no glow")
+	var side: Array = _glow_centres(items, PI / 2.0)
+	runner.check(not side.is_empty() and is_equal_approx(side[0][1], 0.7 * cos(PI / 4.0)), "WB24 the glow fades as the core turns from the camera, got %s" % [side])
 	return true
 
 func test_structure_items_follow_units(runner) -> bool:

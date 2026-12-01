@@ -1970,6 +1970,8 @@ func test_unit_glyphs(runner) -> bool:
 	var own: Array = ["usa_light_vehicle", "frc_light_vehicle", "usa_collector", "frc_builder"].map(UnitGlyphs.texture)
 	var shared: Array = [tank, UnitGlyphs.texture(ROTARY), UnitGlyphs.texture(MILITIA), UnitGlyphs.texture("china_rocket_infantry"), UnitGlyphs.texture(DOZER), UnitGlyphs.texture("china_collector")]
 	runner.check(own.all(func(texture: Texture2D) -> bool: return texture != null and own.count(texture) == 1 and not shared.has(texture)), "UG1 the Scout Car, Armed Pickup, Supply Helicopter and Laborer each have a glyph of their own (user, 2026-11-23)")
+	var sapper: Texture2D = UnitGlyphs.texture("frc_suicide_infantry")
+	runner.check(sapper != null and not shared.has(sapper) and not own.has(sapper) and sapper != heavy, "UG1 the Sapper has a glyph of its own, not the Rifleman's")
 	var units: Array = []
 	for faction: String in ["usa", "china", "frc"]:
 		for producer: String in ["_command_center", "_supply_center", "_barracks", "_factory", "_heavy_factory"]: units.append_array(Registry.kind(faction + producer).produces)

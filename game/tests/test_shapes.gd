@@ -164,7 +164,7 @@ func test_unit_heights(runner) -> bool:
 	for role: StringName in TANK_ROLES:
 		for detail in 3:
 			runner.check(is_equal_approx(_max_lift(role, detail), 3.0 * Z), "SH12 %s detail %d is 10.5 px tall (Zero Hour height to length ratio), got %f" % [role, detail, _max_lift(role, detail)])
-	var roles: Array[StringName] = [&"infantry", &"laborer", &"rocket_infantry", &"sapper", &"light_vehicle", &"bulldozer", &"collector_truck"]
+	var roles: Array[StringName] = [&"infantry", &"laborer", &"rocket_infantry", &"light_vehicle", &"bulldozer", &"collector_truck"]
 	for role: StringName in roles:
 		for detail in 3:
 			runner.check(is_equal_approx(_max_lift(role, detail), 4.5 * Z), "SH12 %s detail %d is 15.75 px tall, got %f" % [role, detail, _max_lift(role, detail)])
@@ -216,12 +216,17 @@ func test_neutral_faces(runner) -> bool:
 	return true
 
 func test_infantry_narrow_with_head(runner) -> bool:
-	for role: StringName in [&"infantry", &"laborer", &"rocket_infantry", &"sapper"]:
+	for role: StringName in [&"infantry", &"laborer", &"rocket_infantry"]:
 		for detail in 3:
 			var prims: Array = Shapes.parts(role, detail)[0].prims.filter(func(prim: Dictionary) -> bool: return prim.type == &"cylinder")
 			runner.check(prims.size() == 3 and prims.all(func(prim: Dictionary) -> bool: return prim.size.x <= 0.16), "SH16 %s is three cylinders at most 0.16 wide" % role)
 			runner.check(prims[1].slot == Shapes.SLOT_OWNER_FLAT and prims[0].slot == Shapes.SLOT_SIDE_DARK, "SH16 %s has a full owner colour torso over dark legs" % role)
 			runner.check(is_equal_approx(prims[2].offset.z, 3.2) and is_equal_approx(prims[2].size.z, 1.3) and prims[2].size.x < prims[1].size.x and prims[2].slot == Shapes.SLOT_SKIN, "SH16 %s detail %d has a narrower light head" % [role, detail])
+	var sapper: Array = Shapes.parts(&"sapper", 1)[0].prims
+	var owner: Array = sapper.filter(func(prim: Dictionary) -> bool: return prim.slot == Shapes.SLOT_OWNER_FLAT)
+	runner.check(sapper[0].slot == Shapes.SLOT_SIDE_DARK and owner.size() == 3 and sapper.all(func(prim: Dictionary) -> bool: return prim.offset.x >= 0.0), "SH16 the Sapper is round C's robot: dark legs, owner collar and two shoulder plates, nothing on its back")
+	runner.check(sapper.any(func(prim: Dictionary) -> bool: return prim.slot == Shapes.SLOT_SKIN and prim.offset == Shapes.SAPPER_CORE), "SH16 the Sapper's cream core sits where the glow is drawn")
+	runner.check(is_equal_approx(_max_lift(&"sapper", 1), 3.9 * Z), "SH16 the Sapper robot is 13.65 px tall, as round C drew it, got %f" % _max_lift(&"sapper", 1))
 	return true
 
 func _first_and_last(mesh: Dictionary, slot: int) -> Vector2i:
@@ -275,7 +280,7 @@ func test_sand_and_dark_palettes(runner) -> bool:
 	return true
 
 func test_infantry_colour_default(runner) -> bool:
-	for role in [&"infantry", &"rocket_infantry", &"laborer", &"sapper"]:
+	for role in [&"infantry", &"rocket_infantry", &"laborer"]:
 		var prims: Array = Shapes.parts(role, 1)[0].prims
 		runner.check(prims[0].slot == Shapes.SLOT_SIDE_DARK and prims[1].slot == Shapes.SLOT_OWNER_FLAT and prims[2].slot == Shapes.SLOT_SKIN, "W4 %s: dark legs, full owner colour torso, light head" % role)
 	var colors: PackedColorArray = Palette.owner_colors(1)

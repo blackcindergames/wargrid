@@ -18,6 +18,8 @@ const TANK_ROLES := {"usa_tank": &"tank_usa", "china_tank": &"tank_china_gatling
 const TIERED_ROLES: Array[StringName] = [&"tank_frc_heavy"]
 const BUILDING_SUFFIXES := {"heavy_factory": &"heavy_factory", "power_plant": &"power_plant", "factory": &"war_factory", "supply_center": &"supply_depot", "command_center": &"command_center", "barracks": &"barracks"}
 const SUPPLY_STEPS: Array[int] = [1, 5, 15, 40]
+# The Sapper's chest core box (0.04 x 0.12 x 0.8); world_batch.gd lights its front face.
+const SAPPER_CORE := Vector3(0.1, 0, 1.75)
 
 static var _parts_cache: Dictionary = {}
 static var _turreted: Dictionary = {}
@@ -88,7 +90,7 @@ static func _build_parts(role_name: StringName, detail: int, variant: int) -> Ar
 		&"rocket_infantry":
 			found.append(_part(&"body", &"heading", _soldier() + [_prim(&"box", Vector3(0, 0.11, 2.4), Vector3(0.3, 0.07, 0.7), SLOT_MACHINE)]))
 		&"sapper":
-			found.append(_part(&"body", &"heading", _soldier() + [_prim(&"box", Vector3(-0.18, 0, 1.7), Vector3(0.2, 0.3, 0.7), SLOT_ROOF_DARK), _prim(&"box", Vector3(0.12, 0.08, 2.3), Vector3(0.12, 0.12, 0.25), SLOT_MACHINE)]))
+			found.append(_part(&"body", &"heading", _sapper()))
 		&"bulldozer":
 			found.append(_part(&"body", &"heading", [_prim(&"box", Vector3(-0.04, 0, 0), Vector3(0.56, 0.44, 2.5), SLOT_ROOF), _prim(&"box", Vector3(0.29, 0, 0), Vector3(0.1, 0.6, 2.5), SLOT_MACHINE)]))
 			found.append(_part(&"cab", &"heading", [_prim(&"box", Vector3(-0.1, 0, 2.5), Vector3(0.28, 0.32, 2), SLOT_ROOF_DARK)]))
@@ -209,6 +211,15 @@ static func _append_salvage_heap(found: Array[Dictionary]) -> void:
 # 0.16 cell wide, 4.5 units tall: dark legs, torso in the full owner colour, light head.
 static func _soldier() -> Array:
 	return [_prim(&"cylinder", Vector3.ZERO, Vector3(0.13, 0.13, 1.8), SLOT_SIDE_DARK), _prim(&"cylinder", Vector3(0, 0, 1.8), Vector3(0.16, 0.16, 1.4), SLOT_OWNER_FLAT), _prim(&"cylinder", Vector3(0, 0, 3.2), Vector3(0.11, 0.11, 1.3), SLOT_SKIN)]
+
+# P15 Sapper round option C (user, 2026-12-01): dark legs and chassis, owner collar and shoulder plates, a cream chest core, a box head with a cream visor band.
+static func _sapper() -> Array:
+	return [_prim(&"box", Vector3.ZERO, Vector3(0.08, 0.14, 1.5), SLOT_SIDE_DARK), _prim(&"box", Vector3(0, 0, 1.5), Vector3(0.16, 0.18, 1.3), SLOT_SIDE),
+		_prim(&"box", Vector3(0, -0.135, 1.5), Vector3(0.07, 0.05, 0.95), SLOT_MACHINE), _prim(&"box", Vector3(0, 0.135, 1.5), Vector3(0.07, 0.05, 0.95), SLOT_MACHINE),
+		_prim(&"box", Vector3(0, 0, 2.8), Vector3(0.18, 0.18, 0.35), SLOT_OWNER_FLAT),
+		_prim(&"box", Vector3(0, -0.135, 2.45), Vector3(0.18, 0.09, 0.7), SLOT_OWNER_FLAT), _prim(&"box", Vector3(0, 0.135, 2.45), Vector3(0.18, 0.09, 0.7), SLOT_OWNER_FLAT),
+		_prim(&"box", SAPPER_CORE, Vector3(0.04, 0.12, 0.8), SLOT_SKIN),
+		_prim(&"box", Vector3(0, 0, 3.15), Vector3(0.13, 0.14, 0.25), SLOT_MACHINE), _prim(&"box", Vector3(0, 0, 3.4), Vector3(0.13, 0.14, 0.22), SLOT_SKIN), _prim(&"box", Vector3(0, 0, 3.62), Vector3(0.13, 0.14, 0.28), SLOT_MACHINE)]
 
 # Four quadrants, so damage can knock one out and the roof gets fewer triangles.
 static func _slab(side: float, height: float, variant: int) -> Array:
