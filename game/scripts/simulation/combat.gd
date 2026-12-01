@@ -377,7 +377,7 @@ static func fire(sim: Simulation, unit_ids: Array[int], moved_ids: Array[int]) -
 		var weapon: Dictionary = weapon_of(unit)
 		# Zero Hour deals instant damage at once (Weapon.cpp:1061-1067), so a later Sapper never spends itself on a target already dead this tick.
 		if weapon.get("suicide", false) and damage.get(target.id, 0) >= target.hp: continue
-		var guard: Variant = _point_defence(sim, unit_ids, unit, target, weapon, lasers)
+		var guard: Variant = _point_defence(sim, unit_ids, unit.position, unit.owner, target, weapon, lasers)
 		if guard != null:
 			_laser_cancel(shots, sim, unit_id, target, guard)
 		elif weapon.get("suicide", false):
@@ -418,6 +418,8 @@ static func fire_defences(sim: Simulation) -> void:
 	var damage: Dictionary = {}
 	var dark: Dictionary = {}
 	var splash_box: Dictionary = {}
+	var lasers: Dictionary = {}
+	var entity_ids: Array[int] = []
 	for id: int in ids:
 		var building: Dictionary = sim._buildings[id]
 		if _is_dark(sim, building, dark): continue
@@ -429,8 +431,14 @@ static func fire_defences(sim: Simulation) -> void:
 				combat.target_id = _defence_pick(sim, building, weapon)
 				combat.scan_tick = sim._tick + DEFENCE_SCAN_TICKS
 		if combat.target_id == null or sim._tick < combat.next_fire_tick: continue
-		_hit(shots, damage, sim, id, record(sim, combat.target_id), weapon, false)
-		if weapon.primary_radius > 0.0: _splash(shots, damage, sim, building, record(sim, combat.target_id), weapon, splash_box)
+		var target: Dictionary = record(sim, combat.target_id)
+		if weapon.get("missile", false) and entity_ids.is_empty(): entity_ids = _sorted_ids(sim._entities)
+		var guard: Variant = _point_defence(sim, entity_ids, _centre_of(building), building.owner, target, weapon, lasers)
+		if guard != null:
+			_laser_cancel(shots, sim, id, target, guard)
+		else:
+			_hit(shots, damage, sim, id, target, weapon, false)
+			if weapon.primary_radius > 0.0: _splash(shots, damage, sim, building, target, weapon, splash_box)
 		_reload(sim, combat, weapon)
 		_ramp_after_shot(sim, combat, weapon)
 	sim._combat_events.append_array(shots)
@@ -443,6 +451,12 @@ static func fire_defences(sim: Simulation) -> void:
 		sim._count_death(target)
 		sim._combat_events.append({"type": "death", "tick": sim._tick, "object_id": target})
 		sim.remove_object(target)
+
+static func _sorted_ids(pool: Dictionary) -> Array[int]:
+	var found: Array[int] = []
+	found.assign(pool.keys())
+	found.sort()
+	return found
 
 static func _is_dark(sim: Simulation, building: Dictionary, cache: Dictionary) -> bool:
 	if not Registry.kind(building.kind).get("powered", false): return false
@@ -517,24 +531,24 @@ static func _killers(shots: Array[Dictionary], hp: Dictionary) -> Dictionary:
 
 # Zero Hour's point-defence laser shoots a missile in flight; shots here land instantly, so the laser cancels the shot at fire time instead.
 # A Heavy Tank killed in the same volley still defends: damage is applied after every shot is collected.
-static func _point_defence(sim: Simulation, unit_ids: Array[int], shooter: Dictionary, target: Dictionary, weapon: Dictionary, box: Dictionary) -> Variant:
+static func _point_defence(sim: Simulation, unit_ids: Array, from: Array, owner: int, target: Dictionary, weapon: Dictionary, box: Dictionary) -> Variant:
 	if not weapon.get("missile", false): return null
 	if not box.has("list"):
 		var list: Array[Dictionary] = []
-		for id in unit_ids:
+		for id: int in unit_ids:
 			if sim._entities.has(id) and sim._entities[id].combat != null and sim._entities[id].combat.has("laser_ready_tick"): list.append(sim._entities[id])
 		box.list = list
 	if box.list.is_empty(): return null
 	var to: Array = _centre_of(target)
 	for laser: Dictionary in box.list:
-		if laser.has("container_id") or laser.combat.laser_ready_tick > sim._tick or not hostile(sim, shooter.owner, laser.owner): continue
+		if laser.has("container_id") or laser.combat.laser_ready_tick > sim._tick or not hostile(sim, owner, laser.owner): continue
 		var row: Dictionary = Registry.kind(laser.kind).point_defence
-		var near: Array = _nearest_on_line(shooter.position, to, laser.position)
+		var near: Array = _nearest_on_line(from, to, laser.position)
 		var rx: float = laser.position[0] - to[0]
 		var ry: float = laser.position[1] - to[1]
 		if near[2] <= row.range * row.range and rx * rx + ry * ry <= row.scan * row.scan:
 			laser.combat.laser_ready_tick = sim._tick + row.reload_ticks
-			return {"laser": laser, "at": _range_entry(shooter.position, to, laser.position, row.range)}
+			return {"laser": laser, "at": _range_entry(from, to, laser.position, row.range)}
 	return null
 
 # Where the shot line, coming from the shooter, enters the laser's range: the missile dies there, not on the laser itself.

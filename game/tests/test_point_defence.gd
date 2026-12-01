@@ -2,6 +2,7 @@
 extends RefCounted
 
 const Fixture = preload("res://tests/combat_fixture.gd")
+const EconomyFixture = preload("res://tests/economy_fixture.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const StateHash = preload("res://scripts/simulation/state_hash.gd")
 
@@ -9,7 +10,7 @@ const ROCKET: int = 40000
 const CANNON: int = 60000
 
 func cases() -> Array[Callable]:
-	return [test_lone_heavy_cancels_then_waits_30_ticks, test_defended_target_geometry, test_only_missiles_are_cancelled, test_two_lasers_stop_two_rockets, test_lowest_id_laser_fires_and_event_names_it, test_allied_rocket_is_not_cancelled, test_contained_unit_does_not_defend, test_laser_state_in_snapshot_and_digest, test_laser_past_the_target_does_not_cover, test_cut_where_the_line_enters_laser_range, test_cut_with_laser_just_past_the_target, test_tangent_laser_gives_a_finite_cut, test_armed_pickup_rocket_tier_is_cancelled]
+	return [test_lone_heavy_cancels_then_waits_30_ticks, test_defended_target_geometry, test_only_missiles_are_cancelled, test_two_lasers_stop_two_rockets, test_lowest_id_laser_fires_and_event_names_it, test_allied_rocket_is_not_cancelled, test_contained_unit_does_not_defend, test_laser_state_in_snapshot_and_digest, test_laser_past_the_target_does_not_cover, test_cut_where_the_line_enters_laser_range, test_cut_with_laser_just_past_the_target, test_tangent_laser_gives_a_finite_cut, test_armed_pickup_rocket_tier_is_cancelled, test_battery_missile_is_cancelled]
 
 func _world() -> RefCounted:
 	var sim = Fixture.world()
@@ -233,4 +234,16 @@ func test_armed_pickup_rocket_tier_is_cancelled(runner) -> bool:
 	sim.step()
 	runner.check(_damage(sim, rocket) == 0, "PD14 a tier-2 Armed Pickup's rocket is cancelled by the Heavy Tank's laser")
 	runner.check(_damage(sim, cannon) > 0, "PD14 control: the tier-1 cannon is not")
+	return true
+
+func test_battery_missile_is_cancelled(runner) -> bool:
+	var sim = _world()
+	EconomyFixture.add_completed(sim, 2, "usa_power_plant", Vector2i(1, 1))
+	var battery: int = EconomyFixture.add_completed(sim, 2, "usa_defence", Vector2i(10, 10))
+	var covered: int = sim.spawn(1, Vector2(10.5, 16.5), "usa_tank")
+	var heavy: int = sim.spawn(1, Vector2(12.5, 16.5), "usa_heavy_tank")
+	sim.step()
+	var shots: Array = sim.snapshot().combat_events.filter(func(e: Dictionary) -> bool: return e.type == "shot" and e.attacker_id == battery)
+	var cuts: Array = sim.snapshot().combat_events.filter(func(e: Dictionary) -> bool: return e.type == "intercept" and e.attacker_id == battery)
+	runner.check(shots.size() == 1 and shots[0].target_id == covered and shots[0].damage == 0 and _hp(sim, covered) == 480000 and cuts.size() == 1 and cuts[0].defender_id == heavy, "PD15 a Missile Battery's shot at a tank beside an enemy Heavy Tank is cancelled and the laser is named, got %s %s" % [shots, cuts])
 	return true
