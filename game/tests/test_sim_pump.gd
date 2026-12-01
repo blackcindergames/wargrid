@@ -507,7 +507,10 @@ func test_sb6_watch_joins_dead_thread(runner) -> bool:
 	return true
 
 func test_sb6_lock_release_invariant(runner) -> bool:
-	if not OS.has_feature("threads") or not OS.is_debug_build(): return true
+	if not OS.has_feature("threads"): return true
+	# The invariant is debug-only: a release export must never trip it.
+	var debug: bool = OS.is_debug_build()
+	var tripped := func(failure: String) -> bool: return failure.begins_with("invariant:") if debug else failure.is_empty()
 	var gated: Dictionary = _gated()
 	var pump = gated.pump
 	pump.post(_job())
@@ -516,14 +519,14 @@ func test_sb6_lock_release_invariant(runner) -> bool:
 	runner.check(pump.failure().is_empty(), "SB6 a drain within the cap leaves the failure empty, got '%s'" % pump.failure())
 	pump.cap_for_test(1)
 	pump.drain()
-	runner.check(pump.failure().begins_with("invariant:"), "SB6 two unpublished jobs over a cap of one fail the pump, got '%s'" % pump.failure())
+	runner.check(tripped.call(pump.failure()), "SB6 two unpublished jobs over a cap of one fail the pump in a debug build only (debug %s), got '%s'" % [debug, pump.failure()])
 	_release(gated.gate, 2)
 	var queued: Dictionary = _gated()
 	queued.pump.post(_job())
 	queued.pump.post(_job())
 	queued.pump.cap_for_test(1)
 	queued.pump.post(_job())
-	runner.check(queued.pump.failure().begins_with("invariant:"), "SB6 a refused post over a lowered cap fails the pump before any drain, got '%s'" % queued.pump.failure())
+	runner.check(tripped.call(queued.pump.failure()), "SB6 a refused post over a lowered cap fails the pump before any drain in a debug build only (debug %s), got '%s'" % [debug, queued.pump.failure()])
 	_release(queued.gate, 2)
 	_stop_built()
 	SimPump.reset_process_latch_for_test()
