@@ -149,7 +149,8 @@ static func write_unit_item(item: Dictionary, rows: ViewRows, i: int) -> void:
 	item.hp = rows.hp[i]
 	item.max_hp = rows.max_hp[i]
 	item.horde = (rows.flags[i] & ViewRows.HORDE) != 0
-	if Shapes.TIERED_ROLES.has(item.role): item.variant = rows.tier[i]
+	item.tier = rows.tier[i]
+	if Shapes.TIERED_ROLES.has(item.role): item.variant = item.tier
 
 static func structure_items(state: Dictionary) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
@@ -200,7 +201,7 @@ static func mask_of(state: Dictionary) -> PackedByteArray:
 	return fog if fog is PackedByteArray else PackedByteArray()
 
 static func _item(row: Dictionary, kind: String, role: StringName, layer: int, anchor: Vector2, footprint: Vector2i, heading: float, rise: float, target_id: int) -> Dictionary:
-	return {"id": row.id, "kind": kind, "owner": row.get("owner", 0), "role": role, "layer": layer, "anchor": anchor, "footprint": footprint, "heading": heading, "target_id": target_id, "hp": row.get("hp", 0), "max_hp": row.get("max_hp", 0), "rise": rise, "boxes": 0, "variant": 0, "shadow": 0.0, "horde": false, "ghost": false, "dim": false}
+	return {"id": row.id, "kind": kind, "owner": row.get("owner", 0), "role": role, "layer": layer, "anchor": anchor, "footprint": footprint, "heading": heading, "target_id": target_id, "hp": row.get("hp", 0), "max_hp": row.get("max_hp", 0), "rise": rise, "boxes": 0, "variant": 0, "tier": 0, "shadow": 0.0, "horde": false, "ghost": false, "dim": false}
 
 # Integer percent maths: exactly 70 % and 35 % count as the worse stage.
 static func damage_stage(hp: int, max_hp: int) -> int:

@@ -9,7 +9,7 @@ const ROCKET: int = 40000
 const CANNON: int = 60000
 
 func cases() -> Array[Callable]:
-	return [test_lone_heavy_cancels_then_waits_30_ticks, test_defended_target_geometry, test_only_missiles_are_cancelled, test_two_lasers_stop_two_rockets, test_lowest_id_laser_fires_and_event_names_it, test_allied_rocket_is_not_cancelled, test_contained_unit_does_not_defend, test_laser_state_in_snapshot_and_digest, test_laser_past_the_target_does_not_cover, test_cut_where_the_line_enters_laser_range, test_cut_with_laser_just_past_the_target, test_tangent_laser_gives_a_finite_cut]
+	return [test_lone_heavy_cancels_then_waits_30_ticks, test_defended_target_geometry, test_only_missiles_are_cancelled, test_two_lasers_stop_two_rockets, test_lowest_id_laser_fires_and_event_names_it, test_allied_rocket_is_not_cancelled, test_contained_unit_does_not_defend, test_laser_state_in_snapshot_and_digest, test_laser_past_the_target_does_not_cover, test_cut_where_the_line_enters_laser_range, test_cut_with_laser_just_past_the_target, test_tangent_laser_gives_a_finite_cut, test_armed_pickup_rocket_tier_is_cancelled]
 
 func _world() -> RefCounted:
 	var sim = Fixture.world()
@@ -220,4 +220,17 @@ func test_tangent_laser_gives_a_finite_cut(runner) -> bool:
 	var events: Array = sim.snapshot().combat_events.filter(func(e: Dictionary) -> bool: return e.type == "intercept")
 	var at: Array = events[0].at if not events.is_empty() else []
 	runner.check(at.size() == 2 and is_finite(at[0]) and is_finite(at[1]), "PD13 a shot line grazing the laser's range circle still gives a finite cut, got %s" % [at])
+	return true
+
+func test_armed_pickup_rocket_tier_is_cancelled(runner) -> bool:
+	var sim = _world()
+	var heavy: int = sim.spawn(1, Vector2(10.5, 15.5), "usa_heavy_tank")
+	var rocket: int = sim.spawn(2, Vector2(10.5, 10.5), "frc_light_vehicle")
+	var cannon: int = sim.spawn(2, Vector2(14.5, 10.5), "frc_light_vehicle")
+	sim._entities[rocket].combat.tier = 2
+	sim._entities[cannon].combat.tier = 1
+	for id in [rocket, cannon]: Fixture.send(sim, {"type": "attack", "entity_ids": [id], "target_id": heavy, "player": 2})
+	sim.step()
+	runner.check(_damage(sim, rocket) == 0, "PD14 a tier-2 Armed Pickup's rocket is cancelled by the Heavy Tank's laser")
+	runner.check(_damage(sim, cannon) > 0, "PD14 control: the tier-1 cannon is not")
 	return true

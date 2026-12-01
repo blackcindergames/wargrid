@@ -336,6 +336,14 @@ func test_rocket_streak(runner) -> bool:
 	var dashes: Array = director.effects().filter(func(effect: Dictionary) -> bool: return effect.type == &"dash")
 	var rockets: Array = dashes.map(func(effect: Dictionary) -> bool: return effect.rocket)
 	runner.check(dashes.size() == 2 and rockets == [true, false], "W9 a Rocket Trooper's shot is a rocket, a Rifleman's is not, got %s" % [dashes])
+	objects[0].kind = "frc_light_vehicle"
+	objects[1].kind = "frc_light_vehicle"
+	objects[1].tier = 2
+	director.update(objects)
+	director.collect_step(2, _shot(1, 2) + _shot(2, 1), none)
+	director.update(objects)
+	var pickups: Array = director.effects().filter(func(effect: Dictionary) -> bool: return effect.type == &"dash" and effect.age == 0).map(func(effect: Dictionary) -> bool: return effect.rocket)
+	runner.check(pickups == [false, true], "W9 an Armed Pickup's streak is a rocket only on its rocket tier, got %s" % [pickups])
 	var rocket := WorldBatch.new()
 	rocket.build([], {}, 0, false, [{"type": &"dash", "anchor": Vector2(2, 2), "to": Vector2(6, 2), "age": 4, "id": 1, "rocket": true}])
 	runner.check(rocket.triangle_count == 8 and rocket.colors.has(WorldBatch.BEAM_CORE) and rocket.colors.has(WorldBatch.ROCKET_FLAME) and rocket.colors.has(Color(WorldBatch.EDGE_COLOR, 0.0)), "W9 a rocket is a white head, a flame and a fading smoke tail, got %d triangles" % rocket.triangle_count)

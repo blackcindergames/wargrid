@@ -1,8 +1,8 @@
 extends RefCounted
 
 const Shapes = preload("res://scripts/presentation/shapes.gd")
-const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Shared = preload("res://scripts/simulation/definitions/shared.gd")
+const SoundCues = preload("res://scripts/presentation/sound_cues.gd")
 const MAX_PENDING := 8
 const MAX_EFFECTS := 256
 const FADE_TICKS := 60
@@ -24,8 +24,8 @@ var _effects: Array[Dictionary] = []
 var _angles: Dictionary = {}
 var _anchors: Dictionary = {}
 var _previous: Dictionary = {}
-var _kinds: Dictionary = {}
-var _previous_kinds: Dictionary = {}
+var _weapons: Dictionary = {}
+var _previous_weapons: Dictionary = {}
 var _last_collected: int = -1
 
 func collect_step(tick: int, events: Array[Dictionary], _results: Array[Dictionary]) -> void:
@@ -39,12 +39,12 @@ func collect_step(tick: int, events: Array[Dictionary], _results: Array[Dictiona
 func update(objects: Array[Dictionary]) -> void:
 	_previous = _anchors
 	_anchors = {}
-	_previous_kinds = _kinds
-	_kinds = {}
+	_previous_weapons = _weapons
+	_weapons = {}
 	# A ghost stands where the real building may no longer be, so no effect anchors on it.
 	for object: Dictionary in objects:
 		if not object.get("ghost", false): _anchors[object.id] = object.anchor
-		_kinds[object.id] = object.get("kind", "")
+		_weapons[object.id] = SoundCues.weapon_id(object.get("kind", ""), object.get("tier", 0))
 	_age()
 	for step: Dictionary in _pending:
 		_consume(step)
@@ -65,8 +65,8 @@ func reset() -> void:
 	_angles.clear()
 	_anchors = {}
 	_previous = {}
-	_kinds = {}
-	_previous_kinds = {}
+	_weapons = {}
+	_previous_weapons = {}
 	_last_collected = -1
 	dropped = 0
 
@@ -97,7 +97,7 @@ func _consume(step: Dictionary) -> void:
 		if event.type == "death": died[event.object_id] = true
 		elif event.type == "intercept": cut[event.attacker_id] = event
 	for event: Dictionary in step.events:
-		if event.type == "shot" and _is_blast(_kind_of(event.attacker_id)):
+		if event.type == "shot" and _is_blast(_weapon_of(event.attacker_id)):
 			_add_once(seen, died, &"blast", event.attacker_id, 0)
 		elif event.type == "shot":
 			_add_once(seen, died, &"muzzle", event.attacker_id, 0)
@@ -128,16 +128,16 @@ func _add_dash(seen: Dictionary, died: Dictionary, event: Dictionary, cut: Varia
 	var to: Variant = Vector2(cut.at[0], cut.at[1]) if cut != null else _anchor(event.target_id, died)
 	if seen.has(key) or from == null or to == null: return
 	seen[key] = true
-	_effects.append({"type": &"dash", "anchor": from, "to": to, "age": 0, "id": event.attacker_id, "rocket": _is_rocket(_kind_of(event.attacker_id))})
+	_effects.append({"type": &"dash", "anchor": from, "to": to, "age": 0, "id": event.attacker_id, "rocket": _is_rocket(_weapon_of(event.attacker_id))})
 
-func _kind_of(id: int) -> String:
-	return _kinds.get(id, _previous_kinds.get(id, ""))
+func _weapon_of(id: int) -> String:
+	return _weapons.get(id, _previous_weapons.get(id, ""))
 
-static func _is_rocket(kind: String) -> bool:
-	return Shared.WEAPONS.get(Registry.kind(kind).get("weapon", ""), {}).get("damage_type", "") == "infantry_missile"
+static func _is_rocket(weapon: String) -> bool:
+	return Shared.WEAPONS.get(weapon, {}).get("missile", false)
 
-static func _is_blast(kind: String) -> bool:
-	return Shared.WEAPONS.get(Registry.kind(kind).get("weapon", ""), {}).get("suicide", false)
+static func _is_blast(weapon: String) -> bool:
+	return Shared.WEAPONS.get(weapon, {}).get("suicide", false)
 
 func _add_beam(seen: Dictionary, died: Dictionary, event: Dictionary) -> void:
 	var key: int = -1 - event.defender_id
