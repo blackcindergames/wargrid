@@ -115,8 +115,8 @@ Performance against the low-end budget (generated):
 
 | Area | Status | Budget used | vs last run | As of |
 | --- | --- | --- | --- | --- |
-| **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 188% | 🆕 first run | 2026-11-22 |
-| **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 108% | 🆕 first run | 2026-11-22 |
+| **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 180% | 🔻 4% better | 2026-12-01 |
+| **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 105% | 🔻 3% better | 2026-12-01 |
 | Drawing the screen | 🟡 Close | █████████░ 90% | 🔻 1% better | 2026-12-01 |
 | Drawing the screen, big map (Ashfall) | 🟡 Close | ████████░░ 89% | 🔺 4% worse | 2026-12-01 |
 | Combat, normal fights | 🟢 OK | ███████░░░ 78% | 🔻 5% better | 2026-12-01 |
@@ -127,7 +127,7 @@ Performance against the low-end budget (generated):
 
 Percent of the limit for a low-end device, estimated from this Mac, except the Steam Deck rows, which are measured on the Deck (see the ledger for how). 🔺 = used more of the limit than last run. Small changes can be run-to-run noise. As of = when that area was last measured; areas drawn from rendered runs update only at milestone gates.
 
-The two Steam Deck rows are one goal. The 3v3 match ran at 58 frames per second there on 2026-11-22, but the CPU work behind a frame must fit in 16.7 ms on most frames (p95) and 33.3 ms on the slowest (p99); the planned worker thread is the route to that, not yet measured on this build.
+The two Steam Deck rows are one goal. The 3v3 match ran at 62 frames per second there on 2026-12-01, but the CPU work behind a frame must fit in 16.7 ms on most frames (p95) and 33.3 ms on the slowest (p99); the planned worker thread is the route to that, not yet measured on this build.
 
 **Tracked, no route under the limit yet**
 

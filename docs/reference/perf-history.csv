@@ -2856,3 +2856,6 @@ date,commit,label,machine,metric,scenario,run,p95_ms,p99_ms,mean_ms,method,load,
 2026-12-01,59d3a539,main after P15 merge,dev,tick_frame,horde,1,6.049,6.494,,tick-frame,2.33,log sha256:4c43d5242126
 2026-12-01,59d3a539,main after P15 merge,dev,frame_interval,team2v2,1,0.443,2.464,,P1,2.33,log sha256:4c43d5242126
 2026-12-01,59d3a539,main after P15 merge,dev,tick_frame,team2v2,1,2.726,3.311,,tick-frame,2.33,log sha256:4c43d5242126
+2026-12-01,b6950a59,Deck frame goal main P15,deck-firefox,frame_cpu,team,1,29.66,34.42,,match-bench,,research deck-frame-goal-2026-12-01 (private)
+2026-12-01,b6950a59,Deck frame goal main P15,deck-firefox,frame_cpu,team,2,29.9,34.74,,match-bench,,research deck-frame-goal-2026-12-01 (private)
+2026-12-01,b6950a59,Deck frame goal main P15,deck-firefox,frame_cpu,team,3,29.98,34.8,,match-bench,,research deck-frame-goal-2026-12-01 (private)
