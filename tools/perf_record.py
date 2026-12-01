@@ -171,6 +171,7 @@ def _git(*args: str) -> str:
 GENERATED = (
     ":!docs/reference/perf-history.csv",
     ":!docs/reference/performance.md",
+    ":!docs/reference/performance-archive.md",
     ":!README.md",
     ":!docs/images/perf-overview-*.svg",
 )

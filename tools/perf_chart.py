@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import html
 import math
 import os
 import shutil
@@ -310,7 +311,7 @@ class DeckRates(NamedTuple):
     units: int
 
 
-# shortcut: the CSV holds milliseconds only, so frames per second, long frames per second (medians of 3) and the sim's unit count come from the label's History row in the archive; add an entry per new Deck label, move them into the CSV if a second non-millisecond metric appears.
+# shortcut: the CSV holds milliseconds only, so frames per second, long frames per second (medians of 3) and the simulation's unit count (rounded) come from the label's History row in the archive; add an entry per new Deck label, move them into the CSV if a second non-millisecond metric appears.
 DECK_RATES = {"Deck frame goal main P15": DeckRates(61.72, 0.40, 250)}
 
 
@@ -328,7 +329,8 @@ def deck_overview(rows: list[dict[str, str]]) -> Overview:
     deck = [r for r in rows if r["machine"] == DECK_FF and r["metric"] == "frame_cpu" and r["scenario"] == "team"]
     if not deck:
         raise ValueError("no Steam Deck frame_cpu row in the CSV")
-    label = deck[-1]["label"]
+    newest = max(r["date"] for r in deck)
+    label = [r for r in deck if r["date"] == newest][-1]["label"]
     if label not in DECK_RATES:
         raise ValueError(f"DECK_RATES has no frames per second for Deck label {label!r}")
     latest = [r for r in deck if r["label"] == label]
@@ -356,7 +358,7 @@ class Bar(NamedTuple):
     @property
     def scale(self) -> float:
         # Never clip: a bar far over its goal stays proportional.
-        return max(self.floor, self.value * 1.15, self.goal * 1.15)
+        return max(self.floor, self.value * 1.15)
 
 
 def bars(view: Overview) -> tuple[Bar, ...]:
@@ -420,7 +422,7 @@ BAR_X, BAR_W = 220, 400
 
 def overview_alt(view: Overview) -> str:
     parts = [f"{b.name} {b.value_text}, {b.goal_text}: {'met' if b.passed else 'not met'}" for b in bars(view)]
-    return f"{TITLE}, about {view.units} units. " + ". ".join(parts) + "."
+    return html.escape(f"{TITLE}, about {view.units} units. " + ". ".join(parts) + ".")
 
 
 def _bar_svg(bar: Bar, y: int, c: dict[str, str]) -> list[str]:
@@ -449,7 +451,7 @@ def overview_svg(view: Overview, theme: str) -> str:
     for i, bar in enumerate(bars(view)):
         body += _bar_svg(bar, 92 + 64 * i, c)
     body.append(
-        f'<text x="28" y="282" font-size="12" fill="{c["muted"]}">Measured {view.date} \u00b7 build {view.commit} \u00b7 median of {view.runs} runs</text>'
+        f'<text x="28" y="282" font-size="12" fill="{c["muted"]}">Measured {html.escape(view.date)} \u00b7 build {html.escape(view.commit)} \u00b7 median of {view.runs} runs</text>'
     )
     font = (
         "-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;Noto Sans&quot;, Helvetica, Arial, sans-serif"
@@ -505,11 +507,19 @@ def main(argv: list[str] | None = None) -> int:
     rows = load_rows(args.csv)
     try:
         ledger = update_ledger(args.ledger.read_text(), _ledger_block(rows))
-        view = deck_overview(rows)
-        readme = update_ledger(args.readme.read_text(), readme_block(view), PT_BEGIN, PT_END)
+        readme_text = args.readme.read_text()
+        update_ledger(readme_text, "", PT_BEGIN, PT_END)
     except ValueError as err:
         print(err, file=sys.stderr)
         return 1
+    try:
+        view = deck_overview(rows)
+    except ValueError as err:
+        # The ledger is the record; a README-only gap must not freeze it.
+        write_all([(args.ledger, ledger)])
+        print(err, file=sys.stderr)
+        return 1
+    readme = update_ledger(readme_text, readme_block(view), PT_BEGIN, PT_END)
     images = args.readme.parent / IMAGES
     images.mkdir(parents=True, exist_ok=True)
     svgs = [(images / f"perf-overview-{theme}.svg", overview_svg(view, theme)) for theme in THEMES]

@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
+from xml.etree import ElementTree
 
 sys.path.insert(0, str(Path(__file__).parent))
 
@@ -83,8 +84,8 @@ def mv(label: str, p95: str, **kw: str) -> dict[str, str]:
     return row(label=label, metric="movement_tick", scenario="open", p95_ms=p95, **kw)
 
 
-def deck(label: str, p95: str, p99: str, **kw: str) -> dict[str, str]:
-    return row(label=label, machine="deck-firefox", metric="frame_cpu", scenario="team", p95_ms=p95, p99_ms=p99, **kw)
+def deck(label: str, p95: str, p99: str, scenario: str = "team", **kw: str) -> dict[str, str]:
+    return row(label=label, machine="deck-firefox", metric="frame_cpu", scenario=scenario, p95_ms=p95, p99_ms=p99, **kw)
 
 
 P15_DECK = [
@@ -391,22 +392,28 @@ class DeckOverviewTest(unittest.TestCase):
 
     def test_latest_deck_label_median_of_its_runs(self) -> None:
         older = deck("Deck frame goal main", "40.0", "50.0", date="2026-11-22", commit="d5a60035")
-        view = perf_chart.deck_overview([older, mv("a", "1.0"), *P15_DECK])
+        off_deck = row(label="x", date="2026-12-09", metric="frame_cpu", scenario="team", p95_ms="1.0")
+        other_load = deck("y", "1.0", "1.0", date="2026-12-09", scenario="late")
+        shuffled = [P15_DECK[2], mv("a", "1.0"), P15_DECK[0], off_deck, other_load, P15_DECK[1], older]
+        view = perf_chart.deck_overview(shuffled)
         self.assertEqual(view, perf_chart.Overview(61.72, 0.40, 29.9, 250, 3, "2026-12-01", "b6950a59"))
 
     def test_missing_deck_data_refused(self) -> None:
         with self.assertRaisesRegex(ValueError, "no Steam Deck"):
             perf_chart.deck_overview([mv("a", "1.0")])
         with self.assertRaisesRegex(ValueError, "DECK_RATES"):
-            perf_chart.deck_overview([*P15_DECK, deck("new Deck run", "20.0", "30.0")])
+            perf_chart.deck_overview([*P15_DECK, deck("new Deck run", "20.0", "30.0", date="2026-12-09")])
 
-    def test_new_deck_label_without_rates_leaves_files_untouched(self) -> None:
+    def test_new_deck_label_without_rates_updates_only_the_ledger(self) -> None:
         good, readme = f"{perf_chart.BEGIN}\n{perf_chart.END}\n", f"{perf_chart.PT_BEGIN}\n{perf_chart.PT_END}\n"
         with tempfile.TemporaryDirectory() as tmp:
-            args = PerfChartTest().make_docs(tmp, good, readme, [*P15_DECK, deck("new Deck run", "20.0", "30.0")])
+            args = PerfChartTest().make_docs(
+                tmp, good, readme, [*P15_DECK, deck("new Deck run", "20.0", "30.0", date="2026-12-09")]
+            )
             self.assertEqual(perf_chart.main(args), 1)
             self.assertEqual((Path(tmp) / "r.md").read_text(), readme)
             self.assertFalse((Path(tmp) / "docs").exists())
+            self.assertIn("Steam Deck in Firefox", (Path(tmp) / "l.md").read_text())
 
     def test_measured_p15_overview(self) -> None:
         svg = perf_chart.overview_svg(self.view(), "light")
@@ -428,6 +435,8 @@ class DeckOverviewTest(unittest.TestCase):
         self.assertEqual([b.passed for b in perf_chart.bars(missed)], [False, False, False])
         svg = perf_chart.overview_svg(missed, "dark")
         self.assertNotIn(perf_chart.THEMES["dark"]["good"], svg)
+        self.assertIn(perf_chart.THEMES["dark"]["bad"], svg)
+        self.assertNotIn(perf_chart.THEMES["light"]["bad"], svg)
         self.assertIn("57 FPS \u2717", svg)
 
     def test_far_over_limit_bar_is_not_clipped(self) -> None:
@@ -444,8 +453,12 @@ class DeckOverviewTest(unittest.TestCase):
         self.assertIn('media="(prefers-color-scheme: dark)" srcset="docs/images/perf-overview-dark.svg"', block)
         self.assertIn("CPU, slowest frames 29.9 ms, limit 16.7 ms: not met", alt)
         for theme in perf_chart.THEMES:
-            self.assertIn(f"<title>{alt}</title>", perf_chart.overview_svg(view, theme))
-        self.assertNotIn("|", block)
+            svg = perf_chart.overview_svg(view, theme)
+            self.assertIn(f"<title>{alt}</title>", svg)
+            ElementTree.fromstring(svg)
+        odd = perf_chart.overview_svg(view._replace(commit='<a&"b>'), "light")
+        self.assertIn("build &lt;a&amp;&quot;b&gt;", odd)
+        ElementTree.fromstring(odd)
 
     def test_goals_and_rates_match_the_ledger(self) -> None:
         ref = Path(__file__).resolve().parent.parent / "docs" / "reference"
@@ -458,9 +471,11 @@ class DeckOverviewTest(unittest.TestCase):
             (perf_chart.DECK_GOAL_FPS, perf_chart.DECK_GOAL_LONG_PER_S, perf_chart.DECK_P95.target_ms),
             (57.0, 1.0, 16.7),
         )
-        for rates in perf_chart.DECK_RATES.values():
-            self.assertIn(f"frames per second {rates.fps:.2f} [", text)
-            self.assertIn(f"long frames per second {rates.long_per_s:.2f} [", text)
+        for label, rates in perf_chart.DECK_RATES.items():
+            (history,) = [x for x in text.splitlines() if f"label `{label}`" in x]
+            self.assertRegex(history, rf"(?<!long )frames per second {rates.fps:.2f} \[")
+            self.assertIn(f"long frames per second {rates.long_per_s:.2f} [", history)
+            self.assertIn("units in the simulation", history)
 
 
 class PerfRecordTest(unittest.TestCase):
@@ -772,6 +787,9 @@ class AutoRecordTest(unittest.TestCase):
     def test_generated_files_do_not_make_tree_dirty(self) -> None:
         (self.repo / "README.md").write_text("changed")
         (self.repo / "docs" / "reference" / "performance.md").write_text("changed")
+        (self.repo / "docs" / "reference" / "performance-archive.md").write_text("changed")
+        (self.repo / "docs" / "images").mkdir(parents=True, exist_ok=True)
+        (self.repo / "docs" / "images" / "perf-overview-dark.svg").write_text("changed")
         self.assertEqual(self.auto()[0], 0)
         self.assertEqual(len(self.labels()), 2)
 
