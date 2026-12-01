@@ -155,6 +155,7 @@ func _face_beams(objects: Array[Dictionary]) -> void:
 	for object: Dictionary in objects:
 		var beam: Variant = beams.get(object.id)
 		if beam == null or object.get("ghost", false): continue
+		beam.anchor = object.anchor
 		beam.role = object.role
 		beam.hull = object.heading
 		beam.turret = _angles.get(object.id, object.heading)

@@ -367,6 +367,10 @@ func test_laser_beam(runner) -> bool:
 	director.update(objects)
 	var turned: float = director.effects().filter(func(effect: Dictionary) -> bool: return effect.type == &"beam")[0].turret
 	runner.check(turned == director.turret_angles()[3] and turned != 0.0, "W8 the beam follows the turret as it turns, got %f" % turned)
+	objects[2].anchor = Vector2(7, 4)
+	director.update(objects)
+	var moved: Array = director.effects().filter(func(effect: Dictionary) -> bool: return effect.type == &"beam")
+	runner.check(moved[0].anchor == Vector2(7, 4) and moved[0].to == Vector2(5, 2), "W8 the beam starts at the laser's drawn position when the Heavy Tank moves, got %s" % [moved[0].anchor])
 	objects[2].target_id = -1
 	var dashes: Array = director.effects().filter(func(effect: Dictionary) -> bool: return effect.type == &"dash")
 	runner.check(dashes.size() == 1 and dashes[0].anchor == Vector2(2, 2) and dashes[0].to == Vector2(5, 2), "W8 the shooter's own streak still shows and ends at that point")
