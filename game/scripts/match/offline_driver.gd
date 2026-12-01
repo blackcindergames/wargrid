@@ -113,7 +113,7 @@ func drain() -> Array[SimPump.Note]:
 func _keep(note: SimPump.Note) -> void:
 	_drained += 1
 	_kept.append_array(_accepted(note.issued))
-	_kept.append_array(note.bot_commands)
+	_kept.append_array(note.bot_commands.duplicate(true))
 	_release_held()
 
 # A flush ran after every job posted so far, so it files once all of them have drained.
@@ -124,7 +124,7 @@ func _release_held() -> void:
 func _accepted(issued: Array[Dictionary]) -> Array[Dictionary]:
 	var accepted: Array[Dictionary] = []
 	for entry: Dictionary in issued:
-		if entry.ok: accepted.append(entry.command)
+		if entry.ok: accepted.append(entry.command.duplicate(true))
 	return accepted
 
 # A post after the end leaves the tick standing; only a note whose tick moved is a row.
@@ -272,7 +272,9 @@ func leave() -> void:
 func stop() -> void:
 	pump.stop()
 	if not pump.failure().is_empty(): return
-	for note: SimPump.Note in pump.drain(): _file_row(note)
+	for note: SimPump.Note in pump.drain():
+		_file_row(note)
+		_keep(note)
 
 func detach() -> void:
 	pass
