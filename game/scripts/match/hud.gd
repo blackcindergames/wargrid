@@ -137,6 +137,7 @@ var _strip_args: Array = []
 var _pip_looks: Dictionary = {}
 # Unit id to the msec its last tier-up arrived.
 var _tier_ups: Dictionary = {}
+var _tier_row: Dictionary = {}
 var _blockers: Array[Control] = []
 var _producers: ProductionStrip
 # The playtest helper's surfaces draw above the cell card and the strip's cards, so those step left of them.
@@ -448,6 +449,7 @@ func _process(_delta: float) -> void:
 	if _refusal_line.visible and now_msec.call() - _refused_at >= 3000: _refusal_line.visible = false
 	if _group_line.visible and now_msec.call() - _grouped_at >= _note_msec: _group_line.visible = false
 	if _alert_line.visible and now_msec.call() - _alerted_at >= 4000: _alert_line.visible = false
+	_expire_tier_ups()
 	# Only the 250 ms wait needs the frame; hover and refresh lay out an open card.
 	if _hovered_cell != null and not _cell_card.visible: _show_cell_card()
 
@@ -468,6 +470,8 @@ func reset() -> void:
 	clear_refusal()
 	_group_line.visible = false
 	_alert_line.visible = false
+	_tier_ups = {}
+	_tier_row = {}
 	_labels = {}
 	_last = []
 	_last_ids = []
@@ -1502,6 +1506,7 @@ func _show_panel(row: Dictionary, bright: bool) -> void:
 	body.get_node("KeyRow/Value").text = row.get("value", "")
 
 func _show_tier(row: Dictionary) -> void:
+	_tier_row = row
 	var tier: Control = _panel.get_node("Box/Top/Tier")
 	tier.visible = row.has("pips")
 	if not tier.visible: return
@@ -1513,10 +1518,23 @@ func _show_tier(row: Dictionary) -> void:
 func salvaged(events: Array[Dictionary]) -> void:
 	for event: Dictionary in events:
 		if event.type != "salvage": continue
-		if event.credits == 0: _tier_ups[event.unit_id] = now_msec.call()
+		if event.credits == 0:
+			if _seen_unit(event.unit_id): _tier_ups[event.unit_id] = now_msec.call()
 		elif _own_unit(event.unit_id): _brighten([_credits_slab])
+	_expire_tier_ups()
+
+# The pips are redrawn here too: a refresh may not come before the flash is due to end.
+func _expire_tier_ups() -> void:
+	var ended: bool = false
 	for id: int in _tier_ups.keys():
-		if now_msec.call() - _tier_ups[id] >= PIP_FLASH_MSEC: _tier_ups.erase(id)
+		if now_msec.call() - _tier_ups[id] >= PIP_FLASH_MSEC:
+			_tier_ups.erase(id)
+			ended = true
+	if ended and not _tier_row.is_empty(): _show_tier(_tier_row)
+
+# The events are not fogged; only a unit in the viewer's view may flash.
+func _seen_unit(id: int) -> bool:
+	return not _last.is_empty() and _last[0].units.index_of(id) != -1
 
 func _own_unit(id: int) -> bool:
 	if _last.is_empty(): return false
