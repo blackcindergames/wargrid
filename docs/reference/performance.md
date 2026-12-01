@@ -7,41 +7,41 @@ Current numbers and rules on one page. Old measurements and the dated History ro
 
 | Area | Status | Budget used | vs last run | As of |
 | --- | --- | --- | --- | --- |
-| **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 231% | 🔺 1% worse | 2026-12-01 |
+| **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 232% | ➖ same | 2026-12-01 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 180% | 🔻 4% better | 2026-12-01 |
-| **Combat, huge battles** | 🔴 Over | ██████████▶ 174% | ➖ same | 2026-12-01 |
-| **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 161% | 🔺 2% worse | 2026-12-01 |
-| **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 154% | 🔻 1% better | 2026-12-01 |
-| **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 133% | 🔻 1% better | 2026-12-01 |
-| **3v3 match, background upkeep (real 3v3)** | 🔴 Over | ██████████▶ 120% | 🔻 4% better | 2026-12-01 |
+| **Combat, huge battles** | 🔴 Over | ██████████▶ 176% | 🔺 1% worse | 2026-12-01 |
+| **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 161% | ➖ same | 2026-12-01 |
+| **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 155% | ➖ same | 2026-12-01 |
+| **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 133% | ➖ same | 2026-12-01 |
+| **3v3 match, background upkeep (real 3v3)** | 🔴 Over | ██████████▶ 120% | ➖ same | 2026-12-01 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 105% | 🔻 3% better | 2026-12-01 |
 | Drawing the screen | 🟡 Close | █████████░ 90% | 🔻 1% better | 2026-12-01 |
 | Drawing the screen, big map (Ashfall) | 🟡 Close | ████████░░ 89% | 🔺 4% worse | 2026-12-01 |
-| Combat, normal fights | 🟢 OK | ███████░░░ 78% | 🔻 5% better | 2026-12-01 |
-| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 55% | 🔻 1% better | 2026-12-01 |
-| Unit movement | 🟢 OK | ████░░░░░░ 47% | 🔻 12% better | 2026-12-01 |
-| Unit movement, slowest moments | 🟢 OK | ████░░░░░░ 43% | 🔺 2% worse | 2026-12-01 |
+| Combat, normal fights | 🟢 OK | ███████░░░ 79% | 🔺 1% worse | 2026-12-01 |
+| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 56% | 🔺 1% worse | 2026-12-01 |
+| Unit movement | 🟢 OK | ████░░░░░░ 48% | 🔺 3% worse | 2026-12-01 |
+| Unit movement, slowest moments | 🟢 OK | ████░░░░░░ 44% | 🔺 3% worse | 2026-12-01 |
 | Online play overhead | 🟢 OK | █░░░░░░░░░ 11% | ➖ same | 2026-12-01 |
 
 Percent of the limit for a low-end device, estimated from this Mac, except the Steam Deck rows, which are measured on the Deck (see the ledger for how). 🔺 = used more of the limit than last run. Small changes can be run-to-run noise. As of = when that area was last measured; areas drawn from rendered runs update only at milestone gates.
 
 Details:
 
-- movement p95: 47% of budget (auto e100e0ee, 2026-12-01), 12% faster than P15 first new units (worst vs worst); run-to-run spread up to 50%
-- movement p99: 43% of budget (auto e100e0ee, 2026-12-01), 2% slower than P15 first new units (worst vs worst); run-to-run spread up to 50%
-- combat gated p95: 78% of budget (auto e100e0ee, 2026-12-01), 5% faster than P15 first new units (worst vs worst); run-to-run spread up to 58%
-- combat gated p99: 55% of budget (auto e100e0ee, 2026-12-01), 1% faster than P15 first new units (worst vs worst); run-to-run spread up to 58%
-- combat stress p95: 174% of budget, exceeded (auto e100e0ee, 2026-12-01), unchanged vs P15 first new units (worst vs worst); run-to-run spread up to 41%
-- plumbing, movement layouts: 161% of budget, exceeded (auto e100e0ee, 2026-12-01), 2% slower than P15 first new units (worst vs worst); run-to-run spread not measured
-- plumbing, horde: 231% of budget, exceeded (auto e100e0ee, 2026-12-01), 1% slower than P15 first new units (worst vs worst); run-to-run spread not measured
+- movement p95: 48% of budget (Sim boundary SB6, 2026-12-01), 3% slower than auto e100e0ee (worst vs worst); run-to-run spread up to 50%
+- movement p99: 44% of budget (Sim boundary SB6, 2026-12-01), 3% slower than auto e100e0ee (worst vs worst); run-to-run spread up to 50%
+- combat gated p95: 79% of budget (Sim boundary SB6, 2026-12-01), 1% slower than auto e100e0ee (worst vs worst); run-to-run spread up to 58%
+- combat gated p99: 56% of budget (Sim boundary SB6, 2026-12-01), 1% slower than auto e100e0ee (worst vs worst); run-to-run spread up to 58%
+- combat stress p95: 176% of budget, exceeded (Sim boundary SB6, 2026-12-01), 1% slower than auto e100e0ee (worst vs worst); run-to-run spread up to 41%
+- plumbing, movement layouts: 161% of budget, exceeded (Sim boundary SB6, 2026-12-01), unchanged vs auto e100e0ee (worst vs worst); run-to-run spread not measured
+- plumbing, horde: 232% of budget, exceeded (Sim boundary SB6, 2026-12-01), unchanged vs auto e100e0ee (worst vs worst); run-to-run spread not measured
 - rendered tick-frame p95: 90% of budget (main after P15 merge, 2026-12-01), 1% faster than P15 first new units (worst vs worst); run-to-run spread not measured
 - Ashfall tick-frame p95: 89% of budget (main after P15 merge, 2026-12-01), 4% slower than P15 first new units (worst vs worst); run-to-run spread not measured
-- lockstep p99: 11% of budget (auto e100e0ee, 2026-12-01), unchanged vs P15 first new units (worst vs worst); run-to-run spread not measured
+- lockstep p99: 11% of budget (Sim boundary SB6, 2026-12-01), unchanged vs auto e100e0ee (worst vs worst); run-to-run spread not measured
 - deck frame p95: 180% of budget, exceeded (Deck frame goal main P15, 2026-12-01), 4% faster than Deck frame goal main (worst vs worst); run-to-run spread not measured
 - deck frame p99: 105% of budget, exceeded (Deck frame goal main P15, 2026-12-01), 3% faster than Deck frame goal main (worst vs worst); run-to-run spread not measured
-- 3v3 upkeep: 120% of budget, exceeded (auto e100e0ee, 2026-12-01), 4% faster than P15 first new units (worst vs worst); run-to-run spread not measured
-- 3v3 sim p95: 133% of budget, exceeded (auto e100e0ee, 2026-12-01), 1% faster than P15 first new units (worst vs worst); run-to-run spread not measured
-- 3v3 bots + sim p95: 154% of budget, exceeded (auto e100e0ee, 2026-12-01), 1% faster than P15 first new units (worst vs worst); run-to-run spread not measured
+- 3v3 upkeep: 120% of budget, exceeded (Sim boundary SB6, 2026-12-01), unchanged vs auto e100e0ee (worst vs worst); run-to-run spread not measured
+- 3v3 sim p95: 133% of budget, exceeded (Sim boundary SB6, 2026-12-01), unchanged vs auto e100e0ee (worst vs worst); run-to-run spread not measured
+- 3v3 bots + sim p95: 155% of budget, exceeded (Sim boundary SB6, 2026-12-01), unchanged vs auto e100e0ee (worst vs worst); run-to-run spread not measured
 <!-- perf-charts:end -->
 
 ## Target device (measured 2026-11-06)
