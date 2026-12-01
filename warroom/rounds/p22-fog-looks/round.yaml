@@ -1,4 +1,5 @@
 # yaml-language-server: $schema=../round.schema.json
+closed: 2026-12-01
 title: 'P22 Fog of war looks: ghost panel, start note'
 advisory: true
 intro: >-

@@ -1955,3 +1955,9 @@ Selector rounds on the Zero Hour weapons study's decision list (private, 2026-12
 - Q7: retaliation, the base-under-attack alert, kill credit and the salvage drop happen at impact; a shot from a launcher that died meanwhile gives no credit and drops no crate (Zero Hour default, `ActiveBody.cpp:362`, `:671-727`).
 - Q8: no overkill guard; units keep firing at a target already doomed by shots in flight (Zero Hour default).
 - Q9: shells stopped by buildings on the way wait for ground batch A1, built with line of sight.
+
+## P22 fog looks round (user, 2026-12-01)
+
+Advisory War Room round `p22-fog-looks`; both looks stay as P22 built them.
+- Ghost panel: keep the LAST SEEN time and the grey health bar on a ghost's selection panel.
+- Start note: A, "Grey = fog", the note bottom centre between the selection panel and the command card.
