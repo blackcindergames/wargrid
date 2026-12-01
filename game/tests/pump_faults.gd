@@ -9,8 +9,8 @@ const OfflineDriver = preload("res://scripts/match/offline_driver.gd")
 const OnlineDriver = preload("res://scripts/match/online_driver.gd")
 const Lockstep = preload("res://scripts/net/lockstep.gd")
 const PumpTests = preload("res://tests/test_sim_pump.gd")
+const BenchFaults = preload("res://scripts/debug/bench_faults.gd")
 const FACTIONS := {1: "usa", 2: "china"}
-const HOLD_MSEC: int = 12000 # a held job is finite, so an abandoned worker ends before the process does
 const FRAME_LIMIT: int = 400
 # Probe mode, never in the gate: a stall case quits while its worker is still inside the held job (F62).
 static var hold_at_exit: bool = OS.get_environment("WARGRID_FAULT_HOLD_AT_EXIT") == "1"
@@ -18,29 +18,8 @@ const EXIT_HOLD_MSEC: int = 60000
 # Probe only: the pump's logger is built but never handed to OS.add_logger, to see whether it adds to the aborts.
 static var logger_off: bool = OS.get_environment("WARGRID_FAULT_NO_LOGGER") == "1"
 
-# Inside the worker's job window, before the simulation steps: pushes an error (only in a query, if asked) and holds the job.
-class HookPump extends "res://scripts/match/sim_pump.gd":
-	var error_text: String = ""
-	var error_in_query_only: bool = false
-	var hold: Semaphore
-	var entered := Semaphore.new()
-	var hold_msec: int = HOLD_MSEC
-	func _note_for(job: Job, slot: Slot) -> Note:
-		if not error_text.is_empty() and (job.want_tick_hash or not error_in_query_only): push_error(error_text)
-		if hold != null:
-			entered.post()
-			var end: int = Time.get_ticks_msec() + hold_msec
-			while not hold.try_wait() and Time.get_ticks_msec() < end: OS.delay_usec(1000)
-		return super(job, slot)
-
-# A worker thread that returns at once, with a job still unpublished.
-class DeadPump extends "res://scripts/match/sim_pump.gd":
-	func _run_worker() -> void:
-		_worker_id = OS.get_thread_caller_id()
-		_started.post()
-
 # A worker that starts only when told to, as a late one.
-class SleepyHookPump extends HookPump:
+class SleepyHookPump extends BenchFaults.HookPump:
 	var let_go: bool = false
 	func _run_worker() -> void:
 		while not let_go: OS.delay_usec(500)
@@ -109,7 +88,7 @@ func _refused_after(pump) -> bool:
 
 func _case_logged_error() -> String:
 	if not Engine.print_error_messages: return "print_error_messages is off, the logger would hear nothing"
-	var made := _worker_pump(HookPump)
+	var made := _worker_pump(BenchFaults.HookPump)
 	var pump = made[0]
 	if pump == null: return made[1]
 	pump.error_text = "fault probe: logged_error"
@@ -126,7 +105,7 @@ func _case_logged_error() -> String:
 
 func _case_main_error_control() -> String:
 	if not Engine.print_error_messages: return "print_error_messages is off, the control proves nothing"
-	var made := _worker_pump(HookPump)
+	var made := _worker_pump(BenchFaults.HookPump)
 	var pump = made[0]
 	if pump == null: return made[1]
 	pump.hold = Semaphore.new()
@@ -182,7 +161,7 @@ func _case_wrong_thread() -> String:
 	return why
 
 func _case_fault_in_query() -> String:
-	var made := _worker_pump(HookPump)
+	var made := _worker_pump(BenchFaults.HookPump)
 	var pump = made[0]
 	if pump == null: return made[1]
 	pump.error_text = "fault probe: fault_in_query"
@@ -202,7 +181,7 @@ func _case_fault_in_query() -> String:
 	return why
 
 func _await_gone(pump) -> void:
-	var end: int = Time.get_ticks_msec() + HOLD_MSEC + SimPump.WAIT_MSEC
+	var end: int = Time.get_ticks_msec() + BenchFaults.HOLD_MSEC + SimPump.WAIT_MSEC
 	while not pump._worker_gone() and Time.get_ticks_msec() < end: await physics_frame
 
 # Releases the held job and waits for the abandoned worker to exit and be joined, so no thread is inside a job at process exit.
@@ -223,7 +202,7 @@ func _live_asserts(pump) -> bool:
 
 # A job held past the stall limit (and released by _finish_stalled).
 func _stalled(with_log: bool = false) -> Array:
-	var made := _worker_pump(HookPump)
+	var made := _worker_pump(BenchFaults.HookPump)
 	var pump = made[0]
 	if pump == null: return [null, made[1]]
 	if with_log:
@@ -316,7 +295,7 @@ func _case_stall_query() -> String:
 	return await _finish_stalled(pump)
 
 func _case_dead_thread() -> String:
-	var made := _worker_pump(DeadPump)
+	var made := _worker_pump(BenchFaults.DeadPump)
 	var pump = made[0]
 	if pump == null: return made[1]
 	if not pump.post(_job()): return "the job was refused"
@@ -328,7 +307,7 @@ func _case_dead_thread() -> String:
 	return why
 
 func _case_next_match_inline() -> String:
-	var made := _worker_pump(HookPump)
+	var made := _worker_pump(BenchFaults.HookPump)
 	var pump = made[0]
 	if pump == null: return made[1]
 	pump.error_text = "fault probe: next_match_inline"
@@ -348,7 +327,7 @@ func _case_stall_offline() -> String:
 	driver.create(Skirmish.MAP_PATH, [] as Array[int], FACTIONS, 0)
 	if driver.pump.mode() != "worker": return "the pump is %s, not worker: run with WARGRID_SIM_THREAD=1" % driver.pump.mode()
 	driver.pump.stop()
-	var pump = HookPump.new(driver.pump.live())
+	var pump = BenchFaults.HookPump.new(driver.pump.live())
 	driver._last = pump.start()
 	driver.pump = pump
 	pump.hold = Semaphore.new()
@@ -397,7 +376,7 @@ func _case_stall_online() -> String:
 	SimPump.force_mode_for_test("")
 	if one.pump.mode() != "worker": return "the pump is %s, not worker: run with WARGRID_SIM_THREAD=1" % one.pump.mode()
 	one.pump.stop()
-	var pump = HookPump.new(one.pump.live())
+	var pump = BenchFaults.HookPump.new(one.pump.live())
 	one._last = pump.start()
 	one.pump = pump
 	one.start()
