@@ -69,7 +69,7 @@ static func collect(sim: Simulation, unit: Dictionary) -> void:
 
 # A fetch trip: combat.goal is the spot to come back to, combat.crate the target cell until the pickup.
 static func _start_fetches(sim: Simulation, salvagers: Array[int]) -> void:
-	var claimed: Dictionary = claims(sim, salvagers)
+	var claimed: Dictionary = _team_claims(sim, salvagers)
 	var watched: Dictionary = {}
 	var offers: Array[Dictionary] = []
 	for id: int in salvagers:
@@ -78,10 +78,19 @@ static func _start_fetches(sim: Simulation, salvagers: Array[int]) -> void:
 	offers.sort_custom(_offer_before)
 	var sent: Dictionary = {}
 	for offer in offers:
-		if sent.has(offer.id) or claimed.has(offer.cell): continue
+		var key := Vector3i(offer.team, offer.cell.x, offer.cell.y)
+		if sent.has(offer.id) or claimed.has(key): continue
 		sent[offer.id] = true
-		claimed[offer.cell] = true
+		claimed[key] = true
 		_send(sim, sim._entities[offer.id], offer.cell)
+
+# A team never waits on a claim it cannot see, so claims count within a team only.
+static func _team_claims(sim: Simulation, salvagers: Array[int]) -> Dictionary:
+	var claimed: Dictionary = {}
+	for id: int in salvagers:
+		var unit: Dictionary = sim._entities[id]
+		if unit.combat != null and unit.combat.get("crate") != null and fetching(unit): claimed[Vector3i(sim.team_of(unit.owner), unit.combat.crate[0], unit.combat.crate[1])] = true
+	return claimed
 
 # Crate cell -> owner of the unit driving to it.
 static func claims(sim: Simulation, salvagers: Array) -> Dictionary:
@@ -118,11 +127,11 @@ static func _offer(sim: Simulation, unit: Dictionary, claimed: Dictionary, watch
 		var dx: float = unit.position[0] - (cell.x + 0.5)
 		var dy: float = unit.position[1] - (cell.y + 0.5)
 		var gap: float = dx * dx + dy * dy
-		if gap > FETCH_RADIUS * FETCH_RADIUS or claimed.has(cell): continue
+		if gap > FETCH_RADIUS * FETCH_RADIUS or claimed.has(Vector3i(team, cell.x, cell.y)): continue
 		if combat.failed.any(func(skip: Array) -> bool: return skip[0] == cell.x and skip[1] == cell.y): continue
 		if team > 0 and not sim._fog.unit_lit(team, cell.x, cell.y): continue
 		if _guarded(sim, unit.owner, team, cell, watched): continue
-		offers.append({"gap": gap, "cell": cell, "id": unit.id})
+		offers.append({"gap": gap, "cell": cell, "id": unit.id, "team": team})
 
 # An enemy unit or armed defence the team sees within FETCH_DANGER_RADIUS of the crate centre; asked once per team and crate each scan.
 static func _guarded(sim: Simulation, owner: int, team: int, cell: Vector2i, watched: Dictionary) -> bool:

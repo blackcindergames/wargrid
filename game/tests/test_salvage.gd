@@ -11,7 +11,7 @@ const Salvage = preload("res://scripts/simulation/salvage.gd")
 const Skirmish = preload("res://scripts/simulation/skirmish.gd")
 
 func cases() -> Array[Callable]:
-	return [test_weapon_tiers_share_range, test_crate_drop_rules, test_killer_is_first_lethal_shot, test_crate_expires, test_weapon_salvager_tiers,test_scrap_tank_cadence, test_money_salvagers, test_salvage_same_tick_cases, test_pickup_splash_vs_infantry, test_crate_drops_when_killer_dies_same_volley, test_crate_in_fog_not_in_view, test_taker_priority, test_salvage_event, test_fetch_and_return, test_fetch_range_and_eligibility, test_fetch_choices, test_fetch_cancelled_by_order, test_fetch_ends_when_crate_goes, test_fetch_yields_to_combat, test_fetch_after_moving, test_fetch_gives_up_on_unreachable_crate, test_retaliation_keeps_home, test_fetch_waits_for_calm, test_fetch_blocked_by_enemies, test_fetch_is_not_an_order, test_fetch_home_and_darkness, test_bot_salvager_beside_a_crate_is_not_recalled, test_bot_recall_rules_for_a_salvager_beside_a_crate, test_fetcher_shot_from_beyond_its_reach_retaliates, test_claim_of_an_unseen_unit_is_not_shown]
+	return [test_weapon_tiers_share_range, test_crate_drop_rules, test_killer_is_first_lethal_shot, test_crate_expires, test_weapon_salvager_tiers,test_scrap_tank_cadence, test_money_salvagers, test_salvage_same_tick_cases, test_pickup_splash_vs_infantry, test_crate_drops_when_killer_dies_same_volley, test_crate_in_fog_not_in_view, test_taker_priority, test_salvage_event, test_fetch_and_return, test_fetch_range_and_eligibility, test_fetch_choices, test_fetch_cancelled_by_order, test_fetch_ends_when_crate_goes, test_fetch_yields_to_combat, test_fetch_after_moving, test_fetch_gives_up_on_unreachable_crate, test_retaliation_keeps_home, test_fetch_waits_for_calm, test_fetch_blocked_by_enemies, test_fetch_is_not_an_order, test_fetch_home_and_darkness, test_bot_salvager_beside_a_crate_is_not_recalled, test_bot_recall_rules_for_a_salvager_beside_a_crate, test_fetcher_shot_from_beyond_its_reach_retaliates, test_claim_of_an_unseen_unit_is_not_shown, test_unseen_claim_does_not_block_a_fetch]
 
 # P22: a crate on a grey cell stays out of the team's view, or the fog would show where a vehicle died.
 func test_crate_in_fog_not_in_view(runner) -> bool:
@@ -801,4 +801,17 @@ func test_claim_of_an_unseen_unit_is_not_shown(runner) -> bool:
 	var enemy_row: Dictionary = sim.bot_state(1).entities.filter(func(row: Dictionary) -> bool: return row.id == rival)[0]
 	var own_row: Dictionary = sim.bot_state(2).entities.filter(func(row: Dictionary) -> bool: return row.id == rival)[0]
 	runner.check(not enemy_row.combat.has("fetching") and not enemy_row.combat.has("tier_up") and own_row.combat.fetching and own_row.combat.tier_up, "Sv27 the bot's view carries fetch fields on its own team's units only")
+	return true
+
+func test_unseen_claim_does_not_block_a_fetch(runner) -> bool:
+	var sim = EconomyFixture.check_fog(Simulation.new([], Vector2i(48, 48)))
+	sim.add_player(1, 0, "human", 11)
+	sim.add_player(2, 0, "human", 12)
+	var own: int = sim.spawn(1, Vector2(10.5, 10.5), "frc_tank")
+	var rival: int = sim.spawn(2, Vector2(30.5, 10.5), "frc_tank")
+	sim.step()
+	_crate_cell(sim, [12, 10])
+	Salvage._send(sim, sim._entities[rival], Vector2i(12, 10))
+	_run_until(sim, 140, func() -> bool: return _goal(sim, own) != null)
+	runner.check(Salvage.fetching(sim._entities[rival]) and _goal(sim, own) != null, "Sv28 an enemy driving to a crate the team cannot see it drive to does not stop the team's own fetch: claims count within a team")
 	return true
