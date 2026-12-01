@@ -6,6 +6,7 @@ const AudioSettings = preload("res://scripts/presentation/audio_settings.gd")
 const WorldBatch = preload("res://scripts/presentation/world_batch.gd")
 const PauseMenu = preload("res://scripts/presentation/pause_menu.gd")
 const Skirmish = preload("res://scenes/skirmish.tscn")
+const BaseScene = preload("res://tests/test_base_scene.gd")
 var scratch: String = "user://test-graphics-%d.cfg" % OS.get_process_id()
 
 func cases() -> Array[Callable]:
@@ -144,6 +145,9 @@ func test_auto_pick_samples_tick_and_draw_time(runner) -> bool:
 	runner.check(main._auto_pending and main._view.time_draws, "Q12 picking turns the draw timer on")
 	main._physics_process(0.016)
 	runner.check(main._auto_tick_usec > 0, "Q12 the tick time is accumulated")
+	# A worker's note drained in _process would redraw there and add that redraw to the sample.
+	BaseScene.settle(main)
+	main._drain_notes()
 	main._auto_frame = main.AUTO_SKIP_FRAMES
 	main._auto_tick_usec = 3000
 	main._view.draw_usec = 2000

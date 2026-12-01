@@ -2728,3 +2728,30 @@ date,commit,label,machine,metric,scenario,run,p95_ms,p99_ms,mean_ms,method,load,
 2026-11-30,b485b9ff,auto b468297e,dev,plumbing,team_match_fog:profile,1,,,0.8085,P1,1.47,log sha256:b77d7b08a20a
 2026-11-30,b485b9ff,auto b468297e,dev,team_tick,team_match:profile,1,3.088,,1.5227,P1,1.47,log sha256:b77d7b08a20a
 2026-11-30,b485b9ff,auto b468297e,dev,step,team_match:profile,1,2.758,,1.4202,P1,1.47,log sha256:b77d7b08a20a
+2026-11-30,44929043,Sim boundary review fixes,dev,movement_tick,open,1,0.867,1.096,,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,movement_tick,dense,1,0.854,1.555,,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,combat_tick,open,1,1.961,2.234,,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,combat_tick,dense,1,1.847,2.199,,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,combat_tick,contact,1,1.21,1.609,,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,combat_tick,skirmish3v3,1,1.378,1.602,,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,combat_tick,transports,1,1.256,1.418,,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,combat_tick,defences,1,0.918,2.024,,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,combat_tick,docks,1,0.611,0.63,,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,combat_tick,hordes300,1,3.131,3.787,,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,combat_tick,ramp,1,0.661,1.231,,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,combat_tick,frc,1,0.591,1.024,,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,lockstep_overhead,contact,1,0.016,0.068,,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,plumbing,movement_open:profile,1,,,1.3809,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,plumbing,movement_dense:profile,1,,,1.4078,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,plumbing,combat_contact:profile,1,,,0.313,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,plumbing,combat_skirmish3v3:profile,1,,,0.5473,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,plumbing,combat_open:profile,1,,,0.7523,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,plumbing,skirmish_match:profile,1,,,0.1903,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,plumbing,large_196:profile,1,,,1.8105,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,plumbing,combat_dense:profile,1,,,0.6361,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,plumbing,combat_hordes300:profile,1,,,2.0477,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,plumbing,team_match:profile,1,,,1.0914,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,plumbing,team_match_pump:profile,1,,,1.0936,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,plumbing,team_match_fog:profile,1,,,0.8096,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,team_tick,team_match:profile,1,3.095,,1.5258,P1,1.82,log sha256:d4c485c0049a
+2026-11-30,44929043,Sim boundary review fixes,dev,step,team_match:profile,1,2.768,,1.4226,P1,1.82,log sha256:d4c485c0049a

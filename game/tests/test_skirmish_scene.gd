@@ -995,16 +995,25 @@ func test_one_snapshot_per_refresh(runner) -> bool:
 	return true
 
 func test_refresh_waits_for_next_frame(runner) -> bool:
-	var main = await _setup(runner)
-	main.set_process(true)
-	await runner.process_frame
-	BaseScene.tick(main)
-	runner.check(main.driver.pump.live().tick() == 1 and main._view._state.tick == 0, "RF3 a step does not refresh in its own frame")
-	await runner.process_frame
-	runner.check(main._view._state.tick == 0, "RF3 still not refreshed before the frame's _process")
-	await runner.process_frame
-	runner.check(main._view._state.tick == 1, "RF3 the next frame's _process refreshes")
-	main.free()
+	for mode in _scene_modes():
+		SimPump.force_mode_for_test(mode)
+		var main = await _setup(runner)
+		SimPump.force_mode_for_test("")
+		main.set_process(true)
+		await runner.process_frame
+		BaseScene.tick(main)
+		if mode == "worker":
+			runner.check(main.driver.pump.live().tick() == 1 and main._view._state.tick == 1, "RF3 a worker's drained tick shows in the drain's own frame, shown %d" % main._view._state.tick)
+			await runner.process_frame
+			await runner.process_frame
+			runner.check(main._clock.split_share() == 0.0, "RF3 a worker's tick leaves no second refresh pending for the clock, share %s" % main._clock.split_share())
+		else:
+			runner.check(main.driver.pump.live().tick() == 1 and main._view._state.tick == 0, "RF3 an inline step does not refresh in its own frame")
+			await runner.process_frame
+			runner.check(main._view._state.tick == 0, "RF3 still not refreshed before the frame's _process")
+			await runner.process_frame
+			runner.check(main._view._state.tick == 1, "RF3 the next frame's _process refreshes")
+		main.free()
 	return true
 
 func test_auto_pick_samples_present_time(runner) -> bool:
@@ -1667,6 +1676,8 @@ func test_sb3_over_stops_refreshing(runner) -> bool:
 	main.driver.pump.live().remove_object(3)
 	main.driver.pump.live().remove_object(4)
 	BaseScene.tick(main)
+	BaseScene.tick(main)
+	runner.check(main.shown_over(), "SB3 the drain after the end shows the result")
 	var results: int = main.stepped_results.size()
 	Profiler.reset()
 	Profiler.enabled = true
