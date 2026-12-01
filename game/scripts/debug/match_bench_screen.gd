@@ -330,7 +330,9 @@ func _hold_clock() -> void:
 func _hold_finish() -> void:
 	var drained: int = _hold_drains[-1] if not _hold_drains.is_empty() else _hold_start
 	var row: Dictionary = {"hold": _holds_done + 1, "start": _hold_start / 1000.0, "drain": drained / 1000.0, "take": _first_after(_hold_steps, drained) / 1000.0, "frame": _first_after(_hold_frames, drained) / 1000.0}
-	get_parent()._emit("WORKER HOLD " + JSON.stringify(row))
+	var line: String = "WORKER HOLD " + JSON.stringify(row)
+	if get_parent().has_method("_emit"): get_parent()._emit(line)
+	else: print(line)
 	_hold_on = false
 	_holds_done += 1
 	_hold_next = Time.get_ticks_usec() + HOLD_GAP_USEC

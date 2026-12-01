@@ -244,17 +244,6 @@ func test_sb6_bench_params(runner) -> bool:
 	runner.check(defaults.deadline == 3000 and defaults.smooth == "on" and defaults.holds == "off" and defaults.online_cadence == "off" and defaults.quality == "high", "SB6 the defaults stay, got %s" % [defaults])
 	return true
 
-func test_sb6_bench_row_keeps_handshake(runner) -> bool:
-	var screen = MatchBenchScreen.new()
-	screen.driver = OfflineDriver.new(1)
-	screen.driver.pump = _make(_sim(), "", ForcedStartPump)
-	var rows: Dictionary = screen._queue_rows()
-	runner.check(rows.get("start_handshake_frames", -1) == 3 and rows.get("start_handshake_ms", -1.0) == 99.0, "SB6 the handshake rows carry the pump's start frames and ms, got %s" % [rows])
-	runner.check(not rows.has("start_ms") and not rows.has("start_frames"), "SB6 the pump's start_ms cannot overwrite the frame-start summary")
-	runner.check(TimingStats.summary(screen._start_ms).has("p95"), "SB6 start_ms stays the frame-start summary")
-	screen.free()
-	return true
-
 func _bench_scene(pick_only: bool):
 	var screen = BenchScreenScene.instantiate()
 	screen.driver = OfflineDriver.new(1)
@@ -262,6 +251,21 @@ func _bench_scene(pick_only: bool):
 	screen.load_name = "skirmish3v3"
 	screen.pick_only = pick_only
 	return screen
+
+func test_sb6_bench_row_keeps_handshake(runner) -> bool:
+	var screen = _bench_scene(false)
+	runner.root.add_child(screen)
+	await runner.process_frame
+	screen.set_process(false)
+	screen.set_physics_process(false)
+	screen.driver.pump.stop()
+	screen.driver.pump = _make(_sim(), "", ForcedStartPump)
+	var row: Dictionary = screen._bench_result(0, "")
+	runner.check(row.get("start_handshake_frames", -1) == 3 and row.get("start_handshake_ms", -1.0) == 99.0, "SB6 the handshake rows carry the pump's start frames and ms, got %s and %s" % [row.get("start_handshake_frames"), row.get("start_handshake_ms")])
+	runner.check(row.get("start_ms") is Dictionary and row.start_ms.has("p95") and not row.has("start_frames"), "SB6 the pump's start_ms cannot overwrite the frame-start summary, got %s" % [row.get("start_ms")])
+	screen.queue_free()
+	await runner.process_frame
+	return true
 
 func test_sb6_bench_row_has_shown_latency(runner) -> bool:
 	var screen = _bench_scene(false)
@@ -289,6 +293,7 @@ func test_sb6_bench_row_has_shown_latency(runner) -> bool:
 	runner.check(TimingStats.summary(screen._shown_ms).n == 1, "SB6 the first fresh view at the answering tick counts")
 	screen._show(state, true)
 	runner.check(TimingStats.summary(screen._shown_ms).n == 1, "SB6 a repeated view counts nothing more")
+	runner.check(screen._bench_result(t, "").shown_latency_ms.n == 1, "SB6 the row carries the shown latency")
 	screen.queue_free()
 	await runner.process_frame
 	return true
@@ -342,6 +347,27 @@ func test_sb6_bench_auto_quality(runner) -> bool:
 	AudioSettings.path = saved
 	return true
 
+func test_sb6_bench_auto_pick_spares_a_real_profile(runner) -> bool:
+	var ended: Array[int] = []
+	SimPump.end_for_test = func(code: int, _kill: bool) -> void: ended.append(code)
+	var bench = MatchBench.new()
+	bench.test_pairs = PackedStringArray(["driver=bogus"])
+	runner.root.add_child(bench)
+	var saved: String = AudioSettings.path
+	var sentinel: String = "user://test-bench-sentinel-%d.cfg" % OS.get_process_id()
+	AudioSettings.path = sentinel
+	var file := FileAccess.open(sentinel, FileAccess.WRITE)
+	file.store_string("[sentinel]\n")
+	file.close()
+	var pick: Dictionary = await bench._auto_pick("skirmish3v3", "inline")
+	runner.check(pick.has("failed"), "SB6 auto pick refuses a settings path that is not the bench profile, got %s" % [pick])
+	runner.check(FileAccess.file_exists(sentinel), "SB6 auto pick leaves a real settings file alone")
+	DirAccess.remove_absolute(sentinel)
+	AudioSettings.path = saved
+	bench.queue_free()
+	SimPump.end_for_test = Callable()
+	return true
+
 func _fault_bench(fault: String, features: Callable, ended: Array[int]) -> Node:
 	SimPump.end_for_test = func(code: int, _kill: bool) -> void: ended.append(code)
 	var bench = MatchBench.new()
@@ -359,6 +385,7 @@ func test_sb6_fault_param_refused_without_bench_feature(runner) -> bool:
 	return true
 
 func test_sb6_fault_probe_owner_thread(runner) -> bool:
+	if not OS.has_feature("threads"): return true
 	var ended: Array[int] = []
 	var bench: Node = _fault_bench("owner_thread", func(name: String) -> bool: return name == "wargrid_match_bench", ended)
 	SimPump.force_mode_for_test("worker")
@@ -504,7 +531,7 @@ func test_sb6_lock_release_invariant(runner) -> bool:
 	return true
 
 func cases() -> Array[Callable]:
-	return [test_sb3_pump_digests_equal_direct, test_sb3_two_notes_one_drain, test_sb3_slot_invariant, test_sb3_sequence_stamp, test_sb3_refusal_one_tick_later, test_sb3_preview_answer, test_standing_preview_one_grid_per_navigation, test_standing_preview_survives_same_footprint_rubble, test_standing_preview_other_footprint_builds, test_standing_preview_keeps_digest, test_sb3_query_leaves_slots, test_sb3_job0_starts, test_sb3_freeze_rejects_late_insert, test_sb3_freeze_covers_match, test_sb3_ring_off_same_digest, test_sb4_two_drivers_loopback, test_sb4_two_drivers_match_end, test_sb4_take_record_equals_advance, test_sb4_quiet_take_keeps_status, test_sb4_finish_tick_uses_given_digest, test_sb4_ring_query, test_th_pump_tick_hash_on_request, test_ph_fresh_slot_per_job, test_ph_null_job_fails_pump, test_ph_sequence_stamp_only_on_request, test_ph_record_returns_command_log, test_ph_pair_drivers_send_legal_frames, test_ph_finish_tick_refuses_after_end, test_ph_start_after_end_sends_nothing, test_ph_finish_tick_refuses_out_of_order, test_ph_take_checks_next_tick, test_ph_driver_matches_advance_peer, test_ph_nested_cache_freeze, test_pal_survivors_query, test_pal_note_carries_survivors, test_pal_three_drivers_play_on, test_pal_driver_quiet_defers_verdict, test_pal_played_on_catches_up, test_pal_driver_play_on_then_end_closes_room, test_trio_leave_has_no_match_ended_heading, test_pump_bot_first_wave_at_5400, test_pump_bot_lines_on_request, test_shot_carries_its_building_target, test_plan_bots_leaves_sim_untouched, test_planned_bot_commands_not_in_pump_record, test_planner_drops_invalid_bot_order, test_setup_plans_no_bot_orders, test_host_submits_bot_commands_after_human, test_bot_refusal_not_in_driver_answers, test_guest_runs_no_bot, test_bot_refused_submit_recovers_next_decision, test_sb5a_mode_from_switch, test_sb5b_headless_pump_refuses_the_switch, test_sb5a_null_job_marker_fails_pump, test_sb5a_idle_is_no_stall, test_sb5a_abandoned_worker_takes_no_more_jobs, test_sb5a_post_refused_when_full, test_sb5a_empty_drain_keeps_slots, test_sb5a_drain_at_publish_boundary, test_sb5a_held_view_never_changes, test_sb5a_queue_stats_counts, test_sb5a_undrained_notes_bounded, test_sb5a_worker_runs_off_main, test_sb5a_payload_is_values, test_sb5a_query_never_touches_slots, test_sb5a_query_waits_behind_jobs, test_sb5a_record_waits_for_queue, test_sb5a_query_after_stop_runs_inline, test_sb5a_query_null_on_failed_pump, test_sb5a_record_keeps_commands, test_sb5a_record_on_stalled_worker_is_empty, test_sb5a_query_null_job_fails_worker_pump, test_sb5a_query_behind_a_failing_job_answers_null, test_sb5a_stop_idle_worker, test_sb5a_stop_with_job_in_flight, test_sb5a_stop_is_idempotent, test_sb5a_stop_reads_failure_marker, test_sb5a_thread_start_failure_fails_pump, test_sb5a_stopped_pump_keeps_timing_rows, test_sb5a_owner_marker_stops_the_worker, test_sb5a_window_end_follows_the_first_tick, test_sb5a_job_zero_null_fails_pump, test_sb5a_create_stops_old_pump_first, test_sb5a_restart_drops_old_notes, test_sb5a_leave_record_replays, test_sb5a_end_record_replays, test_sb5a_full_pump_leaves_next_tick_in_lockstep, test_sb5a_preview_waits_for_room, test_sb5a_two_notes_one_frame_pair_in_order, test_sb5a_hash_tick_note_carries_digest, test_sb5a_failure_between_room_and_post, test_sb5a_online_failure_ends_and_closes, test_sb5a_relay_loss_and_pump_failure_same_frame, test_sb5a_job_zero_null_ends_online_match, test_sb5a_pairing_rejects_foreign_note, test_sb5a_notice_waiting_empty, test_sb5a_play_on_leave_with_jobs_in_flight, test_sb5a_worker_host_bot_frames, test_sb5a_human_order_in_held_window_leads_the_bots, test_sb5a_ring_may_trail_desync_tick, test_sb5a_report_survives_failed_query, test_sb5a_suspend_is_no_stall, test_sb5a_lock_guards_publish, test_sb5a_publish_orders, test_sb5a_stop_and_post_same_frame, test_sb5a_free_running_equals_inline, test_sb5a_queue_stats_job_timings, test_sb5a_offline_digest_every_and_bots, test_sb5a_job_timing_rows_edges, test_sb5a_team_bench_requires_combat, test_sb5b_request_reaches_the_next_pump_only, test_sb5b_restart_after_failure_falls_back, test_sb5b_start_polls_readiness_across_frames, test_sb5b_start_driver_waits_for_ready, test_sb5b_start_cancelled_before_ready, test_sb5b_start_late_poll_is_no_stall, test_sb5b_start_late_poll_in_the_spawn_frame_is_no_stall, test_sb5b_start_timeout_falls_back_in_place, test_sb5b_start_fallback_late_worker_touches_nothing, test_sb5b_start_spawn_failure_falls_back_in_place, test_sb5b_failure_after_fallback_keeps_the_commands, test_sb5b_start_online_reads_job_zero, test_sb5b_log_online_commands_kept_once, test_sb5b_log_offline_record_replays, test_t0b_quit_helper_kills_only_a_live_worker_off_the_web, test_sb6_bench_params, test_sb6_bench_row_keeps_handshake, test_sb6_bench_row_has_shown_latency, test_sb6_bench_cadence_keeps_every_digest, test_sb6_bench_auto_quality, test_sb6_fault_param_refused_without_bench_feature, test_sb6_fault_probe_owner_thread, test_sb6_job_inputs_not_shared, test_sb6_watch_joins_dead_thread, test_sb6_lock_release_invariant, test_sb6_leave_keeps_last_hash_row, test_sb6_stall_record_replays, test_sb6_stall_record_matches_recorder, test_sb6_stall_record_after_leave, test_sb6_stall_record_is_a_copy, test_sb6_stall_record_after_watchdog_drain]
+	return [test_sb3_pump_digests_equal_direct, test_sb3_two_notes_one_drain, test_sb3_slot_invariant, test_sb3_sequence_stamp, test_sb3_refusal_one_tick_later, test_sb3_preview_answer, test_standing_preview_one_grid_per_navigation, test_standing_preview_survives_same_footprint_rubble, test_standing_preview_other_footprint_builds, test_standing_preview_keeps_digest, test_sb3_query_leaves_slots, test_sb3_job0_starts, test_sb3_freeze_rejects_late_insert, test_sb3_freeze_covers_match, test_sb3_ring_off_same_digest, test_sb4_two_drivers_loopback, test_sb4_two_drivers_match_end, test_sb4_take_record_equals_advance, test_sb4_quiet_take_keeps_status, test_sb4_finish_tick_uses_given_digest, test_sb4_ring_query, test_th_pump_tick_hash_on_request, test_ph_fresh_slot_per_job, test_ph_null_job_fails_pump, test_ph_sequence_stamp_only_on_request, test_ph_record_returns_command_log, test_ph_pair_drivers_send_legal_frames, test_ph_finish_tick_refuses_after_end, test_ph_start_after_end_sends_nothing, test_ph_finish_tick_refuses_out_of_order, test_ph_take_checks_next_tick, test_ph_driver_matches_advance_peer, test_ph_nested_cache_freeze, test_pal_survivors_query, test_pal_note_carries_survivors, test_pal_three_drivers_play_on, test_pal_driver_quiet_defers_verdict, test_pal_played_on_catches_up, test_pal_driver_play_on_then_end_closes_room, test_trio_leave_has_no_match_ended_heading, test_pump_bot_first_wave_at_5400, test_pump_bot_lines_on_request, test_shot_carries_its_building_target, test_plan_bots_leaves_sim_untouched, test_planned_bot_commands_not_in_pump_record, test_planner_drops_invalid_bot_order, test_setup_plans_no_bot_orders, test_host_submits_bot_commands_after_human, test_bot_refusal_not_in_driver_answers, test_guest_runs_no_bot, test_bot_refused_submit_recovers_next_decision, test_sb5a_mode_from_switch, test_sb5b_headless_pump_refuses_the_switch, test_sb5a_null_job_marker_fails_pump, test_sb5a_idle_is_no_stall, test_sb5a_abandoned_worker_takes_no_more_jobs, test_sb5a_post_refused_when_full, test_sb5a_empty_drain_keeps_slots, test_sb5a_drain_at_publish_boundary, test_sb5a_held_view_never_changes, test_sb5a_queue_stats_counts, test_sb5a_undrained_notes_bounded, test_sb5a_worker_runs_off_main, test_sb5a_payload_is_values, test_sb5a_query_never_touches_slots, test_sb5a_query_waits_behind_jobs, test_sb5a_record_waits_for_queue, test_sb5a_query_after_stop_runs_inline, test_sb5a_query_null_on_failed_pump, test_sb5a_record_keeps_commands, test_sb5a_record_on_stalled_worker_is_empty, test_sb5a_query_null_job_fails_worker_pump, test_sb5a_query_behind_a_failing_job_answers_null, test_sb5a_stop_idle_worker, test_sb5a_stop_with_job_in_flight, test_sb5a_stop_is_idempotent, test_sb5a_stop_reads_failure_marker, test_sb5a_thread_start_failure_fails_pump, test_sb5a_stopped_pump_keeps_timing_rows, test_sb5a_owner_marker_stops_the_worker, test_sb5a_window_end_follows_the_first_tick, test_sb5a_job_zero_null_fails_pump, test_sb5a_create_stops_old_pump_first, test_sb5a_restart_drops_old_notes, test_sb5a_leave_record_replays, test_sb5a_end_record_replays, test_sb5a_full_pump_leaves_next_tick_in_lockstep, test_sb5a_preview_waits_for_room, test_sb5a_two_notes_one_frame_pair_in_order, test_sb5a_hash_tick_note_carries_digest, test_sb5a_failure_between_room_and_post, test_sb5a_online_failure_ends_and_closes, test_sb5a_relay_loss_and_pump_failure_same_frame, test_sb5a_job_zero_null_ends_online_match, test_sb5a_pairing_rejects_foreign_note, test_sb5a_notice_waiting_empty, test_sb5a_play_on_leave_with_jobs_in_flight, test_sb5a_worker_host_bot_frames, test_sb5a_human_order_in_held_window_leads_the_bots, test_sb5a_ring_may_trail_desync_tick, test_sb5a_report_survives_failed_query, test_sb5a_suspend_is_no_stall, test_sb5a_lock_guards_publish, test_sb5a_publish_orders, test_sb5a_stop_and_post_same_frame, test_sb5a_free_running_equals_inline, test_sb5a_queue_stats_job_timings, test_sb5a_offline_digest_every_and_bots, test_sb5a_job_timing_rows_edges, test_sb5a_team_bench_requires_combat, test_sb5b_request_reaches_the_next_pump_only, test_sb5b_restart_after_failure_falls_back, test_sb5b_start_polls_readiness_across_frames, test_sb5b_start_driver_waits_for_ready, test_sb5b_start_cancelled_before_ready, test_sb5b_start_late_poll_is_no_stall, test_sb5b_start_late_poll_in_the_spawn_frame_is_no_stall, test_sb5b_start_timeout_falls_back_in_place, test_sb5b_start_fallback_late_worker_touches_nothing, test_sb5b_start_spawn_failure_falls_back_in_place, test_sb5b_failure_after_fallback_keeps_the_commands, test_sb5b_start_online_reads_job_zero, test_sb5b_log_online_commands_kept_once, test_sb5b_log_offline_record_replays, test_t0b_quit_helper_kills_only_a_live_worker_off_the_web, test_sb6_bench_params, test_sb6_bench_row_keeps_handshake, test_sb6_bench_row_has_shown_latency, test_sb6_bench_cadence_keeps_every_digest, test_sb6_bench_auto_quality, test_sb6_bench_auto_pick_spares_a_real_profile, test_sb6_fault_param_refused_without_bench_feature, test_sb6_fault_probe_owner_thread, test_sb6_job_inputs_not_shared, test_sb6_watch_joins_dead_thread, test_sb6_lock_release_invariant, test_sb6_leave_keeps_last_hash_row, test_sb6_stall_record_replays, test_sb6_stall_record_matches_recorder, test_sb6_stall_record_after_leave, test_sb6_stall_record_is_a_copy, test_sb6_stall_record_after_watchdog_drain]
 
 func _sim():
 	return Skirmish.create(true, "ai", FACTIONS, Skirmish.MAP_PATH, [] as Array[int])

@@ -125,7 +125,7 @@ def pump_accesses(path, text):
     return [re.sub(r"\s+", "", m) for m in PUMP_ACCESS.findall(code)]
 
 
-STATIC_VAR = re.compile(r"^\s*static\s+var\s+(\w+)")
+STATIC_VAR = re.compile(r"\bstatic\s+var\s+(\w+)")
 SIMULATION = "game/scripts/simulation/"
 DEFINITIONS = SIMULATION + "definitions/definitions.gd"
 NAMED_CACHE = "named cache, filled before the freeze, dead after warm-up"
@@ -146,7 +146,7 @@ SIMULATION_STATICS: dict[tuple[str, str], str] = {
 
 
 def statics_in(rel, text):
-    names = (STATIC_VAR.match(strip_comment(line)) for line in text.splitlines())
+    names = (STATIC_VAR.search(strip_comment(line)) for line in text.splitlines())
     return [(rel, m.group(1)) for m in names if m]
 
 
@@ -304,9 +304,11 @@ class SimBoundary(unittest.TestCase):
 
     def test_unlisted_static_is_named(self):
         rel = "game/scripts/simulation/new_system.gd"
-        text = "extends RefCounted\nstatic var _cache: Dictionary = {}\n\tstatic var hot: int = 0\n# static var gone := 1\n"
-        self.assertEqual(statics_in(rel, text), [(rel, "_cache"), (rel, "hot")])
-        self.assertEqual(unlisted_statics(statics_in(rel, text)), [f"{rel}: _cache", f"{rel}: hot"])
+        text = 'extends RefCounted\nstatic var _cache: Dictionary = {}\n\tstatic var hot: int = 0\n# static var gone := 1\n@warning_ignore("untyped_declaration") static var _one_line = 1\n'
+        self.assertEqual(statics_in(rel, text), [(rel, "_cache"), (rel, "hot"), (rel, "_one_line")])
+        self.assertEqual(
+            unlisted_statics(statics_in(rel, text)), [f"{rel}: _cache", f"{rel}: hot", f"{rel}: _one_line"]
+        )
         listed = (DEFINITIONS, "_unit_cache")
         self.assertEqual(unlisted_statics([listed]), [])
 

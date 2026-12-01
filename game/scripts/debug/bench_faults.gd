@@ -22,7 +22,7 @@ class HookPump extends "res://scripts/match/sim_pump.gd":
 		if not error_text.is_empty() and (job.want_tick_hash or not error_in_query_only):
 			push_error(error_text)
 			pushed += 1
-			# Main never writes error_text after start(), so clearing it here is race-free.
+			# Main's writes to error_text come before the first post() that wakes the worker, so clearing it here is race-free.
 			if error_once: error_text = ""
 		if hold != null:
 			entered.post()
@@ -36,23 +36,28 @@ class DeadPump extends "res://scripts/match/sim_pump.gd":
 		_worker_id = OS.get_thread_caller_id()
 		_started.post()
 
-static func inject(driver: OfflineDriver, cause: String) -> void:
+# Puts the cause's pump in place and starts it; arm() makes it fault once it runs.
+static func swap(driver: OfflineDriver, cause: String) -> void:
+	if cause == "owner_thread": return
+	driver.pump.stop()
+	var sim: RefCounted = driver.pump.live()
+	driver.pump = DeadPump.new(sim) if cause == "dead_worker" else HookPump.new(sim)
+	driver.pump.start()
+
+# True once the pump's worker owns the simulation; on the Web the start handshake takes frames.
+static func ready(pump: SimPump) -> bool:
+	return pump.mode() == "worker" and pump._worker_owns()
+
+# After the handshake: the held job must be a later one, not job zero.
+static func arm(driver: OfflineDriver, cause: String) -> void:
 	if cause == "owner_thread":
 		Engine.print_error_messages = false
 		driver.pump._run_owned(SimPump.Job.new(), null)
 		Engine.print_error_messages = true
-		return
-	driver.pump.stop()
-	var sim: RefCounted = driver.pump.live()
-	var pump: SimPump = DeadPump.new(sim) if cause == "dead_worker" else HookPump.new(sim)
-	driver.pump = pump
-	pump.start()
-	# Set after start(): the held job must be a later one, not job zero; a pump that fell back inline is never armed.
-	if pump is HookPump and pump.mode() == "worker":
-		if cause == "stall": pump.hold = Semaphore.new()
-		else:
-			pump.error_once = true
-			pump.error_text = "fault probe: script_error"
+	elif cause == "stall": driver.pump.hold = Semaphore.new()
+	elif cause == "script_error":
+		driver.pump.error_once = true
+		driver.pump.error_text = "fault probe: script_error"
 
 # A release build has no PumpLogger, so a script error there leaves the pump healthy.
 static func expected(cause: String) -> String:

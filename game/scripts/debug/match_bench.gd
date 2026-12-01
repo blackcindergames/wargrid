@@ -141,25 +141,37 @@ func _probe(cause: String, arms: PackedStringArray, loads: PackedStringArray, de
 	driver.adopt(live)
 	var began: int = Time.get_ticks_msec()
 	var injected: int = -1
+	var swapped: bool = false
 	while Time.get_ticks_msec() - began < FAULT_LIMIT_MSEC:
 		await get_tree().physics_frame
-		if _terminal: return
+		if _terminal: return _end_probe(driver)
 		if injected < 0 and Time.get_ticks_msec() - began >= FAULT_AT_MSEC:
-			BenchFaults.inject(driver, cause)
-			# After inject(): the pump swap's stop and start are not detection time.
-			injected = Time.get_ticks_msec()
+			if not swapped:
+				BenchFaults.swap(driver, cause)
+				SimPump.force_mode_for_test("")
+				swapped = true
+			if driver.pump.mode() != "worker": break
+			if BenchFaults.ready(driver.pump):
+				BenchFaults.arm(driver, cause)
+				# After arming: the pump swap's stop and start and the Web handshake are not detection time.
+				injected = Time.get_ticks_msec()
 		driver.step()
 		driver.drain()
 		if injected >= 0 and BenchFaults.settled(cause, driver.failure(), Time.get_ticks_msec() - injected): break
 	var ms: int = Time.get_ticks_msec() - injected if injected >= 0 else 0
-	BenchFaults.release(driver.pump)
+	_end_probe(driver)
 	var passed: bool = injected >= 0 and BenchFaults.passes(cause, driver.pump)
-	SimPump.force_mode_for_test("")
 	_emit("FAULT PROBE %s %d %s" % [cause, ms, "pass" if passed else "fail"])
 	_finish("WORKER BENCH DONE", 0)
 
+# So no worker outlives the probe, whether it ended or the deadline fired.
+func _end_probe(driver: OfflineDriver) -> void:
+	BenchFaults.release(driver.pump)
+	SimPump.force_mode_for_test("")
+
 # The game's own pick on a fresh profile at the load's first tick (a fresh player's match start), before the fast-forward.
 func _auto_pick(load_name: String, arm: String) -> Dictionary:
+	if AudioSettings.path != AUTO_PROFILE: return {"failed": "auto pick would delete a real settings file: " + AudioSettings.path}
 	DirAccess.remove_absolute(AudioSettings.path)
 	if GraphicsSettings.load_quality() != -1: return {"failed": "auto profile not fresh: " + AudioSettings.path}
 	var driver := OfflineDriver.new(1)

@@ -525,7 +525,8 @@ class WorkerAbTest(unittest.TestCase):
         _write(self.root)
         text = _run("report", str(self.root))
         self.assertIn("n/a", text)
-        self.assertNotIn("NOTE", text.replace("not isolated", ""))
+        notes = [line for line in text.splitlines() if "NOTE" in line]
+        self.assertTrue(all("not isolated" in line for line in notes), notes)
         self.assertIn("VERDICT GO", _run("decide", str(self.root)))
 
     def test_report_prints_depth_at_cap_share(self) -> None:

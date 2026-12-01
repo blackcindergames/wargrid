@@ -370,11 +370,13 @@ def not_isolated(runs: list[Row]) -> list[str]:
     return [f"{_tag(r)} not isolated" for r in runs if not r["isolated"]]
 
 
-def _limit_guard(value: float, limit: float | None, *, below: bool, strict: bool = False) -> tuple[bool, str]:
+def _limit_guard(
+    value: float, limit: float | None, *, below: bool, strict: bool = False, nd: int = 2
+) -> tuple[bool, str]:
     if limit is None:
-        return True, f"unset, worker worst {value:.2f}"
+        return True, f"unset, worker worst {value:.{nd}f}"
     ok = (value < limit if strict else value <= limit) if below else value >= limit
-    return ok, f"worker worst {value:.2f} vs {limit}"
+    return ok, f"worker worst {value:.{nd}f} vs {limit}"
 
 
 def job_p99_guard(w: Group, limit: float | None, gating: bool) -> tuple[bool, str]:
@@ -408,7 +410,7 @@ def compare(
         lim = b.med(k) + max(b.rng(k), w.rng(k))
         guards[k] = (w.med(k) <= lim, f"worker {w.med(k):.3f} vs limit {lim:.3f}")
     worst_share = max(r["room_refusals"] / max(1, r["posts_attempted"]) for r in w.runs)
-    guards["refusal_share"] = _limit_guard(worst_share, args.max_refusal_share, below=True)
+    guards["refusal_share"] = _limit_guard(worst_share, args.max_refusal_share, below=True, nd=4)
     guards["pace_worst_2s_tps"] = _limit_guard(
         w.worst("pace_worst_2s_tps", high=False), args.min_worst_pace, below=False
     )
