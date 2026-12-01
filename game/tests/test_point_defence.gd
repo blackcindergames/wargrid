@@ -9,7 +9,7 @@ const ROCKET: int = 40000
 const CANNON: int = 60000
 
 func cases() -> Array[Callable]:
-	return [test_lone_heavy_cancels_then_waits_30_ticks, test_defended_target_geometry, test_only_missiles_are_cancelled, test_two_lasers_stop_two_rockets, test_lowest_id_laser_fires_and_event_names_it, test_allied_rocket_is_not_cancelled, test_contained_unit_does_not_defend, test_laser_state_in_snapshot_and_digest, test_laser_past_the_target_does_not_cover, test_cut_where_the_line_enters_laser_range, test_cut_with_laser_just_past_the_target]
+	return [test_lone_heavy_cancels_then_waits_30_ticks, test_defended_target_geometry, test_only_missiles_are_cancelled, test_two_lasers_stop_two_rockets, test_lowest_id_laser_fires_and_event_names_it, test_allied_rocket_is_not_cancelled, test_contained_unit_does_not_defend, test_laser_state_in_snapshot_and_digest, test_laser_past_the_target_does_not_cover, test_cut_where_the_line_enters_laser_range, test_cut_with_laser_just_past_the_target, test_tangent_laser_gives_a_finite_cut]
 
 func _world() -> RefCounted:
 	var sim = Fixture.world()
@@ -209,4 +209,15 @@ func test_cut_with_laser_just_past_the_target(runner) -> bool:
 	var events: Array = sim.snapshot().combat_events.filter(func(e: Dictionary) -> bool: return e.type == "intercept")
 	var at: Array = events[0].at if not events.is_empty() else []
 	runner.check(at.size() == 2 and absf(at[0] - 10.5) < 1e-9 and absf(at[1] - 12.9) < 1e-9, "PD12 with the laser 2 cells behind the target the cut is still where the line enters its 2.6-cell range, got %s" % [at])
+	return true
+
+func test_tangent_laser_gives_a_finite_cut(runner) -> bool:
+	var sim = _world()
+	var tank: int = sim.spawn(1, Vector2(24.25, 15.5), "usa_tank")
+	sim.spawn(1, Vector2(26.0, 13.5), "usa_heavy_tank")
+	_attack(sim, 2, "usa_rocket_infantry", Vector2(20.5, 10.5), tank)
+	sim.step()
+	var events: Array = sim.snapshot().combat_events.filter(func(e: Dictionary) -> bool: return e.type == "intercept")
+	var at: Array = events[0].at if not events.is_empty() else []
+	runner.check(at.size() == 2 and is_finite(at[0]) and is_finite(at[1]), "PD13 a shot line grazing the laser's range circle still gives a finite cut, got %s" % [at])
 	return true

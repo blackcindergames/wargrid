@@ -547,7 +547,7 @@ static func _range_entry(a: Array, b: Array, p: Array, reach: float) -> Array:
 	var t: float = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / length2
 	var ox: float = p[0] - a[0] - dx * t
 	var oy: float = p[1] - a[1] - dy * t
-	var entry: float = clampf(t - sqrt((reach * reach - ox * ox - oy * oy) / length2), 0.0, 1.0)
+	var entry: float = clampf(t - sqrt(maxf(0.0, reach * reach - ox * ox - oy * oy) / length2), 0.0, 1.0)
 	return [a[0] + dx * entry, a[1] + dy * entry]
 
 static var _defended: Variant = null
