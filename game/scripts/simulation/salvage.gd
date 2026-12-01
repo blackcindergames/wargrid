@@ -192,8 +192,9 @@ static func _plan_trip(sim: Simulation, unit: Dictionary) -> void:
 	var moving: bool = unit.status == "moving" or unit.status == "path_pending"
 	if combat.crate != null:
 		var crate: Dictionary = _crate_on(sim, combat.crate)
-		if moving and not crate.is_empty() and sim._tick < combat.fetch_until: return
-		if not crate.is_empty(): combat.failed.append([crate.cell[0], crate.cell[1], sim._tick + FETCH_SKIP_TICKS])
+		var wanted: bool = can_tier_up(unit) and not crate.is_empty()
+		if moving and wanted and sim._tick < combat.fetch_until: return
+		if wanted: combat.failed.append([crate.cell[0], crate.cell[1], sim._tick + FETCH_SKIP_TICKS])
 		combat.crate = null
 		_head(sim, unit, combat.goal)
 	elif not moving:
