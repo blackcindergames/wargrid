@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../round.schema.json
+closed: 2026-11-29
+title: 'P15 Heavy tanks: one silhouette per faction'
+intro: >-
+  Pick the body of each faction's heavy tank before P15's first slice is built (15-13, user,
+  2026-11-22): very different silhouettes per faction, the China heavy as iconic as Zero Hour's Overlord,
+  the FRC Scrap Tank in its three salvage tiers. Each picture shows the heavy at the eight headings at
+  zoom 2 above its faction's line tank, then a small group at the zoom you choose (Z; 1 is the game's
+  default). Judge sizes at True 100 % (View, then Fit 100, or Large): at Fit the stage is scaled down. Every unit is in one owner colour so the outline alone carries the faction. Drawn in the
+  picked map-art look (P2.4) with the game's projection; the shapes are boxes and cylinders only, and
+  the measurement table checks their reach and paint order. Today (0) shows the line tanks. A neutral
+  answer records no winner, and the build waits for your note. Open, not asked here: the display names
+  (15-12 recorded Heavy Tank, Twin-Gun Tank and Scrap Tank; whether they still fit the picked bodies);
+  the Scrap Tank's gun per tier (today's two Light Tank guns or Zero Hour's three; packages rider,
+  2026-11-24), which this round draws as three looks either way; and heights: the art rule says tanks are all the same height,
+  3.0 height units (user, 2026-11-14), and the options here run from 2.2 to 3.4 (the measurement table
+  gives each); the size step asks it for the Twin-Gun Tank, the others need a ruling with the pick. Source:
+  docs/images/map-art/source/heavies.html and heavies.js.
+steps: [china, size, usa, frc]
+render:
+  page: docs/images/map-art/source/heavies.html
+  w: 1280
+  h: 720
+  hash: pic={state}
+  pass: {ground: ground, zoom: zoom}
+controls:
+  ground: true
+  zoom: ['1', '0.5', '2']
+  fit: true
+  cvd: true

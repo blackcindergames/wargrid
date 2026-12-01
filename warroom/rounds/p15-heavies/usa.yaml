@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Which body makes the USA Heavy Tank?
+look: Find the heavy among the Battle Tanks at zoom 1, then at 0.5. Does it stand out at a glance?
+why: >-
+  Zero Hour's Paladin has the Crusader's footprint and height (both 15 x 10, `americavehicle.ini:1584-1585,
+  2046-2047`) and stands out by the point-defence laser on its turret, which P15 leaves out (15-4). So the
+  Heavy Tank keeps the Battle Tank's long, slim hull inside one cell and differs by a turret wider than
+  the hull, overhanging both tracks, with a muzzle brake on the gun. No laser part: it would promise a
+  mechanic that is not there. A first draft with a round turret was dropped: it was lost at zoom 0.5 and
+  repeated China's drum turret.
+rec: B
+recWhy: >-
+  On the deck the wide turret sits at the line tanks' height (3.05 against 3.0), so the heavy is as tall
+  as a Battle Tank and visibly broader on top. Without the deck it is lower (2.6) and reads lighter than
+  the tank it should outclass. Neither differs much from the Battle Tank at zoom 0.5: that is the price of
+  Zero Hour's same-size Paladin, and the size step's question could be asked for USA too.
+neutral: None of these
+ref:
+  label: 'Today: the line tanks, picked map-art look'
+  img: docs/images/map-art/tanks-picked-z2.webp
+options:
+  A:
+    name: Wide turret, low
+    notes: The Battle Tank's hull without its deck; a wide flat turret, 2.6 tall.
+    render: {state: usa-wide}
+  B:
+    name: Wide turret on the deck
+    notes: The Battle Tank's hull and deck under a wide turret; 3.05 tall, as the line tanks.
+    render: {state: usa-deck}

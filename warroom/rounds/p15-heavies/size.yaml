@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: How big may the Twin-Gun Tank be?
+look: Drawn with option A of the last step. Compare the group at zoom 1. Does the heavy still stand out?
+why: >-
+  Every unit today fits one cell (user, 2026-11-10): the shape test (SA1, `test_shape_audit.gd`) caps a
+  hull's reach at 0.5 cells and a turret's at 0.75. Tanks are all one height, 3.0 height units, keeping
+  Zero Hour's height-to-length rule (user, 2026-11-14). Zero Hour's Overlord is about 1.7 times the
+  Crusader's length and 1.5 times its height, and P15's data draft (private) gives the Twin-Gun Tank
+  Zero Hour's radius (1.16 cells against 0.72 for the Battle Tank; not decided). Larger needs a per-kind
+  reach cap in the shape test and an exception to the one-height rule; one cell keeps both rules. The
+  answer applies to whichever body you picked.
+rec: A
+recWhy: >-
+  Size is most of what made the Overlord iconic, and true size is the art direction's rule (drawn at the
+  real footprint, user, 2026-11-09). Inside one cell at line height it is a little narrower than the
+  Rotary Gun Tank and tells apart by its stepped tiers and long twin barrels, which shrink to a few pixels
+  at zoom 0.5.
+neutral: Not sure yet
+ref:
+  label: 'Today: the line tanks, picked map-art look'
+  img: docs/images/map-art/tanks-picked-z2.webp
+options:
+  A:
+    name: Larger and taller
+    notes: About 1.2 cells long and 3.35 tall; hull reach 0.75, turret 0.94 cells.
+    render: {state: size-big}
+  B:
+    name: One cell, line height
+    notes: The same body at 0.66 times its ground size and 3.0 tall; reach 0.49 and 0.62.
+    render: {state: size-cell}
