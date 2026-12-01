@@ -75,6 +75,7 @@ static var _kind_air: Dictionary = {}
 static var _bodies: Dictionary = {}
 static var _body_count: int = 0
 static var _quads: Dictionary = {}
+static var _muzzles: Dictionary = {}
 static var _quad_colors: Dictionary = {}
 static var _ring_mesh := PackedVector2Array()
 static var _ring_colors: Dictionary = {}
@@ -311,7 +312,7 @@ func _append_effect(effect: Dictionary) -> void:
 		&"muzzle": _append_quad(at + Vector2(0, -MUZZLE_LIFT), maxf(6.0 - age, 2.0), _quad_colors_for(MUZZLE_COLOR))
 		&"hit": _append_quad(at + Vector2(0, -8), 3.0 + age, _quad_colors_for(Color(HIT_COLOR, 1.0 - age / 6.0)))
 		&"fade": _append_quad(at, 9.0, _quad_colors_for(Color(FADE_COLOR, 0.6 * (1.0 - age / Director.FADE_TICKS))))
-		&"beam": _append_beam(at + Vector2(0, -DASH_FROM_LIFT), Iso.world_to_plane(effect.to) + Vector2(0, -DASH_TO_LIFT), effect.get("shooter"), effect.age)
+		&"beam": _append_beam(_laser_origin(at, effect), Iso.world_to_plane(effect.to) + Vector2(0, -DASH_TO_LIFT), effect.get("shooter"), effect.age)
 		&"salvage": _append_salvage(at, age, effect.tier_up)
 		&"dash": _append_dash(at + Vector2(0, -DASH_FROM_LIFT), Iso.world_to_plane(effect.to) + Vector2(0, -DASH_TO_LIFT), _flown(age), effect.get("rocket", false))
 
@@ -353,6 +354,25 @@ func _append_beam(from: Vector2, cut: Vector2, shooter: Variant, age: int) -> vo
 		if shooter != null and age < Director.DASH_TICKS: head = (Iso.world_to_plane(shooter) + Vector2(0, -DASH_FROM_LIFT)).lerp(cut, _flown(age))
 		_append_laser_line(from, head)
 	if age >= Director.DASH_TICKS: _append_laser_flash(cut, age - Director.DASH_TICKS)
+
+# The muzzle as the baked shape draws it at this facing (owner's match, user, 2026-12-01); 16 px over the anchor while no facing is known.
+func _laser_origin(at: Vector2, effect: Dictionary) -> Vector2:
+	var muzzle: Array = _muzzle(effect.role) if effect.has("role") else []
+	if muzzle.is_empty(): return at + Vector2(0, -DASH_FROM_LIFT)
+	var hull: float = Bake.bucket(effect.hull) * TAU / Shapes.HEADING_BUCKETS
+	var turret: float = Bake.bucket(effect.turret) * TAU / Shapes.HEADING_BUCKETS
+	return at + Iso.world_to_plane(muzzle[0].rotated(hull) + muzzle[1].rotated(turret)) - Vector2(0, muzzle[2] * Bake.Z_SCALE)
+
+# [turret pivot, front face of the turret's foremost box, its mid height]; empty for a role without a turret.
+static func _muzzle(role: StringName) -> Array:
+	if not _muzzles.has(role):
+		var found: Array = []
+		for part: Dictionary in Shapes.parts(role, 1):
+			if part.angle != &"turret": continue
+			var front: Dictionary = part.prims.reduce(func(best: Dictionary, prim: Dictionary) -> Dictionary: return prim if prim.offset.x + prim.size.x / 2.0 > best.offset.x + best.size.x / 2.0 else best)
+			found = [part.pivot, Vector2(front.offset.x + front.size.x / 2.0, front.offset.y), front.offset.z + front.size.z / 2.0]
+		_muzzles[role] = found
+	return _muzzles[role]
 
 # Flat dashes from the laser, the last one clipped at the end; the underlay sits under each dash only, so the gaps stay open.
 func _append_laser_line(from: Vector2, to: Vector2) -> void:

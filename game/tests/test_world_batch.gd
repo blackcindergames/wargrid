@@ -354,6 +354,12 @@ func test_laser_beam(runner) -> bool:
 	director.update(objects)
 	var beams: Array = director.effects().filter(func(effect: Dictionary) -> bool: return effect.type == &"beam")
 	runner.check(beams.size() == 1 and beams[0].anchor == Vector2(6, 4) and beams[0].to == Vector2(5, 2) and beams[0].shooter == Vector2(2, 2), "W8 an intercept draws one beam from the laser to the point on the shot line, knowing where the rocket flies from, got %s" % [beams])
+	runner.check(beams[0].get("role") == &"tank_usa_heavy" and beams[0].get("hull") == 0.0 and beams[0].get("turret") == 0.0, "W8 the beam knows the laser's drawn hull and turret facing, got %s" % [beams[0]])
+	objects[2].target_id = 1
+	director.update(objects)
+	var turned: float = director.effects().filter(func(effect: Dictionary) -> bool: return effect.type == &"beam")[0].turret
+	runner.check(turned == director.turret_angles()[3] and turned != 0.0, "W8 the beam follows the turret as it turns, got %f" % turned)
+	objects[2].target_id = -1
 	var dashes: Array = director.effects().filter(func(effect: Dictionary) -> bool: return effect.type == &"dash")
 	runner.check(dashes.size() == 1 and dashes[0].anchor == Vector2(2, 2) and dashes[0].to == Vector2(5, 2), "W8 the shooter's own streak still shows and ends at that point")
 	runner.check(not director.effects().any(func(effect: Dictionary) -> bool: return effect.type == &"hit") and director.effects().any(func(effect: Dictionary) -> bool: return effect.type == &"muzzle"), "W8 the muzzle flash shows and no hit flash lands on the target")
@@ -385,7 +391,19 @@ func test_laser_beam(runner) -> bool:
 	var fogged := WorldBatch.new()
 	fogged.build([], {}, 0, false, [{"type": &"beam", "anchor": Vector2(6, 4), "to": Vector2(5, 2), "shooter": null, "age": Director.DASH_TICKS - 2, "id": 3}])
 	runner.check(fogged.triangle_count > 0 and _nearest(fogged.points, cut) < 1.3, "W8 with the shooter unseen the line runs to the cut, got %f px off" % _nearest(fogged.points, cut))
+	runner.check(_line_start(fired).is_equal_approx(laser), "W8 with no facing known the line starts 16 px over the laser's anchor, got %s" % _line_start(fired))
+	for facing: Array in [[0.0, 0.0], [0.0, PI / 2.0], [PI, -PI / 4.0], [1.0, 2.5]]:
+		var aimed := WorldBatch.new()
+		aimed.build([], {}, 0, false, [{"type": &"beam", "anchor": Vector2(6, 4), "to": Vector2(5, 2), "shooter": Vector2(2, 2), "age": Director.LINE_FROM, "id": 3, "role": &"tank_usa_heavy", "hull": facing[0], "turret": facing[1]}])
+		var hull: float = Bake.bucket(facing[0]) * TAU / Shapes.HEADING_BUCKETS
+		var turret: float = Bake.bucket(facing[1]) * TAU / Shapes.HEADING_BUCKETS
+		# shapes.gd tank_usa_heavy: turret pivot -0.04, muzzle brake front face at 0.73, mid height 2.45 units of 3.5 px.
+		var tip: Vector2 = Iso.world_to_plane(Vector2(6, 4) + Vector2(-0.04, 0).rotated(hull) + Vector2(0.73, 0).rotated(turret)) + Vector2(0, -2.45 * Bake.Z_SCALE)
+		runner.check(_line_start(aimed).distance_to(tip) < 0.01, "W8 the line leaves the Heavy Tank's barrel tip at hull %f, turret %f, got %s, want %s" % [facing[0], facing[1], _line_start(aimed), tip])
 	return true
+
+func _line_start(batch: WorldBatch) -> Vector2:
+	return (batch.points[6] + batch.points[11]) / 2.0
 
 func _beam_at(age: int) -> WorldBatch:
 	var batch := WorldBatch.new()

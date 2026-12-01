@@ -50,6 +50,7 @@ func update(objects: Array[Dictionary]) -> void:
 	_pending.clear()
 	if _effects.size() > MAX_EFFECTS: _effects = _effects.slice(-MAX_EFFECTS)
 	_aim(objects)
+	_face_beams(objects)
 
 func effects() -> Array[Dictionary]:
 	return _effects
@@ -135,6 +136,19 @@ func _add_beam(seen: Dictionary, died: Dictionary, event: Dictionary) -> void:
 	if seen.has(key) or from == null: return
 	seen[key] = true
 	_effects.append({"type": &"beam", "anchor": from, "to": Vector2(event.at[0], event.at[1]), "shooter": _anchor(event.attacker_id, died), "age": 0, "id": event.defender_id})
+
+# The line leaves the barrel as drawn this refresh, so it follows a turning turret; objects are walked only while a beam lives.
+func _face_beams(objects: Array[Dictionary]) -> void:
+	var beams: Dictionary = {}
+	for effect: Dictionary in _effects:
+		if effect.type == &"beam": beams[effect.id] = effect
+	if beams.is_empty(): return
+	for object: Dictionary in objects:
+		var beam: Variant = beams.get(object.id)
+		if beam == null or object.get("ghost", false): continue
+		beam.role = object.role
+		beam.hull = object.heading
+		beam.turret = _angles.get(object.id, object.heading)
 
 func _add_salvage(died: Dictionary, event: Dictionary) -> void:
 	var at: Variant = _anchor(event.unit_id, died)
