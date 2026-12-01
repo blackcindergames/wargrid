@@ -1697,7 +1697,7 @@ Plan not written; private input `p15-data.md`.
 - **Prerequisites (15-1):** all three heavies from the existing factory, no new code (user, 2026-11-21).
 - **Ids (15-2):** `usa_heavy_tank`, `china_heavy_tank`, `frc_heavy_tank`, `frc_suicide_infantry`, with the names in the packages list (user, 2026-11-21).
 - **Bot lists (15-3):** heavies as a third `units_for` entry, one in three, tuned in playtests (user, 2026-11-21).
-- **Paladin (15-4):** a Wargrid-own +10 % HP until its laser lands, tuned in playtests (user, 2026-11-21); the no-laser departure of the packages list stays.
+- **Paladin (15-4):** a Wargrid-own +10 % HP until its laser lands, tuned in playtests (user, 2026-11-21); the no-laser departure of the packages list stays. Kept at 550 after the laser landed, since Wargrid's laser leaves out Zero Hour's infantry zap; the bot-lab balance run with swapped seats in P15's hardening decides it (user, 2026-12-01). One Sapper leaves it at 50 HP, where one Terrorist kills a Paladin.
 - **Overlord (15-5):** primary splash only, no secondary (user, 2026-11-21).
 - **Terrorist blast (15-6):** the 500-damage 0.72 ring only (user, 2026-11-21).
 - **Terrorist scope (15-7):** stays the stretch (user, 2026-11-21; as the packages list).
