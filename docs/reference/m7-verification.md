@@ -4,6 +4,8 @@ Plan: [M7 plan](../superpowers/plans/2026-11-06-m7-factions.md). Design: [M7 des
 
 ## Resume record
 
+Exit gate closed by the owner on later evidence (user, 2026-12-01): card 1 replayed in P1.1 (2026-11-13); card 2 (online FRC, macOS against Windows, suspend and sleep/wake online) was never run as a card, and those checks stay unverified. The open rulings below stay undecided.
+
 ```text
 Resume record (updated 2026-11-07 evening, after the merge; lines below the next one are the earlier checkpoints, kept)
 Branch / base commit / working-tree state: main at 105f8e5 = origin/main (m7-factions fast-forwarded into main and pushed; local m7-factions at 3b6b9f1, origin/m7-factions still at the older 11672f4); clean. Suite on 46bbcb0 (later commits docs only): 482 cases / 136,026 checks / 0, see "Review fixes". CI for 105f8e5 was running at this update; no result recorded.

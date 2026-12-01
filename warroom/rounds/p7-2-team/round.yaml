@@ -1,4 +1,5 @@
 # yaml-language-server: $schema=../round.schema.json
+closed: 2026-11-25
 title: 'P7 part 2 Team online: Play page, waiting view, end panel, pings'
 advisory: true
 intro: >-

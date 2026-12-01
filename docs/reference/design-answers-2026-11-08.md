@@ -1709,7 +1709,7 @@ Plan not written; private input `p15-data.md`.
 - **Kind-row cap (15-10):** first in the package, roster order unchanged (user, 2026-11-21).
 - **Card slot (15-11):** the heavy goes last on the factory card, keys stay put (user, 2026-11-21).
 - **Display names (15-12):** `usa_heavy_tank` Heavy Tank, `china_heavy_tank` Twin-Gun Tank, `frc_heavy_tank` Scrap Tank, `frc_suicide_infantry` Sapper; named by weight, role or look like today's roster; Zero Hour's names (Paladin, Overlord, Marauder, Terrorist) stay source references only ([blueprint](../blueprint.md) §14) (user, 2026-11-22).
-- **Heavy tank looks (15-13):** the three heavies get very different silhouettes per faction, as Zero Hour's do; the China heavy should be as iconic as Zero Hour's Overlord, in Wargrid's own geometric shapes, never a copy. Picked in a blocking War Room round before P15's first slice, since the look is the question; the round draws the FRC Scrap Tank in its three salvage tiers, which today show only in the weapon sound (`sound_cues.gd:24-27`) (user, 2026-11-22).
+- **Heavy tank looks (15-13):** the three heavies get very different silhouettes per faction, as Zero Hour's do; the China heavy should be as iconic as Zero Hour's Overlord, in Wargrid's own geometric shapes, never a copy. Picked in a blocking War Room round before P15's first slice, since the look is the question; the round draws the FRC Scrap Tank in its three salvage tiers, which today show nowhere: both salvage guns share one fire sound (`sound_cues.gd`, `SHOT_BY_WEAPON`) (user, 2026-11-22; corrected 2026-11-29).
 - **Heavy looks picked (15-13, user, 2026-11-29; War Room round closed):** china A Stepped citadel, size A Larger and taller (1.2 cells, 3.35 tall); usa B Wide turret on the deck (3.05); frc B Turret grows. The Scrap Tank gets three gun tiers in Zero Hour's style (faster reload per tier). Display names (15-12) kept.
 - **China heavy size exception (user, 2026-11-29):** after a reference check (Wargrid's sim uses continuous positions and a per-kind radius, the one-cell limit exists only in `test_shape_audit.gd`; OpenRA and WZ2100 keep big units one cell, Zero Hour, Recoil and 0 A.D. use a per-unit radius, footprint or clearance class) the China heavy is an exception to the one-height rule and the shape audit: hull 0.6, turret 0.94 for this kind only, sim radius about 0.9 (data only, P15 stays free of sim code). One vehicle pathing width stays; a wider pathing class is decided once, before Emperor-sized units and P6.
 - **Balance checks (15-14):** before the owner's match, two headless checks: the Scrap Tank at tier 0 and 2 against the China heavy and the kills it needs to reach tier 2 (Zero Hour's tier 2 gun does about twice the Overlord's damage per second on paper, on less than half its health, `weapon.ini:75-93`, `:235-256`); and the USA heavy against rocket infantry without its point-defence laser (`americavehicle.ini:1971-1976`), with a higher health bonus than 15-4's or the laser as its own small package if it clearly loses (user, 2026-11-22).
@@ -1929,6 +1929,13 @@ The [mechanics question file](../questions/next-zh-mechanics.md) and the open po
 
 - Wargrid stays GPL-3.0-or-later; a Steam release would be a GPL build without the Steamworks SDK (option A of the IP strategy review, private). A proprietary or dual-licensed model is revisited only once the rights questions are answered and original maps exist (blueprint M9, Own maps).
 - Dropped: the relay and protocol as a separately licensed module, and extracting a generic simulation core; under A they buy nothing and nobody outside asks for them.
+
+## Licensed audio round (user, 2026-11-24; written 2026-12-01)
+
+War Room round `licensed-audio`; the picks in use are wired in `tools/audio/licensed.py`.
+- Fire and impact: rifle F (Laser Pistol Shot Automatic C), carbine B (Laser Pistol Shot Single A), cannon B (Particle Gun A), launch C (Missile Launch B), impact B (Rocket Explosion A).
+- Weapons without a unit yet, not wired: flame C (Roar + Quantum Engine; acceptable, but some hiss frequencies are hard on the owner's ear, and the owner asks what a future-warfare flamethrower would sound like), spray B (Hiss + Magnet Pump), plasma A (Torch + Quantum Engine).
+- Music: menu C (Night Infiltration), match A (Conflict; the owner asks to hear more of the assault pack), assault A (Assault MainTheme), assault more B (Incoming, a calmer part), industrial 1 E (Knuckles), industrial 2 D (Shadowrun, not wired); neither Pinkbloom track.
 
 ## P25 bot answers (user, 2026-12-01)
 

@@ -1,4 +1,5 @@
 # yaml-language-server: $schema=../round.schema.json
+closed: 2026-12-01
 title: 'Licensed audio: first pass through the packs'
 intro: >-
   A first narrowing of the 8.3 GB of packs, so you never listen to all of it. Music: one version per track
