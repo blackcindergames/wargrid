@@ -1,7 +1,6 @@
 extends RefCounted
 
 const Combat = preload("res://scripts/simulation/combat.gd")
-const Definitions = preload("res://scripts/simulation/economy_definitions.gd")
 const CombatDefinitions = preload("res://scripts/simulation/combat_definitions.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Shared = preload("res://scripts/simulation/definitions/shared.gd")
@@ -64,17 +63,15 @@ static func collect(sim: Simulation, unit: Dictionary) -> void:
 		var crate: Dictionary = Shared.SALVAGE_CRATE
 		paid = crate.min_money + sim.next_random() % (crate.max_money - crate.min_money + 1)
 		sim._players[unit.owner].credits += paid
-	var tier: int = unit.combat.tier if Registry.kind(unit.kind).salvage == "weapon" else 0
-	sim._combat_events.append({"type": "salvage", "tick": sim._tick, "unit_id": unit.id, "tier": tier, "credits": paid})
+	sim._combat_events.append({"type": "salvage", "tick": sim._tick, "unit_id": unit.id, "credits": paid})
 
 # A fetch trip: combat.goal is the spot to come back to, combat.crate the target cell until the pickup.
 static func _start_fetches(sim: Simulation, salvagers: Array[int]) -> void:
 	var claimed: Dictionary = _team_claims(sim, salvagers)
-	var watched: Dictionary = {}
 	var offers: Array[Dictionary] = []
 	for id: int in salvagers:
 		var unit: Dictionary = sim._entities[id]
-		if (sim._tick + id) % FETCH_SCAN_TICKS == 0 and _can_fetch(sim, unit): _offer(sim, unit, claimed, watched, offers)
+		if (sim._tick + id) % FETCH_SCAN_TICKS == 0 and _can_fetch(sim, unit): _offer(sim, unit, claimed, offers)
 	offers.sort_custom(_offer_before)
 	var sent: Dictionary = {}
 	for offer in offers:
@@ -92,19 +89,12 @@ static func _team_claims(sim: Simulation, salvagers: Array[int]) -> Dictionary:
 		if unit.combat != null and unit.combat.get("crate") != null and fetching(unit): claimed[Vector3i(sim.team_of(unit.owner), unit.combat.crate[0], unit.combat.crate[1])] = true
 	return claimed
 
-# Crate cell -> owner of the unit driving to it.
-static func claims(sim: Simulation, salvagers: Array) -> Dictionary:
-	var claimed: Dictionary = {}
-	for id: int in salvagers:
-		var unit: Dictionary = sim._entities[id]
-		if unit.combat != null and unit.combat.has("crate") and unit.combat.crate != null and fetching(unit): claimed[Vector2i(unit.combat.crate[0], unit.combat.crate[1])] = unit.owner
-	return claimed
-
 # View rows only: each crate a unit is driving to carries the owner of that unit as claimed_by, when the team sees that unit.
 static func mark_claims(sim: Simulation, crates: Array, team: int) -> Array:
 	if crates.is_empty(): return crates
-	var fetchers: Array = sim._entities.keys().filter(func(id: int) -> bool: return sim._entities[id].combat != null and sim._entities[id].combat.get("crate") != null and sim._shown(team, sim._entities[id]))
-	var claimed: Dictionary = claims(sim, fetchers)
+	var claimed: Dictionary = {}
+	for unit: Dictionary in sim._entities.values():
+		if unit.combat != null and unit.combat.get("crate") != null and fetching(unit) and sim._shown(team, unit): claimed[Vector2i(unit.combat.crate[0], unit.combat.crate[1])] = unit.owner
 	for crate: Dictionary in crates:
 		var cell := Vector2i(crate.cell[0], crate.cell[1])
 		if claimed.has(cell): crate.claimed_by = claimed[cell]
@@ -118,7 +108,7 @@ static func _can_fetch(sim: Simulation, unit: Dictionary) -> bool:
 	var combat: Dictionary = unit.combat
 	return combat.mode == "guard" and combat.goal == null and combat.target_id == null and unit.status != "moving" and unit.status != "path_pending" and sim._tick - combat.idle_since >= FETCH_CALM_TICKS
 
-static func _offer(sim: Simulation, unit: Dictionary, claimed: Dictionary, watched: Dictionary, offers: Array[Dictionary]) -> void:
+static func _offer(sim: Simulation, unit: Dictionary, claimed: Dictionary, offers: Array[Dictionary]) -> void:
 	var combat: Dictionary = unit.combat
 	var team: int = sim.team_of(unit.owner)
 	combat.failed = combat.failed.filter(func(skip: Array) -> bool: return skip[2] > sim._tick)
@@ -130,15 +120,10 @@ static func _offer(sim: Simulation, unit: Dictionary, claimed: Dictionary, watch
 		if gap > FETCH_RADIUS * FETCH_RADIUS or claimed.has(Vector3i(team, cell.x, cell.y)): continue
 		if combat.failed.any(func(skip: Array) -> bool: return skip[0] == cell.x and skip[1] == cell.y): continue
 		if team > 0 and not sim._fog.unit_lit(team, cell.x, cell.y): continue
-		if _guarded(sim, unit.owner, team, cell, watched): continue
+		if _enemy_near(sim, unit.owner, team, cell.x + 0.5, cell.y + 0.5): continue
 		offers.append({"gap": gap, "cell": cell, "id": unit.id, "team": team})
 
-# An enemy unit or armed defence the team sees within FETCH_DANGER_RADIUS of the crate centre; asked once per team and crate each scan.
-static func _guarded(sim: Simulation, owner: int, team: int, cell: Vector2i, watched: Dictionary) -> bool:
-	var key := Vector3i(team, cell.x, cell.y)
-	if not watched.has(key): watched[key] = _enemy_near(sim, owner, team, cell.x + 0.5, cell.y + 0.5)
-	return watched[key]
-
+# An enemy unit or armed defence the team sees within FETCH_DANGER_RADIUS of the crate centre.
 static func _enemy_near(sim: Simulation, owner: int, team: int, x: float, y: float) -> bool:
 	var limit: float = FETCH_DANGER_RADIUS * FETCH_DANGER_RADIUS
 	for other: Dictionary in sim._entities.values():
@@ -147,9 +132,9 @@ static func _enemy_near(sim: Simulation, owner: int, team: int, x: float, y: flo
 		if dx * dx + dy * dy <= limit and Combat.hostile(sim, owner, other.owner) and sim._shown(team, other): return true
 	for building: Dictionary in sim._buildings.values():
 		if not building.completed or not building.has("combat") or not Combat.hostile(sim, owner, building.owner): continue
-		var size: Vector2i = Definitions.building(building.kind).footprint
-		var dx: float = building.origin[0] + size.x * 0.5 - x
-		var dy: float = building.origin[1] + size.y * 0.5 - y
+		var centre: Array = Combat._centre_of(building)
+		var dx: float = centre[0] - x
+		var dy: float = centre[1] - y
 		if dx * dx + dy * dy <= limit and sim._shown(team, building): return true
 	return false
 

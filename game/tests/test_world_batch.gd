@@ -448,7 +448,17 @@ func test_unit_item_rewrite_leaves_nothing_stale(runner) -> bool:
 	for i in units.size():
 		WorldBatch.write_unit_item(item, rows, i)
 		same = same and item == WorldBatch.objects({"entities": [units[i]]})[0]
-	runner.check(same, "WB21 one item rewritten across 40 different units equals a fresh item each time")
+	var sim = Fixture.make_world()
+	sim.spawn(1, Vector2(10.5, 10.5), "frc_tank")
+	sim.spawn(1, Vector2(14.5, 10.5), "usa_tank")
+	var pair: Array = sim.snapshot().entities.filter(func(unit: Dictionary) -> bool: return unit.kind in ["frc_tank", "usa_tank"])
+	pair.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.kind < b.kind)
+	pair[0].combat.tier = 1
+	var pair_rows = ViewRows.from_units(pair)
+	for i in pair.size():
+		WorldBatch.write_unit_item(item, pair_rows, i)
+		same = same and item == WorldBatch.objects({"entities": [pair[i]]})[0]
+	runner.check(pair[0].kind == "frc_tank" and same, "WB21 one item rewritten across 40 different units, then from a tiered frc_tank to a usa_tank, equals a fresh item each time")
 	return true
 
 func test_scrap_tier_picks_the_turret(runner) -> bool:
@@ -460,7 +470,7 @@ func test_scrap_tier_picks_the_turret(runner) -> bool:
 	var items: Array = [{}, {}]
 	var bodies: Array = []
 	for tier in [2, 1, 0]:
-		for unit: Dictionary in units: unit.combat.tier = tier
+		for unit: Dictionary in units: unit.combat.tier = tier if unit.kind == "frc_heavy_tank" else mini(tier, 1)
 		var rows = ViewRows.from_units(units)
 		for i in units.size(): WorldBatch.write_unit_item(items[i], rows, i)
 		var heavy: Dictionary = items[0] if items[0].kind == "frc_heavy_tank" else items[1]

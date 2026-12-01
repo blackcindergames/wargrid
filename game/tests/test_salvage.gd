@@ -41,9 +41,6 @@ func _tier(sim, id: int) -> int:
 func _fill(sim, count: int) -> void:
 	for index in count: sim.spawn(1, Vector2(25.5, 2.5 + index), "usa_rifle_infantry")
 
-func _steps(sim, count: int) -> void:
-	for tick in range(count): sim.step()
-
 func _run_until(sim, limit: int, done: Callable) -> int:
 	for tick in range(limit):
 		if done.call(): return tick
@@ -95,12 +92,12 @@ func test_salvage_event(runner) -> bool:
 	_crate_at(sim, tank)
 	sim.step()
 	var events: Array = sim.snapshot().combat_events.filter(func(e: Dictionary) -> bool: return e.type == "salvage")
-	runner.check(events == [{"type": "salvage", "tick": sim.tick() - 1, "unit_id": tank, "tier": 1, "credits": 0}], "Sv11 a tier-up raises one salvage event with credits 0, got %s" % [events])
+	runner.check(events == [{"type": "salvage", "tick": sim.tick() - 1, "unit_id": tank, "credits": 0}], "Sv11 a tier-up raises one salvage event with credits 0, got %s" % [events])
 	var before: int = _credits(sim, 1)
 	_crate_at(sim, tank)
 	sim.step()
 	events = sim.snapshot().combat_events.filter(func(e: Dictionary) -> bool: return e.type == "salvage")
-	runner.check(events.size() == 1 and events[0].tier == 1 and events[0].credits == _credits(sim, 1) - before and events[0].credits >= 25, "Sv11 a payout raises one salvage event with the credits paid, got %s" % [events])
+	runner.check(events.size() == 1 and events[0].credits == _credits(sim, 1) - before and events[0].credits >= 25, "Sv11 a payout raises one salvage event with the credits paid, got %s" % [events])
 	return true
 
 func test_fetch_and_return(runner) -> bool:
@@ -131,7 +128,7 @@ func test_fetch_range_and_eligibility(runner) -> bool:
 	var spots: Dictionary = {}
 	for id: int in [far, capped, money, laborer, usa]: spots[id] = sim._entities[id].position.duplicate()
 	for cell: Array in [[14, 10], [22, 10], [12, 20], [22, 20], [7, 5]]: _crate_cell(sim, cell)
-	_steps(sim, 120)
+	EconomyFixture.steps(sim, 120)
 	runner.check(spots.keys().all(func(id: int) -> bool: return sim._entities[id].position == spots[id]) and _crates(sim).size() == 5, "Sv13 out of reach, top tier, money salvagers and non-salvagers never fetch")
 	var hub = _world()
 	var building: int = EconomyFixture.add_completed(hub, 1, "frc_defence", Vector2i(10, 10))
@@ -141,7 +138,7 @@ func test_fetch_range_and_eligibility(runner) -> bool:
 	runner.check(hub._entities[inside].has("container_id"), "Sv13 the tank is inside the hub")
 	var at: Array = hub._entities[inside].position.duplicate()
 	_crate_cell(hub, [floori(at[0]) + 2, floori(at[1])])
-	_steps(hub, 120)
+	EconomyFixture.steps(hub, 120)
 	runner.check(_crates(hub).size() == 1 and _tier(hub, inside) == 0 and hub._entities[inside].position == at, "Sv13 a unit inside a container never fetches")
 	return true
 
@@ -169,7 +166,7 @@ func test_fetch_choices(runner) -> bool:
 	var pair_a: int = staggered.spawn(1, Vector2(8.5, 10.5), "frc_tank")
 	var pair_b: int = staggered.spawn(1, Vector2(10.5, 12.5), "frc_tank")
 	_crate_cell(staggered, [10, 10])
-	_steps(staggered, 85)
+	EconomyFixture.steps(staggered, 85)
 	runner.check((_goal(staggered, pair_a) != null) != (_goal(staggered, pair_b) != null), "Sv14 a crate another unit is already fetching is not fetched twice")
 	var even = _world()
 	var low: int = even.spawn(1, Vector2(8.5, 10.5), "frc_tank")
@@ -194,7 +191,7 @@ func test_fetch_cancelled_by_order(runner) -> bool:
 	var twin = _world()
 	var twin_tank: int = twin.spawn(1, Vector2(10.5, 10.5), "frc_tank")
 	_crate_cell(twin, [12, 10])
-	_steps(twin, _launch_tick())
+	EconomyFixture.steps(twin, _launch_tick())
 	Fixture.send(twin, {"type": "move", "entity_ids": [twin_tank], "target": [6.5, 10.5]})
 	twin.step()
 	runner.check(_goal(twin, twin_tank) == null and twin._entities[twin_tank].combat.mode == "move", "Sv15 an order arriving on the tick the fetch would start wins: no fetch")
@@ -226,7 +223,7 @@ func test_fetch_ends_when_crate_goes(runner) -> bool:
 	var tank_b: int = same.spawn(1, home, "frc_tank")
 	var holder: int = same.spawn(1, Vector2(20.5, 20.5), "frc_rifle_infantry")
 	_crate_cell(same, [12, 10])
-	_steps(same, _launch_tick())
+	EconomyFixture.steps(same, _launch_tick())
 	same._entities[holder].position = [12.5, 10.5]
 	same.step()
 	runner.check(_crates(same).is_empty() and _goal(same, tank_b) == null, "Sv16 a crate taken on the tick the fetch would start is not fetched")
@@ -245,7 +242,7 @@ func test_fetch_yields_to_combat(runner) -> bool:
 	runner.check(sim._entities[tank].combat.target_id == foe and _goal(sim, tank) == null, "Sv17 a combat target ends the fetch and the tank fights")
 	runner.check(_cells(sim) == [[12, 10]], "Sv17 the crate stays")
 	var stood: Array = sim._entities[tank].position.duplicate()
-	_steps(sim, 60)
+	EconomyFixture.steps(sim, 60)
 	runner.check(sim._entities[tank].position == stood and _cells(sim) == [[12, 10]] and _tier(sim, tank) == 0, "Sv17 the tank halts where it stood: it neither drives on to the crate nor goes home, got %s" % [sim._entities[tank].position])
 	return true
 
@@ -293,10 +290,10 @@ func test_fetch_gives_up_on_unreachable_crate(runner) -> bool:
 	_run_until(slow, 130, func() -> bool: return _goal(slow, rover) != null)
 	slow._entities[rover].combat.fetch_until = slow.tick()
 	var gave_up: int = slow.tick()
-	_steps(slow, 1)
+	EconomyFixture.steps(slow, 1)
 	runner.check(slow._entities[rover].combat.crate == null and _cells(slow) == [[12, 10]], "Sv19 a trip not done within 150 ticks is given up: the unit turns home")
 	_run_until(slow, 300, func() -> bool: return _goal(slow, rover) == null)
-	_steps(slow, 500)
+	EconomyFixture.steps(slow, 500)
 	runner.check(_tier(slow, rover) == 0 and _goal(slow, rover) == null and slow.tick() - gave_up < 600, "Sv19 the crate it gave up on is skipped for 600 ticks")
 	_run_until(slow, 400, func() -> bool: return _crates(slow).is_empty())
 	runner.check(_tier(slow, rover) == 1, "Sv19 after the skip it fetches the crate")
@@ -611,7 +608,7 @@ func test_fetch_waits_for_calm(runner) -> bool:
 	var stopped = _world()
 	var rover: int = stopped.spawn(1, Vector2(10.5, 10.5), "frc_tank")
 	_crate_cell(stopped, [12, 10])
-	_steps(stopped, 50)
+	EconomyFixture.steps(stopped, 50)
 	Fixture.send(stopped, {"type": "stop", "entity_ids": [rover]})
 	var again: int = _run_until(stopped, 300, func() -> bool: return _goal(stopped, rover) != null) + 50
 	runner.check(again >= 110 and again < 200, "Sv21 an order restarts the wait: the first fetch comes 60 ticks after the order, got tick %d" % again)
@@ -692,7 +689,7 @@ func test_fetch_home_and_darkness(runner) -> bool:
 	_crate_cell(sim, [14, 12])
 	_run_until(sim, 130, func() -> bool: return _crates(sim).size() == 1)
 	_run_until(sim, 400, func() -> bool: return _goal(sim, tank) == null)
-	_steps(sim, 300)
+	EconomyFixture.steps(sim, 300)
 	runner.check(_tier(sim, tank) == 1 and _cells(sim) == [[14, 12]] and _at(sim, tank, home, 0.6), "Sv24 a crate 3.5 cells from home (within 3 of the first crate) is not chained to")
 	var dark = EconomyFixture.check_fog(Simulation.new([], Vector2i(48, 48)))
 	dark.add_player(1, 0, "human", 11)

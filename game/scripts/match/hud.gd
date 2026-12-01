@@ -1518,9 +1518,10 @@ func _show_tier(row: Dictionary) -> void:
 func salvaged(events: Array[Dictionary]) -> void:
 	for event: Dictionary in events:
 		if event.type != "salvage": continue
+		var seen: int = _owner_seen(event.unit_id)
 		if event.credits == 0:
-			if _seen_unit(event.unit_id): _tier_ups[event.unit_id] = now_msec.call()
-		elif _own_unit(event.unit_id): _brighten([_credits_slab])
+			if seen != -1: _tier_ups[event.unit_id] = now_msec.call()
+		elif seen != -1 and seen == _last[2]: _brighten([_credits_slab])
 	_expire_tier_ups()
 
 # The pips are redrawn here too: a refresh may not come before the flash is due to end.
@@ -1532,14 +1533,11 @@ func _expire_tier_ups() -> void:
 			ended = true
 	if ended and not _tier_row.is_empty(): _show_tier(_tier_row)
 
-# The events are not fogged; only a unit in the viewer's view may flash.
-func _seen_unit(id: int) -> bool:
-	return not _last.is_empty() and _last[0].units.index_of(id) != -1
-
-func _own_unit(id: int) -> bool:
-	if _last.is_empty(): return false
+# The events are not fogged; only a unit in the viewer's view may flash. -1 when it is not in view.
+func _owner_seen(id: int) -> int:
+	if _last.is_empty(): return -1
 	var i: int = _last[0].units.index_of(id)
-	return i != -1 and _last[0].units.owner[i] == _last[2]
+	return _last[0].units.owner[i] if i != -1 else -1
 
 func _fill_bar(row: Node, shown: bool, fraction: float, colour: Color, number: String) -> void:
 	row.visible = shown

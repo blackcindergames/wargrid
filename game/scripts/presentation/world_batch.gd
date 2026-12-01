@@ -12,10 +12,6 @@ const Shared = preload("res://scripts/simulation/definitions/shared.gd")
 
 const LAYER_GROUND := 1
 const LAYER_AIR := 2
-# Per kind, cached: no salvage tier, a tier kept for its shots, or a tier its body also draws.
-const TIER_NONE := 0
-const TIER_KEPT := 1
-const TIER_DRAWN := 2
 const DEPTH_SCALE := 1024.0
 const ID_BITS := 20
 const DEPTH_BITS := 22
@@ -84,21 +80,19 @@ static var _kind_air: Dictionary = {}
 static var _bodies: Dictionary = {}
 static var _body_count: int = 0
 static var _quads: Dictionary = {}
-static var _muzzles: Dictionary = {}
 static var _quad_colors: Dictionary = {}
 static var _ring_mesh := PackedVector2Array()
 static var _ring_colors: Dictionary = {}
 static var _ring_version: int = 0
 
-# [role, layer, tiers] per unit kind; test kinds replace Registry.air_kinds, which drops the cache.
+# [role, layer, body draws its salvage tier] per unit kind; test kinds replace Registry.air_kinds, which drops the cache.
 static func kind_info(kind: String) -> Array:
 	if not is_same(Registry.air_kinds, _kind_air):
 		_kind_info.clear()
 		_kind_air = Registry.air_kinds
 	if not _kind_info.has(kind):
 		var role: StringName = Shapes.role(kind)
-		var tiers: int = (TIER_DRAWN if Shapes.TIERED_ROLES.has(role) else TIER_KEPT) if Registry.kind(kind).has("weapon_tiers") else TIER_NONE
-		_kind_info[kind] = [role, LAYER_AIR if Registry.air_kinds.has(kind) else LAYER_GROUND, tiers]
+		_kind_info[kind] = [role, LAYER_AIR if Registry.air_kinds.has(kind) else LAYER_GROUND, Shapes.TIERED_ROLES.has(role)]
 	return _kind_info[kind]
 
 # Roof height in px of a building kind's baked shape, for things drawn above it.
@@ -152,7 +146,7 @@ static func write_unit_item(item: Dictionary, rows: ViewRows, i: int) -> void:
 		item.rise = 1.0
 		item.boxes = 0
 		item.variant = 0
-		item.tiers = info[2]
+		item.tiered = info[2]
 	item.id = rows.id[i]
 	item.owner = rows.owner[i]
 	item.anchor = Vector2(rows.x[i], rows.y[i])
@@ -161,9 +155,8 @@ static func write_unit_item(item: Dictionary, rows: ViewRows, i: int) -> void:
 	item.hp = rows.hp[i]
 	item.max_hp = rows.max_hp[i]
 	item.horde = (rows.flags[i] & ViewRows.HORDE) != 0
-	if item.tiers == TIER_NONE: return
 	item.tier = rows.tier[i]
-	if item.tiers == TIER_DRAWN: item.variant = item.tier
+	if item.tiered: item.variant = item.tier
 
 static func structure_items(state: Dictionary) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
@@ -397,14 +390,12 @@ func _laser_origin(at: Vector2, effect: Dictionary) -> Vector2:
 
 # [turret pivot, front face of the turret's foremost box, its mid height]; empty for a role without a turret.
 static func _muzzle(role: StringName) -> Array:
-	if not _muzzles.has(role):
-		var found: Array = []
-		for part: Dictionary in Shapes.parts(role, 1):
-			if part.angle != &"turret": continue
-			var front: Dictionary = part.prims.reduce(func(best: Dictionary, prim: Dictionary) -> Dictionary: return prim if prim.offset.x + prim.size.x / 2.0 > best.offset.x + best.size.x / 2.0 else best)
-			found = [part.pivot, Vector2(front.offset.x + front.size.x / 2.0, front.offset.y), front.offset.z + front.size.z / 2.0]
-		_muzzles[role] = found
-	return _muzzles[role]
+	var found: Array = []
+	for part: Dictionary in Shapes.parts(role, 1):
+		if part.angle != &"turret": continue
+		var front: Dictionary = part.prims.reduce(func(best: Dictionary, prim: Dictionary) -> Dictionary: return prim if prim.offset.x + prim.size.x / 2.0 > best.offset.x + best.size.x / 2.0 else best)
+		found = [part.pivot, Vector2(front.offset.x + front.size.x / 2.0, front.offset.y), front.offset.z + front.size.z / 2.0]
+	return found
 
 # Flat dashes from the laser, the last one clipped at the end; the underlay sits under each dash only, so the gaps stay open.
 func _append_laser_line(from: Vector2, to: Vector2) -> void:

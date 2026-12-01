@@ -17,9 +17,6 @@ func _world() -> RefCounted:
 	sim.add_player(2, 0)
 	return sim
 
-func _alive(sim, id: int) -> bool:
-	return sim.snapshot().entities.any(func(unit: Dictionary) -> bool: return unit.id == id)
-
 func _blast_hits(sim, sapper: int) -> Dictionary:
 	var hits := {}
 	for event in sim.snapshot().combat_events:
@@ -36,8 +33,8 @@ func test_reaches_a_standing_rifleman_one_cell_away(runner) -> bool:
 	Fixture.send(sim, {"type": "attack", "entity_ids": [sapper], "target_id": rifleman, "player": 1})
 	for i in 90:
 		sim.step()
-		if not _alive(sim, sapper): break
-	runner.check(not _alive(sim, sapper) and not _alive(sim, rifleman), "SP1 a Sapper ordered onto a standing Rifleman one cell away reaches it within 3 s and both die in the blast")
+		if Fixture.object(sim, sapper).is_empty(): break
+	runner.check(Fixture.object(sim, sapper).is_empty() and Fixture.object(sim, rifleman).is_empty(), "SP1 a Sapper ordered onto a standing Rifleman one cell away reaches it within 3 s and both die in the blast")
 	return true
 
 func test_blast_ring_spares_allied_sappers_only(runner) -> bool:
@@ -53,7 +50,7 @@ func test_blast_ring_spares_allied_sappers_only(runner) -> bool:
 	sim.step()
 	var hits: Dictionary = _blast_hits(sim, sapper)
 	runner.check(hits.get(target, -1) == BLAST, "SP2 the target takes the 500 blast (explosion, full against tanks)")
-	runner.check(hits.get(sapper, -1) == BLAST and not _alive(sim, sapper), "SP2 the Sapper's blast hits the Sapper itself")
+	runner.check(hits.get(sapper, -1) == BLAST and Fixture.object(sim, sapper).is_empty(), "SP2 the Sapper's blast hits the Sapper itself")
 	runner.check(hits.has(enemy_near) and hits.has(ally_near) and hits.has(enemy_sapper), "SP2 enemies, allies and an enemy Sapper within 0.72 of the Sapper's edge are hit")
 	runner.check(not hits.has(ally_sapper), "SP3 an allied Sapper in the ring is spared, so a pack does not chain")
 	runner.check(not hits.has(enemy_far), "SP2 no second ring: a Rifleman 2 cells away is untouched")
@@ -66,8 +63,8 @@ func test_blast_reaches_a_building_target(runner) -> bool:
 	Fixture.send(sim, {"type": "attack", "entity_ids": [sapper], "target_id": barracks, "player": 1})
 	for i in 90:
 		sim.step()
-		if not _alive(sim, sapper): break
-	runner.check(not _alive(sim, sapper) and Fixture.object(sim, barracks).hp == Registry.kind("usa_barracks").max_hp - BLAST, "SP4 a Sapper sent at a Barracks reaches it and the blast takes 500 (explosion, full against structures)")
+		if Fixture.object(sim, sapper).is_empty(): break
+	runner.check(Fixture.object(sim, sapper).is_empty() and Fixture.object(sim, barracks).hp == Registry.kind("usa_barracks").max_hp - BLAST, "SP4 a Sapper sent at a Barracks reaches it and the blast takes 500 (explosion, full against structures)")
 	return true
 
 func test_human_only_on_the_barracks(runner) -> bool:
@@ -86,6 +83,6 @@ func test_pack_spends_only_what_the_target_needs(runner) -> bool:
 	for at in [Vector2(9.5, 10.5), Vector2(11.5, 10.5), Vector2(10.5, 9.5)]: pack.append(sim.spawn(1, at, SAPPER))
 	Fixture.send(sim, {"type": "attack", "entity_ids": pack, "target_id": tank, "player": 1})
 	sim.step()
-	var spent: Array = pack.filter(func(id: int) -> bool: return not _alive(sim, id))
-	runner.check(not _alive(sim, tank) and spent == [pack[0]], "SP6 three Sappers in reach of one Battle Tank on one tick: the lowest id detonates and kills it, the other two keep their charge, got %s spent" % [spent])
+	var spent: Array = pack.filter(func(id: int) -> bool: return Fixture.object(sim, id).is_empty())
+	runner.check(Fixture.object(sim, tank).is_empty() and spent == [pack[0]], "SP6 three Sappers in reach of one Battle Tank on one tick: the lowest id detonates and kills it, the other two keep their charge, got %s spent" % [spent])
 	return true

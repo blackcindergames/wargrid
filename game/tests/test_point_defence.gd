@@ -31,18 +31,8 @@ func _shot(sim, attacker: int) -> Dictionary:
 func _damage(sim, attacker: int) -> int:
 	return _shot(sim, attacker).get("damage", -1)
 
-func _hp(sim, id: int) -> int:
-	for unit in sim.snapshot().entities:
-		if unit.id == id: return unit.hp
-	return -1
-
 func _step_to(sim, tick: int) -> void:
 	while sim.tick() < tick: sim.step()
-
-func _laser_ready(sim, id: int) -> int:
-	for unit in sim.snapshot().entities:
-		if unit.id == id: return unit.combat.get("laser_ready_tick", -1)
-	return -1
 
 func test_lone_heavy_cancels_then_waits_30_ticks(runner) -> bool:
 	var sim = _world()
@@ -50,10 +40,10 @@ func test_lone_heavy_cancels_then_waits_30_ticks(runner) -> bool:
 	var first: int = _attack(sim, 2, "usa_rocket_infantry", Vector2(10.5, 10.5), heavy)
 	sim.step()
 	var shot: Dictionary = _shot(sim, first)
-	runner.check(shot.get("damage", -1) == 0 and _hp(sim, heavy) == 550000, "PD1 a rocket at a lone Heavy Tank is cancelled: no damage, the shot event stays")
+	runner.check(shot.get("damage", -1) == 0 and Fixture.object(sim, heavy).get("hp", -1) == 550000, "PD1 a rocket at a lone Heavy Tank is cancelled: no damage, the shot event stays")
 	var second: int = _attack(sim, 2, "usa_rocket_infantry", Vector2(12.5, 10.5), heavy)
 	sim.step()
-	runner.check(_damage(sim, second) == ROCKET and _hp(sim, heavy) == 550000 - ROCKET, "PD1 the next rocket one tick later hits")
+	runner.check(_damage(sim, second) == ROCKET and Fixture.object(sim, heavy).get("hp", -1) == 550000 - ROCKET, "PD1 the next rocket one tick later hits")
 	_step_to(sim, 29)
 	var third: int = _attack(sim, 2, "usa_rocket_infantry", Vector2(8.5, 10.5), heavy)
 	sim.step()
@@ -101,7 +91,7 @@ func test_two_lasers_stop_two_rockets(runner) -> bool:
 	sim.step()
 	var damage: Array = shooters.map(func(id: int) -> int: return _damage(sim, id))
 	runner.check(damage == [0, 0, ROCKET], "PD4 two lasers stop two rockets in one tick, the third hits, got %s" % [damage])
-	runner.check(_laser_ready(sim, heavy_a) == 30 and _laser_ready(sim, heavy_b) == 30, "PD4 both lasers wait")
+	runner.check(Fixture.object(sim, heavy_a).get("combat", {}).get("laser_ready_tick", -1) == 30 and Fixture.object(sim, heavy_b).get("combat", {}).get("laser_ready_tick", -1) == 30, "PD4 both lasers wait")
 	return true
 
 func test_lowest_id_laser_fires_and_event_names_it(runner) -> bool:
@@ -115,7 +105,7 @@ func test_lowest_id_laser_fires_and_event_names_it(runner) -> bool:
 	runner.check(events.size() == 1 and events[0].defender_id == low and events[0].attacker_id == shooter and events[0].target_id == tank and events[0].tick == 0, "PD5 one intercept event names defender, attacker and target, got %s" % [events])
 	var at: Array = events[0].at if not events.is_empty() else []
 	runner.check(at.size() == 2 and absf(at[0] - 10.5) < 1e-9 and at[1] >= 10.5 and at[1] <= 15.5, "PD5 the event carries the point where the shot line enters the laser's range, got %s" % [at])
-	runner.check(_laser_ready(sim, low) == 30 and _laser_ready(sim, high) == 0, "PD5 only the lowest-id ready laser waits")
+	runner.check(Fixture.object(sim, low).get("combat", {}).get("laser_ready_tick", -1) == 30 and Fixture.object(sim, high).get("combat", {}).get("laser_ready_tick", -1) == 0, "PD5 only the lowest-id ready laser waits")
 	return true
 
 func test_allied_rocket_is_not_cancelled(runner) -> bool:
@@ -235,5 +225,5 @@ func test_battery_missile_is_cancelled(runner) -> bool:
 	sim.step()
 	var shots: Array = sim.snapshot().combat_events.filter(func(e: Dictionary) -> bool: return e.type == "shot" and e.attacker_id == battery)
 	var cuts: Array = sim.snapshot().combat_events.filter(func(e: Dictionary) -> bool: return e.type == "intercept" and e.attacker_id == battery)
-	runner.check(shots.size() == 1 and shots[0].target_id == covered and shots[0].damage == 0 and _hp(sim, covered) == 480000 and cuts.size() == 1 and cuts[0].defender_id == heavy, "PD15 a Missile Battery's shot at a tank beside an enemy Heavy Tank is cancelled and the laser is named, got %s %s" % [shots, cuts])
+	runner.check(shots.size() == 1 and shots[0].target_id == covered and shots[0].damage == 0 and Fixture.object(sim, covered).get("hp", -1) == 480000 and cuts.size() == 1 and cuts[0].defender_id == heavy, "PD15 a Missile Battery's shot at a tank beside an enemy Heavy Tank is cancelled and the laser is named, got %s %s" % [shots, cuts])
 	return true
