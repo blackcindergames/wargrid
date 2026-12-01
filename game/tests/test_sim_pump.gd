@@ -4212,8 +4212,9 @@ func _watchdog_match(held: bool) -> Dictionary:
 	else:
 		_idle(pump)
 		driver.drain()
-	var record: Dictionary = driver.record()
+	# Read before record(): a missed stall would otherwise surface as the record query's own timeout.
 	var failure: String = driver.failure()
+	var record: Dictionary = driver.record()
 	_release(gate, 2)
 	driver.stop()
 	var gone: bool = _gone(pump)
@@ -4227,7 +4228,7 @@ func test_sb6_stall_record_after_watchdog_drain(runner) -> bool:
 	if not _modes().has("worker"): return true
 	var healthy: Dictionary = _watchdog_match(false)
 	var stalled: Dictionary = _watchdog_match(true)
-	runner.check(healthy.ran and stalled.ran and healthy.gone and stalled.gone and healthy.failure.is_empty() and stalled.failure.begins_with("stall"), "SB6 fixture: only the held run stalled and both workers exit, got '%s' and '%s'" % [healthy.failure, stalled.failure])
+	runner.check(healthy.ran and stalled.ran and healthy.gone and stalled.gone and healthy.failure.is_empty() and stalled.failure.begins_with("stall: job at tick"), "SB6 fixture: only the held run stalled and both workers exit, got '%s' and '%s'" % [healthy.failure, stalled.failure])
 	var recorded: Array = healthy.commands
 	var kept: Array = stalled.commands
 	runner.check(kept.size() == recorded.size() - 1 and kept.size() >= 5, "SB6 fixture: the record holds job 31, its flush and not held job 32, got %d and %d" % [kept.size(), recorded.size()])
