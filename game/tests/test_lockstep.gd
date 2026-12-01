@@ -1186,4 +1186,10 @@ func test_sb6_null_state_at_hash_tick(runner) -> bool:
 		if tick >= 4: ls.receive(Wire.encode(Wire.tick_message(2, tick, [], {"tick": 30, "value": "0000000000000000"} if tick == 34 else null)))
 		if ls.take(tick) == null: break
 	runner.check(ls.status() == "ended_protocol", "SB6 the peer's legal frames do not turn the missing hash into a desync, got %s: %s" % [ls.status(), ls.end_reason()])
+	ls.finish_tick(60, null)
+	runner.check(ls.end_reason().contains("hash tick 30"), "SB6 a later missing state keeps the first end reason, got %s" % ls.end_reason())
+	var late = _fresh()[1]
+	late.send = func(_text: String) -> void: pass
+	late.finish_tick(30, null)
+	runner.check(late.status() == "ended_protocol" and late.end_reason().begins_with("own tick"), "SB6 a missing state out of order is reported as out of order, got %s" % late.end_reason())
 	return true
