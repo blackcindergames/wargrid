@@ -12,7 +12,7 @@ const HULL_RADIUS := 0.5
 const TURRET_RADIUS := 0.75
 const AIR_RADIUS := 0.65
 const FOOTPRINT_SLACK := 0.001
-const GROUND_UNITS: Array[StringName] = [&"light_vehicle", &"bulldozer", &"collector_truck", &"tank_usa", &"tank_china", &"tank_china_gatling", &"tank_frc", &"tank_usa_heavy", &"tank_china_heavy", &"tank_frc_heavy", &"infantry", &"laborer", &"rocket_infantry"]
+const GROUND_UNITS: Array[StringName] = [&"light_vehicle", &"bulldozer", &"collector_truck", &"tank_usa", &"tank_china", &"tank_china_gatling", &"tank_frc", &"tank_usa_heavy", &"tank_china_heavy", &"tank_frc_heavy", &"infantry", &"laborer", &"rocket_infantry", &"sapper"]
 # The Twin-Gun is drawn 1.2 cells long as picked (user, 2026-11-30): hull and turret limits.
 const REACH_EXCEPTIONS := {&"tank_china_heavy": [0.75, 0.94]}
 const TURRET_POSES: Array[StringName] = [&"tank_usa", &"tank_china", &"tank_china_gatling", &"tank_frc", &"tank_usa_heavy", &"tank_china_heavy", &"tank_frc_heavy", &"light_vehicle"]
@@ -196,7 +196,7 @@ func _owner_share(role: StringName, detail: int) -> float:
 	return total / 8.0
 
 func test_owner_colour_share(runner) -> bool:
-	var floors := {&"infantry": 0.3, &"laborer": 0.3, &"rocket_infantry": 0.2, &"tank_usa": 0.28, &"tank_china": 0.28, &"tank_china_gatling": 0.28, &"tank_frc": 0.28, &"tank_usa_heavy": 0.28, &"tank_china_heavy": 0.28, &"tank_frc_heavy": 0.28}
+	var floors := {&"infantry": 0.3, &"laborer": 0.3, &"rocket_infantry": 0.2, &"sapper": 0.2, &"tank_usa": 0.28, &"tank_china": 0.28, &"tank_china_gatling": 0.28, &"tank_frc": 0.28, &"tank_usa_heavy": 0.28, &"tank_china_heavy": 0.28, &"tank_frc_heavy": 0.28}
 	for role: StringName in floors:
 		for detail in [0, 2]:
 			var share: float = _owner_share(role, detail)

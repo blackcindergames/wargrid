@@ -63,7 +63,7 @@ func test_lab_roles_mapped(runner) -> bool:
 		"usa_tank": &"tank_usa", "china_tank": &"tank_china_gatling", "china_light_vehicle": &"tank_china", "frc_tank": &"tank_frc",
 		"usa_builder": &"bulldozer", "china_builder": &"bulldozer",
 		"usa_rifle_infantry": &"infantry", "china_rifle_infantry": &"infantry", "frc_rifle_infantry": &"infantry",
-		"usa_rocket_infantry": &"rocket_infantry", "china_rocket_infantry": &"rocket_infantry", "frc_rocket_infantry": &"rocket_infantry", "frc_builder": &"laborer",
+		"usa_rocket_infantry": &"rocket_infantry", "china_rocket_infantry": &"rocket_infantry", "frc_rocket_infantry": &"rocket_infantry", "frc_builder": &"laborer", "frc_suicide_infantry": &"sapper",
 		"usa_power_plant": &"power_plant", "china_power_plant": &"power_plant",
 		"usa_factory": &"war_factory", "china_factory": &"war_factory", "frc_factory": &"war_factory",
 		"usa_supply_center": &"supply_depot", "china_supply_center": &"supply_depot", "frc_supply_center": &"supply_depot",
@@ -164,7 +164,7 @@ func test_unit_heights(runner) -> bool:
 	for role: StringName in TANK_ROLES:
 		for detail in 3:
 			runner.check(is_equal_approx(_max_lift(role, detail), 3.0 * Z), "SH12 %s detail %d is 10.5 px tall (Zero Hour height to length ratio), got %f" % [role, detail, _max_lift(role, detail)])
-	var roles: Array[StringName] = [&"infantry", &"laborer", &"rocket_infantry", &"light_vehicle", &"bulldozer", &"collector_truck"]
+	var roles: Array[StringName] = [&"infantry", &"laborer", &"rocket_infantry", &"sapper", &"light_vehicle", &"bulldozer", &"collector_truck"]
 	for role: StringName in roles:
 		for detail in 3:
 			runner.check(is_equal_approx(_max_lift(role, detail), 4.5 * Z), "SH12 %s detail %d is 15.75 px tall, got %f" % [role, detail, _max_lift(role, detail)])
@@ -216,7 +216,7 @@ func test_neutral_faces(runner) -> bool:
 	return true
 
 func test_infantry_narrow_with_head(runner) -> bool:
-	for role: StringName in [&"infantry", &"laborer", &"rocket_infantry"]:
+	for role: StringName in [&"infantry", &"laborer", &"rocket_infantry", &"sapper"]:
 		for detail in 3:
 			var prims: Array = Shapes.parts(role, detail)[0].prims.filter(func(prim: Dictionary) -> bool: return prim.type == &"cylinder")
 			runner.check(prims.size() == 3 and prims.all(func(prim: Dictionary) -> bool: return prim.size.x <= 0.16), "SH16 %s is three cylinders at most 0.16 wide" % role)
@@ -275,7 +275,7 @@ func test_sand_and_dark_palettes(runner) -> bool:
 	return true
 
 func test_infantry_colour_default(runner) -> bool:
-	for role in [&"infantry", &"rocket_infantry", &"laborer"]:
+	for role in [&"infantry", &"rocket_infantry", &"laborer", &"sapper"]:
 		var prims: Array = Shapes.parts(role, 1)[0].prims
 		runner.check(prims[0].slot == Shapes.SLOT_SIDE_DARK and prims[1].slot == Shapes.SLOT_OWNER_FLAT and prims[2].slot == Shapes.SLOT_SKIN, "W4 %s: dark legs, full owner colour torso, light head" % role)
 	var colors: PackedColorArray = Palette.owner_colors(1)

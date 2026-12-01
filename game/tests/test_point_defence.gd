@@ -114,7 +114,7 @@ func test_lowest_id_laser_fires_and_event_names_it(runner) -> bool:
 	var events: Array = sim.snapshot().combat_events.filter(func(e: Dictionary) -> bool: return e.type == "intercept")
 	runner.check(events.size() == 1 and events[0].defender_id == low and events[0].attacker_id == shooter and events[0].target_id == tank and events[0].tick == 0, "PD5 one intercept event names defender, attacker and target, got %s" % [events])
 	var at: Array = events[0].at if not events.is_empty() else []
-	runner.check(at.size() == 2 and absf(at[0] - 10.5) < 1e-9 and at[1] >= 10.5 and at[1] <= 15.5, "PD5 the event carries the point on the shot line closest to the laser, got %s" % [at])
+	runner.check(at.size() == 2 and absf(at[0] - 10.5) < 1e-9 and at[1] >= 10.5 and at[1] <= 15.5, "PD5 the event carries the point where the shot line enters the laser's range, got %s" % [at])
 	runner.check(_laser_ready(sim, low) == 30 and _laser_ready(sim, high) == 0, "PD5 only the lowest-id ready laser waits")
 	return true
 
@@ -172,6 +172,8 @@ func test_laser_state_in_snapshot_and_digest(runner) -> bool:
 	var heavy: Dictionary = state.entities.filter(func(u: Dictionary) -> bool: return u.kind == "usa_heavy_tank")[0]
 	runner.check(heavy.combat.get("laser_ready_tick") == 30, "PD8 the cooldown is in the snapshot")
 	runner.check(StateHash.digest(state) == StateHash.digest(second.snapshot()), "PD8 two runs give equal digests")
+	second._entities[heavy.id].combat.laser_ready_tick = 31
+	runner.check(StateHash.digest(state) != StateHash.digest(second.snapshot()), "PD8 two states differing only in the laser's ready tick give different digests")
 	var fresh = _world()
 	fresh.spawn(1, Vector2(10.5, 15.5), "usa_heavy_tank")
 	var rested: Dictionary = fresh.snapshot().entities[0]

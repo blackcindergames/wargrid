@@ -207,11 +207,14 @@ func _death_request(kind: String, building: bool, extra: Dictionary = {}) -> Dic
 	return got[0] if not got.is_empty() else {}
 
 func test_laser_intercept_cue(runner) -> bool:
-	var state := _state([_unit(1, "usa_rocket_infantry", 2, Vector2(5, 5)), _unit(2, "usa_tank", 1, Vector2(9, 9)), _unit(3, "usa_heavy_tank", 1, Vector2(9, 11))])
+	var state := _state([_unit(1, "usa_rocket_infantry", 2, Vector2(5, 5)), _unit(2, "usa_tank", 1, Vector2(9, 9)), _unit(3, "usa_heavy_tank", 1, Vector2(9, 11)), _unit(4, "usa_rocket_infantry", 2, Vector2(6, 5)), _unit(5, "usa_heavy_tank", 1, Vector2(11, 9))])
 	var director = _director(state)
-	_feed(director, 1, [{"type": "shot", "tick": 1, "attacker_id": 1, "target_id": 2, "damage": 0, "splash": false, "impact": false}, {"type": "intercept", "tick": 1, "defender_id": 3, "attacker_id": 1, "target_id": 2, "at": [8.0, 8.0]}])
+	# The simulation appends every intercept of a volley before its shots (Combat.fire).
+	var cut := func(laser: int, shooter: int) -> Dictionary: return {"type": "intercept", "tick": 1, "defender_id": laser, "attacker_id": shooter, "target_id": 2, "at": [8.0, 8.0]}
+	var shot := func(shooter: int) -> Dictionary: return {"type": "shot", "tick": 1, "attacker_id": shooter, "target_id": 2, "damage": 0, "splash": false, "impact": false}
+	_feed(director, 1, [cut.call(3, 1), cut.call(5, 4), shot.call(1), shot.call(4)])
 	var got: Array[Dictionary] = director.update(state)
-	runner.check(_cues(got) == ["launch", "laser"] and got[1].position == Vector2(9, 11), "SD18 a cancelled rocket sounds its launch and the laser at the Heavy Tank, no impact, got %s" % [_cues(got)])
+	runner.check(_cues(got) == ["laser", "laser", "launch", "launch"] and got[0].position == Vector2(9, 11) and got[1].position == Vector2(11, 9), "SD18 in the simulation's order the lasers sound at their Heavy Tanks first, then each cancelled rocket's launch, no impact, got %s" % [_cues(got)])
 	runner.check(Cues.CUES.laser.sound == Cues.CUES.carbine.sound and Cues.CUES.laser.pitch > Cues.CUES.carbine.pitch and Cues.CUES.laser.shares == "carbine", "SD18 the laser reuses the carbine file, higher, sharing its voices")
 	return true
 

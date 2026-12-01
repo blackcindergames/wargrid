@@ -208,12 +208,12 @@ func test_top_lift_by_role(runner) -> bool:
 
 const GOLDEN_COLORS := "d7ea43fab6fd935a00f492c576b17ed14053cf02c14b67083e4910537651e9ab"
 const GOLDEN_SHAPES: Array = [
-	[4836, 2532853.55364668, 5687836.17756271], [4860, 2535630.06250441, 5702257.91339111],
-	[5174, 2763483.95370162, 6024277.77758408], [5198, 2766260.46255934, 6038699.51341248],
-	[5630, 3062584.20391202, 6521068.39445114], [5654, 3065360.71276975, 6535490.13027954],
-	[5968, 3293214.60396695, 6857509.9944725], [5992, 3295991.11282468, 6871931.7303009],
-	[6366, 3547242.24184972, 7281396.17121506], [6390, 3550018.75070745, 7295817.90704346],
-	[6704, 3777872.64190465, 7617837.77123642], [6728, 3780649.15076238, 7632259.50706482]
+	[4836, 2532840.64577925, 5687827.45710373], [4860, 2535617.15463698, 5702249.19293213],
+	[5174, 2763471.04583418, 6024269.05712509], [5198, 2766247.55469191, 6038690.79295349],
+	[5630, 3062571.29604459, 6521059.67399216], [5654, 3065347.80490232, 6535481.40982056],
+	[5968, 3293201.69609952, 6857501.27401352], [5992, 3295978.20495725, 6871923.00984192],
+	[6366, 3547229.33398229, 7281387.45075607], [6390, 3550005.84284002, 7295809.18658447],
+	[6704, 3777859.73403722, 7617829.05077744], [6728, 3780636.24289495, 7632250.78660583]
 ]
 const SUM_TOLERANCE := 0.01 # libm trig differs by 1 ulp across platforms (1.5e-5 px, CI run 43101932602)
 
@@ -282,7 +282,7 @@ func test_golden_output(runner) -> bool:
 	var triangles: int = shapes.reduce(func(total: int, shape: Array) -> int: return total + shape[0], 0)
 	print("GOLDEN %s %d %s" % [colors, triangles, JSON.stringify(shapes)])
 	runner.check(triangles > 20000, "WB18 fixture is big (%d triangles)" % triangles)
-	runner.check(colors == GOLDEN_COLORS, "WB18 colours equal the pinned digest (was d7ea43fa over points and colours at 69500 triangles)")
+	runner.check(colors == GOLDEN_COLORS, "WB18 colours equal the pinned digest (was 89be5dc8 before the Sapper)")
 	runner.check(shapes.size() == GOLDEN_SHAPES.size(), "WB18 one shape row per batch")
 	for i in mini(shapes.size(), GOLDEN_SHAPES.size()):
 		var got: Array = shapes[i]
