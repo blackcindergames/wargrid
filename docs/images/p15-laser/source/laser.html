@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wargrid P15 laser</title>
+<link rel="stylesheet" href="../../hud-v5/source/hud.css">
+<style>
+body{margin:0;background:#08090a;overflow:hidden}
+#err{position:fixed;left:0;right:0;top:0;z-index:9;background:#b3261e;color:#fff;font:600 14px ui-monospace,Menlo,monospace;padding:8px 14px;white-space:pre-wrap}
+#err:empty{display:none}
+#stage{position:relative;width:1280px;height:720px;overflow:hidden;transform-origin:0 0}
+#stage canvas{position:absolute;left:0;top:0}
+.lab0{position:absolute;font:600 12px/1.2 "Public Sans",Arial,sans-serif;color:#dfe7ec;background:rgba(8,9,10,.72);padding:3px 7px;letter-spacing:.02em;white-space:nowrap;z-index:2}
+</style>
+</head>
+<body>
+<div id="err"></div>
+<div id="stage"><canvas id="c" width="1280" height="720"></canvas></div>
+<script>
+addEventListener('error', (e) => { document.getElementById('err').textContent += e.message + '\n'; });
+</script>
+<script src="../../map-art/source/draw.js"></script>
+<script>
+'use strict';
+// Draws the P15 laser round (warroom/rounds/p15-laser): #pic=beam-today|beam-a|beam-b|beam-c&zoom=1|0.63&far=shrink|keep&play=still|loop|slow&teal=game|neon[&scale=2].
+// Effect sizes are world_batch.gd's, in world px; the game draws effects in the camera transform, so they scale with zoom.
+const PICKED = (() => { const x = new XMLHttpRequest(); x.open('GET', '../../map-art/shapes-picked.json', false); x.send(); return JSON.parse(x.responseText); })();
+const LINE = {}; PICKED.shapes.forEach((s) => { LINE[s.id] = s; });
+const P = new URLSearchParams(location.hash.slice(1));
+const state = P.get('pic') || 'beam-a', zoom = +(P.get('zoom') || 1), scale = +(P.get('scale') || 1);
+const far = P.get('far') || 'shrink', play = P.get('play') || 'still', teal = P.get('teal') || 'game';
+const GROUNDS = { sand: '#a88e5c', dark: '#7b7566' };
+const GAME_TEAL = '#0e92a7', PINK_TEAM = '#f79cef', NEON_TEAL = '#00d8e8'; // palette.gd OWNER_BASE[4], [7]; OWNER_BRIGHT[6], the guest's Neon colour
+const TEAL = teal === 'neon' ? NEON_TEAL : GAME_TEAL;
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16));
+const toHex = (a) => '#' + a.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const shade = (h, k) => toHex(hex(h).map((v) => v * k));
+const rgba = (h, a) => `rgba(${hex(h).join(',')},${a})`;
+const lum = (h) => { const [r, gg, b] = hex(h).map((c) => c / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * gg + 0.0722 * b; };
+const contrast = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+const slotsFor = (base) => [base, shade(base, 0.75), PICKED.palette.side, PICKED.palette.side_dark, '#8098a5', '#2a2c2e', base, '#d8c8ae'];
+
+// world_batch.gd constants.
+const EDGE = '#2b2620', BEAM_COLOR = '#fff4dc', BEAM_CORE = '#ffffff', ROCKET_FLAME = '#ffb347', HIT = '#ff8a3c';
+const ROCKET_TAIL = 20, DASH_FROM_LIFT = 16, DASH_TO_LIFT = 8, DASH_TICKS = 6, PUFF_TICKS = 15;
+const GOLD = '#ffd34d', LASER_CYAN = '#3fe6f5', CYAN_CORE = '#e6fdff';
+// Proposed beam looks; burst and aftermath are shared by A, B and C.
+const LOOKS = {
+  a: { col: LASER_CYAN, core: CYAN_CORE, pulse: false },
+  b: { col: BEAM_COLOR, core: BEAM_CORE, pulse: false },
+  c: { col: LASER_CYAN, core: CYAN_CORE, pulse: true },
+};
+const SEG = 7, GAP = 4, PACKET = 9, PACKET_GAP = 5;
+const opt = { 'beam-today': 'today', 'beam-a': 'a', 'beam-b': 'b', 'beam-c': 'c' }[state];
+if (!opt) throw new Error('unknown state ' + state);
+const look = LOOKS[opt];
+// Effects shrink with the map as in the game; far=keep holds A, B and C (rocket included) at their zoom-1 pixel size.
+const e = opt !== 'today' && far === 'keep' ? Math.max(zoom, 1) : zoom;
+
+// The game's Heavy Tank (shapes.gd tank_usa_heavy at this branch), in the export's shape format.
+const B = (x, y, z, sx, sy, sz, slot) => ({ type: 'box', offset: [x, y, z], size: [sx, sy, sz], slot });
+const HEAVY = { id: 'usa_heavy_tank', layer: 'ground', has_turret: true, parts: [
+  { name: 'body', angle: 'heading', pivot: [0, 0], prims: [B(0, 0, 0, 0.9, 0.26, 1.2, 1), B(0, -0.165, 0, 0.9, 0.07, 1.2, 2), B(0, 0.165, 0, 0.9, 0.07, 1.2, 2)] },
+  { name: 'deck', angle: 'heading', pivot: [0, 0], prims: [B(-0.175, 0, 1.2, 0.55, 0.24, 0.8, 1)] },
+  { name: 'turret', angle: 'turret', pivot: [-0.04, 0], prims: [B(0, 0, 2.0, 0.66, 0.46, 0.7, 0), B(0, 0, 2.7, 0.36, 0.3, 0.35, 0), B(0.49, 0, 2.25, 0.32, 0.11, 0.4, 4), B(0.69, 0, 2.2, 0.08, 0.18, 0.5, 4)] },
+] };
+
+const cv = document.getElementById('c'), stage = document.getElementById('stage');
+cv.width = 1280 * scale; cv.height = 720 * scale; cv.style.width = '1280px'; cv.style.height = '720px';
+stage.style.transform = `scale(${scale})`;
+const g = cv.getContext('2d'); g.scale(scale, scale);
+function label(text, x, y) { const d = document.createElement('div'); d.className = 'lab0'; d.textContent = text; d.style.left = x + 'px'; d.style.top = y + 'px'; stage.appendChild(d); return d; }
+
+const add = (a, b) => [a[0] + b[0], a[1] + b[1]], sub = (a, b) => [a[0] - b[0], a[1] - b[1]], mul = (a, k) => [a[0] * k, a[1] * k];
+const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), norm = (a) => mul(a, 1 / Math.hypot(a[0], a[1]));
+const ortho = (d) => [-d[1], d[0]];
+function poly(pts, fill) { g.fillStyle = fill; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); pts.slice(1).forEach((p) => g.lineTo(p[0], p[1])); g.closePath(); g.fill(); }
+function box(c, d, hl, hw, col) { const h = mul(d, hl), s = mul(ortho(d), hw); poly([sub(sub(c, h), s), sub(add(c, h), s), add(add(c, h), s), add(sub(c, h), s)], col); }
+function quad(c, r, col) { poly([[c[0], c[1] - r], [c[0] + r, c[1]], [c[0], c[1] + r], [c[0] - r, c[1]]], col); }
+function line(a, b, hw, col) { box(mul(add(a, b), 0.5), norm(sub(b, a)), dist(a, b) / 2, hw, col); }
+
+// world_batch.gd _append_rocket: a white head over a dark edge, an orange flame, a smoke tail of up to 20 px.
+function rocket(from, head) {
+  const d = norm(sub(head, from)), back = sub(head, mul(d, Math.min(ROCKET_TAIL * e, dist(from, head))));
+  const wide = mul(ortho(d), 1.5 * e), thin = mul(ortho(d), 0.5 * e);
+  const smoke = g.createLinearGradient(head[0], head[1], back[0], back[1]); smoke.addColorStop(0, rgba(EDGE, 0.9)); smoke.addColorStop(1, rgba(EDGE, 0));
+  poly([sub(head, wide), add(head, wide), add(back, thin), sub(back, thin)], smoke);
+  box(sub(head, mul(d, 3 * e)), d, 3 * e, 1.5 * e, ROCKET_FLAME);
+  quad(head, 3 * e, EDGE); quad(head, 2 * e, BEAM_CORE);
+}
+
+// world_batch.gd _append_beam: from the rocket's last tick a white line over a dark edge, a white burst, a smoke puff.
+function todayBeam(from, to, age) {
+  const lit = age - (DASH_TICKS - 1);
+  if (lit < 0) return;
+  quad(to, 5 * e, rgba(EDGE, 0.8 * (1 - lit / PUFF_TICKS)));
+  const a = Math.min(1, Math.max(0, (10 - lit) / 6));
+  if (a > 0) { line(from, to, 4 * e, rgba(EDGE, a)); line(from, to, 2 * e, rgba(BEAM_COLOR, a)); line(from, to, 1 * e, rgba(BEAM_CORE, a)); }
+  if (lit < 4) { quad(to, (3.5 + lit) * e, EDGE); quad(to, (2 + lit) * e, BEAM_CORE); }
+}
+
+// A and B: even segments from the laser, each a colour bar with a light core over its own dark edge.
+function segmentBeam(from, to) {
+  const d = norm(sub(to, from)), L = dist(from, to), bars = [];
+  for (let s = 0; s < L; s += (SEG + GAP) * e) { const b = Math.min(L, s + SEG * e); bars.push([add(from, mul(d, (s + b) / 2)), (b - s) / 2]); }
+  bars.forEach(([c, hl]) => box(c, d, hl + e, 2.5 * e, EDGE));
+  bars.forEach(([c, hl]) => { box(c, d, hl, 1.5 * e, look.col); box(c, d, hl, 0.5 * e, look.core); });
+}
+// C: packets that run from the laser to the rocket, a quarter period (3.5 px) a tick so the direction cannot alias, narrow and faint at the tail, full at the head.
+function pulseBeam(from, to, phase) {
+  const d = norm(sub(to, from)), L = dist(from, to), n = ortho(d), period = (PACKET + PACKET_GAP) * e;
+  line(from, to, 0.5 * e, rgba(look.col, 0.45));
+  for (let s = (phase % 1) * period - period; s < L; s += period) {
+    const t0 = Math.max(0, s), t1 = Math.min(L, s + PACKET * e); if (t1 - t0 < e) continue;
+    const tail = add(from, mul(d, t0)), head = add(from, mul(d, t1));
+    const wt = 0.5 * e, wh = 1.6 * e, x = e;
+    poly([add(sub(tail, mul(d, x)), mul(n, wt + x)), add(add(head, mul(d, x)), mul(n, wh + x)), sub(add(head, mul(d, x)), mul(n, wh + x)), sub(sub(tail, mul(d, x)), mul(n, wt + x))], EDGE);
+    const grad = g.createLinearGradient(tail[0], tail[1], head[0], head[1]); grad.addColorStop(0, rgba(look.col, 0.35)); grad.addColorStop(1, look.col);
+    poly([add(tail, mul(n, wt)), add(head, mul(n, wh)), sub(head, mul(n, wh)), sub(tail, mul(n, wt))], grad);
+    box(sub(head, mul(d, (t1 - t0) / 4)), d, (t1 - t0) / 4, 0.5 * e, look.core);
+  }
+}
+// Shared by A, B and C: an orange-gold diamond with six fragments thrown out, then one dark fragment on the ground.
+const FRAGMENTS = [15, 75, 140, 200, 250, 320].map((deg) => [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180) * 0.75]);
+function burst(c) {
+  quad(c, 7 * e, EDGE); quad(c, 6 * e, HIT); quad(c, 4 * e, GOLD); quad(c, 1.8 * e, '#fffbe8');
+  FRAGMENTS.forEach(([x, y], i) => { const p = add(c, [x * 11 * e, y * 11 * e]); quad(p, 2.2 * e, EDGE); quad(p, 1.3 * e, i % 2 ? GOLD : HIT); });
+}
+function fragment(ground) { box(ground, norm([2, 1]), 2.2 * e, 1.5 * e, EDGE); }
+
+// Beat ticks after the shot. Today the beam lights on the rocket's last tick (5); the proposal two ticks earlier, on its head.
+const BEATS = opt === 'today'
+  ? [['1 · Rocket launched', 1], ['2 · Laser locks: no beam yet', 4], ['3 · Intercept: beam, white burst', 5], ['4 · Aftermath: smoke puff', 16]]
+  : [['1 · Rocket launched', 1], ['2 · Laser locks and fires', 4], ['3 · Intercept: rocket destroyed', 6], ['4 · Aftermath: a dark fragment', 16]];
+
+function effects(tank, shooter, cut, age) {
+  const from = add(tank, [0, -DASH_FROM_LIFT * zoom]), rFrom = add(shooter, [0, -DASH_FROM_LIFT * zoom]), to = add(cut, [0, -DASH_TO_LIFT * zoom]);
+  const head = age < DASH_TICKS ? add(rFrom, mul(sub(to, rFrom), (age + 1) / (DASH_TICKS + 1))) : null;
+  if (opt === 'today') { if (head) rocket(rFrom, head); todayBeam(from, to, age); return; }
+  const beamTo = age <= 5 ? head : to;
+  if (age >= 3 && age <= 9) (look.pulse ? pulseBeam(from, beamTo, (age - 3) * 0.25) : segmentBeam(from, beamTo));
+  if (head) rocket(rFrom, head);
+  if (age >= 6 && age <= 10) burst(to);
+  if (age >= 11 && age <= 20) fragment(cut);
+}
+
+const ROWS = [
+  { tank: TEAL, foe: PINK_TEAM, troop: LINE.china_rocket_infantry, t: [-3.6, 0.6], s: [3.9, -1.2], s2: [3.0, -3.0], dy: 112 },
+  { tank: PINK_TEAM, foe: TEAL, troop: LINE.frc_rocket_infantry, t: [3.6, 0.5], s: [-3.9, -1.3], s2: [-3.0, -3.1], dy: 262 },
+];
+const LASER_RANGE = 2.6; // definitions/usa.gd usa_heavy_tank point_defence.range: the rocket dies where its line enters it
+const LOOP_TICKS = 30, TICKS_PER_SECOND = 30; // one shot a second, the laser's reload_ticks
+const COLS = play === 'still' ? BEATS.map(([name, age], i) => ({ x: 160 + i * 320, name, age })) : [{ x: 640, name: play === 'slow' ? 'Loop at 1/3 speed' : 'Loop at game speed', age: 0 }];
+const BANDS = [[0, 358, 'sand'], [360, 360, 'dark']];
+const toward = (a, b) => { const du = b[0] - a[0], dv = b[1] - a[1]; return Math.atan2((dv - du) / 2, (du + dv) / 2); };
+
+function ground(top, h, name) {
+  const tone = GROUNDS[name], z = zoom, cy0 = top + h / 2, span = Math.ceil(1280 / (32 * z)) + 4;
+  g.fillStyle = tone; g.fillRect(0, top, 1280, h);
+  for (let cx = -span; cx < span; cx++) for (let cy = -span; cy < span; cy++) {
+    const x = 640 + 32 * (cx - cy) * z, y = cy0 + 16 * (cx + cy) * z;
+    if (x < -64 * z || x > 1280 + 64 * z || y < top - 32 * z || y > top + h + 32 * z) continue;
+    const k = (Math.imul(cx * 73856093 ^ cy * 19349663, 2654435761) >>> 0) % 7;
+    g.fillStyle = shade(tone, 0.97 + k * 0.01);
+    g.beginPath(); g.moveTo(x, y - 16 * z); g.lineTo(x + 32 * z, y); g.lineTo(x, y + 16 * z); g.lineTo(x - 32 * z, y); g.closePath(); g.fill();
+  }
+}
+// One column: a teal Heavy Tank under pink rockets above a pink one under teal rockets, at one tick of the shot.
+function scene(cx, top, age) {
+  const z = zoom, at = (dy, [u, v]) => [cx + 32 * u * z, top + dy + 16 * v * z], items = [], shots = [];
+  ROWS.forEach((r) => {
+    const tank = at(r.dy, r.t), shooter = at(r.dy, r.s), f = 1 - LASER_RANGE / (Math.hypot(r.s[0] - r.t[0], r.s[1] - r.t[1]) / Math.SQRT2);
+    shots.push([tank, shooter, [shooter[0] + (tank[0] - shooter[0]) * f, shooter[1] + (tank[1] - shooter[1]) * f]]);
+    items.push([tank, () => drawShape(g, HEAVY, { x: tank[0], y: tank[1], zoom: z, heading: toward(r.t, r.s) - 0.3, turret: toward(r.t, r.s), slots: slotsFor(r.tank), shadow: true })]);
+    [r.s, r.s2].forEach((s) => { const p = at(r.dy, s); items.push([p, () => drawShape(g, r.troop, { x: p[0], y: p[1], zoom: z, heading: toward(s, r.t), slots: slotsFor(r.foe), shadow: true })]); });
+  });
+  items.sort((p, q) => p[0][1] - q[0][1]).forEach((it) => it[1]());
+  shots.forEach(([tank, shooter, cut]) => effects(tank, shooter, cut, age));
+}
+function frame(tick) {
+  BANDS.forEach(([top, h, name]) => {
+    g.save(); g.beginPath(); g.rect(0, top, 1280, h); g.clip();
+    ground(top, h, name);
+    COLS.forEach((c, i) => { scene(c.x, top, tick ?? c.age); if (i) { g.fillStyle = '#08090a'; g.fillRect(c.x - 161, top, 2, h); } });
+    g.restore();
+    g.fillStyle = '#08090a'; g.fillRect(0, top + h, 1280, 2);
+  });
+}
+const tickLabels = [];
+BANDS.forEach(([top, , name]) => {
+  label((name === 'sand' ? 'Sand' : 'Dark ground') + ' · zoom ' + zoom + ' · top row: teal Heavy Tank, pink Rocket Troopers · bottom row: pink Heavy Tank, teal Rocket Troopers', 8, top + 4);
+  COLS.forEach((c) => tickLabels.push(label(c.name + ' · tick ' + c.age, c.x - 152, top + 28)));
+});
+if (play === 'still') frame(null);
+else {
+  const speed = play === 'slow' ? 1 / 3 : 1, start = performance.now();
+  const show = (tick) => { frame(tick); tickLabels.forEach((d) => { d.textContent = COLS[0].name + ' · tick ' + tick; }); };
+  // &tick=N holds the loop at one tick, for screenshots.
+  const step = (now) => { show(P.has('tick') ? +P.get('tick') : Math.floor(((now - start) / 1000) * TICKS_PER_SECOND * speed) % LOOP_TICKS); requestAnimationFrame(step); };
+  show(P.has('tick') ? +P.get('tick') : 0);
+  requestAnimationFrame(step);
+}
+
+function measure() {
+  const px = (w) => (w * e).toFixed(1) + ' px', both = (c) => contrast(c, GROUNDS.sand).toFixed(2) + ', ' + contrast(c, GROUNDS.dark).toFixed(2);
+  const rows = [['Zoom; effect size scale', zoom + '; ' + e.toFixed(2)]];
+  if (opt === 'today') {
+    rows.push(['Beam width: edge, colour, core', [8, 4, 2].map(px).join(', ')], ['Burst, puff across', px(4) + ' to ' + px(15) + ', ' + px(10)]);
+    rows.push(['Beam lights, fades out, puff ends (tick)', '5, 15, 20'], ['Beam white on sand, dark (WCAG)', both(BEAM_COLOR)]);
+  } else {
+    rows.push(['Beam width: edge, colour, core', [5, 3, 1].map(px).join(', '), 5 * e >= 3]);
+    rows.push([look.pulse ? 'Packet, gap length; runs 3.5 px a tick' : 'Segment, gap length', look.pulse ? px(PACKET) + ', ' + px(PACKET_GAP) : px(SEG) + ', ' + px(GAP)]);
+    rows.push(['Burst across (with fragments)', px(14) + ' (' + px(26) + ')']);
+    rows.push(['Beam lights, burst, fragment ends (tick)', '3 (2 before the cut), 6 to 10, 20']);
+    rows.push(['Beam colour on sand, dark (WCAG)', both(look.col)]);
+    rows.push(['Beam colour vs teal player, Neon teal', contrast(look.col, GAME_TEAL).toFixed(2) + ', ' + contrast(look.col, NEON_TEAL).toFixed(2), contrast(look.col, NEON_TEAL) >= 1.5]);
+  }
+  rows.push(['Rocket head across', px(4)], ['Dark edge on sand, dark (WCAG)', both(EDGE)]);
+  return rows;
+}
+const post = () => { if (parent !== window) parent.postMessage({ type: 'wr:measure', rows: measure() }, location.origin); };
+document.fonts.ready.then(post);
+addEventListener('message', (ev) => { if (ev.origin === location.origin && ev.source === parent && ev.data?.type === 'wr:ask-measure') post(); });
+</script>
+</body>
+</html>

@@ -34,3 +34,5 @@
   title: 'P22 Fog of war looks: ghost panel, start note'
 - id: p15-salvage
   title: 'P15 Salvage: the crate on the map and the tier in the panel'
+- id: p15-laser
+  title: 'P15 Laser: the beam that shoots down a rocket'

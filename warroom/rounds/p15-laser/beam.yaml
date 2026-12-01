@@ -1,0 +1,86 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Which beam should the Heavy Tank draw to shoot down a rocket?
+look: At both zooms, on both grounds and in the loop, which beam says "that tank shot the rocket down" fastest?
+why: >-
+  Today the beam waits for the rocket's last tick, then draws a thick white bar, a white burst and a
+  smoke puff. The owner's direction (user, 2026-11-30): a cyan dashed line from the tank to the rocket,
+  an orange-gold diamond burst with small fragments, then a small, clear aftermath; laser cyan, rocket
+  pale, intercept orange. A draws that. B is the same dashes in warm white. C sends cyan packets from
+  the tank to the rocket, narrow at the tail, full at the head; Play shows them run. The weapon-family
+  rule (user, 2026-11-15) tells families apart by shape and timing, not hue, because owner colours take
+  the hues, and names "a beam if lasers ever exist; warm white cores and orange explosive results only".
+  B keeps that rule. A and C set aside "warm white cores only" for the laser, which the owner may do
+  knowingly: art direction §8 calls the rule input to the combat polish package, not decided. Cyan sits
+  next to the teal player, the guest in every two-player match: a teal tank's beam looks like its own
+  colour, and a pink tank's beam looks like teal fire. With Neon colours on, the guest's teal and the
+  laser cyan are the same colour (Teal player control); art direction §7 says the Neon set was removed
+  (user, 2026-11-17), yet the Settings page still offers it. A and B use dashes, and a dashed line on
+  the map is already the battery and defence target mark (art direction §7): A and B differ from that
+  mark only by hue and by lasting a fraction of a second; C's packets differ by shape and by motion.
+rec: C
+recWhy: >-
+  C if its motion reads; nobody has watched the loop yet, so play it at game speed first. In stills C's
+  wedges already differ in shape from the dashed target mark. Untested: whether its packets, which jump
+  about six times in a quarter second, show which way they run, so that a teal tank and a Neon teal army
+  still read. If the direction does not read, pick A: the owner's own picture and the cheaper build, but
+  against teal it relies on dashes alone, the target mark's shape. B keeps the warm-white rule but shares
+  the rocket's white and the mark's look.
+neutral: None of these
+pairs:
+- [laser cyan, '#3fe6f5', teal player, '#0e92a7']
+- [laser cyan, '#3fe6f5', Neon teal, '#00d8e8', vs]
+- [laser cyan, '#3fe6f5', sand, '#a88e5c']
+- [warm white, '#fff4dc', dark ground, '#7b7566']
+ref:
+  label: 'Today: white bar, white burst, smoke puff'
+  render: {state: beam-today}
+controls:
+  extra:
+  - id: zoom
+    label: Zoom
+    key: x
+    values:
+    - v: '1'
+      label: Zoom 1
+    - v: '0.63'
+      label: Zoom 0.63, farthest
+  - id: far
+    label: Far zoom size
+    key: v
+    values:
+    - v: shrink
+      label: Effects shrink with the map
+    - v: keep
+      label: A, B, C keep zoom-1 size; rockets grow too
+  - id: play
+    label: Play
+    key: y
+    values:
+    - v: still
+      label: Four beats
+    - v: loop
+      label: Loop at game speed
+    - v: slow
+      label: Loop at 1/3 speed
+  - id: teal
+    label: Teal player
+    key: shift+f
+    values:
+    - v: game
+      label: Game teal
+    - v: neon
+      label: Neon teal
+options:
+  A:
+    name: Cyan dashes, the owner's direction
+    notes: Cyan dashes with a light core and dark edge; orange burst, dark fragment.
+    render: {state: beam-a}
+  B:
+    name: Warm white dashes
+    notes: A's dashes in today's beam white; same burst and fragment.
+    render: {state: beam-b}
+  C:
+    name: Cyan packets running to the rocket
+    notes: Cyan packets running tank to rocket, narrow tail, full head; same burst.
+    render: {state: beam-c}
