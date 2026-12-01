@@ -22,13 +22,14 @@ addEventListener('error', (e) => { document.getElementById('err').textContent +=
 <script src="../../map-art/source/draw.js"></script>
 <script>
 'use strict';
-// Draws the P15 laser round (warroom/rounds/p15-laser): #pic=beam-today|beam-a|beam-b|beam-c&zoom=1|0.63&far=shrink|keep&play=still|loop|slow&teal=game|neon[&scale=2].
+// Draws the P15 laser round (warroom/rounds/p15-laser): #pic=beam-today|beam-a|beam-b|beam-c|beam-d&zoom=1|0.63&far=shrink|keep&play=still|loop|slow&teal=game|neon&flash=1..5&frag=off|on[&scale=2].
 // Effect sizes are world_batch.gd's, in world px; the game draws effects in the camera transform, so they scale with zoom.
 const PICKED = (() => { const x = new XMLHttpRequest(); x.open('GET', '../../map-art/shapes-picked.json', false); x.send(); return JSON.parse(x.responseText); })();
 const LINE = {}; PICKED.shapes.forEach((s) => { LINE[s.id] = s; });
 const P = new URLSearchParams(location.hash.slice(1));
 const state = P.get('pic') || 'beam-a', zoom = +(P.get('zoom') || 1), scale = +(P.get('scale') || 1);
 const far = P.get('far') || 'shrink', play = P.get('play') || 'still', teal = P.get('teal') || 'game';
+const flash = P.get('flash') || '1', frag = P.get('frag') === 'on';
 const GROUNDS = { sand: '#a88e5c', dark: '#7b7566' };
 const GAME_TEAL = '#0e92a7', PINK_TEAM = '#f79cef', NEON_TEAL = '#00d8e8'; // palette.gd OWNER_BASE[4], [7]; OWNER_BRIGHT[6], the guest's Neon colour
 const TEAL = teal === 'neon' ? NEON_TEAL : GAME_TEAL;
@@ -42,16 +43,29 @@ const slotsFor = (base) => [base, shade(base, 0.75), PICKED.palette.side, PICKED
 
 // world_batch.gd constants.
 const EDGE = '#2b2620', BEAM_COLOR = '#fff4dc', BEAM_CORE = '#ffffff', ROCKET_FLAME = '#ffb347', HIT = '#ff8a3c';
+const GOLD = '#ffd34d';
 const ROCKET_TAIL = 20, DASH_FROM_LIFT = 16, DASH_TO_LIFT = 8, DASH_TICKS = 6, PUFF_TICKS = 15;
-const GOLD = '#ffd34d', LASER_CYAN = '#3fe6f5', CYAN_CORE = '#e6fdff';
+const LASER_CYAN = '#3fe6f5', CYAN_CORE = '#e6fdff';
 // Proposed beam looks; burst and aftermath are shared by A, B and C.
 const LOOKS = {
   a: { col: LASER_CYAN, core: CYAN_CORE, pulse: false },
   b: { col: BEAM_COLOR, core: BEAM_CORE, pulse: false },
   c: { col: LASER_CYAN, core: CYAN_CORE, pulse: true },
+  d: { col: '#65f2ff' },
+};
+// D, the owner's handoff (user, 2026-12-01): flat dashes over a faint cyan underlay, a borderless diamond flash with four satellites.
+const D_CORE = 2.5, D_DASH = 10, D_GAP = 2.5, D_UNDER = 5, D_UNDER_ALPHA = 0.28, D_UNDERLAY = '#20d9f0';
+const D_BEAM = [4, 6], D_FLASH = [6, 9]; // ticks: the beam 3 ticks (100 ms), the flash 4 (133 ms), one tick together
+// Flash colours [glow, rim, centre, satellites]; 1 is the handoff's.
+const FLASHES = {
+  1: [D_UNDERLAY, '#65f2ff', '#dbfdff', '#65f2ff'],
+  2: [HIT, HIT, GOLD, GOLD],
+  3: ['#cffaff', '#cffaff', '#ffffff', '#cffaff'],
+  4: [D_UNDERLAY, '#65f2ff', '#ffffff', '#ffe2a0'],
+  5: [D_UNDERLAY, '#65f2ff', '#fff4d6', '#65f2ff'],
 };
 const SEG = 7, GAP = 4, PACKET = 9, PACKET_GAP = 5;
-const opt = { 'beam-today': 'today', 'beam-a': 'a', 'beam-b': 'b', 'beam-c': 'c' }[state];
+const opt = { 'beam-today': 'today', 'beam-a': 'a', 'beam-b': 'b', 'beam-c': 'c', 'beam-d': 'd' }[state];
 if (!opt) throw new Error('unknown state ' + state);
 const look = LOOKS[opt];
 // Effects shrink with the map as in the game; far=keep holds A, B and C (rocket included) at their zoom-1 pixel size.
@@ -129,7 +143,23 @@ function burst(c) {
 function fragment(ground) { box(ground, norm([2, 1]), 2.2 * e, 1.5 * e, EDGE); }
 
 // Beat ticks after the shot. Today the beam lights on the rocket's last tick (5); the proposal two ticks earlier, on its head.
-const BEATS = opt === 'today'
+// D: the whole line at once on the rocket's head, the flash peaks where the rocket vanishes, the satellites spread and fade.
+function dashBeam(from, to) {
+  const d = norm(sub(to, from)), L = dist(from, to), bars = [];
+  for (let s = 0; s < L; s += (D_DASH + D_GAP) * e) { const b = Math.min(L, s + D_DASH * e); bars.push([add(from, mul(d, (s + b) / 2)), (b - s) / 2]); }
+  bars.forEach(([c, hl]) => box(c, d, hl + 0.25 * e, (D_UNDER / 2) * e, rgba(D_UNDERLAY, D_UNDER_ALPHA)));
+  bars.forEach(([c, hl]) => box(c, d, hl, (D_CORE / 2) * e, look.col));
+}
+const SATELLITES = [[-1, -0.8], [1, -0.7], [-0.9, 0.8], [1, 0.6]];
+function dFlash(c, k) {
+  const [glow, rim, centre, sat] = FLASHES[flash] || FLASHES[1], a = 1 - k / 4;
+  quad(c, 8 * e, rgba(glow, D_UNDER_ALPHA * a)); quad(c, 5.5 * e, rgba(rim, a)); quad(c, 3.5 * e, rgba(centre, a));
+  SATELLITES.forEach(([x, y]) => quad(add(c, mul(norm([x, y]), (7 + 3 * k) * e)), 1.5 * e, rgba(sat, a)));
+}
+
+const BEATS = opt === 'd'
+  ? [['1 · Rocket launched', 1], ['2 · Laser fires, whole line', 4], ['3 · Intercept: flash peaks', 6], ['4 · Diamonds spread and fade', 8]]
+  : opt === 'today'
   ? [['1 · Rocket launched', 1], ['2 · Laser locks: no beam yet', 4], ['3 · Intercept: beam, white burst', 5], ['4 · Aftermath: smoke puff', 16]]
   : [['1 · Rocket launched', 1], ['2 · Laser locks and fires', 4], ['3 · Intercept: rocket destroyed', 6], ['4 · Aftermath: a dark fragment', 16]];
 
@@ -137,6 +167,13 @@ function effects(tank, shooter, cut, age) {
   const from = add(tank, [0, -DASH_FROM_LIFT * zoom]), rFrom = add(shooter, [0, -DASH_FROM_LIFT * zoom]), to = add(cut, [0, -DASH_TO_LIFT * zoom]);
   const head = age < DASH_TICKS ? add(rFrom, mul(sub(to, rFrom), (age + 1) / (DASH_TICKS + 1))) : null;
   if (opt === 'today') { if (head) rocket(rFrom, head); todayBeam(from, to, age); return; }
+  if (opt === 'd') {
+    if (age >= D_BEAM[0] && age <= D_BEAM[1]) dashBeam(from, head || to);
+    if (head) rocket(rFrom, head);
+    if (age >= D_FLASH[0] && age <= D_FLASH[1]) dFlash(to, age - D_FLASH[0]);
+    if (frag && age >= 11 && age <= 20) fragment(cut);
+    return;
+  }
   const beamTo = age <= 5 ? head : to;
   if (age >= 3 && age <= 9) (look.pulse ? pulseBeam(from, beamTo, (age - 3) * 0.25) : segmentBeam(from, beamTo));
   if (head) rocket(rFrom, head);
@@ -207,6 +244,13 @@ function measure() {
   if (opt === 'today') {
     rows.push(['Beam width: edge, colour, core', [8, 4, 2].map(px).join(', ')], ['Burst, puff across', px(4) + ' to ' + px(15) + ', ' + px(10)]);
     rows.push(['Beam lights, fades out, puff ends (tick)', '5, 15, 20'], ['Beam white on sand, dark (WCAG)', both(BEAM_COLOR)]);
+  } else if (opt === 'd') {
+    const [, rim, centre] = FLASHES[flash] || FLASHES[1];
+    rows.push(['Core width, underlay width', px(D_CORE) + ', ' + px(D_UNDER), D_CORE * e >= 2], ['Dash, gap length', px(D_DASH) + ', ' + px(D_GAP), D_GAP * e >= 2]);
+    rows.push(['Beam on, flash on (tick)', '4 to 6 (100 ms), 6 to 9 (133 ms)'], ['Flash across, with satellites', px(11) + ', ' + px(23)]);
+    rows.push(['Dark fragment', frag ? 'on' : 'off (handoff: optional)']);
+    rows.push(['Core on sand, dark (WCAG)', both(look.col)], ['Flash centre, rim on sand (WCAG)', contrast(centre, GROUNDS.sand).toFixed(2) + ', ' + contrast(rim, GROUNDS.sand).toFixed(2)]);
+    rows.push(['Core vs teal player, Neon teal', contrast(look.col, GAME_TEAL).toFixed(2) + ', ' + contrast(look.col, NEON_TEAL).toFixed(2), contrast(look.col, NEON_TEAL) >= 1.5]);
   } else {
     rows.push(['Beam width: edge, colour, core', [5, 3, 1].map(px).join(', '), 5 * e >= 3]);
     rows.push([look.pulse ? 'Packet, gap length; runs 3.5 px a tick' : 'Segment, gap length', look.pulse ? px(PACKET) + ', ' + px(PACKET_GAP) : px(SEG) + ', ' + px(GAP)]);

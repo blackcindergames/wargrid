@@ -4,34 +4,33 @@ question: Which beam should the Heavy Tank draw to shoot down a rocket?
 look: At both zooms, on both grounds and in the loop, which beam says "that tank shot the rocket down" fastest?
 why: >-
   Today the beam waits for the rocket's last tick, then draws a thick white bar, a white burst and a
-  smoke puff. The owner's direction (user, 2026-11-30): a cyan dashed line from the tank to the rocket,
-  an orange-gold diamond burst with small fragments, then a small, clear aftermath; laser cyan, rocket
-  pale, intercept orange. A draws that. B is the same dashes in warm white. C sends cyan packets from
-  the tank to the rocket, narrow at the tail, full at the head; Play shows them run. The weapon-family
-  rule (user, 2026-11-15) tells families apart by shape and timing, not hue, because owner colours take
-  the hues, and names "a beam if lasers ever exist; warm white cores and orange explosive results only".
-  B keeps that rule. A and C set aside "warm white cores only" for the laser, which the owner may do
-  knowingly: art direction §8 calls the rule input to the combat polish package, not decided. Cyan sits
-  next to the teal player, the guest in every two-player match: a teal tank's beam looks like its own
-  colour, and a pink tank's beam looks like teal fire. With Neon colours on, the guest's teal and the
-  laser cyan are the same colour (Teal player control); art direction §7 says the Neon set was removed
-  (user, 2026-11-17), yet the Settings page still offers it. A and B use dashes, and a dashed line on
-  the map is already the battery and defence target mark (art direction §7): A and B differ from that
-  mark only by hue and by lasting a fraction of a second; C's packets differ by shape and by motion.
-rec: C
+  smoke puff. A to C came from the owner's first direction (user, 2026-11-30): cyan dashes (A), the same
+  in warm white (B), cyan packets that run to the rocket (C). D is the owner's handoff (user, 2026-12-01),
+  which critiques C: no dark edge per dash, no tapered marks. D draws flat dashes of one width over a
+  faint cyan underlay, the whole line at once for three ticks, then a borderless diamond flash where the
+  rocket vanishes, with four small diamonds flying out as they fade; the dark fragment is off unless the
+  Fragment control turns it on. The weapon-family rule (user, 2026-11-15) separates families by shape and
+  timing, not hue, and says "warm white cores and orange explosive results only": B keeps it; A, C and D
+  set it aside for the laser, which art direction §8 leaves open. The cyan beam and D's underlay sit next
+  to Neon teal, the guest's colour with Neon colours on; art direction §7 says Neon was removed (user,
+  2026-11-17), yet Settings still offers it. A dashed line is also the battery and defence target mark
+  (art direction §7); D differs from it by its glow and its short life.
+rec: D
 recWhy: >-
-  C if its motion reads; nobody has watched the loop yet, so play it at game speed first. In stills C's
-  wedges already differ in shape from the dashed target mark. Untested: whether its packets, which jump
-  about six times in a quarter second, show which way they run, so that a teal tank and a Neon teal army
-  still read. If the direction does not read, pick A: the owner's own picture and the cheaper build, but
-  against teal it relies on dashes alone, the target mark's shape. B keeps the warm-white rule but shares
-  the rocket's white and the mark's look.
+  D gives the clearest single read in the stills: one bright line from the tank, one flash where the
+  rocket died, and nothing left behind to read as a mark. For its flash colour the evidence points to ice
+  white (3): the director and the player-experience reviewer both lean to it, and the reviewer finds that
+  orange-gold (2) reads as a rocket hit and shares the orange player's hue. C is the next best: its motion
+  says which way it fires, but its dark edges and wedges are what the handoff calls out. Unverified: the
+  timing has not been watched at game speed, and against Neon teal (picture D at 0.63 with Neon teal) the
+  line is the enemy's colour.
 neutral: None of these
 pairs:
 - [laser cyan, '#3fe6f5', teal player, '#0e92a7']
 - [laser cyan, '#3fe6f5', Neon teal, '#00d8e8', vs]
 - [laser cyan, '#3fe6f5', sand, '#a88e5c']
 - [warm white, '#fff4dc', dark ground, '#7b7566']
+- [D core, '#65f2ff', Neon teal, '#00d8e8', vs]
 ref:
   label: 'Today: white bar, white burst, smoke puff'
   render: {state: beam-today}
@@ -52,7 +51,7 @@ controls:
     - v: shrink
       label: Effects shrink with the map
     - v: keep
-      label: A, B, C keep zoom-1 size; rockets grow too
+      label: A to D keep zoom-1 size; rockets grow too
   - id: play
     label: Play
     key: y
@@ -71,6 +70,28 @@ controls:
       label: Game teal
     - v: neon
       label: Neon teal
+  - id: flash
+    label: D flash colour
+    key: j
+    values:
+    - v: '1'
+      label: 1 Handoff cyan and white
+    - v: '2'
+      label: 2 Orange-gold
+    - v: '3'
+      label: 3 Ice white
+    - v: '4'
+      label: 4 Split, warm satellites
+    - v: '5'
+      label: 5 Warm centre, cyan rim
+  - id: frag
+    label: D fragment
+    key: u
+    values:
+    - v: 'off'
+      label: No fragment
+    - v: 'on'
+      label: Dark fragment
 options:
   A:
     name: Cyan dashes, the owner's direction
@@ -84,3 +105,7 @@ options:
     name: Cyan packets running to the rocket
     notes: Cyan packets running tank to rocket, narrow tail, full head; same burst.
     render: {state: beam-c}
+  D:
+    name: The owner's handoff, flat dashes and flash
+    notes: Flat cyan dashes, faint underlay, whole line at once; borderless flash.
+    render: {state: beam-d}

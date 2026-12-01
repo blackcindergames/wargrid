@@ -11,7 +11,9 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 shots="beam-today:pic=beam-today beam-a:pic=beam-a beam-b:pic=beam-b beam-c:pic=beam-c
 beam-today-far:pic=beam-today&zoom=0.63 beam-a-far:pic=beam-a&zoom=0.63 beam-b-far:pic=beam-b&zoom=0.63 beam-c-far:pic=beam-c&zoom=0.63
-beam-a-far-keep:pic=beam-a&zoom=0.63&far=keep beam-a-neon:pic=beam-a&teal=neon"
+beam-a-far-keep:pic=beam-a&zoom=0.63&far=keep beam-a-neon:pic=beam-a&teal=neon
+beam-d:pic=beam-d beam-d-far:pic=beam-d&zoom=0.63 beam-d-far-neon:pic=beam-d&zoom=0.63&teal=neon
+beam-d-flash2:pic=beam-d&flash=2 beam-d-flash3:pic=beam-d&flash=3 beam-d-flash4:pic=beam-d&flash=4 beam-d-flash5:pic=beam-d&flash=5"
 for shot in $shots; do
   out=${shot%%:*}
   png="$tmp/$out.png"
