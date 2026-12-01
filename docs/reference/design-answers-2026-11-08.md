@@ -176,7 +176,7 @@ Questions and sources: [next-batch-a.md](../questions/next-batch-a.md).
 - Researched upgrades stay when the building that researched them is destroyed (Zero Hour default).
 - Add-ons die with their vehicle (Zero Hour default).
 - Prerequisites are checked only at queueing: queued units finish after the prerequisite is lost, new orders are refused until it is rebuilt (Zero Hour default).
-- A shell flies to where its target stood when it was fired; a fast unit can dodge (Zero Hour default).
+- A shell bends toward its moving target by up to 100 units/s, so no vehicle dodges it; only shells scattered against infantry miss (Zero Hour default, `weaponobjects.ini:4770`, GeneralsGameCode `0f43d371d` `DumbProjectileBehavior.cpp:600-623`; corrected 2026-12-01: the earlier "flies to where its target stood; a fast unit can dodge" came from a search for the wrong INI key, user, 2026-12-01).
 - Tank shells hit structures and walls on the way (Zero Hour default).
 - Tank shells scatter against infantry by Zero Hour's per-weapon radius (Crusader 10 units), using the simulation's seeded random (Zero Hour default).
 - A unit ordered to attack inside its minimum range backs away until the target is past it, then fires (Zero Hour default).
