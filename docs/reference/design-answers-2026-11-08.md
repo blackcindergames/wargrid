@@ -1943,3 +1943,15 @@ War Room round `licensed-audio`; the picks in use are wired in `tools/audio/lice
 - A bot's chase lets go by PurpleWave's rule: a unit does not follow a fleeing target into the range of a threat that is not already hitting it, and holds at its own range instead (`Combat.scala`, PurpleWave 88c1056aa). Zero Hour's guard leash is not added unless the owner's match still shows long chases.
 - While infantry is most of what a bot has seen, two of every three barracks and line-factory picks are anti-infantry; the heavy factory keeps its turn. Zero-K, NullBot and PurpleWave all keep such a hedge.
 - Engine comparison: bot engines report, 2026-12-01 (private).
+
+## P27 answers (user, 2026-12-01)
+
+Selector rounds on the Zero Hour weapons study's decision list (private, 2026-12-01, §14); the [one page](../superpowers/specs/2026-12-01-p27-shots-you-can-see-fly-one-page.md) carries the details decided for the owner.
+
+- Q2: a landing shell or missile hurts only what is inside its blast where it lands; there is no guaranteed direct hit on the target (Zero Hour default, `Weapon.cpp:1609-1615`). Vehicles and buildings are still always hit because shells bend after them and missiles lock on; walking infantry can leave the blast of a shell or rocket scattered against it, which flies to a fixed point (`Weapon.cpp:1152-1155`).
+- Q3: shells and missiles travel; the Scout Car and Tunnel Hub guns stay instant like rifles and machine guns (a recorded departure: Zero Hour delays their damage 9-11 frames without a projectile).
+- Q4: missiles fly at Zero Hour's speeds: launch at 6 cells/s, up to 9 cells/s, homing, a certain hit once close (Missile Battery 2 to 16 cells/s) (Zero Hour default, `weaponobjects.ini:3342-3346`, `locomotor.ini:3196-3217`).
+- Q5: a shot whose target died or was removed flies to the last known point and bursts there, shells and missiles alike (a recorded departure: Zero Hour's missiles fizzle once the body is removed while shells explode, study §15.6).
+- Q7: retaliation, the base-under-attack alert, kill credit and the salvage drop happen at impact; a shot from a launcher that died meanwhile gives no credit and drops no crate (Zero Hour default, `ActiveBody.cpp:362`, `:671-727`).
+- Q8: no overkill guard; units keep firing at a target already doomed by shots in flight (Zero Hour default).
+- Q9: shells stopped by buildings on the way wait for ground batch A1, built with line of sight.
