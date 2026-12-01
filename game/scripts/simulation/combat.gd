@@ -378,6 +378,8 @@ static func fire(sim: Simulation, unit_ids: Array[int], moved_ids: Array[int]) -
 		var guard: Variant = _point_defence(sim, unit_ids, unit, target, weapon, lasers)
 		if guard != null:
 			_laser_cancel(shots, sim, unit_id, target, guard)
+		elif weapon.get("suicide", false):
+			_detonate(shots, damage, sim, unit, target, weapon, splash_box)
 		else:
 			_hit(shots, damage, sim, unit_id, target, weapon, false)
 			if weapon.primary_radius > 0.0: _splash(shots, damage, sim, unit, target, weapon, splash_box)
@@ -594,6 +596,13 @@ static func _splash(shots: Array[Dictionary], damage: Dictionary, sim: Simulatio
 	for victim in victims:
 		if victim.id != target.id: _hit(shots, damage, sim, unit.id, victim, weapon, true)
 
+# Zero Hour's Terrorist shot kills only itself and its death weapon blasts around its own position; here that is one shot.
+static func _detonate(shots: Array[Dictionary], damage: Dictionary, sim: Simulation, unit: Dictionary, target: Dictionary, weapon: Dictionary, box: Dictionary) -> void:
+	_hit(shots, damage, sim, unit.id, target, weapon, false)
+	for victim in splash_victims(sim, _victim_centre(unit), weapon.primary_radius, weapon.affects, unit, _splash_index(sim, box)):
+		if victim.id != target.id: _hit(shots, damage, sim, unit.id, victim, weapon, true)
+	_hit(shots, damage, sim, unit.id, unit, weapon, true)
+
 static func _scatter(sim: Simulation) -> Vector2:
 	while true:
 		var d := Vector2(sim.next_random() / 2147483648.0 - 1.0, sim.next_random() / 2147483648.0 - 1.0)
@@ -632,12 +641,14 @@ static func splash_victims(sim: Simulation, impact: Vector2, radius: float, affe
 	var cells: Dictionary = index.cells
 	var window: float = radius + index.reach + EDGE_EPS + SPLASH_SLACK
 	var victims: Array[Dictionary] = []
+	var spare_similar: bool = affects.has("not_similar")
 	for y in range(floori((impact.y - window) / GRID_CELL), floori((impact.y + window) / GRID_CELL) + 1):
 		for x in range(floori((impact.x - window) / GRID_CELL), floori((impact.x + window) / GRID_CELL) + 1):
 			var key := Vector2i(x, y)
 			if not cells.has(key): continue
 			for victim: Dictionary in cells[key]:
 				if victim.id == attacker.id: continue
+				if spare_similar and victim.kind == attacker.kind and not hostile(sim, attacker.owner, victim.owner): continue
 				if (_victim_centre(victim).distance_to(impact) - CombatDefinitions.radius(victim.kind)) > radius + EDGE_EPS: continue
 				if affects.has("enemies" if hostile(sim, attacker.owner, victim.owner) else "allies"): victims.append(victim)
 	victims.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.id < b.id)

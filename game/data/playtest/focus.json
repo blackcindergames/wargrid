@@ -1,4 +1,18 @@
 [
+ {"id": "p15-sapper", "title": "The Sapper",
+  "new": ["The FRC Barracks trains the Sapper (200, key E). It runs at its target and blows up on contact: 500 damage to everything within a small ring around it, itself included.", "The blast hurts your own units too, but never your other Sappers, so a pack does not set itself off. An enemy Sapper in the ring dies.", "Bots do not train Sappers yet.", "Known, not new: the Sapper has a stand-in look and shares the Rifleman's picture on the card. It only blows up by its own attack; shooting it dead does not set it off."],
+  "try": [
+   {"id": "setup", "text": "Play FRC against a China bot on Dry Wells"},
+   {"id": "tank", "text": "Send three Sappers at a tank or a Twin-Gun Tank"},
+   {"id": "infantry", "text": "Send one Sapper into a group of enemy infantry"},
+   {"id": "building", "text": "Send one Sapper at an enemy building"}
+  ],
+  "questions": [
+   {"id": "blast_seen", "text": "Could you see and hear where each Sapper blew up?"},
+   {"id": "reached", "text": "Did your Sappers reach their targets under fire, and how many died on the way?"},
+   {"id": "own_losses", "text": "Did the blast hurt your own units when you did not expect it?"},
+   {"id": "worth_it", "text": "Was a Sapper worth its 200?"}
+  ]},
  {"id": "p15-heavies", "title": "Heavy tanks",
   "new": ["Each faction has a heavy tank, built in its own building once your vehicle factory stands: USA Armor Works (Heavy Tank), China Tank Arsenal (Twin-Gun Tank), FRC Scrap Yard (Scrap Tank). The building costs 2000 and takes 45 seconds; the enemy can see it go up.", "The Scrap Tank's gun grows with salvage: when FRC units kill a vehicle it leaves a crate for about 30 seconds. Drive the Scrap Tank onto it. Two crates give the two-barrel gun, and the turret grows with each one.", "The Twin-Gun Tank is slow and hard to stop with tanks. Rocket infantry is its answer.", "Select seven or more kinds of unit: the panel shows five rows and a +N kinds row. Click it to keep those kinds, Shift+click to drop them.", "Known, not new: the heavy buildings are stand-in shapes, and the line tanks keep their older look until the map-art redraw. The USA Heavy Tank gets its rocket-stopping laser in the next slice."],
   "try": [

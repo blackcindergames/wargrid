@@ -206,14 +206,14 @@ func test_top_lift_by_role(runner) -> bool:
 	runner.check(WorldBatch.top_lift("usa_power_plant") > WorldBatch.top_lift("usa_barracks"), "WB17 the power plant's drums rise above a barracks")
 	return true
 
-const GOLDEN_COLORS := "89be5dc8673c15a0e4b16d5dd1da1b918d6c7754a8eeeec657d0f68ab7846895"
+const GOLDEN_COLORS := "d7ea43fab6fd935a00f492c576b17ed14053cf02c14b67083e4910537651e9ab"
 const GOLDEN_SHAPES: Array = [
-	[4584, 2528189.76562917, 5371744.51082993], [4606, 2532730.33077657, 5385621.2691803],
-	[4906, 2767805.7649883, 5693632.51105881], [4928, 2772346.3301357, 5707509.26940918],
-	[5282, 2913652.69561863, 6057168.74044418], [5304, 2918193.26076603, 6071045.49879456],
-	[5604, 3153268.69497776, 6379056.74067307], [5626, 3157809.26012516, 6392933.49902344],
-	[5928, 3260397.92613751, 6677565.4582634], [5950, 3264938.49128491, 6691442.21661377],
-	[6250, 3500013.92549664, 6999453.45849228], [6272, 3504554.49064404, 7013330.21684265],
+	[4836, 2532853.55364668, 5687836.17756271], [4860, 2535630.06250441, 5702257.91339111],
+	[5174, 2763483.95370162, 6024277.77758408], [5198, 2766260.46255934, 6038699.51341248],
+	[5630, 3062584.20391202, 6521068.39445114], [5654, 3065360.71276975, 6535490.13027954],
+	[5968, 3293214.60396695, 6857509.9944725], [5992, 3295991.11282468, 6871931.7303009],
+	[6366, 3547242.24184972, 7281396.17121506], [6390, 3550018.75070745, 7295817.90704346],
+	[6704, 3777872.64190465, 7617837.77123642], [6728, 3780649.15076238, 7632259.50706482]
 ]
 const SUM_TOLERANCE := 0.01 # libm trig differs by 1 ulp across platforms (1.5e-5 px, CI run 43101932602)
 
@@ -254,7 +254,7 @@ func test_golden_output(runner) -> bool:
 	for i in items.size():
 		if i % 3 == 0: angles[items[i].id] = i * 0.31
 	var effects: Array[Dictionary] = []
-	for i in 6: effects.append({"type": [&"muzzle", &"hit", &"fade", &"dash"][i % 4], "anchor": Vector2(5 + i, 5 + i), "to": Vector2(9 + i, 4), "age": i % 4, "id": i})
+	for i in 6: effects.append({"type": [&"muzzle", &"hit", &"fade", &"dash", &"blast"][i % 5], "anchor": Vector2(5 + i, 5 + i), "to": Vector2(9 + i, 4), "age": i % 4, "id": i})
 	var hasher := HashingContext.new()
 	hasher.start(HashingContext.HASH_SHA256)
 	var shapes: Array = []
@@ -282,7 +282,7 @@ func test_golden_output(runner) -> bool:
 	var triangles: int = shapes.reduce(func(total: int, shape: Array) -> int: return total + shape[0], 0)
 	print("GOLDEN %s %d %s" % [colors, triangles, JSON.stringify(shapes)])
 	runner.check(triangles > 20000, "WB18 fixture is big (%d triangles)" % triangles)
-	runner.check(colors == GOLDEN_COLORS, "WB18 colours equal the pinned digest (was 412a2fbb over points and colours at 52520 triangles)")
+	runner.check(colors == GOLDEN_COLORS, "WB18 colours equal the pinned digest (was d7ea43fa over points and colours at 69500 triangles)")
 	runner.check(shapes.size() == GOLDEN_SHAPES.size(), "WB18 one shape row per batch")
 	for i in mini(shapes.size(), GOLDEN_SHAPES.size()):
 		var got: Array = shapes[i]

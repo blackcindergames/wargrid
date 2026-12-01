@@ -27,6 +27,13 @@ static func ratio(kind: String, other: String) -> float:
 static func is_worker(kind: String) -> bool:
 	return Registry.is_builder(kind) or not Registry.collects(kind).is_empty()
 
+# Counter times compare sustained fire, which a weapon that fires once and kills its carrier does not have.
+static func one_shot(kind: String) -> bool:
+	return _weapon(kind).get("suicide", false)
+
+static func no_counters(kind: String) -> bool:
+	return is_worker(kind) or one_shot(kind)
+
 const ARMOR_CLASSES: Array = [["Infantry", "human"], ["Light vehicles", "light_vehicle"], ["Tanks", "tank"], ["Buildings", "structure"]]
 
 # {"beats": {faction: [kinds]}, "weak": {faction: [kinds]}, "closest_beats"/"closest_weak": {faction: kind}}: strongest first;
@@ -34,7 +41,7 @@ const ARMOR_CLASSES: Array = [["Infantry", "human"], ["Light vehicles", "light_v
 static func counters(kind: String) -> Dictionary:
 	var found: Dictionary = {"beats": {}, "weak": {}, "closest_beats": {}, "closest_weak": {}}
 	for faction: String in FACTIONS:
-		var armed: Array = [] if is_worker(kind) else roster(faction).filter(func(other: String) -> bool: return not is_worker(other))
+		var armed: Array = [] if no_counters(kind) else roster(faction).filter(func(other: String) -> bool: return not no_counters(other))
 		armed.sort_custom(func(a: String, b: String) -> bool: return ratio(kind, a) < ratio(kind, b))
 		found.beats[faction] = armed.filter(func(other: String) -> bool: return ratio(kind, other) <= 0.5)
 		found.weak[faction] = armed.filter(func(other: String) -> bool: return ratio(kind, other) >= 2.0)
@@ -59,7 +66,7 @@ static func _damage_word(percent: int) -> String:
 static func roster(faction: String) -> Array[String]:
 	var row: Dictionary = Registry.faction(faction)
 	var combat: Array[String] = []
-	for building: String in row.units_for: combat.append_array(row.units_for[building])
+	for building: String in row.units_for: combat.append_array(Registry.kind(building).produces)
 	combat.sort_custom(func(a: String, b: String) -> bool: return Registry.kind(a).cost < Registry.kind(b).cost or (Registry.kind(a).cost == Registry.kind(b).cost and a < b))
 	var workers: Array[String] = [row.start_unit]
 	for id: String in Registry.units():

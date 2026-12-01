@@ -5,7 +5,7 @@ const Director = preload("res://scripts/presentation/visual_director.gd")
 const WorldBatch = preload("res://scripts/presentation/world_batch.gd")
 
 func cases() -> Array[Callable]:
-	return [test_visual_catch_up_and_stall, test_coalesced_muzzle, test_unknown_position_skipped, test_dead_target_hit_at_last_known, test_fade_lasts_two_seconds, test_reset_clears_presentation_state, test_turret_turns_at_fixed_rate, test_turret_returns_to_hull, test_cues_draw_on_low, test_pending_bounded, test_turret_angle_changes_triangles, test_salvage_flash_follows_the_unit]
+	return [test_sapper_blast_at_its_last_anchor, test_visual_catch_up_and_stall, test_coalesced_muzzle, test_unknown_position_skipped, test_dead_target_hit_at_last_known, test_fade_lasts_two_seconds, test_reset_clears_presentation_state, test_turret_turns_at_fixed_rate, test_turret_returns_to_hull, test_cues_draw_on_low, test_pending_bounded, test_turret_angle_changes_triangles, test_salvage_flash_follows_the_unit]
 
 func _shot(tick: int, attacker: int, target: int, splash: bool = false) -> Dictionary:
 	return {"type": "shot", "tick": tick, "attacker_id": attacker, "target_id": target, "damage": 1, "splash": splash}
@@ -57,6 +57,18 @@ func test_unknown_position_skipped(runner) -> bool:
 	director.update(_world())
 	var kinds: Array = director.effects().map(func(e: Dictionary) -> StringName: return e.type)
 	runner.check(kinds == [&"hit", &"muzzle"] or kinds == [&"muzzle", &"hit"], "VI3 only the known ends draw, got %s" % [kinds])
+	return true
+
+func test_sapper_blast_at_its_last_anchor(runner) -> bool:
+	var director = Director.new()
+	var sapper: Dictionary = _obj(1, Vector2(2, 2))
+	sapper.kind = "frc_suicide_infantry"
+	director.update(_events([sapper, _obj(2, Vector2(3, 2))]))
+	director.collect_step(6, _events([_shot(6, 1, 2), _shot(6, 1, 1, true), {"type": "death", "tick": 6, "object_id": 1}]), _events([]))
+	director.update(_events([_obj(2, Vector2(3, 2))]))
+	var blasts: Array = _types(director, &"blast")
+	runner.check(blasts.size() == 1 and blasts[0].anchor == Vector2(2, 2), "VI13 a Sapper's shot is one blast where it stood, got %s" % [blasts])
+	runner.check(_types(director, &"dash").is_empty() and _types(director, &"muzzle").is_empty() and _types(director, &"hit").is_empty(), "VI13 no muzzle, dash or hit for a blast")
 	return true
 
 func test_dead_target_hit_at_last_known(runner) -> bool:

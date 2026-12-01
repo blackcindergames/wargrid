@@ -16,6 +16,7 @@ const LINE_FROM := DASH_TICKS - LINE_TICKS + 1
 const FLASH_TICKS := 4
 const BEAM_TICKS := DASH_TICKS + FLASH_TICKS
 const SALVAGE_TICKS := 24
+const BLAST_TICKS := 8
 
 var dropped: int = 0
 var _pending: Array[Dictionary] = []
@@ -85,6 +86,7 @@ func _life(type: StringName) -> int:
 		&"dash": return DASH_TICKS
 		&"beam": return BEAM_TICKS
 		&"salvage": return SALVAGE_TICKS
+		&"blast": return BLAST_TICKS
 	return HIT_TICKS
 
 func _consume(step: Dictionary) -> void:
@@ -95,7 +97,9 @@ func _consume(step: Dictionary) -> void:
 		if event.type == "death": died[event.object_id] = true
 		elif event.type == "intercept": cut[event.attacker_id] = event
 	for event: Dictionary in step.events:
-		if event.type == "shot":
+		if event.type == "shot" and _is_blast(_kind_of(event.attacker_id)):
+			_add_once(seen, died, &"blast", event.attacker_id, 0)
+		elif event.type == "shot":
 			_add_once(seen, died, &"muzzle", event.attacker_id, 0)
 			if not cut.has(event.attacker_id): _add_once(seen, died, &"hit", event.target_id, 1)
 			_add_dash(seen, died, event, cut.get(event.attacker_id))
@@ -124,11 +128,16 @@ func _add_dash(seen: Dictionary, died: Dictionary, event: Dictionary, cut: Varia
 	var to: Variant = Vector2(cut.at[0], cut.at[1]) if cut != null else _anchor(event.target_id, died)
 	if seen.has(key) or from == null or to == null: return
 	seen[key] = true
-	var kind: String = _kinds.get(event.attacker_id, _previous_kinds.get(event.attacker_id, ""))
-	_effects.append({"type": &"dash", "anchor": from, "to": to, "age": 0, "id": event.attacker_id, "rocket": _is_rocket(kind)})
+	_effects.append({"type": &"dash", "anchor": from, "to": to, "age": 0, "id": event.attacker_id, "rocket": _is_rocket(_kind_of(event.attacker_id))})
+
+func _kind_of(id: int) -> String:
+	return _kinds.get(id, _previous_kinds.get(id, ""))
 
 static func _is_rocket(kind: String) -> bool:
 	return Shared.WEAPONS.get(Registry.kind(kind).get("weapon", ""), {}).get("damage_type", "") == "infantry_missile"
+
+static func _is_blast(kind: String) -> bool:
+	return Shared.WEAPONS.get(Registry.kind(kind).get("weapon", ""), {}).get("suicide", false)
 
 func _add_beam(seen: Dictionary, died: Dictionary, event: Dictionary) -> void:
 	var key: int = -1 - event.defender_id

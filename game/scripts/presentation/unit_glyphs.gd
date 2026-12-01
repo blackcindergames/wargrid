@@ -29,7 +29,7 @@ const PATHS := {
 		"M36.6 23.1 26.7 28.8 18.7 24.2 28.6 18.5ZM24.5 13.7 24.6 13.7 24.6 13.6 24.6 13.5 24.6 13.4 24.6 13.4 24.6 10.9 25.4 10.4 28.6 12.3 18.1 18.3 11.4 14.5 15.4 12.2 15.4 13.4 15.4 13.4 15.4 13.5 15.5 13.6 15.5 13.7 15.5 13.7 15.6 13.8 15.6 13.9 15.6 13.9 15.7 14 15.8 14 15.8 14.1 19.6 16.3 19.7 16.3 19.7 16.3 19.7 16.3 19.7 16.3 19.7 16.3 19.7 16.3 19.8 16.3 19.8 16.3 19.8 16.3 19.8 16.3 19.8 16.3 19.9 16.3 19.9 16.3 19.9 16.3 19.9 16.3 19.9 16.4 20 16.4 20 16.4 20 16.4 20 16.4 20 16.4 20.1 16.4 20.1 16.4 20.1 16.4 20.1 16.4 20.1 16.4 20.1 16.3 20.2 16.3 20.2 16.3 20.2 16.3 20.2 16.3 20.2 16.3 20.3 16.3 20.3 16.3 20.3 16.3 20.3 16.3 20.3 16.3 20.4 16.3 20.4 16.3 20.4 16.3 20.4 16.3 20.4 16.3 24.2 14.1 24.3 14 24.4 14 24.4 13.9 24.5 13.9 24.5 13.8ZM12.7 6.4 20 2.2 27.4 6.4 20 10.6Z"],
 }
 # One glyph per body role, shared by the factions; a role missing here shows its name only.
-const ROLES := {&"tank_usa": &"tank", &"tank_frc": &"tank", &"tank_china": &"tank", &"tank_china_gatling": &"rotary", &"tank_usa_heavy": &"heavy", &"tank_china_heavy": &"heavy", &"tank_frc_heavy": &"heavy", &"infantry": &"rifle", &"rocket_infantry": &"rocket", &"collector_truck": &"truck", &"bulldozer": &"dozer",
+const ROLES := {&"tank_usa": &"tank", &"tank_frc": &"tank", &"tank_china": &"tank", &"tank_china_gatling": &"rotary", &"tank_usa_heavy": &"heavy", &"tank_china_heavy": &"heavy", &"tank_frc_heavy": &"heavy", &"infantry": &"rifle", &"rocket_infantry": &"rocket", &"sapper": &"rifle", &"collector_truck": &"truck", &"bulldozer": &"dozer",
 	&"light_vehicle": &"scout", &"helicopter": &"heli", &"laborer": &"laborer"}
 # The Armed Pickup shares the Scout Car's body role but not its look (user, 2026-11-23).
 const KINDS := {"frc_light_vehicle": &"pickup"}

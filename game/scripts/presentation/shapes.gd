@@ -40,6 +40,8 @@ static func role(kind: String) -> StringName:
 static func _infantry_role(kind: String) -> StringName:
 	if kind.ends_with("_rocket_infantry"):
 		return &"rocket_infantry"
+	if kind.ends_with("_suicide_infantry"):
+		return &"sapper"
 	return &"laborer" if kind.ends_with("_builder") else &"infantry"
 
 static func _vehicle_role(kind: String) -> StringName:
@@ -85,6 +87,8 @@ static func _build_parts(role_name: StringName, detail: int, variant: int) -> Ar
 			found.append(_part(&"body", &"heading", _soldier() + [_prim(&"box", Vector3(-0.1, 0, 2.45), Vector3(0.06, 0.09, 0.45), SLOT_ROOF_DARK), _prim(&"box", Vector3(-0.1, 0, 2.9), Vector3(0.05, 0.11, 0.3), SLOT_SKIN)]))
 		&"rocket_infantry":
 			found.append(_part(&"body", &"heading", _soldier() + [_prim(&"box", Vector3(0, 0.11, 2.4), Vector3(0.3, 0.07, 0.7), SLOT_MACHINE)]))
+		&"sapper":
+			found.append(_part(&"body", &"heading", _soldier() + [_prim(&"box", Vector3(-0.14, 0, 1.7), Vector3(0.2, 0.3, 0.7), SLOT_ROOF_DARK), _prim(&"box", Vector3(0.12, 0.08, 2.3), Vector3(0.12, 0.12, 0.25), SLOT_MACHINE)]))
 		&"bulldozer":
 			found.append(_part(&"body", &"heading", [_prim(&"box", Vector3(-0.04, 0, 0), Vector3(0.56, 0.44, 2.5), SLOT_ROOF), _prim(&"box", Vector3(0.29, 0, 0), Vector3(0.1, 0.6, 2.5), SLOT_MACHINE)]))
 			found.append(_part(&"cab", &"heading", [_prim(&"box", Vector3(-0.1, 0, 2.5), Vector3(0.28, 0.32, 2), SLOT_ROOF_DARK)]))

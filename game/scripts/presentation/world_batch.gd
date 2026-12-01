@@ -50,7 +50,7 @@ const MUZZLE_LIFT := 16.0
 const MUZZLE_COLOR := Color("ffe680")
 const HIT_COLOR := Color("ff8a3c")
 const FADE_COLOR := Color("1c1a18")
-const INFANTRY_ROLES := [&"infantry", &"rocket_infantry", &"laborer"]
+const INFANTRY_ROLES := [&"infantry", &"rocket_infantry", &"sapper", &"laborer"]
 # The crate's pickup ring (P15 salvage round): white dashes on a dark under-stroke at the real reach; spent dashes dim.
 const CRATE_DASHES: int = 16
 const CRATE_DASH_SHARE: float = 0.58
@@ -311,6 +311,9 @@ func _append_effect(effect: Dictionary) -> void:
 	match effect.type:
 		&"muzzle": _append_quad(at + Vector2(0, -MUZZLE_LIFT), maxf(6.0 - age, 2.0), _quad_colors_for(MUZZLE_COLOR))
 		&"hit": _append_quad(at + Vector2(0, -8), 3.0 + age, _quad_colors_for(Color(HIT_COLOR, 1.0 - age / 6.0)))
+		&"blast":
+			_append_quad(at + Vector2(0, -6), 10.0 + 3.0 * age, _quad_colors_for(Color(HIT_COLOR, 1.0 - age / Director.BLAST_TICKS)))
+			_append_quad(at + Vector2(0, -6), maxf(12.0 - 2.0 * age, 2.0), _quad_colors_for(MUZZLE_COLOR))
 		&"fade": _append_quad(at, 9.0, _quad_colors_for(Color(FADE_COLOR, 0.6 * (1.0 - age / Director.FADE_TICKS))))
 		&"beam": _append_beam(_laser_origin(at, effect), Iso.world_to_plane(effect.to) + Vector2(0, -DASH_TO_LIFT), effect.get("shooter"), effect.age)
 		&"salvage": _append_salvage(at, age, effect.tier_up)

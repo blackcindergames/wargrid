@@ -3305,20 +3305,21 @@ func test_faction_guide_counters(runner) -> bool:
 	var pairs: int = 0
 	for faction: String in GuideModel.FACTIONS:
 		for kind: String in GuideModel.roster(faction):
-			if GuideModel.is_worker(kind):
+			if GuideModel.no_counters(kind):
 				var none: Dictionary = GuideModel.counters(kind)
-				runner.check(GuideModel.FACTIONS.all(func(f: String) -> bool: return none.beats[f].is_empty() and none.weak[f].is_empty()), "FG1 worker %s has no counters" % kind)
+				runner.check(GuideModel.FACTIONS.all(func(f: String) -> bool: return none.beats[f].is_empty() and none.weak[f].is_empty()), "FG1 worker or one-shot %s has no counters" % kind)
 				continue
 			var mine: Dictionary = GuideModel.counters(kind)
 			for other_faction: String in GuideModel.FACTIONS:
 				for other: String in GuideModel.roster(other_faction):
-					if GuideModel.is_worker(other): continue
+					if GuideModel.no_counters(other): continue
 					pairs += 1
 					var theirs: Dictionary = GuideModel.counters(other)
 					runner.check(mine.beats[other_faction].has(other) == theirs.weak[faction].has(kind), "FG1 %s beats %s exactly when %s lists it under Weak against" % [kind, other, other])
 	runner.check(pairs == 225, "FG1 225 combat pairs checked, got %d" % pairs)
 	runner.check(GuideModel.roster("usa") == ["usa_rifle_infantry", "usa_rocket_infantry", "usa_light_vehicle", "usa_tank", "usa_heavy_tank", "usa_builder", "usa_collector"], "FG1 USA roster cheapest first, workers last, got %s" % [GuideModel.roster("usa")])
-	runner.check(GuideModel.roster("frc").count("frc_builder") == 1 and GuideModel.roster("frc").size() == 6, "FG1 the Laborer builds and gathers: listed once, got %s" % [GuideModel.roster("frc")])
+	runner.check(GuideModel.roster("frc").count("frc_builder") == 1 and GuideModel.roster("frc").size() == 7, "FG1 the Laborer builds and gathers: listed once, got %s" % [GuideModel.roster("frc")])
+	runner.check(GuideModel.roster("frc").has("frc_suicide_infantry"), "FG1 the human-only Sapper is in the guide though no bot list has it")
 	var insurgent: Dictionary = GuideModel.counters("frc_rifle_infantry")
 	runner.check(insurgent.weak.usa.is_empty() and insurgent.closest_weak.usa == "" and insurgent.closest_weak.china == "china_tank", "FG1 the Insurgent's empty Weak against names the Rotary Gun Tank as closest, not the Rifleman it beats, got %s" % insurgent.closest_weak)
 	var rotary: Dictionary = GuideModel.counters("china_tank")
@@ -3344,7 +3345,7 @@ func test_faction_guide_counters(runner) -> bool:
 func test_counter_lines_match_damage(runner) -> bool:
 	for kind: String in Registry.units():
 		var line: String = HudModel.COUNTER_LINES.get(kind, "")
-		var armed: bool = not Registry.kind(kind).get("weapon", "").is_empty()
+		var armed: bool = not Registry.kind(kind).get("weapon", "").is_empty() and not GuideModel.one_shot(kind)
 		runner.check(not armed or INTENDED.has(kind), "CL1 %s has an intended row from its Zero Hour role" % kind)
 		runner.check(line == _counter_expected(kind), "CL1 %s reads the rule's '%s', got '%s'" % [kind, _counter_expected(kind), line])
 		runner.check(_refuted(kind, line).is_empty(), "CL1 every claim on %s's line holds, refuted %s" % [kind, _refuted(kind, line)])
