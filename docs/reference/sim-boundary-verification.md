@@ -1390,10 +1390,10 @@ Owed: the Deck rerun of the three worker runs (`team` load, the window of the SB
 Plan: [SB6 decision rows](../superpowers/plans/2026-11-29-sim-boundary-sb6.md) (branch `sb6-plan`). Task 1 and Task 3 only so far.
 
 ```text
-Resume record (updated 2026-11-30 night, B4 targeted round after fix round 2)
-Branch / base commit / working-tree state: sim-boundary-sb6 / 1b5ed323 / Task 3 committed in fbf789db and b229e8c9 (fix round 1); fix round 2 committed in 59e1d3a3; the B4 targeted round (tools/worker_ab.py, tools/test_worker_ab.py, this file) is uncommitted
+Resume record (updated 2026-12-01 evening, attended run start)
+Branch / base commit / working-tree state: sim-boundary-sb6 / 92a6c5fc (main 45f8043b merged; earlier merge 40de4a4e) / clean; plan revision 3 on sb6-plan bacc3786
 Last green task / next incomplete task: Task 1 and Task 3 / Task 2 (Web bench pages)
-Next exact action: Task 2; the plan's owner questions 1 to 8 are answered as written (user, 2026-11-29), so nothing waits for the owner before it
+Next exact action: Task 2; main since revision 3 removed DECK_NOTE from tools/perf_chart.py (Deck rows now via perf-history.csv and DECK_RATES) and moved History rows to performance-archive.md: Task 8 and G5 follow that
 ```
 
 **Task 1, entry checks (2026-11-30, base `1b5ed323`):**
