@@ -108,43 +108,15 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 | 💡 | Bots worth playing | Later |
 <!-- roadmap:end -->
 
+## Performance
+
 <!-- perf-table:begin -->
-Performance against the low-end budget (generated):
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/perf-overview-dark.svg">
+  <img alt="Steam Deck OLED · Firefox · 3v3 match with six bots, about 250 units. Frame rate 62 FPS, goal ≥ 57: met. Stutters (over 33 ms) 0.4/s, goal ≤ 1 per second: met. CPU, slowest frames 29.9 ms, limit 16.7 ms: not met." src="docs/images/perf-overview-light.svg" width="720">
+</picture>
 
-**Checked against the limit: 2 of 9 areas over budget**
-
-| Area | Status | Budget used | vs last run | As of |
-| --- | --- | --- | --- | --- |
-| **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 180% | 🔻 4% better | 2026-12-01 |
-| **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 105% | 🔻 3% better | 2026-12-01 |
-| Drawing the screen | 🟡 Close | █████████░ 90% | 🔻 1% better | 2026-12-01 |
-| Drawing the screen, big map (Ashfall) | 🟡 Close | ████████░░ 89% | 🔺 4% worse | 2026-12-01 |
-| Combat, normal fights | 🟢 OK | ███████░░░ 78% | 🔻 5% better | 2026-12-01 |
-| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 55% | 🔻 1% better | 2026-12-01 |
-| Unit movement | 🟢 OK | ████░░░░░░ 47% | 🔻 12% better | 2026-12-01 |
-| Unit movement, slowest moments | 🟢 OK | ████░░░░░░ 43% | 🔺 2% worse | 2026-12-01 |
-| Online play overhead | 🟢 OK | █░░░░░░░░░ 11% | ➖ same | 2026-12-01 |
-
-Percent of the limit for a low-end device, estimated from this Mac, except the Steam Deck rows, which are measured on the Deck (see the ledger for how). 🔺 = used more of the limit than last run. Small changes can be run-to-run noise. As of = when that area was last measured; areas drawn from rendered runs update only at milestone gates.
-
-The two Steam Deck rows are one goal. The 3v3 match ran at 62 frames per second there on 2026-12-01, but the CPU work behind a frame must fit in 16.7 ms on most frames (p95) and 33.3 ms on the slowest (p99); the planned worker thread is the route to that, not yet measured on this build.
-
-**Tracked, no route under the limit yet**
-
-These areas are over their limit and no known change brings them under it yet, so they show only how they move: the last run against the median of the three runs before it, with a change inside the run-to-run spread shown as same. Recent runs: one bar per run, oldest first; each step is about 5% above or below those runs' median. Stress = far more units than a real match; real 3v3 = a 3v3 team match measured on this Mac. Every limit is in the ledger.
-
-| Area | Latest on this Mac | Recent runs → | vs recent runs | As of |
-| --- | --- | --- | --- | --- |
-| Background upkeep, huge crowds (stress) | mean 2.10 ms | ▄▄▄▄▄▄▄▄ | 🔺 2% slower | 2026-12-01 |
-| Combat, huge battles (stress) | p95 3.17 ms | ▄▄▄▄▄▄▄▄ | ➖ same, +1% (noise ±41%) | 2026-12-01 |
-| Background upkeep, armies on the move (stress) | mean 1.46 ms | ▅▄▄▄▄▄▄▅ | 🔺 4% slower | 2026-12-01 |
-| Combat, big armies in the open (stress) | p95 1.98 ms | ▄▄▄▄▄▄▄▄ | ➖ same | 2026-12-01 |
-| Combat, big armies packed close (stress) | p95 1.89 ms | ▄▄▄▄▄▄▆▄ | ➖ same, +2% (noise ±41%) | 2026-12-01 |
-| 3v3 match, background upkeep (real 3v3) | mean 1.09 ms | ▅▄▄▄▄▄▅▄ | ➖ same | 2026-12-01 |
-| 3v3 match, simulation (real 3v3) | p95 2.42 ms | ▄▄▅▄▄▄▂▂ | 🔻 12% faster | 2026-12-01 |
-| 3v3 match, bots and simulation (real 3v3) | p95 2.81 ms | ▅▄▅▄▄▄▂▂ | 🔻 9% faster | 2026-12-01 |
-
-Details: [performance ledger](docs/reference/performance.md).
+[Performance details](docs/reference/performance.md)
 <!-- perf-table:end -->
 
 ## How it's built

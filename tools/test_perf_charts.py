@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
+from xml.etree import ElementTree
 
 sys.path.insert(0, str(Path(__file__).parent))
 
@@ -83,8 +84,14 @@ def mv(label: str, p95: str, **kw: str) -> dict[str, str]:
     return row(label=label, metric="movement_tick", scenario="open", p95_ms=p95, **kw)
 
 
-def deck(label: str, p95: str, p99: str, **kw: str) -> dict[str, str]:
-    return row(label=label, machine="deck-firefox", metric="frame_cpu", scenario="team", p95_ms=p95, p99_ms=p99, **kw)
+def deck(label: str, p95: str, p99: str, scenario: str = "team", **kw: str) -> dict[str, str]:
+    return row(label=label, machine="deck-firefox", metric="frame_cpu", scenario=scenario, p95_ms=p95, p99_ms=p99, **kw)
+
+
+P15_DECK = [
+    deck("Deck frame goal main P15", p95, p99, date="2026-12-01", commit="b6950a59", run=str(i + 1))
+    for i, (p95, p99) in enumerate((("29.66", "34.42"), ("29.9", "34.74"), ("29.98", "34.8")))
+]
 
 
 class PerfChartTest(unittest.TestCase):
@@ -165,7 +172,7 @@ class PerfChartTest(unittest.TestCase):
         with (d / "h.csv").open("w", newline="") as handle:
             w = csv.DictWriter(handle, perf_record.COLUMNS)
             w.writeheader()
-            w.writerows(data or [mv("a", "1.0")])
+            w.writerows(data or [mv("a", "1.0"), *P15_DECK])
         return [
             "--csv",
             str(d / "h.csv"),
@@ -210,12 +217,16 @@ class PerfChartTest(unittest.TestCase):
             self.assertIn("| Unit movement |", ledger_text)
             self.assertIn("Details:", ledger_text)
             self.assertIn("movement p95:", ledger_text)
-            self.assertIn("Performance against the low-end budget (generated):", readme_text)
-            self.assertIn("| Unit movement |", readme_text)
+            self.assertIn('srcset="docs/images/perf-overview-dark.svg"', readme_text)
+            self.assertNotIn("| Unit movement |", readme_text)
+            svgs = {t: (Path(tmp) / "docs/images" / f"perf-overview-{t}.svg").read_text() for t in perf_chart.THEMES}
+            self.assertIn("62 FPS", svgs["light"])
             self.assertTrue(readme_text.startswith("top\n") and readme_text.endswith("bottom\n"))
             self.assertEqual(perf_chart.main(args), 0)
             self.assertEqual((Path(tmp) / "l.md").read_text(), ledger_text)
             self.assertEqual((Path(tmp) / "r.md").read_text(), readme_text)
+            for t, text in svgs.items():
+                self.assertEqual((Path(tmp) / "docs/images" / f"perf-overview-{t}.svg").read_text(), text)
 
     def table_row(self, rows: list[dict[str, str]], name: str) -> str:
         return next(
@@ -234,65 +245,6 @@ class PerfChartTest(unittest.TestCase):
         self.assertEqual(perf_chart.status_table([mv("a", "1.0")]).splitlines()[0], "**Nothing over budget**")
         self.assertIn(perf_chart.CAPTION, perf_chart.status_table(rows))
 
-    def test_readme_checked_rows_are_the_nine(self) -> None:
-        self.assertEqual(
-            [x.name for x in perf_chart.PASS_FAIL],
-            [
-                "Unit movement",
-                "Unit movement, slowest moments",
-                "Combat, normal fights",
-                "Combat, normal fights, slowest moments",
-                "Drawing the screen",
-                "Drawing the screen, big map (Ashfall)",
-                "Online play overhead",
-                "Steam Deck in Firefox, 3v3 match: CPU time per frame",
-                "Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments",
-            ],
-        )
-
-    def test_readme_block_layout(self) -> None:
-        rows = [
-            mv("a", "2.73"),
-            row(label="a", metric="combat_tick", scenario="hordes300", p95_ms="2.9"),
-            row(label="a", metric="plumbing", scenario="combat_hordes300:profile", mean_ms="1.93"),
-        ]
-        lines = perf_chart._readme_block(rows).splitlines()
-        expected = [
-            "Performance against the low-end budget (generated):",
-            "**Checked against the limit: 1 of 1 areas over budget**",
-            "| Area | Status | Budget used | vs last run | As of |",
-        ]
-        self.assertEqual([x for x in lines if x][:3], expected)
-        keep = [x for x in lines if x]
-        at = keep.index(perf_chart.CAPTION) - 1
-        self.assertTrue(keep[at].startswith("| **Unit movement** |"))
-        self.assertEqual(
-            keep[at + 1 : at + 5],
-            [
-                perf_chart.CAPTION,
-                perf_chart.TREND_HEAD,
-                perf_chart.TREND_INTRO,
-                "| Area | Latest on this Mac | Recent runs → | vs recent runs | As of |",
-            ],
-        )
-        tracked = keep[at + 6 : -1]
-        self.assertEqual(len(tracked), 2)
-        self.assertTrue(tracked[0].startswith("| Background upkeep, huge crowds (stress) |"))
-        self.assertTrue(tracked[1].startswith("| Combat, huge battles (stress) |"))
-        self.assertEqual(keep[-1], "Details: [performance ledger](docs/reference/performance.md).")
-        for text in keep[at + 1 :]:
-            for banned in ("\U0001f534", "% of"):
-                self.assertNotIn(banned, text)
-
-    def test_readme_block_names_a_busy_host_once_when_every_tracked_run_was_busy(self) -> None:
-        busy = [
-            row(label="a", metric="combat_tick", scenario="hordes300", p95_ms="2.9", load="3.0"),
-            row(label="a", metric="plumbing", scenario="combat_hordes300:profile", mean_ms="1.93", load="3.0"),
-        ]
-        self.assertEqual(perf_chart._readme_block(busy).count("busy host"), 1)
-        mixed = [busy[0], {**busy[1], "load": "1.0"}]
-        self.assertNotIn("every tracked area", perf_chart._readme_block(mixed))
-
     def test_deck_rows_feed_only_the_deck_lines(self) -> None:
         p95, p99 = (next(x for x in perf_chart.LINES if x.title == t) for t in ("deck frame p95", "deck frame p99"))
         rows = [deck("d", "30.88", "35.86"), mv("a", "1.0")]
@@ -309,16 +261,6 @@ class PerfChartTest(unittest.TestCase):
         self.assertTrue(self.table_row(rows, name).startswith(f"| **{name}** | \U0001f534 Over |"))
         self.assertTrue(self.table_row(rows, f"{name}, slowest moments").startswith("| **"))
         self.assertEqual(perf_chart.status_table(rows).splitlines()[0], "**2 of 2 areas over budget**")
-        block = perf_chart._readme_block(rows)
-        self.assertIn("**Checked against the limit: 2 of 2 areas over budget**", block)
-        self.assertNotIn("Not measured yet", block)
-        self.assertIn(perf_chart.DECK_NOTE, block)
-        without_deck = perf_chart._readme_block([mv("a", "1.0")])
-        self.assertNotIn("Not measured yet", without_deck)
-        self.assertNotIn(perf_chart.DECK_NOTE, without_deck)
-
-    def test_readme_headline_when_nothing_checked_is_over(self) -> None:
-        self.assertIn("**Checked against the limit: nothing over budget**", perf_chart._readme_block([mv("a", "1.0")]))
 
     def test_ledger_keeps_every_verdict(self) -> None:
         rows = [
@@ -410,167 +352,11 @@ class PerfChartTest(unittest.TestCase):
                 perf_chart.main(args)
             self.assertEqual((Path(tmp) / "l.md").read_text(), good)
             self.assertEqual((Path(tmp) / "r.md").read_text(), readme)
-            self.assertEqual(sorted(p.name for p in Path(tmp).iterdir()), ["h.csv", "l.md", "r.md"])
+            self.assertEqual(sorted(p.name for p in Path(tmp).rglob("*") if p.is_file()), ["h.csv", "l.md", "r.md"])
 
     def test_table_busy_suffix(self) -> None:
         busy = self.table_row([mv("a", "1.0", load="3.1")], "Unit movement")
         self.assertTrue(busy.endswith("\U0001f195 first run (busy host) | 2026-11-09 |"))
-
-    def pl(self, label: str, mean: float, **kw: str) -> dict[str, str]:
-        return row(label=label, metric="plumbing", scenario="combat_hordes300:profile", mean_ms=str(mean), **kw)
-
-    def trend_line(self, name: str = "Background upkeep, huge crowds (stress)") -> perf_chart.Line:
-        return next(t for t in perf_chart.TRENDS if t.name == name)
-
-    def trend(self, rows: list[dict[str, str]]) -> str | None:
-        cells = perf_chart.trend_cells(rows, self.trend_line())
-        return None if cells is None else cells[2]
-
-    def vs(self, rows: list[dict[str, str]], line: perf_chart.Line) -> str | None:
-        cells = perf_chart.trend_cells(rows, line)
-        return None if cells is None else cells[2]
-
-    def trend_all(self, rows: list[dict[str, str]]) -> tuple[str, str, str] | None:
-        return perf_chart.trend_cells(rows, self.trend_line())
-
-    def test_trend_against_median_of_last_three(self) -> None:
-        rows = [
-            self.pl("a", 0.5, date="2026-11-01"),
-            self.pl("b", 1.3, date="2026-11-02"),
-            self.pl("c", 1.0, date="2026-11-03"),
-            self.pl("d", 1.1, date="2026-11-04"),
-            self.pl("e", 1.21, date="2026-11-05"),
-        ]
-        self.assertEqual(self.trend(rows), "\U0001f53a 10% slower")
-
-    def test_trend_skips_other_methods(self) -> None:
-        rows = [
-            self.pl("b", 1.0, date="2026-11-02"),
-            self.pl("c", 9.0, date="2026-11-03", method="pre-P1"),
-            self.pl("d", 1.1, date="2026-11-04"),
-            self.pl("e", 1.21, date="2026-11-05"),
-        ]
-        self.assertEqual(self.trend(rows), "\U0001f53a 21% slower")
-
-    def test_trend_inside_noise_reads_same(self) -> None:
-        line = self.trend_line("Combat, huge battles (stress)")
-
-        def combat(label: str, p95: str, date: str) -> dict[str, str]:
-            return row(label=label, date=date, metric="combat_tick", scenario="hordes300", p95_ms=p95)
-
-        base = [combat("a", "2.90", "2026-11-01"), combat("b", "2.90", "2026-11-02"), combat("c", "2.90", "2026-11-03")]
-        self.assertEqual(
-            self.vs([*base, combat("d", "3.90", "2026-11-04")], line), "\u2796 same, +34% (noise \u00b141%)"
-        )
-        self.assertEqual(
-            perf_chart.trend_cells([*base, combat("d", "4.21", "2026-11-04")], line),
-            ("p95 4.21 ms", "\u2584\u2584\u2584\u2588", "\U0001f53a 45% slower"),
-        )
-
-    def test_trend_without_noise_rounds_to_same(self) -> None:
-        first = self.pl("a", 1.0, date="2026-11-01")
-        same = self.trend([first, self.pl("b", 1.004, date="2026-11-02")])
-        self.assertIsNotNone(same)
-        assert same is not None
-        self.assertEqual(same, "\u2796 same")
-        self.assertEqual(self.trend([first, self.pl("b", 0.98, date="2026-11-02")]), "\U0001f53b 2% faster")
-
-    def test_trend_first_runs(self) -> None:
-        self.assertEqual(self.trend_all([self.pl("a", 1.0)]), ("mean 1.00 ms", "\u2584", "\U0001f195 first run"))
-        rows = [self.pl("a", 5.0, date="2026-11-01", method="pre-P1"), self.pl("b", 1.0, date="2026-11-02")]
-        self.assertEqual(self.trend_all(rows), ("mean 1.00 ms", "\u2584", "\u26a0\ufe0f method changed"))
-        self.assertIsNone(self.trend([]))
-
-    def test_trend_cells_never_mention_budget_or_limit(self) -> None:
-        runs = [
-            [self.pl("a", 1.0, date="2026-11-01"), self.pl("b", 1.21, date="2026-11-02")],
-            [self.pl("a", 1.0, date="2026-11-01"), self.pl("b", 1.004, date="2026-11-02")],
-            [self.pl("a", 1.0)],
-            [self.pl("a", 5.0, method="pre-P1", date="2026-11-01"), self.pl("b", 1.0, date="2026-11-02")],
-        ]
-        for rows in runs:
-            cells = self.trend_all(rows)
-            assert cells is not None
-            for cell in cells:
-                self.assertNotRegex(cell.lower(), r"budget|limit|% of")
-        busy_runs = [
-            [self.pl("a", 1.0, load="3.1")],
-            [self.pl("a", 5.0, method="pre-P1", date="2026-11-01"), self.pl("b", 1.0, load="3.1")],
-            [self.pl("a", 1.0, date="2026-11-01"), self.pl("b", 1.004, load="3.1")],
-            [self.pl("a", 1.0, date="2026-11-01"), self.pl("b", 1.21, load="3.1")],
-        ]
-        for rows in busy_runs:
-            busy = self.trend(rows)
-            assert busy is not None
-            self.assertTrue(busy.endswith(" (busy host)"), busy)
-        self.assertEqual(self.trend([self.pl("a", 1.0)]), "\U0001f195 first run")
-
-    def test_trend_sparkline(self) -> None:
-        def spark(values: list[float], methods: dict[int, str] | None = None) -> str:
-            rows = [
-                self.pl(str(i), v, date=f"2026-11-{i + 1:02d}", method=(methods or {}).get(i, "P1"))
-                for i, v in enumerate(values)
-            ]
-            cells = self.trend_all(rows)
-            assert cells is not None
-            return cells[1]
-
-        rising = spark([1.0, 2.0, 3.0, 4.0])
-        self.assertEqual(rising[0], "\u2581")
-        self.assertEqual(rising[-1], "\u2588")
-        self.assertEqual(list(rising), sorted(rising))
-        self.assertEqual(spark([1.0, 1.0, 1.0]), "\u2584\u2584\u2584")
-        self.assertEqual(spark([9.0, 1.0, 2.0], {0: "pre-P1"}), "\u2584\u2588")
-        self.assertEqual(spark([100.0, 101.0, 99.0]), "\u2584\u2584\u2584")
-        self.assertEqual(spark([100.0, 103.0, 97.0]), "\u2584\u2585\u2583")
-        self.assertEqual(len(spark([float(i + 1) for i in range(12)])), 8)
-
-    def test_trend_zero_baseline_is_first_run(self) -> None:
-        rows = [self.pl("a", 0.0, date="2026-11-01"), self.pl("b", 1.0, date="2026-11-02")]
-        self.assertEqual(self.trend(rows), "\U0001f195 first run")
-
-    def test_trend_at_exactly_the_noise_limit_reads_same(self) -> None:
-        line = self.trend_line("Combat, huge battles (stress)")
-
-        def combat(label: str, p95: str, date: str) -> dict[str, str]:
-            return row(label=label, date=date, metric="combat_tick", scenario="hordes300", p95_ms=p95)
-
-        base = combat("a", "2.00", "2026-11-01")
-        # 2.814 / 2.00 is exactly +40.7 %, the combat stress NOISE_PCT, in floating point too.
-        self.assertEqual(
-            self.vs([base, combat("b", "2.814", "2026-11-02")], line), "\u2796 same, +41% (noise \u00b141%)"
-        )
-        self.assertEqual(self.vs([base, combat("b", "2.815", "2026-11-02")], line), "\U0001f53a 41% slower")
-        self.assertEqual(self.vs([base, combat("b", "1.185", "2026-11-02")], line), "\U0001f53b 41% faster")
-
-    def team_rows(self) -> list[dict[str, str]]:
-        team, pump = "team_match:profile", "team_match_pump:profile"
-        return [
-            row(label="a", metric="step", scenario=team, p95_ms="2.176", mean_ms="1.344"),
-            row(label="a", metric="team_tick", scenario=team, p95_ms="2.861", mean_ms="1.54"),
-            row(label="a", metric="plumbing", scenario=team, mean_ms="1.12"),
-            row(label="a", metric="step", scenario=pump, p95_ms="7.0", mean_ms="7.0"),
-            row(label="a", metric="team_tick", scenario=pump, p95_ms="7.5", mean_ms="7.5"),
-            row(label="a", metric="plumbing", scenario=pump, mean_ms="6.0"),
-        ]
-
-    def goal_trend(self, title: str) -> str | None:
-        cells = perf_chart.trend_cells(self.team_rows(), next(g for g in perf_chart.GOAL if g.title == title))
-        return None if cells is None else cells[0]
-
-    def test_goal_sim_line_reads_team_match_step(self) -> None:
-        self.assertEqual(self.goal_trend("3v3 sim p95"), "p95 2.18 ms")
-
-    def test_goal_bots_line_reads_team_match_team_tick(self) -> None:
-        self.assertEqual(self.goal_trend("3v3 bots + sim p95"), "p95 2.86 ms")
-
-    def test_goal_upkeep_line_reads_team_match_plumbing_mean(self) -> None:
-        self.assertEqual(self.goal_trend("3v3 upkeep"), "mean 1.12 ms")
-
-    def test_other_machines_never_feed_the_trend(self) -> None:
-        rows = [self.pl("a", 1.0, date="2026-11-01"), self.pl("b", 5.0, date="2026-11-02", machine="deck")]
-        self.assertEqual(len(perf_chart.series(rows, self.trend_line())), 1)
-        self.assertEqual(self.trend_all(rows), ("mean 1.00 ms", "\u2584", "\U0001f195 first run"))
 
     def test_goal_lines_judged_against_their_limits(self) -> None:
         rows = [row(label="a", metric="team_tick", scenario="team_match:profile", p95_ms="2.861")]
@@ -598,6 +384,98 @@ class PerfChartTest(unittest.TestCase):
         )
         self.assertEqual(perf_chart.BUSY_LOAD, 2.5)
         self.assertEqual(perf_chart.CLOSE_PCT, 85)
+
+
+class DeckOverviewTest(unittest.TestCase):
+    def view(self, fps: float = 61.72, long_per_s: float = 0.40, cpu_p95: float = 29.9) -> perf_chart.Overview:
+        return perf_chart.deck_overview(P15_DECK)._replace(fps=fps, long_per_s=long_per_s, cpu_p95=cpu_p95)
+
+    def test_latest_deck_label_median_of_its_runs(self) -> None:
+        older = deck("Deck frame goal main", "40.0", "50.0", date="2026-11-22", commit="d5a60035")
+        off_deck = row(label="x", date="2026-12-09", metric="frame_cpu", scenario="team", p95_ms="1.0")
+        other_load = deck("y", "1.0", "1.0", date="2026-12-09", scenario="late")
+        shuffled = [P15_DECK[2], mv("a", "1.0"), P15_DECK[0], off_deck, other_load, P15_DECK[1], older]
+        view = perf_chart.deck_overview(shuffled)
+        self.assertEqual(view, perf_chart.Overview(61.72, 0.40, 29.9, 250, 3, "2026-12-01", "b6950a59"))
+
+    def test_missing_deck_data_refused(self) -> None:
+        with self.assertRaisesRegex(ValueError, "no Steam Deck"):
+            perf_chart.deck_overview([mv("a", "1.0")])
+        with self.assertRaisesRegex(ValueError, "DECK_RATES"):
+            perf_chart.deck_overview([*P15_DECK, deck("new Deck run", "20.0", "30.0", date="2026-12-09")])
+
+    def test_new_deck_label_without_rates_updates_only_the_ledger(self) -> None:
+        good, readme = f"{perf_chart.BEGIN}\n{perf_chart.END}\n", f"{perf_chart.PT_BEGIN}\n{perf_chart.PT_END}\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            args = PerfChartTest().make_docs(
+                tmp, good, readme, [*P15_DECK, deck("new Deck run", "20.0", "30.0", date="2026-12-09")]
+            )
+            self.assertEqual(perf_chart.main(args), 1)
+            self.assertEqual((Path(tmp) / "r.md").read_text(), readme)
+            self.assertFalse((Path(tmp) / "docs").exists())
+            self.assertIn("Steam Deck in Firefox", (Path(tmp) / "l.md").read_text())
+
+    def test_measured_p15_overview(self) -> None:
+        svg = perf_chart.overview_svg(self.view(), "light")
+        for text in (
+            "62 FPS \u2713",
+            "0.4/s \u2713",
+            "29.9 ms \u2717",
+            "build b6950a59",
+            "median of 3 runs",
+            "about 250 units",
+        ):
+            self.assertIn(text, svg)
+        self.assertEqual([b.passed for b in perf_chart.bars(self.view())], [True, True, False])
+
+    def test_goal_boundaries(self) -> None:
+        at_goal = self.view(fps=57.0, long_per_s=1.0, cpu_p95=16.7)
+        self.assertEqual([b.passed for b in perf_chart.bars(at_goal)], [True, True, True])
+        missed = self.view(fps=56.9, long_per_s=1.01, cpu_p95=16.71)
+        self.assertEqual([b.passed for b in perf_chart.bars(missed)], [False, False, False])
+        svg = perf_chart.overview_svg(missed, "dark")
+        self.assertNotIn(perf_chart.THEMES["dark"]["good"], svg)
+        self.assertIn(perf_chart.THEMES["dark"]["bad"], svg)
+        self.assertNotIn(perf_chart.THEMES["light"]["bad"], svg)
+        self.assertIn("57 FPS \u2717", svg)
+
+    def test_far_over_limit_bar_is_not_clipped(self) -> None:
+        cpu = perf_chart.bars(self.view(cpu_p95=80.0))[2]
+        svg = "\n".join(perf_chart._bar_svg(cpu, 0, perf_chart.THEMES["light"]))
+        self.assertIn(f'width="{perf_chart.BAR_W / 1.15:.1f}"', svg)
+        self.assertIn(f'x1="{perf_chart.BAR_X + perf_chart.BAR_W * 16.7 / 92:.1f}"', svg)
+
+    def test_readme_block_pairs_both_themes_with_alt_text(self) -> None:
+        view = self.view()
+        block = perf_chart.readme_block(view)
+        alt = perf_chart.overview_alt(view)
+        self.assertIn(f'alt="{alt}" src="docs/images/perf-overview-light.svg"', block)
+        self.assertIn('media="(prefers-color-scheme: dark)" srcset="docs/images/perf-overview-dark.svg"', block)
+        self.assertIn("CPU, slowest frames 29.9 ms, limit 16.7 ms: not met", alt)
+        for theme in perf_chart.THEMES:
+            svg = perf_chart.overview_svg(view, theme)
+            self.assertIn(f"<title>{alt}</title>", svg)
+            ElementTree.fromstring(svg)
+        odd = perf_chart.overview_svg(view._replace(commit='<a&"b>'), "light")
+        self.assertIn("build &lt;a&amp;&quot;b&gt;", odd)
+        ElementTree.fromstring(odd)
+
+    def test_goals_and_rates_match_the_ledger(self) -> None:
+        ref = Path(__file__).resolve().parent.parent / "docs" / "reference"
+        text = "".join(f.read_text() for f in ref.glob("performance*.md"))
+        self.assertIn(
+            "CPU p95 \u2264 16.7 ms, CPU p99 \u2264 33.3 ms, \u2265 57 frames per second, \u2264 1 long frame per second",
+            text,
+        )
+        self.assertEqual(
+            (perf_chart.DECK_GOAL_FPS, perf_chart.DECK_GOAL_LONG_PER_S, perf_chart.DECK_P95.target_ms),
+            (57.0, 1.0, 16.7),
+        )
+        for label, rates in perf_chart.DECK_RATES.items():
+            (history,) = [x for x in text.splitlines() if f"label `{label}`" in x]
+            self.assertRegex(history, rf"(?<!long )frames per second {rates.fps:.2f} \[")
+            self.assertIn(f"long frames per second {rates.long_per_s:.2f} [", history)
+            self.assertIn("units in the simulation", history)
 
 
 class PerfRecordTest(unittest.TestCase):
@@ -909,6 +787,9 @@ class AutoRecordTest(unittest.TestCase):
     def test_generated_files_do_not_make_tree_dirty(self) -> None:
         (self.repo / "README.md").write_text("changed")
         (self.repo / "docs" / "reference" / "performance.md").write_text("changed")
+        (self.repo / "docs" / "reference" / "performance-archive.md").write_text("changed")
+        (self.repo / "docs" / "images").mkdir(parents=True, exist_ok=True)
+        (self.repo / "docs" / "images" / "perf-overview-dark.svg").write_text("changed")
         self.assertEqual(self.auto()[0], 0)
         self.assertEqual(len(self.labels()), 2)
 
@@ -998,6 +879,7 @@ class RunBenchmarkTest(unittest.TestCase):
             writer = csv.DictWriter(handle, perf_record.COLUMNS, lineterminator="\n")
             writer.writeheader()
             writer.writerow(row(label="seed", metric="movement_tick", scenario="open", p95_ms="1.0", source="seed"))
+            writer.writerows(P15_DECK)
         self.stub = Path(tmp.name) / "stub"
         self.stub.mkdir()
         for name, text in _stub_outputs().items():
@@ -1036,7 +918,7 @@ class RunBenchmarkTest(unittest.TestCase):
         result = self.run_script()
         self.assertEqual(result.returncode, 0)
         self.assertIn("not recording", result.stdout)
-        self.assertEqual({r["label"] for r in read_rows(self.csv)}, {"seed"})
+        self.assertEqual({r["label"] for r in read_rows(self.csv)}, {"seed", P15_DECK[0]["label"]})
         self.assertNotEqual(readme.read_bytes(), before)
 
     def test_chart_failure_after_record_is_warning_only(self) -> None:
