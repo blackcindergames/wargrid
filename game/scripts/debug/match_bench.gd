@@ -6,6 +6,9 @@ const SimPump = preload("res://scripts/match/sim_pump.gd")
 const ScreenScene = preload("res://scenes/match_bench_screen.tscn")
 const TimingStats = preload("res://scripts/debug/timing_stats.gd")
 const GraphicsSettings = preload("res://scripts/presentation/graphics_settings.gd")
+const AudioSettings = preload("res://scripts/presentation/audio_settings.gd")
+const AUTO_PROFILE: String = "user://match_bench_auto.cfg"
+const KEYS: Dictionary = {"driver": "driver", "load": "load", "deadline-s": "deadline", "deadline": "deadline", "quality": "quality", "physics_cap": "physics_cap", "physics-cap": "physics_cap", "smooth": "smooth", "online_cadence": "online_cadence", "online-cadence": "online_cadence", "holds": "holds", "fault": "fault"}
 const FAST_FORWARD_TICKS_PER_FRAME: int = 30
 const IDLE_FRAMES: int = 91
 const DIGEST_EVERY: int = 300
@@ -17,13 +20,15 @@ var _quality: String = "high"
 var _smooth: bool = true
 var _cadence: bool = false
 var _holds := Vector2i.ZERO
+var _lines: PackedStringArray = []
+var _screen: Node
 
 func _ready() -> void:
 	var params: Dictionary = _params()
 	var arms: PackedStringArray = str(params.driver).split(",")
 	var loads: PackedStringArray = str(params.load).split(",")
 	var build: String = _build()
-	print("WORKER BENCH engine=%s os=%s export=%s load=%s arms=%s build=%s window=%d+%d path=simpump" % [Engine.get_version_info().string, OS.get_name(), "threads" if OS.has_feature("threads") else "nothreads", ",".join(loads), ",".join(arms), build, BenchLoads.WARMUP, BenchLoads.WINDOW])
+	_emit("WORKER BENCH engine=%s os=%s export=%s load=%s arms=%s build=%s window=%d+%d path=simpump" % [Engine.get_version_info().string, OS.get_name(), "threads" if OS.has_feature("threads") else "nothreads", ",".join(loads), ",".join(arms), build, BenchLoads.WARMUP, BenchLoads.WINDOW])
 	for load_name: String in loads:
 		if not BenchLoads.LOADS.has(load_name): return _finish("WORKER BENCH FAILED unknown load " + load_name, 1)
 	for arm: String in arms:
@@ -32,7 +37,9 @@ func _ready() -> void:
 	for switch: String in ["smooth", "online_cadence"]:
 		if not ["on", "off"].has(str(params[switch])): return _finish("WORKER BENCH FAILED %s must be on or off, not %s" % [switch, params[switch]], 1)
 	_quality = str(params.quality)
-	if not ["high", "low"].has(_quality): return _finish("WORKER BENCH FAILED quality must be high or low, not " + _quality, 1)
+	if not ["high", "low", "auto"].has(_quality): return _finish("WORKER BENCH FAILED quality must be high, low or auto, not " + _quality, 1)
+	# A bench-only settings file, so auto starts from a fresh profile and never touches a player's settings.
+	if _quality == "auto": AudioSettings.path = AUTO_PROFILE
 	var cap: String = str(params.physics_cap)
 	if not cap.is_empty():
 		if not cap.is_valid_int() or int(cap) < 1: return _finish("WORKER BENCH FAILED physics_cap must be a whole number of at least 1, not " + cap, 1)
@@ -45,7 +52,7 @@ func _ready() -> void:
 	_cadence = params.online_cadence == "on"
 	# Headless has no vsync; the cap keeps the frame loop from spinning, so the line's frames_per_s is the observed cadence.
 	if DisplayServer.get_name() == "headless": Engine.max_fps = 60
-	print("WORKER BENCH CONFIG quality=%s smooth=%s online_cadence=%s holds=%s max_fps=%d max_physics_steps_per_frame=%d%s" % [_quality, params.smooth, params.online_cadence, params.holds, Engine.max_fps, Engine.max_physics_steps_per_frame, "" if not cap.is_empty() else " (untouched)"])
+	_emit("WORKER BENCH CONFIG quality=%s smooth=%s online_cadence=%s holds=%s max_fps=%d max_physics_steps_per_frame=%d%s" % [_quality, params.smooth, params.online_cadence, params.holds, Engine.max_fps, Engine.max_physics_steps_per_frame, "" if not cap.is_empty() else " (untouched)"])
 	get_tree().create_timer(float(params.deadline)).timeout.connect(func() -> void: _finish("WORKER BENCH TIMEOUT", 3))
 	var idle_ms: float = await _idle_frame_ms()
 	if _terminal: return
@@ -59,6 +66,11 @@ func _ready() -> void:
 	_finish("WORKER BENCH DONE", 0)
 
 func _run(load_name: String, arm: String, run: int, build: String, idle_ms: float) -> String:
+	var pick: Dictionary = {"quality": GraphicsSettings.LOW if _quality == "low" else GraphicsSettings.HIGH, "p95_ms": null}
+	if _quality == "auto":
+		pick = await _auto_pick(load_name, arm)
+		if _terminal: return ""
+		if pick.has("failed"): return str(pick.failed)
 	var live: RefCounted = BenchLoads.create(load_name)
 	var start: int = BenchLoads.start_tick(load_name)
 	while live.tick() < start:
@@ -80,13 +92,16 @@ func _run(load_name: String, arm: String, run: int, build: String, idle_ms: floa
 	screen.start_tick = start
 	screen.smooth = _smooth
 	screen.quality_param = _quality
-	screen.quality = GraphicsSettings.LOW if _quality == "low" else GraphicsSettings.HIGH
+	screen.quality = pick.quality
+	screen.auto_pick_p95 = pick.p95_ms
 	screen.online_cadence = _cadence
 	screen.holds = _holds
 	SimPump.force_mode_for_test(arm)
 	add_child(screen)
 	SimPump.force_mode_for_test("")
+	_screen = screen
 	if driver.sim_mode() != arm: return "the pump runs %s, not %s" % [driver.sim_mode(), arm]
+	_emit("QUALITY run=%d param=%s used=%s smooth_setting=%s interpolating=%s auto_pick_p95_ms=%s max_physics_steps_per_frame=%d" % [run, _quality, "high" if pick.quality == GraphicsSettings.HIGH else "low", screen._view._smooth, screen._view._interpolating(), pick.p95_ms, Engine.max_physics_steps_per_frame])
 	var result: Dictionary = await screen.finished
 	_report(screen.digests, result, run, idle_ms)
 	screen.queue_free()
@@ -94,13 +109,37 @@ func _run(load_name: String, arm: String, run: int, build: String, idle_ms: floa
 	await get_tree().process_frame
 	return str(result.failed)
 
+# The game's own pick on a fresh profile at the load's first tick (a fresh player's match start), before the fast-forward.
+func _auto_pick(load_name: String, arm: String) -> Dictionary:
+	DirAccess.remove_absolute(AudioSettings.path)
+	if GraphicsSettings.load_quality() != -1: return {"failed": "auto profile not fresh: " + AudioSettings.path}
+	var driver := OfflineDriver.new(1)
+	driver.bots = BenchLoads.bots(load_name)
+	var screen: Node = ScreenScene.instantiate()
+	screen.driver = driver
+	screen.bench_sim = BenchLoads.create(load_name)
+	screen.load_name = load_name
+	screen.pick_only = true
+	SimPump.force_mode_for_test(arm)
+	add_child(screen)
+	SimPump.force_mode_for_test("")
+	_screen = screen
+	var pick: Dictionary = await screen.finished
+	screen.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if _terminal: return pick
+	_emit("AUTO PICK load=%s quality=%s p95_ms=%.3f threshold_ms=%.1f decided_at_tick=%d started_by_game=%s stored=%d headless=%s" % [load_name, "high" if pick.quality == GraphicsSettings.HIGH else "low", pick.p95_ms, GraphicsSettings.AUTO_LOW_P95_MS, pick.tick, pick.started_by_game, GraphicsSettings.load_quality(), DisplayServer.get_name() == "headless"])
+	if GraphicsSettings.load_quality() != pick.quality: return {"failed": "auto pick did not store its choice"}
+	return pick
+
 func _report(digests: PackedStringArray, result: Dictionary, run: int, idle_ms: float) -> void:
-	print("RUN %d arm=%s" % [run, result.arm])
+	_emit("RUN %d arm=%s" % [run, result.arm])
 	var first: int = result.start_tick - result.start_tick % DIGEST_EVERY
 	for entry: String in digests:
 		var tick: int = int(entry.split(" ")[0])
-		if tick >= first and tick <= result.end_tick: print("DIGEST tick=%s %s" % Array(entry.split(" ")))
-	print("WORKER RUN " + JSON.stringify(result.merged({"smooth_param": "on" if _smooth else "off", "refresh_hz": DisplayServer.screen_get_refresh_rate(), "idle_frame_ms": idle_ms})))
+		if tick >= first and tick <= result.end_tick: _emit("DIGEST tick=%s %s" % Array(entry.split(" ")))
+	_emit("WORKER RUN " + JSON.stringify(result.merged({"smooth_param": "on" if _smooth else "off", "refresh_hz": DisplayServer.screen_get_refresh_rate(), "idle_frame_ms": idle_ms})))
 
 # Median frame interval with nothing loaded.
 func _idle_frame_ms() -> float:
@@ -115,19 +154,38 @@ func _idle_frame_ms() -> float:
 	return TimingStats.summary(intervals).p50
 
 func _params() -> Dictionary:
-	var params: Dictionary = {"driver": "inline", "load": "team", "deadline": 3000, "quality": "high", "physics_cap": "", "smooth": "on", "online_cadence": "off", "holds": "off"}
-	for arg: String in OS.get_cmdline_user_args():
-		var parts: PackedStringArray = arg.trim_prefix("--").split("=", true, 1)
+	if OS.has_feature("web"): return parse_pairs(str(JavaScriptBridge.eval("location.search")).trim_prefix("?").split("&"))
+	var pairs := PackedStringArray()
+	for arg: String in OS.get_cmdline_user_args(): pairs.append(arg.trim_prefix("--"))
+	return parse_pairs(pairs)
+
+static func parse_pairs(pairs: PackedStringArray) -> Dictionary:
+	var params: Dictionary = {"driver": "inline", "load": "team", "deadline": 3000, "quality": "high", "physics_cap": "", "smooth": "on", "online_cadence": "off", "holds": "off", "fault": ""}
+	for pair: String in pairs:
+		var parts: PackedStringArray = pair.split("=", true, 1)
 		if parts.size() < 2: continue
-		var key: String = {"driver": "driver", "load": "load", "deadline-s": "deadline", "deadline": "deadline", "quality": "quality", "physics_cap": "physics_cap", "physics-cap": "physics_cap", "smooth": "smooth", "online_cadence": "online_cadence", "online-cadence": "online_cadence", "holds": "holds"}.get(parts[0], "")
+		var key: String = KEYS.get(parts[0], "")
 		if not key.is_empty(): params[key] = parts[1]
 	return params
 
 func _build() -> String:
 	return FileAccess.get_file_as_string("res://build_commit.txt").strip_edges() if FileAccess.file_exists("res://build_commit.txt") else "none"
 
+func _emit(line: String) -> void:
+	print(line)
+	_lines.append(line)
+
 func _finish(line: String, code: int) -> void:
 	if _terminal: return
 	_terminal = true
-	print(line)
-	SimPump.finish_quit(get_tree(), code)
+	_emit(line)
+	if not OS.has_feature("web"): return SimPump.finish_quit(get_tree(), code)
+	_post_result()
+	if is_instance_valid(_screen): _screen.queue_free()
+
+# The page stays open: quitting would race the POST. The screen is freed after it so a stuck worker stops burning the Deck.
+func _post_result() -> void:
+	var http := HTTPRequest.new()
+	add_child(http)
+	var body: String = "\n".join(_lines) + "\ncross_origin_isolated=" + str(JavaScriptBridge.eval("crossOriginIsolated")) + "\nUA " + str(JavaScriptBridge.eval("navigator.userAgent")) + "\n"
+	http.request(str(JavaScriptBridge.eval("location.origin")) + "/result", ["Content-Type: text/plain"], HTTPClient.METHOD_POST, body)
