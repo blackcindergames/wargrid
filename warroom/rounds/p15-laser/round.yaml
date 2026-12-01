@@ -1,4 +1,5 @@
 # yaml-language-server: $schema=../round.schema.json
+closed: 2026-12-01
 title: 'P15 Laser: the beam that shoots down a rocket'
 intro: >-
   The owner on the Heavy Tank's point-defence laser (user, 2026-11-30): "the rocket style is okay, but
