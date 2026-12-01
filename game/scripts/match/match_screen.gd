@@ -716,12 +716,12 @@ func _take_results(state: Dictionary) -> void:
 			_last_result_sequence = result.sequence
 
 # A kind row narrows the selection to its kind; with Shift it drops that kind.
-func _select_kind(kind: String, shift: bool) -> void:
+func _select_kind(kinds: Array, shift: bool) -> void:
 	if not orders.takes_orders(): return
 	var units: RefCounted = shown_state.units
 	orders.selected_ids.assign(orders.selected_ids.filter(func(id: int) -> bool:
 		var i: int = units.index_of(id)
-		return (i != -1 and units.kinds[units.kind[i]] == kind) != shift))
+		return (i != -1 and kinds.has(units.kinds[units.kind[i]])) != shift))
 	_reshow()
 
 func _hud_selection() -> Dictionary:
@@ -829,6 +829,7 @@ func _collect_note(note: SimPump.Note) -> void:
 	_ensure_sound()
 	_sound.collect_step(note.tick, note.events, note.results)
 	_visuals.collect_step(note.tick, note.events, note.results)
+	hud.salvaged(note.events)
 
 func _play_again() -> void:
 	if driver.can_restart(): _restart()

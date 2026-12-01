@@ -36,6 +36,7 @@ FOOTPRINTS = (
     ("factory", 3),
     ("command_center", 3),
     ("defence", 1),
+    ("heavy_factory", 3),
 )
 # Mirror BUILD_EDGE_MARGIN in definitions.gd and the supply_center supply_clearance in usa.gd; keep in step.
 EDGE_MARGIN = 1

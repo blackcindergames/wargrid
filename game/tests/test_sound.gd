@@ -14,7 +14,7 @@ const Fixture = preload("res://tests/combat_fixture.gd")
 const OnlineTests = preload("res://tests/test_online_scene.gd")
 
 func cases() -> Array[Callable]:
-	return [test_catch_up_collects_every_step, test_collect_step_copies, test_stalled_tick_is_collected_once, test_event_accessors_are_live, test_every_weapon_and_kind_has_a_cue, test_cue_by_weapon_then_damage_type, test_tier_picks_weapon, test_shared_weapons_split_by_faction, test_missing_licensed_plays_today, test_licensed_resolves, test_burst_file_holds, test_rifle_burst_plays_once_per_burst, test_splash_weapons_add_impact, test_death_cues, test_death_uses_previous_snapshot, test_unknown_dead_object_is_skipped, test_limits_and_cap, test_far_shot_takes_no_voice, test_mass_death_batch, test_container_burst, test_placement_and_errors, test_hole_and_site_are_not_placements, test_setup_phase_is_silent, test_stalled_tick_is_silent, test_first_shot_after_restart_is_heard, test_scenes_boot_with_sound, test_bus_layout, test_update_drains_pending, test_click_after_leaving_tree_is_silent]
+	return [test_catch_up_collects_every_step, test_collect_step_copies, test_stalled_tick_is_collected_once, test_event_accessors_are_live, test_every_weapon_and_kind_has_a_cue, test_cue_by_weapon_then_damage_type, test_tier_picks_weapon, test_shared_weapons_split_by_faction, test_missing_licensed_plays_today, test_licensed_resolves, test_burst_file_holds, test_rifle_burst_plays_once_per_burst, test_splash_weapons_add_impact, test_laser_intercept_cue, test_salvage_pickup_cue, test_death_cues, test_death_uses_previous_snapshot, test_unknown_dead_object_is_skipped, test_limits_and_cap, test_far_shot_takes_no_voice, test_mass_death_batch, test_container_burst, test_placement_and_errors, test_hole_and_site_are_not_placements, test_setup_phase_is_silent, test_stalled_tick_is_silent, test_first_shot_after_restart_is_heard, test_scenes_boot_with_sound, test_bus_layout, test_update_drains_pending, test_click_after_leaving_tree_is_silent]
 
 func test_catch_up_collects_every_step(runner) -> bool:
 	var suite = OnlineTests.new()
@@ -105,7 +105,9 @@ func _cues(requests: Array[Dictionary]) -> Array:
 	return requests.map(func(request: Dictionary) -> String: return request.cue)
 
 func test_every_weapon_and_kind_has_a_cue(runner) -> bool:
+	for weapon: String in Shared.WEAPONS: runner.check(Cues.SHOT_BY_WEAPON.has(weapon), "SD5 %s has its own SHOT_BY_WEAPON row, not the damage-type fallback" % weapon)
 	for weapon: String in Shared.WEAPONS: runner.check(Cues.shot_cue(weapon) != "", "SD5 %s has a shot cue, got ''" % weapon)
+	runner.check(Cues.shot_cue("twin_gun", "china") == "china_cannon" and Cues.shot_cue("scrap_gun_2", "frc") == "frc_cannon", "SD5 the Twin-Gun fires the China cannon, the Scrap guns the FRC cannon")
 	var kinds: Array[String] = Registry.units() + Registry.buildings()
 	for kind in kinds:
 		var tiers: Array = Registry.kind(kind).get("weapon_tiers", [])
@@ -203,6 +205,32 @@ func _death_request(kind: String, building: bool, extra: Dictionary = {}) -> Dic
 	_feed(director, 1, [_death(1, 5)])
 	var got: Array[Dictionary] = director.update(_state([]))
 	return got[0] if not got.is_empty() else {}
+
+func test_laser_intercept_cue(runner) -> bool:
+	var state := _state([_unit(1, "usa_rocket_infantry", 2, Vector2(5, 5)), _unit(2, "usa_tank", 1, Vector2(9, 9)), _unit(3, "usa_heavy_tank", 1, Vector2(9, 11)), _unit(4, "usa_rocket_infantry", 2, Vector2(6, 5)), _unit(5, "usa_heavy_tank", 1, Vector2(11, 9))])
+	var director = _director(state)
+	# The simulation appends every intercept of a volley before its shots (Combat.fire).
+	var cut := func(laser: int, shooter: int) -> Dictionary: return {"type": "intercept", "tick": 1, "defender_id": laser, "attacker_id": shooter, "target_id": 2, "at": [8.0, 8.0]}
+	var shot := func(shooter: int) -> Dictionary: return {"type": "shot", "tick": 1, "attacker_id": shooter, "target_id": 2, "damage": 0, "splash": false, "impact": false}
+	_feed(director, 1, [cut.call(3, 1), cut.call(5, 4), shot.call(1), shot.call(4)])
+	var got: Array[Dictionary] = director.update(state)
+	runner.check(_cues(got) == ["laser", "laser", "launch", "launch"] and got[0].position == Vector2(9, 11) and got[1].position == Vector2(11, 9), "SD18 in the simulation's order the lasers sound at their Heavy Tanks first, then each cancelled rocket's launch, no impact, got %s" % [_cues(got)])
+	runner.check(Cues.CUES.laser.sound == Cues.CUES.carbine.sound and Cues.CUES.laser.pitch > Cues.CUES.carbine.pitch and Cues.CUES.laser.shares == "carbine", "SD18 the laser reuses the carbine file, higher, sharing its voices")
+	return true
+
+func _salvage(unit: int, credits: int) -> Dictionary:
+	return {"type": "salvage", "tick": 1, "unit_id": unit, "tier": 1 if credits == 0 else 2, "credits": credits}
+
+# Zero Hour plays SalvageUpgrade or CrateMoney at the unit, to its owner only.
+func test_salvage_pickup_cue(runner) -> bool:
+	var state := _state([_unit(1, "frc_heavy_tank", 1, Vector2(5, 5)), _unit(2, "frc_tank", 1, Vector2(7, 5)), _unit(3, "frc_tank", 2, Vector2(9, 9))])
+	var director = _director(state)
+	_feed(director, 1, [_salvage(1, 0), _salvage(2, 40), _salvage(3, 0)])
+	var got: Array[Dictionary] = director.update(state)
+	runner.check(_cues(got) == ["salvage", "salvage_credits"] and got[0].position == Vector2(5, 5) and got[1].position == Vector2(7, 5), "SD19 an own tier-up and an own credits crate each sound at the unit, the enemy's pickup is silent, got %s" % [got])
+	runner.check(Cues.CUES.salvage_credits.shares == "salvage" and Cues.CUES.salvage.sound == "salvage_upgrade" and Cues.CUES.salvage_credits.sound == "salvage_credits" and Cues.CUES.salvage_credits.gain_db < Cues.CUES.salvage.gain_db, "SD19 each pickup has its own file apart from the team ping, credits below the tier-up, sharing their voices")
+	runner.check(ResourceLoader.exists("res://audio/sfx/salvage_upgrade.wav") and ResourceLoader.exists("res://audio/sfx/salvage_credits.wav"), "SD19 both salvage wavs ship")
+	return true
 
 func test_death_cues(runner) -> bool:
 	runner.check(_death_request("usa_rifle_infantry", false).get("cue") == "infantry_death", "SD10 infantry")

@@ -63,11 +63,13 @@ func test_lab_roles_mapped(runner) -> bool:
 		"usa_tank": &"tank_usa", "china_tank": &"tank_china_gatling", "china_light_vehicle": &"tank_china", "frc_tank": &"tank_frc",
 		"usa_builder": &"bulldozer", "china_builder": &"bulldozer",
 		"usa_rifle_infantry": &"infantry", "china_rifle_infantry": &"infantry", "frc_rifle_infantry": &"infantry",
-		"usa_rocket_infantry": &"rocket_infantry", "china_rocket_infantry": &"rocket_infantry", "frc_rocket_infantry": &"rocket_infantry", "frc_builder": &"laborer",
+		"usa_rocket_infantry": &"rocket_infantry", "china_rocket_infantry": &"rocket_infantry", "frc_rocket_infantry": &"rocket_infantry", "frc_builder": &"laborer", "frc_suicide_infantry": &"sapper",
 		"usa_power_plant": &"power_plant", "china_power_plant": &"power_plant",
 		"usa_factory": &"war_factory", "china_factory": &"war_factory", "frc_factory": &"war_factory",
 		"usa_supply_center": &"supply_depot", "china_supply_center": &"supply_depot", "frc_supply_center": &"supply_depot",
 		"usa_defence": &"defence_usa", "china_defence": &"defence_china", "frc_defence": &"defence_frc",
+		"usa_heavy_tank": &"tank_usa_heavy", "china_heavy_tank": &"tank_china_heavy", "frc_heavy_tank": &"tank_frc_heavy",
+		"usa_heavy_factory": &"heavy_factory", "china_heavy_factory": &"heavy_factory", "frc_heavy_factory": &"heavy_factory",
 	}
 	for kind: String in expected:
 		runner.check(Shapes.role(kind) == expected[kind], "SH7 %s maps to %s" % [kind, expected[kind]])
@@ -133,6 +135,8 @@ func test_no_kind_uses_default_role(runner) -> bool:
 	for kind in Definitions.units() + Definitions.buildings():
 		var role: StringName = Shapes.role(kind)
 		runner.check(role != &"default_vehicle" and role != &"default_building", "SH10 %s has a class role (%s)" % [kind, role])
+	for kind in Definitions.units():
+		runner.check(Shapes.role(kind) != &"light_vehicle" or kind.ends_with("_light_vehicle"), "SH10 %s does not fall back to the Scout Car's body" % kind)
 	runner.check(Shapes.role("usa_collector") == &"helicopter", "SH10 helicopter role")
 	runner.check(Shapes.parts(&"helicopter", 1)[1].angle == &"fixed", "SH10 rotor is a fixed-angle part")
 	runner.check(Shapes.parts(&"defence_china", 1)[1].name == &"turret", "SH10 gatling tower turret")
@@ -166,6 +170,8 @@ func test_unit_heights(runner) -> bool:
 			runner.check(is_equal_approx(_max_lift(role, detail), 4.5 * Z), "SH12 %s detail %d is 15.75 px tall, got %f" % [role, detail, _max_lift(role, detail)])
 	runner.check(is_equal_approx(_max_lift(&"war_factory", 1), 14.0 * Z), "SH12 factory roof 49 px")
 	runner.check(is_equal_approx(_max_lift(&"barracks", 0), 6.0 * Z), "SH12 barracks 21 px")
+	runner.check(_max_lift(&"tank_china_heavy", 1) > 3.0 * Z + 1.0, "SH12 the Twin-Gun is visibly taller than the line tanks, got %f" % _max_lift(&"tank_china_heavy", 1))
+	runner.check(_max_lift(&"heavy_factory", 1) > _max_lift(&"war_factory", 1) + 7.0, "SH12 the heavy building towers over the factory, got %f" % _max_lift(&"heavy_factory", 1))
 	return true
 
 func _extent(part: Dictionary) -> Vector2:
@@ -216,6 +222,11 @@ func test_infantry_narrow_with_head(runner) -> bool:
 			runner.check(prims.size() == 3 and prims.all(func(prim: Dictionary) -> bool: return prim.size.x <= 0.16), "SH16 %s is three cylinders at most 0.16 wide" % role)
 			runner.check(prims[1].slot == Shapes.SLOT_OWNER_FLAT and prims[0].slot == Shapes.SLOT_SIDE_DARK, "SH16 %s has a full owner colour torso over dark legs" % role)
 			runner.check(is_equal_approx(prims[2].offset.z, 3.2) and is_equal_approx(prims[2].size.z, 1.3) and prims[2].size.x < prims[1].size.x and prims[2].slot == Shapes.SLOT_SKIN, "SH16 %s detail %d has a narrower light head" % [role, detail])
+	var sapper: Array = Shapes.parts(&"sapper", 1)[0].prims
+	var owner: Array = sapper.filter(func(prim: Dictionary) -> bool: return prim.slot == Shapes.SLOT_OWNER_FLAT)
+	runner.check(sapper[0].slot == Shapes.SLOT_SIDE_DARK and owner.size() == 3 and sapper.all(func(prim: Dictionary) -> bool: return prim.offset.x >= 0.0), "SH16 the Sapper is round C's robot: dark legs, owner collar and two shoulder plates, nothing on its back")
+	runner.check(sapper.any(func(prim: Dictionary) -> bool: return prim.slot == Shapes.SLOT_SKIN and prim.offset == Shapes.SAPPER_CORE), "SH16 the Sapper's cream core sits where the glow is drawn")
+	runner.check(is_equal_approx(_max_lift(&"sapper", 1), 3.9 * Z), "SH16 the Sapper robot is 13.65 px tall, as round C drew it, got %f" % _max_lift(&"sapper", 1))
 	return true
 
 func _first_and_last(mesh: Dictionary, slot: int) -> Vector2i:

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../round.schema.json
+closed: 2026-12-01
+title: 'P15 Laser: the beam that shoots down a rocket'
+intro: >-
+  The owner on the Heavy Tank's point-defence laser (user, 2026-11-30): "the rocket style is okay, but
+  the laser is terrible"; on 2026-12-01 the owner brought a new direction, option D, to judge before any
+  build (user). Every picture is drawn at the game's own pixel size with the game's colours and shapes:
+  the USA Heavy Tank, today's rocket, a teal and a pink army, on sand and on the dark ground. Judge at True
+  100 % (View, then Fit 100, or Large). Step controls: Zoom, Far zoom size, Play (four still beats or a
+  loop), Teal player, and for D its Flash colour and Fragment. Nothing here has been watched in the game at
+  game speed. Decided for you (reversible): • the rocket stays as it is today; • A, B and C share one
+  burst and aftermath, so they judge the beam; • D follows the handoff's first-pass values. Sizes and
+  timings are in the numbers table beside each picture. A neutral answer records no winner, and the build
+  waits for your note.
+advisory: false
+steps: [beam]
+render:
+  page: docs/images/p15-laser/source/laser.html
+  w: 1280
+  h: 720
+  hash: pic={state}
+controls:
+  fit: true
+  cvd: true

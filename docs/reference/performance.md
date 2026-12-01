@@ -7,41 +7,41 @@ Status: **UPDATE 2026-11-11 (PERFORMANCE NEXT, see the History rows at the end):
 
 | Area | Status | Budget used | vs last run | As of |
 | --- | --- | --- | --- | --- |
-| **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 224% | ➖ same | 2026-12-01 |
+| **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 228% | 🔺 2% worse | 2026-12-01 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 188% | 🆕 first run | 2026-11-22 |
-| **Combat, huge battles** | 🔴 Over | ██████████▶ 173% | ➖ same | 2026-12-01 |
-| **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 170% | ➖ same | 2026-12-01 |
-| **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 155% | ➖ same | 2026-12-01 |
-| **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 152% | ➖ same | 2026-12-01 |
-| **3v3 match, background upkeep (real 3v3)** | 🔴 Over | ██████████▶ 120% | ➖ same | 2026-12-01 |
+| **Combat, huge battles** | 🔴 Over | ██████████▶ 175% | 🔺 1% worse | 2026-12-01 |
+| **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 157% | 🔺 2% worse | 2026-12-01 |
+| **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 156% | 🔻 8% better | 2026-12-01 |
+| **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 134% | 🔻 12% better | 2026-12-01 |
+| **3v3 match, background upkeep (real 3v3)** | 🔴 Over | ██████████▶ 124% | 🔺 4% worse | 2026-12-01 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 108% | 🆕 first run | 2026-11-22 |
-| Drawing the screen | 🟢 OK | ████████░░ 82% | 🔻 4% better | 2026-11-30 |
-| Drawing the screen, big map (Ashfall) | 🟢 OK | ███████░░░ 77% | 🔻 2% better | 2026-11-30 |
-| Combat, normal fights | 🟢 OK | ███████░░░ 75% | ➖ same | 2026-12-01 |
-| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 55% | ➖ same | 2026-12-01 |
-| Unit movement | 🟢 OK | ████░░░░░░ 47% | 🔺 1% worse | 2026-12-01 |
-| Unit movement, slowest moments | 🟢 OK | ████░░░░░░ 43% | 🔺 1% worse | 2026-12-01 |
-| Online play overhead | 🟢 OK | █░░░░░░░░░ 11% | ➖ same | 2026-12-01 |
+| Drawing the screen | 🟡 Close | █████████░ 90% | 🔺 11% worse (busy host) | 2026-12-01 |
+| Drawing the screen, big map (Ashfall) | 🟡 Close | ████████░░ 85% | 🔺 10% worse (busy host) | 2026-12-01 |
+| Combat, normal fights | 🟢 OK | ████████░░ 82% | 🔺 9% worse | 2026-12-01 |
+| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 56% | 🔺 1% worse | 2026-12-01 |
+| Unit movement | 🟢 OK | █████░░░░░ 53% | 🔺 11% worse | 2026-12-01 |
+| Unit movement, slowest moments | 🟢 OK | ████░░░░░░ 42% | 🔻 1% better | 2026-12-01 |
+| Online play overhead | 🟢 OK | █░░░░░░░░░ 11% | 🔺 4% worse | 2026-12-01 |
 
 Percent of the limit for a low-end device, estimated from this Mac, except the Steam Deck rows, which are measured on the Deck (see the ledger for how). 🔺 = used more of the limit than last run. Small changes can be run-to-run noise. As of = when that area was last measured; areas drawn from rendered runs update only at milestone gates.
 
 Details:
 
-- movement p95: 47% of budget (auto 7908fecc, 2026-12-01), 1% slower than Sim boundary review fixes (worst vs worst); run-to-run spread up to 50%
-- movement p99: 43% of budget (auto 7908fecc, 2026-12-01), 1% slower than Sim boundary review fixes (worst vs worst); run-to-run spread up to 50%
-- combat gated p95: 75% of budget (auto 7908fecc, 2026-12-01), unchanged vs Sim boundary review fixes (worst vs worst); run-to-run spread up to 58%
-- combat gated p99: 55% of budget (auto 7908fecc, 2026-12-01), unchanged vs Sim boundary review fixes (worst vs worst); run-to-run spread up to 58%
-- combat stress p95: 173% of budget, exceeded (auto 7908fecc, 2026-12-01), unchanged vs Sim boundary review fixes (worst vs worst); run-to-run spread up to 41%
-- plumbing, movement layouts: 155% of budget, exceeded (auto 7908fecc, 2026-12-01), unchanged vs Sim boundary review fixes (worst vs worst); run-to-run spread not measured
-- plumbing, horde: 224% of budget, exceeded (auto 7908fecc, 2026-12-01), unchanged vs Sim boundary review fixes (worst vs worst); run-to-run spread not measured
-- rendered tick-frame p95: 82% of budget (P24 camera, zoom 0.445, 2026-11-30), 4% faster than P24 camera (worst vs worst); run-to-run spread not measured
-- Ashfall tick-frame p95: 77% of budget (P24 camera, zoom 0.445, 2026-11-30), 2% faster than P24 camera (worst vs worst); run-to-run spread not measured
-- lockstep p99: 11% of budget (auto 7908fecc, 2026-12-01), unchanged vs Sim boundary review fixes (worst vs worst); run-to-run spread not measured
+- movement p95: 53% of budget (P15 first new units, 2026-12-01), 11% slower than auto 7908fecc (worst vs worst); run-to-run spread up to 50%
+- movement p99: 42% of budget (P15 first new units, 2026-12-01), 1% faster than auto 7908fecc (worst vs worst); run-to-run spread up to 50%
+- combat gated p95: 82% of budget (P15 first new units, 2026-12-01), 9% slower than auto 7908fecc (worst vs worst); run-to-run spread up to 58%
+- combat gated p99: 56% of budget (P15 first new units, 2026-12-01), 1% slower than auto 7908fecc (worst vs worst); run-to-run spread up to 58%
+- combat stress p95: 175% of budget, exceeded (P15 first new units, 2026-12-01), 1% slower than auto 7908fecc (worst vs worst); run-to-run spread up to 41%
+- plumbing, movement layouts: 157% of budget, exceeded (P15 first new units, 2026-12-01), 2% slower than auto 7908fecc (worst vs worst); run-to-run spread not measured
+- plumbing, horde: 228% of budget, exceeded (P15 first new units, 2026-12-01), 2% slower than auto 7908fecc (worst vs worst); run-to-run spread not measured
+- rendered tick-frame p95: 90% of budget (P15 first new units, 2026-12-01), 11% slower than P24 camera, zoom 0.445 (worst vs worst); run-to-run spread not measured, busy host (load 3.1)
+- Ashfall tick-frame p95: 85% of budget (P15 first new units, 2026-12-01), 10% slower than P24 camera, zoom 0.445 (worst vs worst); run-to-run spread not measured, busy host (load 3.1)
+- lockstep p99: 11% of budget (P15 first new units, 2026-12-01), 4% slower than auto 7908fecc (worst vs worst); run-to-run spread not measured
 - deck frame p95: 188% of budget, exceeded (Deck frame goal main, 2026-11-22), no previous run; run-to-run spread not measured
 - deck frame p99: 108% of budget, exceeded (Deck frame goal main, 2026-11-22), no previous run; run-to-run spread not measured
-- 3v3 upkeep: 120% of budget, exceeded (auto 7908fecc, 2026-12-01), unchanged vs Sim boundary review fixes (worst vs worst); run-to-run spread not measured
-- 3v3 sim p95: 152% of budget, exceeded (auto 7908fecc, 2026-12-01), unchanged vs Sim boundary review fixes (worst vs worst); run-to-run spread not measured
-- 3v3 bots + sim p95: 170% of budget, exceeded (auto 7908fecc, 2026-12-01), unchanged vs Sim boundary review fixes (worst vs worst); run-to-run spread not measured
+- 3v3 upkeep: 124% of budget, exceeded (P15 first new units, 2026-12-01), 4% slower than auto 7908fecc (worst vs worst); run-to-run spread not measured
+- 3v3 sim p95: 134% of budget, exceeded (P15 first new units, 2026-12-01), 12% faster than auto 7908fecc (worst vs worst); run-to-run spread not measured
+- 3v3 bots + sim p95: 156% of budget, exceeded (P15 first new units, 2026-12-01), 8% faster than auto 7908fecc (worst vs worst); run-to-run spread not measured
 <!-- perf-charts:end -->
 
 ## Target device (measured 2026-11-06)
@@ -650,3 +650,7 @@ Interpolation is now its own Esc-menu toggle ("Smooth movement", saved; default 
 - **Default config (interpolation on, High) exceeds the Ashfall guard**: the earlier winners rows (frame p95 3.56-4.76 against 3.3) stand for it.
 - Headless: `sh tools/run_benchmark.sh` exit 0, 10 `BUDGET PASS`, `BENCHMARK PASSED 2`, `COMBAT BENCHMARK PASSED 10`, `LOCKSTEP BENCHMARK PASSED 1`. Test `BM18` checks that the benchmark view has interpolation off, tracks no poses and rebuilds nothing in `advance_frame`.
 - No budget, ceiling or guard loosened.
+
+**P15 rendered A/B (2026-12-01, branch `p15-first-new-units` `fb6737b2` against its base `main` `50c3be56`, back to back, rendered benchmark, interpolation off):** both `RENDERED BENCHMARK PASSED 4`. The "(busy host)" tag on the P15 rendered rows comes from the load read when the log was recorded, not during the run; the owner's machine was otherwise idle (user, 2026-12-01). Tick p95 per layout, base to branch: open 2.19 to 2.59, dense 2.19 to 2.41, ashfall 2.36 to 2.54, horde 5.47 to 5.79, team2v2 2.41 to 2.56 ms. Frame p95: open 0.67 to 0.45, dense 1.53 to 1.55, team2v2 2.13 to 2.16; ashfall 0.66 to 2.10 is its known bimodal sample (78k against 115k frames, as the 2026-11-21 rerun). The headless profile A/B places the growth in drawing, not the simulation: `view.objects` +13 to 15 %, `view.batch` +5 to 7 %, `step` about +1.5 %. Inside every budget; a trim is part of P15's last fix round.
+
+**P15 drawing trim (2026-12-01, P15 last fix round working tree over `30455520`, headless `run_profile.sh` back to back on an otherwise idle host, load 1.1 to 1.4):** the `view.objects` growth was the per-unit tier copy in `WorldBatch.write_unit_item` (`item.tier` written and `Shapes.TIERED_ROLES.has(role)` checked for every unit on every refresh; a micro-benchmark over 190 units put it at 0.024 ms a refresh, the whole growth). The kind's tier mode is now decided once per kind in `kind_info`, so a kind without salvage tiers skips both; `shown_crates` returns before its player scan when there are no crates. Look and tests unchanged. `view.objects` mean, base `main` → branch before → after, ms: movement_open 0.235 → 0.269 → 0.256, large_196 0.282 → 0.322 → 0.307, combat_hordes300 0.265 → 0.304 → 0.289, team_match 0.217 → 0.235 → 0.227, so +13 to 15 % becomes +5 to 9 %; the rest is the one per-unit check of the cached mode. `view.batch` moved within noise (movement_open 1.049 → 1.045, team_match 0.773 → 0.771; `view.build` +0.5 to 1.7 %, inside run-to-run spread): the core-glow role check, the dashed edge on shot streaks and the crate items are each one compare per item or only drawn in combat and were left alone.

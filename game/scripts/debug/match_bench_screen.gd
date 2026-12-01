@@ -177,7 +177,7 @@ func _collect_note(note: SimPump.Note) -> void:
 	if _open and not _done:
 		for event: Dictionary in note.events:
 			if event.type == "shot": _shots += 1
-			else: _deaths += 1
+			elif event.type == "death": _deaths += 1
 		for result: Dictionary in note.results:
 			if result.get("ok", false): _commands += 1
 		_bot_commands += note.bot_commands.size()

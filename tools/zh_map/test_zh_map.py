@@ -198,6 +198,7 @@ class PlaceTest(unittest.TestCase):
             ("factory", 3),
             ("command_center", 3),
             ("defence", 1),
+            ("heavy_factory", 3),
         ):
             x, y = first["slots"][kind]
             footprints.append({(i, j) for i in range(x, x + size) for j in range(y, y + size)})

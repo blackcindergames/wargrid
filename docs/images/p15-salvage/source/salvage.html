@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wargrid P15 salvage</title>
+<link rel="stylesheet" href="../../hud-v5/source/hud.css">
+<style>
+body{margin:0;background:#08090a;overflow:hidden}
+#err{position:fixed;left:0;right:0;top:0;z-index:9;background:#b3261e;color:#fff;font:600 14px ui-monospace,Menlo,monospace;padding:8px 14px;white-space:pre-wrap}
+#err:empty{display:none}
+#stage{position:relative;width:1280px;height:720px;overflow:hidden;transform-origin:0 0}
+#stage canvas{position:absolute;left:0;top:0}
+.lab0{position:absolute;font:600 12px/1.2 "Public Sans",Arial,sans-serif;color:#dfe7ec;background:rgba(8,9,10,.72);padding:3px 7px;letter-spacing:.02em;white-space:nowrap;z-index:2}
+.hud{--text:#eef3f5;--muted:#93a5b0;--bg:#121c24;--line:#2e3f4b;--btn:#223241;--panel2:#26384a;--well:#0c141a;--sel:#60e5ed;--amber:#f7c871;--you:#628ffa;--warn:#f47b6c;--ff:'Public Sans',Arial,sans-serif;--r:0;--k:1;width:1280px;height:720px;pointer-events:none}
+.hud .pips{display:flex;gap:3px;align-items:center;flex:none}
+.hud .pips i{display:block;width:7px;height:7px;box-shadow:inset 0 0 0 1px var(--muted)}
+.hud .pips i.on{background:var(--text);box-shadow:none}
+.hud .krow .pips{margin-right:2px}
+.hud .rt{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.hud .pulse{box-shadow:inset 0 0 0 2px var(--sel)}
+</style>
+</head>
+<body>
+<div id="err"></div>
+<div id="stage"><canvas id="c" width="1280" height="720"></canvas><div class="hud" id="hud"></div></div>
+<script>
+addEventListener('error', (e) => { document.getElementById('err').textContent += e.message + '\n'; });
+</script>
+<script src="../../map-art/source/draw.js"></script>
+<script src="salvage-shapes.js"></script>
+<script>
+'use strict';
+// Draws the P15 salvage round (warroom/rounds/p15-salvage): #pic=<state>&zoom=0.5|1|2&timer=dim|blink[&scale=2].
+const PICKED = (() => { const x = new XMLHttpRequest(); x.open('GET', '../../map-art/shapes-picked.json', false); x.send(); return JSON.parse(x.responseText); })();
+const LINE = {}; PICKED.shapes.forEach((s) => { LINE[s.id] = s; }); PICKED.extras.forEach((s) => { LINE[s.id] = s; });
+const P = new URLSearchParams(location.hash.slice(1));
+const state = P.get('pic') || 'crate-b', zoom = +(P.get('zoom') || 1), scale = +(P.get('scale') || 1), timer = P.get('timer') === 'blink' ? 'blink' : 'dim';
+const S = window.SALVAGE;
+const OWNER = PICKED.palette.owner_base[0];
+const GROUNDS = { sand: '#a88e5c', dark: '#7b7566' };
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16));
+const toHex = (a) => '#' + a.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const shade = (h, k) => toHex(hex(h).map((v) => v * k));
+const lum = (h) => { const [r, g, b] = hex(h).map((c) => c / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const contrast = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+const SLOTS = [OWNER, shade(OWNER, 0.75), PICKED.palette.side, PICKED.palette.side_dark, '#8098a5', '#2a2c2e', OWNER, '#d8c8ae'];
+const MARK = '#ffffff', UNDER = '#0b1016', SELECT = '#8cff87', TODAY_SQUARE = '#e8c547';
+const HEALTH = '#5cc85a';
+const REACH = 0.6788225099390855; // definitions/shared.gd SALVAGE_CRATE.radius: the ring sits on the real reach
+const DASHES = 16;
+
+const cv = document.getElementById('c'), stage = document.getElementById('stage'), hudEl = document.getElementById('hud');
+cv.width = 1280 * scale; cv.height = 720 * scale; cv.style.width = '1280px'; cv.style.height = '720px';
+stage.style.transform = `scale(${scale})`;
+const g = cv.getContext('2d'); g.scale(scale, scale);
+
+function label(text, x, y, cls = 'lab0') { const d = document.createElement('div'); d.className = cls; d.textContent = text; d.style.left = x + 'px'; d.style.top = y + 'px'; stage.appendChild(d); return d; }
+
+// A band of ground cells around (cx0, cy0) on screen; items sit at half-cell screen offsets u = cx - cy, v = cx + cy.
+function band(top, h, ground, z) {
+  const cx0 = 640, cy0 = top + h / 2;
+  g.save(); g.beginPath(); g.rect(0, top, 1280, h); g.clip();
+  g.fillStyle = ground; g.fillRect(0, top, 1280, h);
+  const span = Math.ceil(1280 / (32 * z)) + 4;
+  for (let cx = -span; cx < span; cx++) for (let cy = -span; cy < span; cy++) {
+    const x = cx0 + 32 * (cx - cy) * z, y = cy0 + 16 * (cx + cy) * z;
+    if (x < -64 * z || x > 1280 + 64 * z || y < top - 32 * z || y > top + h + 32 * z) continue;
+    const n = (Math.imul(cx * 73856093 ^ cy * 19349663, 2654435761) >>> 0) % 7;
+    g.fillStyle = shade(ground, 0.97 + n * 0.01);
+    g.beginPath(); g.moveTo(x, y - 16 * z); g.lineTo(x + 32 * z, y); g.lineTo(x, y + 16 * z); g.lineTo(x - 32 * z, y); g.closePath(); g.fill();
+  }
+  g.restore();
+  g.fillStyle = '#08090a'; g.fillRect(0, top + h, 1280, 2);
+  return { at: (u, v) => [cx0 + 32 * u * z, cy0 + 16 * v * z], z, top, h };
+}
+
+const topOf = (s) => Math.max(...s.parts.flatMap((p) => p.prims.map((q) => q.offset[2] + q.size[2])));
+const reachOf = (s) => Math.max(...s.parts.flatMap((p) => p.prims.map((q) => Math.hypot(Math.abs(p.pivot[0] + q.offset[0]) + q.size[0] / 2, Math.abs(p.pivot[1] + q.offset[1]) + q.size[1] / 2))));
+const unit = (shape, [x, y], z, heading, opts = {}) => drawShape(g, shape, { x, y, zoom: z, heading, turret: opts.turret ?? heading, slots: opts.slots || SLOTS, shadow: !opts.noShadow });
+
+// The pickup ring: white dashes over a dark under-stroke on the ground, 2:1 like every ground shape.
+// Time left: spent dashes dim to 18 % (dim), or the full ring dims and blinks in the last 5 s (blink, drawn at its faint phase).
+function ring([x, y], z, left) {
+  const rx = 32 * Math.SQRT2 * REACH * z, ry = rx / 2, step = (Math.PI * 2) / DASHES, lit = Math.ceil(DASHES * left - 1e-9);
+  const alpha = (i) => (timer === 'blink' ? (left < 0.16 ? 0.35 : 1) : i < lit ? 1 : 0.18);
+  g.save(); g.lineCap = 'butt';
+  for (let i = 0; i < DASHES; i++) {
+    const a0 = -Math.PI / 2 + i * step; g.globalAlpha = alpha(i);
+    for (const [w, c] of [[3.5, UNDER], [1.5, MARK]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, a0, a0 + step * 0.58); g.stroke(); }
+  }
+  g.restore();
+}
+// The move order's arrival ring (world_view.gd ARRIVAL_HOME over its dark under-stroke), drawn mid-close.
+function moveRing([x, y], z) {
+  const rx = 32 * Math.SQRT2 * 0.45 * z;
+  g.save(); for (const [w, c] of [[4, '#0b1016'], [2, '#9cbcff']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.ellipse(x, y, rx, rx / 2, 0, 0, Math.PI * 2); g.stroke(); } g.restore();
+}
+function smoke([x, y], z) {
+  g.save(); g.fillStyle = '#4a4d50'; g.globalAlpha = 0.6;
+  [[0, -12, 5], [3, -19, 4]].forEach(([dx, dy, r]) => { g.beginPath(); g.arc(x + dx * z, y + dy * z - 8, r * z, 0, Math.PI * 2); g.fill(); });
+  g.restore();
+}
+function diamond([x, y], radius, z) {
+  const rx = radius * 45 * z + 4;
+  g.save(); g.strokeStyle = SELECT; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(x, y - rx / 2); g.lineTo(x + rx, y); g.lineTo(x, y + rx / 2); g.lineTo(x - rx, y); g.closePath(); g.stroke(); g.restore();
+}
+function healthBar([x, y], shape, z, frac = 1) {
+  const top = y - topOf(shape) * 3.5 * z - 14;
+  g.fillStyle = 'rgba(0,0,0,0.7)'; g.fillRect(x - 12, top, 24, 3);
+  g.fillStyle = frac > 0.66 ? HEALTH : frac > 0.33 ? '#e0d060' : '#d8453a'; g.fillRect(x - 12, top, 24 * frac, 3);
+  return top;
+}
+// The tier-up flash: one white chevron rising off the unit, with a fainter one under it for the motion.
+function chevron(x, y) {
+  const path = (yy) => { g.beginPath(); g.moveTo(x - 7, yy + 4); g.lineTo(x, yy - 2); g.lineTo(x + 7, yy + 4); };
+  g.save(); g.lineJoin = 'miter'; g.lineCap = 'square';
+  [[y + 7, 0.4], [y, 1]].forEach(([yy, a]) => { g.globalAlpha = a; g.lineWidth = 4.5; g.strokeStyle = UNDER; path(yy); g.stroke(); g.lineWidth = 2; g.strokeStyle = MARK; path(yy); g.stroke(); });
+  g.restore();
+}
+function turretFlash(shape, at, z, heading) {
+  g.save(); g.globalAlpha = 0.45;
+  drawShape(g, { ...shape, parts: shape.parts.filter((p) => p.angle === 'turret') }, { x: at[0], y: at[1], zoom: z, heading, turret: heading, flat: '#ffffff' });
+  g.restore();
+}
+
+// ---- Crate step ----
+function crateShape(opt) { return opt === 'a' ? LINE.salvage_crate : S.CRATES[opt].shape; }
+// Today: world_view.gd _draw_rects, a 4 x 4 px square at the cell centre at every zoom.
+function todaySquare(at) { g.fillStyle = TODAY_SQUARE; g.fillRect(at[0] - 2, at[1] - 2, 4, 4); }
+
+const W = PICKED.palette.wreck;
+const WRECK_SLOTS = [W.top, W.top, W.side, W.side_dark, W.top, '#2a2c2e', W.top, '#d8c8ae'];
+// The small supply pile in its picked look (cargo white, earth pad), only to check a crate is not read as one.
+const pileSlots = (ground) => ['#ffffff', '#ffffff', '#bfbfbf', '#8f8f8f', '#8098a5', ground === 'sand' ? '#5c4e33' : '#444037', '#ffffff', '#d8c8ae'];
+
+function crateBand(opt, top, h, groundName) {
+  const b = band(top, h, GROUNDS[groundName], zoom), z = b.z, at = b.at, today = opt === 'today';
+  const up = (u, v) => at(u, v - 3.4), ux = (u) => 640 + 32 * u * z;
+  label((groundName === 'sand' ? 'Sand' : 'Dark ground') + ' · zoom ' + zoom, 8, top + 6);
+  label('Beside a Light Tank, a Pickup, an Insurgent', ux(-14) - 80, top + 30);
+  label(today ? 'Time left: no cue' : timer === 'blink' ? 'Time left: full ring, blinks last 5 s' : 'Time left: spent dashes dim', ux(-1.5) - 90, top + 30);
+  if (!today) { label('Pickup: tier 1 → 2', ux(8.5) - 56, top + 30); label('Top tier: credits', ux(15.5) - 50, top + 30); }
+  label('In a fight: a crate beside a wreck, three selected units on a move order', ux(-9) - 200, top + 196);
+  label('A small supply pile, not a crate', ux(9.6) - 90, top + 196);
+  const lt = LINE.frc_tank, pk = LINE.frc_light_vehicle, inf = LINE.frc_rifle_infantry;
+  const crate1 = up(-12.4, 1.2);
+  // Time left: fresh, half, last 5 s of a 30-35 s life.
+  const times = [[-5, 1], [-1.5, 0.5], [2, 0.12]].map(([u, l]) => [up(u, 1), l]);
+  // A selected Scrap Tank driving onto a crate; another one that just took one (tier 2, flash and chevron).
+  const crate3 = up(7.2, 2.2), tank3 = up(5.4, 0.4), tank4 = up(10.6, 0.6), lt5 = up(15.6, 1);
+  // In a fight: a wreck with its crate beside it, three selected units heading for a move ring, two Insurgents.
+  const wreck = at(-12, 5.6), crateF = at(-10.2, 6.6), goal = at(1.2, 5.2);
+  const fight = [[lt, at(-5.6, 4.6), 0.6, 0.55], [S.scrapTank(1), at(-3.2, 6.2), 0.79, 0.85], [pk, at(-6.8, 7.4), 0.8, 1]];
+  const pile = at(9.6, 6);
+  const crates = [[crate1, 1], ...times, [crate3, 0.8], [crateF, 0.7]];
+  if (!today) crates.forEach(([p, l]) => S.CRATES[opt].ring && ring(p, z, l));
+  moveRing(goal, z);
+  const items = [
+    [up(-15.6, 0.2), () => unit(lt, up(-15.6, 0.2), z, 0.5)],
+    [up(-13.4, -1.8), () => unit(pk, up(-13.4, -1.8), z, 0.9)],
+    [up(-10.8, 1.6), () => unit(inf, up(-10.8, 1.6), z, 2.4)],
+    ...crates.map(([p]) => [p, () => drawCrateBody(opt, p, z)]),
+    [tank3, () => unit(S.scrapTank(1), tank3, z, 0.46)],
+    [tank4, () => { unit(S.scrapTank(2), tank4, z, -0.4); if (!today) turretFlash(S.scrapTank(2), tank4, z, -0.4); }],
+    [lt5, () => unit(lt, lt5, z, 0.3)],
+    [wreck, () => drawShape(g, LINE.frc_tank_wreck, { x: wreck[0], y: wreck[1], zoom: z, heading: 0.9, turret: 1.4, slots: WRECK_SLOTS, shadow: true })],
+    ...fight.map(([s, p]) => [p, () => unit(s, p, z, -0.3)]),
+    [at(-8.6, 8.4), () => unit(inf, at(-8.6, 8.4), z, -0.3)], [at(-8, 9), () => unit(inf, at(-8, 9), z, -0.3)],
+    [pile, () => drawShape(g, LINE.pile_small_100, { x: pile[0], y: pile[1], zoom: z, heading: 0, slots: pileSlots(groundName), shadow: false })],
+  ];
+  items.sort((p, q) => p[0][1] - q[0][1]).forEach((it) => it[1]());
+  if (today) crates.forEach(([p]) => todaySquare(p));
+  smoke(wreck, z);
+  diamond(tank3, 0.79, z); healthBar(tank3, S.scrapTank(1), z);
+  fight.forEach(([s, p, r, f]) => { diamond(p, r, z); healthBar(p, s, z, f); });
+  ['fresh', 'half', 'last 5 s'].forEach((t, i) => label(t, times[i][0][0] - 18, times[i][0][1] + 24 * z + 4));
+  if (today) return;
+  chevron(tank4[0], tank4[1] - topOf(S.scrapTank(2)) * 3.5 * z - 16);
+  // Credits at the top tier: the credits slab pulses once (the top strip, drawn here beside the tank).
+  const slab = document.createElement('div');
+  slab.className = 'strip pulse'; slab.style.cssText = `left:${Math.min(1272 - 168, lt5[0] - 84)}px;top:${top + h - 44}px`;
+  slab.innerHTML = '<span class="stat cr"><span class="lab">Credits</span><b>2450</b></span><span class="muted">+50</span>';
+  hudEl.appendChild(slab);
+}
+function drawCrateBody(opt, at, z) {
+  if (opt === 'today') return;
+  drawShape(g, crateShape(opt), { x: at[0], y: at[1], zoom: z, heading: 0, slots: S.CRATES[opt].slots, shadow: false });
+}
+
+function crateMeasure(opt) {
+  if (opt === 'today') return [['Today: a 4 x 4 px square, every zoom', TODAY_SQUARE], ['Square on sand', contrast(TODAY_SQUARE, GROUNDS.sand).toFixed(2)], ['Square on dark ground', contrast(TODAY_SQUARE, GROUNDS.dark).toFixed(2)]];
+  const s = crateShape(opt), c = S.CRATES[opt], rows = [];
+  const tops = [...new Set(s.parts.flatMap((p) => p.prims.map((q) => c.slots[q.slot])))];
+  rows.push(['Height (Light Tank hull 1.9, tank 3.0)', topOf(s).toFixed(2), topOf(s) <= 1.9 + 1e-6]);
+  rows.push(['Reach from cell centre (cells)', reachOf(s).toFixed(2), reachOf(s) <= 0.5]);
+  rows.push(['Triangles at zoom 1', String(countTriangles(s, 1))]);
+  rows.push(['Light Tank triangles at zoom 1', String(countTriangles(LINE.frc_tank, 1))]);
+  for (const gname of ['sand', 'dark']) {
+    const cs = tops.map((t) => contrast(t, GROUNDS[gname]));
+    rows.push([`Tops on ${gname} (WCAG), lowest to highest`, Math.min(...cs).toFixed(2) + ' to ' + Math.max(...cs).toFixed(2)]);
+    rows.push([`Dark side on ${gname}`, contrast(PICKED.palette.side, GROUNDS[gname]).toFixed(2), contrast(PICKED.palette.side, GROUNDS[gname]) >= 3]);
+    if (c.ring) rows.push([`Ring white on ${gname}`, contrast(MARK, GROUNDS[gname]).toFixed(2), contrast(MARK, GROUNDS[gname]) >= 3]);
+  }
+  if (c.ring) rows.push(['Ring radius = pickup reach (cells)', REACH.toFixed(2)]);
+  return rows;
+}
+
+// ---- Tier step ----
+const KINDS = { pickup: ['Armed Pickup', 180, LINE.frc_light_vehicle, 0.8], light: ['Light Tank', 370, LINE.frc_tank, 0.67], scrap: ['Scrap Tank', 500, null, 0.79], inf: ['Insurgent', 120, LINE.frc_rifle_infantry, 0.2] };
+const shapeOf = (kind, tier) => (kind === 'scrap' ? S.scrapTank(tier) : KINDS[kind][2]);
+const pips = (tier) => `<span class="pips">${[0, 1, 2].map((i) => `<i class="${i <= tier ? 'on' : ''}"></i>`).join('')}</span>`;
+function rightOf(opt, tier) {
+  if (opt === 'a') return `<span class="rt"><span class="lab">Upgrade ${tier} / 2</span>${tier === 2 ? '<span class="muted">· crates give credits</span>' : ''}</span>`;
+  if (opt === 'b') return pips(tier);
+  return '';
+}
+const hp = (w, h) => `<span class="hp" style="width:${w}px;height:${h}px"><b style="width:100%;background:${HEALTH}"></b></span>`;
+function onePanel(opt, kind, tier, left, top) {
+  const [name, max] = KINDS[kind], d = document.createElement('div');
+  d.className = 'slabbg'; d.dataset.measure = 'one';
+  d.style.cssText = `left:${left}px;top:${top}px;width:408px;border-width:1px 1px 0 0;padding:11px 15px 12px 16px;box-shadow:inset 4px 0 0 var(--you)`;
+  d.innerHTML = `<div class="pn"><div class="id"><div><div class="nr"><span class="nm">${name}</span>${rightOf(opt, tier)}</div><div class="hr">${hp(160, 6)}<span class="num">${max} / ${max}</span></div></div></div></div>`;
+  hudEl.appendChild(d);
+}
+function manyPanel(opt, rows) {
+  const d = document.createElement('div'), total = rows.reduce((a, r) => a + r[1], 0);
+  d.className = 'slabbg'; d.style.cssText = 'left:0;bottom:0;width:408px;border-width:1px 1px 0 0;padding:11px 15px 12px 16px;box-shadow:inset 4px 0 0 var(--you)';
+  const row = ([kind, count, tier]) => `<span class="b krow" data-measure="row"><span class="kn">${KINDS[kind][0]}</span>${opt === 'b' && tier != null ? pips(tier) : ''}<b class="num">${count}</b>${hp(0, 3)}</span>`;
+  d.innerHTML = `<div class="pn"><div class="hd">${total} selected · ${rows.length} kinds</div><div class="cards">${rows.map(row).join('')}</div><div class="foot"><span class="muted">Click a kind: select only that kind · Shift-click: deselect it</span></div></div>`;
+  hudEl.appendChild(d);
+}
+
+function tierPage(opt) {
+  const b = band(0, 372, GROUNDS.sand, zoom), z = b.z, at = b.at;
+  label('The selected group on sand · zoom ' + zoom + ' · tiers from left: Pickups 1, 1; Light Tanks 0, 0, 1; Scrap Tanks 1, 2', 8, 6);
+  const units = [
+    ['pickup', 1, -15, 0.5], ['pickup', 1, -12, 2],
+    ['light', 0, -7, -0.6], ['light', 0, -4.6, 1.6], ['light', 1, -2, -0.4],
+    ['scrap', 1, 3.4, 0.4], ['scrap', 2, 6.6, -0.6],
+    ['inf', 0, 10.4, 0], ['inf', 0, 11.4, 1], ['inf', 0, 12.6, -0.4], ['inf', 0, 13.6, 0.8],
+  ].map(([k, t, u, v]) => ({ k, t, p: at(u, v) }));
+  units.sort((p, q) => p.p[1] - q.p[1]).forEach((it) => unit(shapeOf(it.k, it.t), it.p, z, 0.6));
+  units.forEach((it) => { diamond(it.p, KINDS[it.k][3], z); healthBar(it.p, shapeOf(it.k, it.t), z); });
+  const labels = ['One Armed Pickup selected · tier 0', 'One Light Tank selected · tier 1', 'One Scrap Tank selected · tier 2 (top)'];
+  [['pickup', 0], ['light', 1], ['scrap', 2]].forEach(([k, t], i) => { const x = 16 + i * 420; label(labels[i], x, 382); onePanel(opt, k, t, x, 406); });
+  label('The group above selected: rows per kind', 8, 566);
+  // A kind row holds units of several tiers; the pips show the lowest (decided for you, reversible).
+  manyPanel(opt, [['pickup', 2, 1], ['light', 3, 0], ['scrap', 2, 1], ['inf', 4, null]]);
+}
+
+function tierMeasure() {
+  const rows = [];
+  document.querySelectorAll('[data-measure="one"]').forEach((d, i) => {
+    const nr = d.querySelector('.nr'), need = [...nr.children].reduce((a, c) => a + c.getBoundingClientRect().width, 0) + 8 * (nr.children.length - 1);
+    rows.push([`One-unit panel ${i + 1}: name row (fits 376 px)`, need.toFixed(0) + ' px', need <= 376]);
+  });
+  document.querySelectorAll('[data-measure="row"]').forEach((r) => {
+    const kn = r.querySelector('.kn');
+    rows.push([`Kind row "${kn.textContent}": name shown in full`, kn.scrollWidth <= kn.clientWidth + 0.5 ? 'yes' : 'cut', kn.scrollWidth <= kn.clientWidth + 0.5]);
+  });
+  return rows;
+}
+
+const PAGES = {
+  'crate-today': () => ['today'], 'crate-a': () => ['a'], 'crate-b': () => ['b'], 'crate-c': () => ['c'],
+  'tier-today': () => ['tier', ''], 'tier-a': () => ['tier', 'a'], 'tier-b': () => ['tier', 'b'],
+};
+const [kind, opt] = (PAGES[state] || (() => { throw new Error('unknown state ' + state); }))();
+let measureRows;
+if (kind === 'tier') { tierPage(opt); measureRows = () => tierMeasure(); }
+else { crateBand(kind, 0, 358, 'sand'); crateBand(kind, 360, 360, 'dark'); measureRows = () => crateMeasure(kind); }
+const post = () => { if (parent !== window) parent.postMessage({ type: 'wr:measure', rows: measureRows() }, location.origin); };
+document.fonts.ready.then(post);
+addEventListener('message', (e) => { if (e.origin === location.origin && e.source === parent && e.data?.type === 'wr:ask-measure') post(); });
+</script>
+</body>
+</html>

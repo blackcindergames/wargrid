@@ -9,7 +9,7 @@ const Simulation = preload("res://scripts/simulation/simulation.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 
 func cases() -> Array[Callable]:
-	return [test_producer_and_free_collector,test_fifo_payment_and_cancel,test_blocked_exit,test_production_power_and_removal,test_default_rally_mirrored,test_production_never_stalls,test_set_rally_applies_to_next_spawn,test_rally_blocked_cell_falls_back,test_set_rally_same_tick_cases,test_supply_center_spawns_ground_truck,test_quantity_trains_two,test_quantity_rally_on_free_exit,test_supply_cache_spawns_laborer]
+	return [test_producer_and_free_collector,test_fifo_payment_and_cancel,test_blocked_exit,test_production_power_and_removal,test_default_rally_mirrored,test_production_never_stalls,test_set_rally_applies_to_next_spawn,test_rally_blocked_cell_falls_back,test_set_rally_same_tick_cases,test_supply_center_spawns_ground_truck,test_quantity_trains_two,test_quantity_rally_on_free_exit,test_supply_cache_spawns_laborer,test_heavy_comes_from_its_own_building,test_every_faction_gates_its_heavy]
 
 func ready(runner) -> Dictionary:
 	var sim = Fixture.make_world(50000)
@@ -391,3 +391,21 @@ func laborer_ok(runner, unit: Dictionary, label: String) -> void:
 	var cell := Vector2i(floori(unit.position[0]),floori(unit.position[1]))
 	var near: bool = cell.x >= 9 and cell.x <= 13 and cell.y >= 3 and cell.y <= 7 and not (cell.x >= 10 and cell.x <= 12 and cell.y >= 4 and cell.y <= 6)
 	runner.check(near and unit.collection.enabled and unit.collection.phase == "seeking" and unit.order == null,"Pg2 " + label + " laborer on a perimeter cell, seeking, no rally move")
+
+func test_heavy_comes_from_its_own_building(runner) -> bool:
+	var world: Dictionary = ready(runner)
+	var sim = world.sim
+	var refused: Dictionary = produce(sim,world.factory,"usa_heavy_tank")
+	runner.check(not refused.ok and refused.error == "Producer cannot build that unit","P20 the vehicle factory refuses the heavy, got " + str(refused))
+	var heavy: int = Fixture.build(runner,sim,"usa_heavy_factory",Vector2i(22,4))
+	runner.check(heavy != -1 and produce(sim,heavy,"usa_heavy_tank").ok,"P20 the completed Armor Works queues the heavy")
+	runner.check(not produce(sim,heavy,"usa_tank").ok,"P20 the Armor Works makes nothing else")
+	return true
+
+func test_every_faction_gates_its_heavy(runner) -> bool:
+	for faction in ["usa","china","frc"]:
+		var building: Dictionary = Registry.kind(faction + "_heavy_factory")
+		var factory: Dictionary = Registry.kind(faction + "_factory")
+		runner.check(not building.is_empty() and building.prerequisite == faction + "_factory" and building.produces == [faction + "_heavy_tank"] and building.slot == "heavy_factory","P20 %s heavy building: prerequisite, only product, slot" % faction)
+		runner.check(not factory.produces.has(faction + "_heavy_tank"),"P20 %s vehicle factory does not make the heavy" % faction)
+	return true

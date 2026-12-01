@@ -17,7 +17,7 @@ const DEUTAN: Array = [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.0
 const MIN_DELTA_E: float = 20.0
 
 func cases() -> Array[Callable]:
-	return [test_sort_key_orders_layers_then_depth, test_unit_in_front_of_factory_draws_later, test_unit_behind_factory_draws_earlier, test_air_kind_draws_above_ground, test_build_one_submission, test_empty_state, test_rise_from_work, test_damage_stage_edges, test_building_rises_with_work, test_supply_stack_shrinks, test_small_pile_inside_footprint, test_shadow_only_with_flag, test_lab_roles_mapped, test_back_to_front_across_objects, test_lifts_clear_unit_height, test_top_lift_by_role, test_golden_output, test_shot_dash, test_depth_order_matches_sorted, test_unit_item_rewrite_leaves_nothing_stale, test_structure_items_follow_units, test_team_colours_by_player, test_team_colours_delta_e, test_colour_remap_reset_between_matches, test_one_v_one_colours_unchanged]
+	return [test_sort_key_orders_layers_then_depth, test_unit_in_front_of_factory_draws_later, test_unit_behind_factory_draws_earlier, test_air_kind_draws_above_ground, test_build_one_submission, test_empty_state, test_rise_from_work, test_damage_stage_edges, test_building_rises_with_work, test_supply_stack_shrinks, test_small_pile_inside_footprint, test_shadow_only_with_flag, test_lab_roles_mapped, test_back_to_front_across_objects, test_lifts_clear_unit_height, test_top_lift_by_role, test_golden_output, test_shot_dash, test_rocket_streak, test_laser_beam, test_depth_order_matches_sorted, test_unit_item_rewrite_leaves_nothing_stale, test_structure_items_follow_units, test_scrap_tier_picks_the_turret, test_unit_item_carries_the_tier, test_sapper_core_glow, test_team_colours_by_player, test_team_colours_delta_e, test_colour_remap_reset_between_matches, test_one_v_one_colours_unchanged, test_salvage_crate_heap, test_crate_ring_counts_down, test_salvage_flash_and_chevron]
 
 func _find(items: Array[Dictionary], id: int) -> Dictionary:
 	for item in items:
@@ -206,14 +206,14 @@ func test_top_lift_by_role(runner) -> bool:
 	runner.check(WorldBatch.top_lift("usa_power_plant") > WorldBatch.top_lift("usa_barracks"), "WB17 the power plant's drums rise above a barracks")
 	return true
 
-const GOLDEN_COLORS := "04ba388d1f91963e134d0c23b6c084623a02dbc41877d2dfee7c2176184bb17e"
+const GOLDEN_COLORS := "ff8a438f3cd7452aecf4f9fdf0967e6e5dbf96987f158546920affaf8487d3e1"
 const GOLDEN_SHAPES: Array = [
-	[3606, 1924921.03890061, 4240275.69687653], [3620, 1929742.65306306, 4252157.39672852],
-	[3880, 2140575.43968797, 4500032.49620819], [3894, 2145397.05385041, 4511914.19606018],
-	[4304, 2581625.30891448, 4990904.65343475], [4318, 2586446.92307693, 5002786.35328674],
-	[4578, 2797279.70970184, 5250661.45276642], [4592, 2802101.32386428, 5262543.15261841],
-	[4932, 3179080.32181478, 5650658.75281525], [4946, 3183901.93597722, 5662540.45266724],
-	[5206, 3394734.72260213, 5910415.55214691], [5220, 3399556.33676457, 5922297.2519989],
+	[5164, 2746593.7618376, 6032642.12815475], [5188, 2749370.27069533, 6047063.86398315],
+	[5502, 2977224.16189253, 6369083.72817612], [5526, 2980000.67075026, 6383505.46400452],
+	[5862, 3216399.18940091, 6766229.62548447], [5886, 3219175.69825864, 6780651.36131287],
+	[6200, 3447029.58945584, 7102671.22550583], [6224, 3449806.09831357, 7117092.96133423],
+	[6508, 3638178.71369725, 7430163.76688766], [6532, 3640955.22255498, 7444585.50271606],
+	[6846, 3868809.11375219, 7766605.36690903], [6870, 3871585.62260991, 7781027.10273743]
 ]
 const SUM_TOLERANCE := 0.01 # libm trig differs by 1 ulp across platforms (1.5e-5 px, CI run 43101932602)
 
@@ -254,7 +254,7 @@ func test_golden_output(runner) -> bool:
 	for i in items.size():
 		if i % 3 == 0: angles[items[i].id] = i * 0.31
 	var effects: Array[Dictionary] = []
-	for i in 6: effects.append({"type": [&"muzzle", &"hit", &"fade", &"dash"][i % 4], "anchor": Vector2(5 + i, 5 + i), "to": Vector2(9 + i, 4), "age": i % 4, "id": i})
+	for i in 6: effects.append({"type": [&"muzzle", &"hit", &"fade", &"dash", &"blast"][i % 5], "anchor": Vector2(5 + i, 5 + i), "to": Vector2(9 + i, 4), "age": i % 4, "id": i})
 	var hasher := HashingContext.new()
 	hasher.start(HashingContext.HASH_SHA256)
 	var shapes: Array = []
@@ -282,7 +282,7 @@ func test_golden_output(runner) -> bool:
 	var triangles: int = shapes.reduce(func(total: int, shape: Array) -> int: return total + shape[0], 0)
 	print("GOLDEN %s %d %s" % [colors, triangles, JSON.stringify(shapes)])
 	runner.check(triangles > 20000, "WB18 fixture is big (%d triangles)" % triangles)
-	runner.check(colors == GOLDEN_COLORS, "WB18 colours equal the pinned digest (was 412a2fbb over points and colours at 52520 triangles)")
+	runner.check(colors == GOLDEN_COLORS, "WB18 colours equal the pinned digest, got %s" % colors)
 	runner.check(shapes.size() == GOLDEN_SHAPES.size(), "WB18 one shape row per batch")
 	for i in mini(shapes.size(), GOLDEN_SHAPES.size()):
 		var got: Array = shapes[i]
@@ -312,13 +312,120 @@ func test_shot_dash(runner) -> bool:
 	var later := WorldBatch.new()
 	first.build([], {}, 0, false, [{"type": &"dash", "anchor": Vector2(2, 2), "to": Vector2(6, 2), "age": 0, "id": 1}])
 	later.build([], {}, 0, false, [{"type": &"dash", "anchor": Vector2(2, 2), "to": Vector2(6, 2), "age": 4, "id": 1}])
-	runner.check(first.triangle_count == 2 and later.triangle_count == 2, "W7 a dash is one quad (2 triangles), got %d" % first.triangle_count)
-	var reach: float = 0.0
-	for a: Vector2 in first.points:
-		for b: Vector2 in first.points: reach = maxf(reach, a.distance_to(b))
-	runner.check(reach > 11.0 and reach < 14.0, "W7 the dash is about 12 px long, got %f" % reach)
+	runner.check(first.triangle_count == 4 and later.triangle_count == 4 and first.colors[0] == WorldBatch.EDGE_COLOR and first.colors[6] == WorldBatch.DASH_COLOR, "W7 a dash is a light quad over a dark edge, got %d triangles" % first.triangle_count)
+	var reach: float = _reach(first.points)
+	runner.check(reach > 13.0 and reach < 16.0, "W7 the dash is about 14 px long with its edge, got %f" % reach)
 	runner.check(first.points != later.points and (later.points[0].x - first.points[0].x) > 0.0, "W7 the dash flies toward the target")
 	return true
+
+func _reach(points: PackedVector2Array) -> float:
+	var reach: float = 0.0
+	for a: Vector2 in points:
+		for b: Vector2 in points: reach = maxf(reach, a.distance_to(b))
+	return reach
+
+func test_rocket_streak(runner) -> bool:
+	var director = Director.new()
+	var none: Array[Dictionary] = []
+	var objects: Array[Dictionary] = _objects()
+	objects[0].kind = "usa_rocket_infantry"
+	objects[1].kind = "usa_rifle_infantry"
+	director.update(objects)
+	director.collect_step(1, _shot(1, 2) + _shot(2, 1), none)
+	director.update(objects)
+	var dashes: Array = director.effects().filter(func(effect: Dictionary) -> bool: return effect.type == &"dash")
+	var rockets: Array = dashes.map(func(effect: Dictionary) -> bool: return effect.rocket)
+	runner.check(dashes.size() == 2 and rockets == [true, false], "W9 a Rocket Trooper's shot is a rocket, a Rifleman's is not, got %s" % [dashes])
+	objects[0].kind = "frc_light_vehicle"
+	objects[1].kind = "frc_light_vehicle"
+	objects[1].tier = 2
+	director.update(objects)
+	director.collect_step(2, _shot(1, 2) + _shot(2, 1), none)
+	director.update(objects)
+	var pickups: Array = director.effects().filter(func(effect: Dictionary) -> bool: return effect.type == &"dash" and effect.age == 0).map(func(effect: Dictionary) -> bool: return effect.rocket)
+	runner.check(pickups == [false, true], "W9 an Armed Pickup's streak is a rocket only on its rocket tier, got %s" % [pickups])
+	var rocket := WorldBatch.new()
+	rocket.build([], {}, 0, false, [{"type": &"dash", "anchor": Vector2(2, 2), "to": Vector2(6, 2), "age": 4, "id": 1, "rocket": true}])
+	runner.check(rocket.triangle_count == 8 and rocket.colors.has(WorldBatch.BEAM_CORE) and rocket.colors.has(WorldBatch.ROCKET_FLAME) and rocket.colors.has(Color(WorldBatch.EDGE_COLOR, 0.0)), "W9 a rocket is a white head, a flame and a fading smoke tail, got %d triangles" % rocket.triangle_count)
+	runner.check(_reach(rocket.points) > 18.0, "W9 the rocket with its tail is longer than a bullet streak, got %f" % _reach(rocket.points))
+	return true
+
+func test_laser_beam(runner) -> bool:
+	var director = Director.new()
+	var none: Array[Dictionary] = []
+	var objects: Array[Dictionary] = _objects()
+	objects.append({"id": 3, "role": &"tank_usa_heavy", "anchor": Vector2(6, 4), "heading": 0.0, "target_id": -1})
+	var cancelled: Array[Dictionary] = [
+		{"type": "shot", "tick": 1, "attacker_id": 1, "target_id": 2, "damage": 0, "splash": false, "impact": false},
+		{"type": "intercept", "tick": 1, "defender_id": 3, "attacker_id": 1, "target_id": 2, "at": [5.0, 2.0]}]
+	director.collect_step(1, cancelled, none)
+	director.update(objects)
+	var beams: Array = director.effects().filter(func(effect: Dictionary) -> bool: return effect.type == &"beam")
+	runner.check(beams.size() == 1 and beams[0].anchor == Vector2(6, 4) and beams[0].to == Vector2(5, 2) and beams[0].shooter == Vector2(2, 2), "W8 an intercept draws one beam from the laser to the point on the shot line, knowing where the rocket flies from, got %s" % [beams])
+	runner.check(beams[0].get("role") == &"tank_usa_heavy" and beams[0].get("hull") == 0.0 and beams[0].get("turret") == 0.0, "W8 the beam knows the laser's drawn hull and turret facing, got %s" % [beams[0]])
+	objects[2].target_id = 1
+	director.update(objects)
+	var turned: float = director.effects().filter(func(effect: Dictionary) -> bool: return effect.type == &"beam")[0].turret
+	runner.check(turned == director.turret_angles()[3] and turned != 0.0, "W8 the beam follows the turret as it turns, got %f" % turned)
+	objects[2].anchor = Vector2(7, 4)
+	director.update(objects)
+	var moved: Array = director.effects().filter(func(effect: Dictionary) -> bool: return effect.type == &"beam")
+	runner.check(moved[0].anchor == Vector2(7, 4) and moved[0].to == Vector2(5, 2), "W8 the beam starts at the laser's drawn position when the Heavy Tank moves, got %s" % [moved[0].anchor])
+	objects[2].target_id = -1
+	var dashes: Array = director.effects().filter(func(effect: Dictionary) -> bool: return effect.type == &"dash")
+	runner.check(dashes.size() == 1 and dashes[0].anchor == Vector2(2, 2) and dashes[0].to == Vector2(5, 2), "W8 the shooter's own streak still shows and ends at that point")
+	runner.check(not director.effects().any(func(effect: Dictionary) -> bool: return effect.type == &"hit") and director.effects().any(func(effect: Dictionary) -> bool: return effect.type == &"muzzle"), "W8 the muzzle flash shows and no hit flash lands on the target")
+	for i in Director.BEAM_TICKS: director.update(objects)
+	runner.check(not director.effects().any(func(effect: Dictionary) -> bool: return effect.type == &"beam"), "W8 the beam is gone after %d ticks" % Director.BEAM_TICKS)
+	runner.check(Director.BEAM_TICKS == 10, "W8 the whole effect is gone in a third of a second, got %d ticks" % Director.BEAM_TICKS)
+	var laser := Iso.world_to_plane(Vector2(6, 4)) + Vector2(0, -WorldBatch.DASH_FROM_LIFT)
+	var cut := Iso.world_to_plane(Vector2(5, 2)) + Vector2(0, -WorldBatch.DASH_TO_LIFT)
+	var launch := Iso.world_to_plane(Vector2(2, 2)) + Vector2(0, -WorldBatch.DASH_FROM_LIFT)
+	var early := _beam_at(Director.DASH_TICKS - 3)
+	runner.check(early.triangle_count == 0, "W8 nothing shows while the rocket is far out, got %d triangles" % early.triangle_count)
+	var fired := _beam_at(Director.DASH_TICKS - 2)
+	var head: Vector2 = launch.lerp(cut, (Director.DASH_TICKS - 1.0) / (Director.DASH_TICKS + 1))
+	runner.check(fired.triangle_count == 4 * ceili(laser.distance_to(head) / 12.5), "W8 two ticks before the cut the whole line shows at once, a core and an underlay per dash, got %d triangles" % fired.triangle_count)
+	runner.check(_nearest(fired.points, head) < 1.3, "W8 the line ends on the rocket's head, got %f px off" % _nearest(fired.points, head))
+	runner.check(fired.colors[0] == WorldBatch.LASER_UNDERLAY and fired.colors[6] == WorldBatch.LASER_CORE, "W8 each dash is the cyan core over the faint underlay, got %s" % [fired.colors.slice(0, 12)])
+	runner.check(is_equal_approx(fired.points[6].distance_to(fired.points[7]), 10.0) and is_equal_approx(fired.points[7].distance_to(fired.points[8]), 2.5) and is_equal_approx(fired.points[6].distance_to(fired.points[18]), 12.5), "W8 dashes are 10 px long, 2.5 px wide, 2.5 px apart")
+	runner.check(is_equal_approx(fired.points[1].distance_to(fired.points[2]), 5.0) and is_equal_approx(fired.points[0].distance_to(fired.points[1]), 10.5), "W8 the underlay is wider than the core and leaves the gaps open")
+	runner.check(Array(_beam_at(Director.DASH_TICKS).colors).all(func(color: Color) -> bool: return color.v > 0.8), "W8 no dark edge anywhere on the line or the flash")
+	var still_flying := _beam_at(Director.DASH_TICKS - 1)
+	runner.check(not still_flying.colors.has(WorldBatch.FLASH_CENTRE), "W8 no flash while the rocket still flies")
+	var cut_frame := _beam_at(Director.DASH_TICKS)
+	var lines: int = 4 * ceili(laser.distance_to(cut) / 12.5)
+	runner.check(cut_frame.triangle_count == lines + 14 and _nearest(cut_frame.points.slice(0, lines * 3), cut) < 1.3, "W8 the tick the rocket vanishes the line reaches the cut and the flash peaks there with four diamonds, got %d triangles" % cut_frame.triangle_count)
+	runner.check(cut_frame.colors.has(WorldBatch.FLASH_CENTRE) and cut_frame.colors.has(WorldBatch.FLASH_RIM), "W8 the flash is ice white at full strength")
+	var spread := _beam_at(Director.DASH_TICKS + 1)
+	runner.check(spread.triangle_count == 14 and _reach(spread.points) > _reach(cut_frame.points.slice(lines * 3)) and not spread.colors.has(WorldBatch.FLASH_CENTRE), "W8 a tick later the line is gone and the diamonds spread as the flash fades, got %d triangles" % spread.triangle_count)
+	runner.check(_beam_at(Director.BEAM_TICKS - 1).triangle_count == 14, "W8 the flash lasts four ticks")
+	var fogged := WorldBatch.new()
+	fogged.build([], {}, 0, false, [{"type": &"beam", "anchor": Vector2(6, 4), "to": Vector2(5, 2), "shooter": null, "age": Director.DASH_TICKS - 2, "id": 3}])
+	runner.check(fogged.triangle_count > 0 and _nearest(fogged.points, cut) < 1.3, "W8 with the shooter unseen the line runs to the cut, got %f px off" % _nearest(fogged.points, cut))
+	runner.check(_line_start(fired).is_equal_approx(laser), "W8 with no facing known the line starts 16 px over the laser's anchor, got %s" % _line_start(fired))
+	for facing: Array in [[0.0, 0.0], [0.0, PI / 2.0], [PI, -PI / 4.0], [1.0, 2.5]]:
+		var aimed := WorldBatch.new()
+		aimed.build([], {}, 0, false, [{"type": &"beam", "anchor": Vector2(6, 4), "to": Vector2(5, 2), "shooter": Vector2(2, 2), "age": Director.LINE_FROM, "id": 3, "role": &"tank_usa_heavy", "hull": facing[0], "turret": facing[1]}])
+		var hull: float = Bake.bucket(facing[0]) * TAU / Shapes.HEADING_BUCKETS
+		var turret: float = Bake.bucket(facing[1]) * TAU / Shapes.HEADING_BUCKETS
+		# shapes.gd tank_usa_heavy: turret pivot -0.04, muzzle brake front face at 0.73, mid height 2.45 units of 3.5 px.
+		var tip: Vector2 = Iso.world_to_plane(Vector2(6, 4) + Vector2(-0.04, 0).rotated(hull) + Vector2(0.73, 0).rotated(turret)) + Vector2(0, -2.45 * Bake.Z_SCALE)
+		runner.check(_line_start(aimed).distance_to(tip) < 0.01, "W8 the line leaves the Heavy Tank's barrel tip at hull %f, turret %f, got %s, want %s" % [facing[0], facing[1], _line_start(aimed), tip])
+	return true
+
+func _line_start(batch: WorldBatch) -> Vector2:
+	return (batch.points[6] + batch.points[11]) / 2.0
+
+func _beam_at(age: int) -> WorldBatch:
+	var batch := WorldBatch.new()
+	batch.build([], {}, 0, false, [{"type": &"beam", "anchor": Vector2(6, 4), "to": Vector2(5, 2), "shooter": Vector2(2, 2), "age": age, "id": 3}])
+	return batch
+
+func _nearest(points: PackedVector2Array, at: Vector2) -> float:
+	var nearest: float = INF
+	for point: Vector2 in points: nearest = minf(nearest, point.distance_to(at))
+	return nearest
 
 func test_depth_order_matches_sorted(runner) -> bool:
 	var state: Dictionary = _golden_state()
@@ -341,7 +448,81 @@ func test_unit_item_rewrite_leaves_nothing_stale(runner) -> bool:
 	for i in units.size():
 		WorldBatch.write_unit_item(item, rows, i)
 		same = same and item == WorldBatch.objects({"entities": [units[i]]})[0]
-	runner.check(same, "WB21 one item rewritten across 40 different units equals a fresh item each time")
+	var sim = Fixture.make_world()
+	sim.spawn(1, Vector2(10.5, 10.5), "frc_tank")
+	sim.spawn(1, Vector2(14.5, 10.5), "usa_tank")
+	var pair: Array = sim.snapshot().entities.filter(func(unit: Dictionary) -> bool: return unit.kind in ["frc_tank", "usa_tank"])
+	pair.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.kind < b.kind)
+	pair[0].combat.tier = 1
+	var pair_rows = ViewRows.from_units(pair)
+	for i in pair.size():
+		WorldBatch.write_unit_item(item, pair_rows, i)
+		same = same and item == WorldBatch.objects({"entities": [pair[i]]})[0]
+	runner.check(pair[0].kind == "frc_tank" and same, "WB21 one item rewritten across 40 different units, then from a tiered frc_tank to a usa_tank, equals a fresh item each time")
+	return true
+
+func test_scrap_tier_picks_the_turret(runner) -> bool:
+	var sim = Fixture.make_world()
+	sim.spawn(1, Vector2(10.5, 10.5), "frc_heavy_tank")
+	sim.spawn(1, Vector2(14.5, 10.5), "frc_tank")
+	var units: Array = sim.snapshot().entities.filter(func(unit: Dictionary) -> bool: return unit.kind in ["frc_heavy_tank", "frc_tank"])
+	runner.check(units.size() == 2, "WB23 fixture: both tanks spawned")
+	var items: Array = [{}, {}]
+	var bodies: Array = []
+	for tier in [2, 1, 0]:
+		for unit: Dictionary in units: unit.combat.tier = tier if unit.kind == "frc_heavy_tank" else mini(tier, 1)
+		var rows = ViewRows.from_units(units)
+		for i in units.size(): WorldBatch.write_unit_item(items[i], rows, i)
+		var heavy: Dictionary = items[0] if items[0].kind == "frc_heavy_tank" else items[1]
+		var line: Dictionary = items[1] if items[0].kind == "frc_heavy_tank" else items[0]
+		runner.check(heavy.variant == tier and line.variant == 0, "WB23 a kept Scrap Tank item draws tier %d, the Light Tank stays 0, got %d and %d" % [tier, heavy.variant, line.variant])
+		var batch = WorldBatch.new()
+		batch.build([heavy], {}, 1, false)
+		bodies.append(batch.points)
+	runner.check(bodies[0] != bodies[1] and bodies[1] != bodies[2] and bodies[0] != bodies[2], "WB23 each tier draws its own turret")
+	return true
+
+func test_unit_item_carries_the_tier(runner) -> bool:
+	var sim = Fixture.make_world()
+	sim.spawn(1, Vector2(10.5, 10.5), "frc_light_vehicle")
+	var units: Array = sim.snapshot().entities.filter(func(unit: Dictionary) -> bool: return unit.kind == "frc_light_vehicle")
+	runner.check(units.size() == 1, "WB25 fixture: an Armed Pickup spawned")
+	var item := {}
+	for tier in [2, 0]:
+		units[0].combat.tier = tier
+		WorldBatch.write_unit_item(item, ViewRows.from_units(units), 0)
+		runner.check(item.get("tier", -1) == tier and item.variant == 0, "WB25 an Armed Pickup's item carries salvage tier %d for its shots, its body stays variant 0, got %d and %d" % [tier, item.get("tier", -1), item.variant])
+	return true
+
+func _glow_centres(items: Array[Dictionary], heading: float) -> Array:
+	for item in items: item.heading = heading
+	var batch = WorldBatch.new()
+	batch.build(items, {}, 1, false)
+	var found: Array = []
+	for i in batch.colors.size():
+		var c: Color = batch.colors[i]
+		if c.a > 0.0 and Color(c, 1.0) == Color(WorldBatch.CORE_GLOW, 1.0): found.append([batch.points[i], c.a])
+	return found
+
+func test_sapper_core_glow(runner) -> bool:
+	var sim = Fixture.make_world()
+	sim.spawn(1, Vector2(10.5, 10.5), "frc_suicide_infantry")
+	sim.spawn(1, Vector2(12.5, 10.5), "frc_rifle_infantry")
+	var units: Array = sim.snapshot().entities.filter(func(unit: Dictionary) -> bool: return unit.kind in ["frc_suicide_infantry", "frc_rifle_infantry"])
+	runner.check(units.size() == 2, "WB24 fixture: a Sapper and a Rifleman spawned")
+	var rows = ViewRows.from_units(units)
+	var items: Array[Dictionary] = []
+	for i in rows.size():
+		items.append({})
+		WorldBatch.write_unit_item(items[i], rows, i)
+	var sapper: Dictionary = items[0] if items[0].role == &"sapper" else items[1]
+	var lit: Array = _glow_centres(items, PI / 4.0)
+	var at: Vector2 = Iso.world_to_plane(sapper.anchor)
+	runner.check(lit.size() == WorldBatch.CORE_GLOW_SEGMENTS and lit.all(func(hit: Array) -> bool: return is_equal_approx(hit[1], 0.7) and hit[0].distance_to(at + Vector2(0, -4.81)) < 0.01),
+		"WB24 a Sapper facing the camera draws one soft cream glow on its chest core and the Rifleman none, got %s" % [lit])
+	runner.check(_glow_centres(items, PI / 4.0 + PI).is_empty(), "WB24 a Sapper facing away shows no glow")
+	var side: Array = _glow_centres(items, PI / 2.0)
+	runner.check(not side.is_empty() and is_equal_approx(side[0][1], 0.7 * cos(PI / 4.0)), "WB24 the glow fades as the core turns from the camera, got %s" % [side])
 	return true
 
 func test_structure_items_follow_units(runner) -> bool:
@@ -429,4 +610,57 @@ func test_one_v_one_colours_unchanged(runner) -> bool:
 	Palette.clear_team_colours()
 	for owner in range(1, 9):
 		runner.check(Palette.owner_colors(owner)[0] == Palette.OWNER_BASE[owner - 1] and Palette.owner_colors(owner, true)[0] == Palette.OWNER_BRIGHT[owner - 1], "TC4 owner %d keeps its slot colour in both sets" % owner)
+	return true
+
+# P15 salvage round, crate B: an FRC heap on a cream mat in its own colours, hull-high, at the cell centre.
+func test_salvage_crate_heap(runner) -> bool:
+	var items: Array[Dictionary] = WorldBatch.crate_items([{"cell": [4, 7], "until": 1050}], 0)
+	runner.check(items.size() == 1 and items[0].role == &"salvage_heap" and items[0].anchor == Vector2(4.5, 7.5) and items[0].layer == WorldBatch.LAYER_GROUND, "SC1 a crate is one ground item at its cell centre, got %s" % [items])
+	var batch := WorldBatch.new()
+	batch.build(items, {}, 1, false)
+	runner.check(batch.colors.has(Color.WHITE) and batch.colors.has(Palette.SKIN) and batch.colors.has(Palette.CRATE[0]), "SC1 white, grey and the cream mat draw")
+	runner.check(not Palette.OWNER_BASE.any(func(owner: Color) -> bool: return batch.colors.has(owner)) and not batch.colors.has(Palette.NEUTRAL), "SC1 no owner colour and not the old amber")
+	var top: float = 0.0
+	for part in Shapes.parts(&"salvage_heap", 1).size(): top = maxf(top, Array(Bake.mesh(&"salvage_heap", part, 0, 1).lifts).max())
+	runner.check(is_equal_approx(top, 1.9 * Bake.Z_SCALE), "SC1 the heap stands as high as the Light Tank's hull, 1.9 units, got %.2f px" % top)
+	return true
+
+func _ring_alphas(left: float) -> Array:
+	var item: Dictionary = WorldBatch.crate_items([{"cell": [4, 7], "until": 0}], 0)[0]
+	item.ring = left
+	var batch := WorldBatch.new()
+	batch.build([item], {}, 1, false)
+	var plain := WorldBatch.new()
+	item.erase("ring")
+	plain.build([item], {}, 1, false)
+	var ring: PackedColorArray = batch.colors.slice(0, batch.colors.size() - plain.colors.size())
+	return [ring.size() / 3.0, Array(ring).filter(func(color: Color) -> bool: return is_equal_approx(color.a, WorldBatch.CRATE_SPENT_ALPHA)).size() / 6.0]
+
+# The ring sits under the heap; 16 white dashes on a dark under-stroke, spent ones dim as the crate's life runs out.
+func test_crate_ring_counts_down(runner) -> bool:
+	var items: Array[Dictionary] = WorldBatch.crate_items([{"cell": [1, 1], "until": 1050}, {"cell": [2, 2], "until": 525}, {"cell": [3, 3], "until": 0}], 0)
+	runner.check(items.map(func(item: Dictionary) -> float: return item.ring) == [1.0, 0.5, 0.0], "SC2 life left from the crate's until against its longest life, got %s" % [items.map(func(item: Dictionary) -> float: return item.ring)])
+	var fresh: Array = _ring_alphas(1.0)
+	runner.check(fresh == [128.0, 0.0], "SC2 a fresh crate: 16 dashes in two strokes, none dim, got %s" % [fresh])
+	var half: Array = _ring_alphas(0.5)
+	runner.check(half == [128.0, 32.0], "SC2 half its life: 8 dashes dim, two pieces in each of two strokes, got %s" % [half])
+	var claimed := WorldBatch.new()
+	claimed.build(WorldBatch.crate_items([{"cell": [1, 1], "until": 1050, "claimed_by": 2}], 0), {}, 1, false)
+	var unclaimed := WorldBatch.new()
+	unclaimed.build(WorldBatch.crate_items([{"cell": [1, 1], "until": 1050}], 0), {}, 1, false)
+	var owner: Color = Palette.owner_colors(2)[0]
+	runner.check(claimed.colors.has(owner) and not unclaimed.colors.has(owner), "SC2 a crate a unit is fetching wears its owner's colour on the ring's top stroke")
+	return true
+
+func test_salvage_flash_and_chevron(runner) -> bool:
+	var tier_up := WorldBatch.new()
+	tier_up.build([], {}, 0, false, [{"type": &"salvage", "anchor": Vector2(4, 4), "age": 0, "id": 1, "tier_up": true}])
+	var credits := WorldBatch.new()
+	credits.build([], {}, 0, false, [{"type": &"salvage", "anchor": Vector2(4, 4), "age": 0, "id": 1, "tier_up": false}])
+	runner.check(credits.triangle_count == 4 and credits.colors.has(WorldBatch.MUZZLE_COLOR) and credits.colors.has(WorldBatch.HIT_COLOR), "SF1 a crate's credits flash warm white over orange, got %d triangles" % credits.triangle_count)
+	runner.check(tier_up.triangle_count == 20 and tier_up.colors.has(Color.WHITE) and tier_up.colors.has(WorldBatch.MARK_UNDER), "SF1 a tier-up adds two white chevrons on a dark under-stroke, got %d triangles" % tier_up.triangle_count)
+	var later := WorldBatch.new()
+	later.build([], {}, 0, false, [{"type": &"salvage", "anchor": Vector2(4, 4), "age": 12, "id": 1, "tier_up": true}])
+	var top := func(points: PackedVector2Array) -> float: return Array(points).map(func(point: Vector2) -> float: return point.y).min()
+	runner.check(later.triangle_count == 16 and top.call(later.points) < top.call(tier_up.points), "SF1 the flash is gone and the chevron has risen, got %d triangles" % later.triangle_count)
 	return true

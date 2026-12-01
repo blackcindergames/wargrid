@@ -41,7 +41,7 @@ func _count(sim: Simulation, tick: int, seats: Array[int], counters: Dictionary)
 		if event.type == "shot":
 			if counters.first_shot == -1: counters.first_shot = tick
 			if tick >= WARMUP: counters.shots += 1
-		elif tick >= WARMUP:
+		elif event.type == "death" and tick >= WARMUP:
 			counters.deaths += 1
 	if tick < WARMUP: return
 	for result: Dictionary in sim.command_results():
