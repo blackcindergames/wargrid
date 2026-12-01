@@ -9,9 +9,10 @@ const Combat = preload("res://scripts/simulation/combat.gd")
 const Simulation = preload("res://scripts/simulation/simulation.gd")
 const Salvage = preload("res://scripts/simulation/salvage.gd")
 const Skirmish = preload("res://scripts/simulation/skirmish.gd")
+const BotRules = preload("res://tests/test_bot_rules.gd")
 
 func cases() -> Array[Callable]:
-	return [test_weapon_tiers_share_range, test_crate_drop_rules, test_killer_is_first_lethal_shot, test_crate_expires, test_weapon_salvager_tiers,test_scrap_tank_cadence, test_money_salvagers, test_salvage_same_tick_cases, test_pickup_splash_vs_infantry, test_crate_drops_when_killer_dies_same_volley, test_crate_in_fog_not_in_view, test_taker_priority, test_salvage_event, test_fetch_and_return, test_fetch_range_and_eligibility, test_fetch_choices, test_fetch_cancelled_by_order, test_fetch_ends_when_crate_goes, test_fetch_yields_to_combat, test_fetch_after_moving, test_fetch_gives_up_on_unreachable_crate, test_retaliation_keeps_home, test_fetch_waits_for_calm, test_fetch_blocked_by_enemies, test_fetch_is_not_an_order, test_fetch_home_and_darkness, test_bot_salvager_beside_a_crate_is_not_recalled, test_bot_recall_rules_for_a_salvager_beside_a_crate, test_fetcher_shot_from_beyond_its_reach_retaliates, test_claim_of_an_unseen_unit_is_not_shown, test_unseen_claim_does_not_block_a_fetch, test_fetch_ends_when_the_top_tier_is_reached]
+	return [test_weapon_tiers_share_range, test_crate_drop_rules, test_killer_is_first_lethal_shot, test_crate_expires, test_weapon_salvager_tiers,test_scrap_tank_cadence, test_money_salvagers, test_salvage_same_tick_cases, test_pickup_splash_vs_infantry, test_crate_drops_when_killer_dies_same_volley, test_crate_in_fog_not_in_view, test_taker_priority, test_salvage_event, test_fetch_and_return, test_fetch_range_and_eligibility, test_fetch_choices, test_fetch_cancelled_by_order, test_fetch_ends_when_crate_goes, test_fetch_yields_to_combat, test_fetch_after_moving, test_fetch_gives_up_on_unreachable_crate, test_retaliation_keeps_home, test_fetch_waits_for_calm, test_fetch_blocked_by_enemies, test_fetch_is_not_an_order, test_fetch_home_and_darkness, test_bot_salvager_beside_a_crate_is_not_recalled, test_bot_recall_rules_for_a_salvager_beside_a_crate, test_fetcher_shot_from_beyond_its_reach_retaliates, test_claim_of_an_unseen_unit_is_not_shown, test_unseen_claim_does_not_block_a_fetch, test_fetch_ends_when_the_top_tier_is_reached, test_team_wave_does_not_count_a_mate_that_is_salvaging]
 
 # P22: a crate on a grey cell stays out of the team's view, or the fog would show where a vehicle died.
 func test_crate_in_fog_not_in_view(runner) -> bool:
@@ -831,4 +832,18 @@ func test_fetch_ends_when_the_top_tier_is_reached(runner) -> bool:
 	var cash: int = _credits(sim, 1)
 	_run_until(sim, 400, func() -> bool: return _goal(sim, tank) == null)
 	runner.check(_at(sim, tank, home, 0.6) and _cells(sim) == [[12, 10]] and _credits(sim, 1) == cash, "Sv17 it goes home and leaves the first crate for another")
+	return true
+
+func test_team_wave_does_not_count_a_mate_that_is_salvaging(runner) -> bool:
+	var seat: int = BotRules.A
+	var mate: int = BotRules.B
+	var sim: RefCounted = BotRules.arena(BotRules.CROWN, [[1, 1], [2, 1], [seat, 2], [mate, 2, "frc"]])
+	var tanks: Array = BotRules.stock(sim, mate, "frc_tank", 2)
+	var ctx := {"sim": sim, "player": seat}
+	var plain: Array = Skirmish._mates_ready(ctx, sim.bot_state(seat), [seat, mate])
+	runner.check(plain.size() == 2, "Sv18 control: two idle Light Tanks at the rally count as the mate's ready units, got %s" % [plain])
+	var at: Array = sim._entities[tanks[0]].position
+	sim._crates.append({"cell": [floori(at[0]), floori(at[1])], "until": sim.tick() + 900})
+	var busy: Array = Skirmish._mates_ready(ctx, sim.bot_state(seat), [seat, mate])
+	runner.check(busy.is_empty(), "Sv18 a mate's unit beside a free crate it can tier up on is salvaging: the team wave neither counts nor takes it, got %s" % [busy])
 	return true
