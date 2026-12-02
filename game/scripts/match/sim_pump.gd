@@ -99,8 +99,8 @@ var _worker_id: int = 0
 var _abandoned: bool = false
 var _released: bool = false
 var _keeps_log: bool
-var web: bool = OS.has_feature("web")
 var _starting: bool = false
+var _settles: bool = settles_starts_for_test
 var _start_frame: int = 0
 var _start_msec: int = 0
 var _start_frames: int = 0
@@ -128,6 +128,8 @@ static var _threads: Array[RefCounted] = []
 static var _logger: PumpLogger
 # Tests take the process end in place of quit or kill: (code: int, kill: bool) -> void.
 static var end_for_test: Callable
+# The suite lets a started worker settle inside start(); a case that tests the polling sets its pump's _settles off.
+static var settles_starts_for_test: bool = false
 
 # requested: null follows the environment switch; a bool is the stored setting, captured on main once per pump.
 # keeps_log false (online) drops the recorder's log after each job; Lockstep.command_log() is the online log.
@@ -370,25 +372,21 @@ func _spawn() -> void:
 	_thread = Thread.new()
 	if _start_thread() != OK:
 		_thread = null
-		if web: _fall_back()
-		else: _set_failure("worker thread could not start")
+		_fall_back()
 		return
 	_threads.append(self)
-	# A pooled Web pthread runs at once, an unpooled one only after the event loop turns, so the handshake is polled across frames.
-	if web:
-		_starting = true
-		_start_frame = frame_source.call()
-		_start_msec = clock.call()
-		return
+	# A Web pthread runs only after the event loop turns and a native thread may start late, so main polls the handshake across frames instead of waiting.
+	_starting = true
+	_start_frame = frame_source.call()
+	_start_msec = clock.call()
+	if _settles: _settle_start()
+
+# Tests that post right after start() ask for the handshake to be polled to its end in place.
+func _settle_start() -> void:
 	var began: int = Time.get_ticks_msec()
-	var running: bool = _started.try_wait()
-	while not running and Time.get_ticks_msec() - began < WAIT_MSEC:
+	while _starting and not _stopped and Time.get_ticks_msec() - began < 2 * WAIT_MSEC:
 		OS.delay_usec(200)
-		running = _started.try_wait()
-	_note_wait(began)
-	_start_ms = Time.get_ticks_msec() - began
-	if running: _owner_id = _worker_id
-	else: _abandon("stall: worker did not start")
+		_poll_start()
 
 # Main owns the simulation until the worker has said it runs.
 func _worker_owns() -> bool:

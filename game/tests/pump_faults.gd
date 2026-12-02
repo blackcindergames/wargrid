@@ -58,6 +58,7 @@ static func _wait_for(gate: Semaphore, limit_ms: int = 3000) -> bool:
 
 func _pump(kind = SimPump):
 	var pump = kind.new(Skirmish.create(true, "ai", FACTIONS, Skirmish.MAP_PATH, [] as Array[int]))
+	pump._settles = true
 	pump.start()
 	return pump
 
@@ -130,7 +131,6 @@ func _case_start_fallback_error_is_no_fault() -> String:
 	var clock: Array[int] = [0]
 	var pump := SleepyHookPump.new(Skirmish.create(true, "ai", FACTIONS, Skirmish.MAP_PATH, [] as Array[int]))
 	if pump.mode() != "worker": return "the pump is %s, not worker: run with WARGRID_SIM_THREAD=1" % pump.mode()
-	pump.web = true
 	pump.clock = func() -> int: return clock[0]
 	pump.start()
 	clock[0] = SimPump.WAIT_MSEC
@@ -328,6 +328,7 @@ func _case_stall_offline() -> String:
 	if driver.pump.mode() != "worker": return "the pump is %s, not worker: run with WARGRID_SIM_THREAD=1" % driver.pump.mode()
 	driver.pump.stop()
 	var pump = BenchFaults.HookPump.new(driver.pump.live())
+	pump._settles = true
 	driver._last = pump.start()
 	driver.pump = pump
 	pump.hold = Semaphore.new()
@@ -377,6 +378,7 @@ func _case_stall_online() -> String:
 	if one.pump.mode() != "worker": return "the pump is %s, not worker: run with WARGRID_SIM_THREAD=1" % one.pump.mode()
 	one.pump.stop()
 	var pump = BenchFaults.HookPump.new(one.pump.live())
+	pump._settles = true
 	one._last = pump.start()
 	one.pump = pump
 	one.start()

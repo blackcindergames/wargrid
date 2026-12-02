@@ -128,6 +128,7 @@ func _run() -> void:
 	_case_started_ms = Time.get_ticks_msec()
 	_watchdog.start(_watch)
 	SimPump.end_for_test = _no_process_end
+	SimPump.settles_starts_for_test = true
 	if MatchScreen.default_stop != MatchScreen.STOP_FARTHEST:
 		print("FAIL: the shipped default zoom stop is not STOP_FARTHEST, got ", MatchScreen.default_stop)
 		_stop_watchdog()
