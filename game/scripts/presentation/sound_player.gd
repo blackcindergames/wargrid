@@ -20,6 +20,8 @@ var _voice := AudioStreamPlayer.new()
 var _unit_voice := AudioStreamPlayer.new()
 var _streams: Dictionary = {}
 var _last: Array[Dictionary] = []
+# The match bench's sound=off row: everything runs but the playback.
+var silent: bool = false
 
 func _init(local_player: int) -> void:
 	name = "Sound"
@@ -57,13 +59,13 @@ func update(state: Dictionary) -> void:
 	var line: String = director.announcer.next(state.get("tick", 0), _voice.playing)
 	if line.is_empty(): return
 	_voice.stream = load(Announcer.path(line))
-	if DisplayServer.get_name() != "headless": _voice.play() # a headless Dummy-driver playback is reported as a leaked resource at exit
+	if DisplayServer.get_name() != "headless" and not silent: _voice.play() # a headless Dummy-driver playback is reported as a leaked resource at exit
 
 func order(payload: Dictionary) -> void:
 	var path: String = director.order_voice(payload, _unit_voice.playing)
 	if path.is_empty(): return
 	_unit_voice.stream = load(path)
-	if DisplayServer.get_name() != "headless": _unit_voice.play()
+	if DisplayServer.get_name() != "headless" and not silent: _unit_voice.play()
 
 func rejected(sound: String) -> void:
 	director.rejected(sound)
@@ -110,7 +112,7 @@ func _fill(requests: Array[Dictionary], slots: Array[int], players: Array, cues:
 		player.volume_db = Cues.gain_db(request.cue)
 		if request.position != null: player.position = Iso.world_to_plane(request.position)
 		cues[slots[i]] = request.cue
-		player.play()
+		if not silent: player.play()
 
 func _stream(sound: String) -> AudioStream:
 	if not _streams.has(sound): _streams[sound] = load(Cues.path(sound))

@@ -9,7 +9,7 @@ const BenchFaults = preload("res://scripts/debug/bench_faults.gd")
 const GraphicsSettings = preload("res://scripts/presentation/graphics_settings.gd")
 const AudioSettings = preload("res://scripts/presentation/audio_settings.gd")
 const AUTO_PROFILE: String = "user://match_bench_auto.cfg"
-const KEYS: Dictionary = {"driver": "driver", "load": "load", "deadline-s": "deadline", "deadline": "deadline", "quality": "quality", "physics_cap": "physics_cap", "physics-cap": "physics_cap", "smooth": "smooth", "online_cadence": "online_cadence", "online-cadence": "online_cadence", "holds": "holds", "fault": "fault"}
+const KEYS: Dictionary = {"driver": "driver", "load": "load", "deadline-s": "deadline", "deadline": "deadline", "quality": "quality", "physics_cap": "physics_cap", "physics-cap": "physics_cap", "smooth": "smooth", "online_cadence": "online_cadence", "online-cadence": "online_cadence", "holds": "holds", "fault": "fault", "trace": "trace", "sound": "sound"}
 const FAST_FORWARD_TICKS_PER_FRAME: int = 30
 const IDLE_FRAMES: int = 91
 const DIGEST_EVERY: int = 300
@@ -26,6 +26,8 @@ var _quality: String = "high"
 var _smooth: bool = true
 var _cadence: bool = false
 var _holds := Vector2i.ZERO
+var _trace: String = "off"
+var _sound_off: bool = false
 var _lines: PackedStringArray = []
 var _screen: Node
 
@@ -40,8 +42,9 @@ func _ready() -> void:
 	for arm: String in arms:
 		if not ARMS.has(arm): return _finish("WORKER BENCH FAILED driver must be inline or worker, not " + arm, 1)
 		if arm == "worker" and not OS.has_feature("threads"): return _finish("WORKER BENCH FAILED the worker arm needs a build with threads", 1)
-	for switch: String in ["smooth", "online_cadence"]:
+	for switch: String in ["smooth", "online_cadence", "sound"]:
 		if not ["on", "off"].has(str(params[switch])): return _finish("WORKER BENCH FAILED %s must be on or off, not %s" % [switch, params[switch]], 1)
+	if not ["off", "pace"].has(str(params.trace)): return _finish("WORKER BENCH FAILED trace must be off or pace, not " + str(params.trace), 1)
 	if not str(params.fault).is_empty():
 		await _probe(str(params.fault), arms, loads, float(params.deadline))
 		return
@@ -59,9 +62,11 @@ func _ready() -> void:
 		_holds = Vector2i(int(hold[0]), int(hold[1]))
 	_smooth = params.smooth == "on"
 	_cadence = params.online_cadence == "on"
+	_trace = str(params.trace)
+	_sound_off = params.sound == "off"
 	# Headless has no vsync; the cap keeps the frame loop from spinning, so the line's frames_per_s is the observed cadence.
 	if DisplayServer.get_name() == "headless": Engine.max_fps = 60
-	_emit("WORKER BENCH CONFIG quality=%s smooth=%s online_cadence=%s holds=%s max_fps=%d max_physics_steps_per_frame=%d%s" % [_quality, params.smooth, params.online_cadence, params.holds, Engine.max_fps, Engine.max_physics_steps_per_frame, "" if not cap.is_empty() else " (untouched)"])
+	_emit("WORKER BENCH CONFIG quality=%s smooth=%s online_cadence=%s holds=%s max_fps=%d max_physics_steps_per_frame=%d%s%s" % [_quality, params.smooth, params.online_cadence, params.holds, Engine.max_fps, Engine.max_physics_steps_per_frame, "" if not cap.is_empty() else " (untouched)", _probe_note()])
 	_start_deadline(float(params.deadline))
 	var idle_ms: float = await _idle_frame_ms()
 	if _terminal: return
@@ -101,6 +106,8 @@ func _run(load_name: String, arm: String, run: int, build: String, idle_ms: floa
 	screen.auto_pick_p95 = pick.p95_ms
 	screen.online_cadence = _cadence
 	screen.holds = _holds
+	screen.trace = _trace
+	screen.sound_off = _sound_off
 	SimPump.force_mode_for_test(arm)
 	add_child(screen)
 	SimPump.force_mode_for_test("")
@@ -201,7 +208,21 @@ func _report(digests: PackedStringArray, result: Dictionary, run: int, idle_ms: 
 	for entry: String in digests:
 		var tick: int = int(entry.split(" ")[0])
 		if tick >= first and tick <= result.end_tick: _emit("DIGEST tick=%s %s" % Array(entry.split(" ")))
-	_emit("WORKER RUN " + JSON.stringify(result.merged({"smooth_param": "on" if _smooth else "off", "refresh_hz": DisplayServer.screen_get_refresh_rate(), "idle_frame_ms": idle_ms})))
+	var row: Dictionary = result.duplicate()
+	row.erase("trace_lines")
+	_emit("WORKER RUN " + JSON.stringify(row.merged({"smooth_param": "on" if _smooth else "off", "refresh_hz": DisplayServer.screen_get_refresh_rate(), "idle_frame_ms": idle_ms})))
+	for line: String in result.get("trace_lines", PackedStringArray()): _emit(line)
+
+# Named in the config line only when a diagnostic key is set, so a verdict page's line stays as it was.
+func _probe_note() -> String:
+	if _trace == "off" and not _sound_off: return ""
+	return ("" if _trace == "off" else " trace=" + _trace) + (" sound=off" if _sound_off else "") + " audio=" + _audio_state()
+
+# A suspended context makes sound on and off look alike, so the page names it.
+func _audio_state() -> String:
+	var state: String = AudioServer.get_driver_name()
+	if not OS.has_feature("web"): return state
+	return state + "/" + str(JavaScriptBridge.eval("(() => { try { return GodotAudio.ctx.state; } catch (e) { return 'no-context'; } })()"))
 
 # Median frame interval with nothing loaded.
 func _idle_frame_ms() -> float:
@@ -223,7 +244,7 @@ func _params() -> Dictionary:
 	return parse_pairs(args)
 
 static func parse_pairs(pairs: PackedStringArray) -> Dictionary:
-	var params: Dictionary = {"driver": "inline", "load": "team", "deadline": 3000, "quality": "high", "physics_cap": "", "smooth": "on", "online_cadence": "off", "holds": "off", "fault": ""}
+	var params: Dictionary = {"driver": "inline", "load": "team", "deadline": 3000, "quality": "high", "physics_cap": "", "smooth": "on", "online_cadence": "off", "holds": "off", "fault": "", "trace": "off", "sound": "on"}
 	for pair: String in pairs:
 		var parts: PackedStringArray = pair.split("=", true, 1)
 		if parts.size() < 2: continue

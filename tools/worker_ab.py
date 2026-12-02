@@ -467,6 +467,11 @@ def cadence_reasons(runs: list[Row]) -> list[str]:
     return [f"{f}: online_cadence rows are report-only" for f in files]
 
 
+def probe_reasons(runs: list[Row]) -> list[str]:
+    files = sorted({_where(r["file"]) for r in runs if r.get("trace") or r.get("sound") == "off"})
+    return [f"{f}: trace or sound=off rows are diagnostic, report-only" for f in files]
+
+
 def verdict_lines(groups: Groups, args: argparse.Namespace, native: bool = False) -> tuple[str, list[str]]:
     out: list[str] = []
     go = True
@@ -597,7 +602,7 @@ def main(argv: list[str]) -> int:
             table(runs)
         print("AB DONE")
         return 0
-    reasons += run_requirements(groups, args, native) + cadence_reasons(runs)
+    reasons += run_requirements(groups, args, native) + cadence_reasons(runs) + probe_reasons(runs)
     if not reasons:
         reasons = [f"{x} (not isolated)" for x in not_isolated(runs)]
     for line in digest_notes(runs)[0] + refuter_lines(runs):

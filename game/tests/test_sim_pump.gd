@@ -17,6 +17,7 @@ const BenchLoads = preload("res://scripts/debug/bench_loads.gd")
 const MatchBenchScreen = preload("res://scripts/debug/match_bench_screen.gd")
 const TimingStats = preload("res://scripts/debug/timing_stats.gd")
 const MatchBench = preload("res://scripts/debug/match_bench.gd")
+const BenchTrace = preload("res://scripts/debug/bench_trace.gd")
 const BenchScreenScene = preload("res://scenes/match_bench_screen.tscn")
 const GraphicsSettings = preload("res://scripts/presentation/graphics_settings.gd")
 const AudioSettings = preload("res://scripts/presentation/audio_settings.gd")
@@ -239,9 +240,167 @@ func test_sb6_bench_params(runner) -> bool:
 	var params: Dictionary = MatchBench.parse_pairs(PackedStringArray(["driver=worker", "load=team", "quality=auto", "deadline-s=9", "online-cadence=on", "physics-cap=2", "bogus=1", "novalue"]))
 	runner.check(params.driver == "worker" and params.load == "team" and params.quality == "auto", "SB6 the pairs set driver, load and quality, got %s" % [params])
 	runner.check(params.deadline == "9" and params.online_cadence == "on" and params.physics_cap == "2", "SB6 the aliases map as before, got %s" % [params])
-	runner.check(not params.has("bogus") and params.size() == 9 and params.fault == "", "SB6 an unknown key is ignored and fault defaults to empty, got %s" % [params])
+	runner.check(not params.has("bogus") and params.size() == 11 and params.fault == "", "SB6 an unknown key is ignored and fault defaults to empty, got %s" % [params])
 	var defaults: Dictionary = MatchBench.parse_pairs(PackedStringArray(["driver=worker"]))
 	runner.check(defaults.deadline == 3000 and defaults.smooth == "on" and defaults.holds == "off" and defaults.online_cadence == "off" and defaults.quality == "high", "SB6 the defaults stay, got %s" % [defaults])
+	runner.check(defaults.trace == "off" and defaults.sound == "on", "SB6 trace and sound default to off and on, got %s" % [defaults])
+	var traced: Dictionary = MatchBench.parse_pairs(PackedStringArray(["trace=pace", "sound=off"]))
+	runner.check(traced.trace == "pace" and traced.sound == "off", "SB6 trace=pace and sound=off parse, got %s" % [traced])
+	return true
+
+func test_sb6_trace_pace_window(runner) -> bool:
+	var usec := PackedInt64Array([0, 700000, 1500000, 2100000, 2600000, 3300000, 4300000])
+	var ticks := PackedInt64Array([0, 21, 45, 63, 78, 99, 129])
+	var window: Dictionary = BenchTrace.pace_window(usec, ticks, 2000000)
+	var brute: float = INF
+	for i: int in usec.size():
+		for j: int in range(i + 1, usec.size()):
+			if usec[j] - usec[i] >= 2000000: brute = minf(brute, (ticks[j] - ticks[i]) * 1000000.0 / (usec[j] - usec[i]))
+	runner.check(is_equal_approx(window.tps, brute), "SB6 the worst window keeps the old pace %f, got %f" % [brute, window.tps])
+	runner.check(usec[window.j] - usec[window.i] >= 2000000 and window.j > window.i, "SB6 the worst window spans at least two seconds, got %s" % [window])
+	var empty: Dictionary = BenchTrace.pace_window(PackedInt64Array([0, 1000]), PackedInt64Array([0, 1]), 2000000)
+	runner.check(empty.i == -1 and empty.tps == 0.0, "SB6 no two-second stretch reports no window, got %s" % [empty])
+	return true
+
+func test_sb6_trace_frames_to_show(runner) -> bool:
+	var shown: PackedInt32Array = BenchTrace.frames_to_show(100, 50, PackedInt32Array([5, 8, 99]))
+	var expected: Array = range(30, 61) + range(2, 12) + range(96, 100)
+	expected.sort()
+	runner.check(Array(shown) == expected, "SB6 the worst window shows j-20..j+10 and 3 frames around each long frame, got %s" % [shown])
+	var edge: PackedInt32Array = BenchTrace.frames_to_show(25, 3, PackedInt32Array())
+	runner.check(edge[0] == 0 and edge[-1] == 13 and edge.size() == 14, "SB6 the shown frames stop at the ends of the run, got %s" % [edge])
+	runner.check(BenchTrace.frames_to_show(10, -1, PackedInt32Array()).is_empty(), "SB6 no window and no long frame shows nothing")
+	var many := PackedInt32Array()
+	for k: int in 200: many.append(k * 10 + 10)
+	runner.check(BenchTrace.frames_to_show(2000, -1, many).size() == BenchTrace.MAX_LONG_GROUPS * (2 * BenchTrace.AROUND + 1), "SB6 the long-frame rows are capped")
+	return true
+
+func test_sb6_trace_overlap_split(runner) -> bool:
+	var jobs: Array[Dictionary] = [{"began": 0, "ended": 10000}, {"began": 10000, "ended": 20000}, {"began": 20000, "ended": 36000}, {"began": 40000, "ended": 50000}]
+	var from := PackedInt64Array([5000, 30000, 36000])
+	var to := PackedInt64Array([9000, 34000, 38000])
+	var split: Dictionary = BenchTrace.overlap_split(jobs, from, to)
+	runner.check(split.jobs == 4 and split.overlapped.n == 2 and split.clear.n == 2, "SB6 jobs 1 and 3 meet a refresh, got %s" % [split])
+	runner.check(is_equal_approx(split.overlap_share, 0.5) and split.refreshes == 3, "SB6 the overlap share is half, got %s" % [split])
+	runner.check(split.overlapped.max == 16.0 and split.clear.max == 10.0, "SB6 the split keeps each job's own ms, got %s" % [split])
+	var touching: Dictionary = BenchTrace.overlap_split([{"began": 10, "ended": 20}] as Array[Dictionary], PackedInt64Array([20]), PackedInt64Array([30]))
+	runner.check(touching.overlapped.n == 0, "SB6 a refresh that starts as the job ends does not overlap it")
+	runner.check(BenchTrace.overlap_split([] as Array[Dictionary], PackedInt64Array(), PackedInt64Array()).overlap_share == 0.0, "SB6 no jobs, no share")
+	return true
+
+func test_sb6_trace_counts(runner) -> bool:
+	var samples := PackedFloat64Array([1.0, 16.5, 16.4, 20.0])
+	runner.check(BenchTrace.count_at_least(samples, 16.5) == 2, "SB6 K counts frames at or above the gap, got %d" % BenchTrace.count_at_least(samples, 16.5))
+	var n: int = 5126
+	runner.check(BenchTrace.p95_count(n) == 257 and BenchTrace.p95_count(5192) == 260 and BenchTrace.p95_count(0) == 0, "SB6 the p95 tail size follows the summary's index, got %d" % BenchTrace.p95_count(n))
+	return true
+
+func test_sb6_trace_stamp_gaps(runner) -> bool:
+	var jobs: Array[Dictionary] = [{"posted": 1000, "began": 3000, "drained": 9000}, {"posted": 0, "began": 5000, "drained": 6000}]
+	var gaps: Dictionary = BenchTrace.stamp_gaps(jobs)
+	runner.check(gaps.post_to_begin_ms.n == 1 and gaps.post_to_begin_ms.max == 2.0 and gaps.post_to_drain_ms.max == 8.0, "SB6 only stamped jobs give post gaps, got %s" % [gaps])
+	return true
+
+func test_sb6_bench_report_keeps_the_row(runner) -> bool:
+	var bench = MatchBench.new()
+	var result: Dictionary = {"arm": "inline", "start_tick": 300, "end_tick": 300, "failed": ""}
+	bench._report(PackedStringArray(), result, 1, 11.1)
+	var plain: PackedStringArray = bench._lines.duplicate()
+	runner.check(plain.size() == 2 and plain[1].begins_with("WORKER RUN {") and not plain[1].contains("trace_lines"), "SB6 a row without a trace prints the two lines it did, got %s" % [plain])
+	bench._lines.clear()
+	bench._report(PackedStringArray(), result.merged({"trace_lines": PackedStringArray(["WORKER TRACE {}", "WORKER SUMS {}"])}), 1, 11.1)
+	runner.check(bench._lines.size() == 4 and bench._lines[1] == plain[1] and bench._lines[2] == "WORKER TRACE {}" and bench._lines[3] == "WORKER SUMS {}", "SB6 a traced row prints the same row line, then its trace lines, got %s" % [bench._lines])
+	bench.free()
+	return true
+
+func test_sb6_bench_config_names_audio_only_for_probes(runner) -> bool:
+	var bench = MatchBench.new()
+	runner.check(bench._probe_note() == "", "SB6 a verdict page's config line gains nothing")
+	bench._sound_off = true
+	runner.check(bench._probe_note() == " sound=off audio=" + AudioServer.get_driver_name(), "SB6 a sound=off page names the audio driver, got '%s'" % bench._probe_note())
+	bench._sound_off = false
+	bench._trace = "pace"
+	runner.check(bench._probe_note().begins_with(" trace=pace audio="), "SB6 a traced page names the audio driver, got '%s'" % bench._probe_note())
+	bench.free()
+	return true
+
+func _traced_screen(arm: String):
+	var screen = BenchScreenScene.instantiate()
+	screen.driver = OfflineDriver.new(1)
+	screen.bench_sim = BenchLoads.create("skirmish3v3")
+	screen.load_name = "skirmish3v3"
+	screen.arm = arm
+	screen.start_tick = -BenchLoads.WARMUP
+	screen.trace = "pace"
+	screen.sound_off = true
+	return screen
+
+func _traced_frames(runner, screen, frames: int) -> void:
+	var began: int = Time.get_ticks_msec()
+	while (screen._tr.rows.size() < frames or Time.get_ticks_msec() - began < 2300) and Time.get_ticks_msec() - began < 20000: await runner.process_frame
+
+func _check_trace_lines(runner, screen, label: String) -> void:
+	var result: Dictionary = screen._bench_result(screen.driver.current().tick, "")
+	runner.check(result.has("trace_lines") and result.trace_lines.size() == 3, "SB6 %s: a traced row carries three trace lines, got %s" % [label, result.get("trace_lines")])
+	var trace: Dictionary = JSON.parse_string(result.trace_lines[0].trim_prefix("WORKER TRACE "))
+	runner.check(trace.cols == Array(BenchTrace.COLUMNS) and not trace.rows.is_empty() and trace.rows[0].size() == BenchTrace.COLUMNS.size(), "SB6 %s: the trace line names its columns and every row fills them, got %s" % [label, trace.get("cols")])
+	runner.check(trace.worst.j > trace.worst.i and trace.has("long_frames") and trace.rows[0][0] == maxi(0, trace.worst.j - BenchTrace.BEFORE), "SB6 %s: the trace line names the worst window and starts BEFORE frames ahead of its end, got %s" % [label, trace.worst])
+	var sums: Dictionary = JSON.parse_string(result.trace_lines[2].trim_prefix("WORKER SUMS "))
+	runner.check(sums.frames == screen._cpu_ms.size() and sums.cpu_ge_16_5 == BenchTrace.count_at_least(screen._cpu_ms, 16.5) and sums.p95_tail == BenchTrace.p95_count(sums.frames) and sums.step_ms >= 0.0 and sums.render_ms >= 0.0, "SB6 %s: the sums line carries K and the window sums, got %s" % [label, sums])
+	runner.check(JSON.parse_string(result.trace_lines[1].trim_prefix("WORKER JOBS ")).has("overlap_share"), "SB6 %s: the jobs line names the overlap share" % label)
+
+func test_sb6_bench_trace_short_offline_run(runner) -> bool:
+	var screen = _traced_screen("inline")
+	SimPump.force_mode_for_test("inline")
+	runner.root.add_child(screen)
+	SimPump.force_mode_for_test("")
+	await _traced_frames(runner, screen, 30)
+	runner.check(screen._tr.rows.size() >= 30, "SB6 a traced inline run records a row per frame, got %d" % screen._tr.rows.size())
+	_check_trace_lines(runner, screen, "inline")
+	runner.check(screen._sound != null and screen._sound.silent, "SB6 sound=off silences the screen's sound player")
+	var marked: Dictionary = screen._bench_result(screen.driver.current().tick, "")
+	runner.check(marked.get("trace") == "pace" and marked.get("sound") == "off", "SB6 a diagnostic row names its trace and sound keys, got %s" % [[marked.get("trace"), marked.get("sound")]])
+	var quiet = _bench_scene(false)
+	runner.root.add_child(quiet)
+	await runner.process_frame
+	var plain_row: Dictionary = quiet._bench_result(quiet.shown_state.tick, "")
+	runner.check(quiet._tr == null and not plain_row.has("trace_lines"), "SB6 without trace=pace nothing is recorded and the row has no trace lines")
+	runner.check(not plain_row.has("trace") and not plain_row.has("sound"), "SB6 a verdict row carries neither probe key")
+	quiet.queue_free()
+	screen.queue_free()
+	await runner.process_frame
+	return true
+
+func test_sb6_bench_trace_worker_stamps_jobs(runner) -> bool:
+	if not OS.has_feature("threads"): return true
+	var screen = _traced_screen("worker")
+	SimPump.force_mode_for_test("worker")
+	runner.root.add_child(screen)
+	SimPump.force_mode_for_test("")
+	await _traced_frames(runner, screen, 60)
+	_check_trace_lines(runner, screen, "worker")
+	var jobs: Array = screen.driver.pump.queue_stats().jobs
+	var stamped: bool = not jobs.is_empty()
+	for job: Dictionary in jobs: stamped = stamped and job.has("posted") and job.posted > 0 and job.began >= job.posted and job.ended > job.began and job.drained >= job.ended
+	var matched: bool = true
+	var drained: int = 0
+	for row: Array in screen._tr.rows.slice(2):
+		matched = matched and row[9] == row[16].size()
+		drained += row[9]
+	runner.check(matched and drained > 0, "SB6 each traced row lists the job ms of the notes it drained, after the opening frames, got %d drained" % drained)
+	runner.check(stamped, "SB6 every worker job carries post, begin, end and drain stamps in order, got %s" % [jobs.slice(0, 2)])
+	screen.queue_free()
+	await runner.process_frame
+	SimPump.reset_process_latch_for_test()
+	return true
+
+func test_sb6_pump_trace_is_off_by_default(runner) -> bool:
+	var pump = _make(_sim(), "inline")
+	runner.check(not pump.trace_jobs and pump.last_drain().rows.is_empty(), "SB6 a pump traces nothing unless asked")
+	pump.post(_job())
+	pump.drain()
+	runner.check(pump.last_drain().rows.is_empty() and pump.queue_stats().jobs.is_empty(), "SB6 an untraced drain keeps no rows")
+	pump.stop()
 	return true
 
 func _bench_scene(pick_only: bool):
@@ -533,7 +692,7 @@ func test_sb6_lock_release_invariant(runner) -> bool:
 	return true
 
 func cases() -> Array[Callable]:
-	return [test_sb3_pump_digests_equal_direct, test_sb3_two_notes_one_drain, test_sb3_slot_invariant, test_sb3_sequence_stamp, test_sb3_refusal_one_tick_later, test_sb3_preview_answer, test_standing_preview_one_grid_per_navigation, test_standing_preview_survives_same_footprint_rubble, test_standing_preview_other_footprint_builds, test_standing_preview_keeps_digest, test_sb3_query_leaves_slots, test_sb3_job0_starts, test_sb3_freeze_rejects_late_insert, test_sb3_freeze_covers_match, test_sb3_ring_off_same_digest, test_sb4_two_drivers_loopback, test_sb4_two_drivers_match_end, test_sb4_take_record_equals_advance, test_sb4_quiet_take_keeps_status, test_sb4_finish_tick_uses_given_digest, test_sb4_ring_query, test_th_pump_tick_hash_on_request, test_ph_fresh_slot_per_job, test_ph_null_job_fails_pump, test_ph_sequence_stamp_only_on_request, test_ph_record_returns_command_log, test_ph_pair_drivers_send_legal_frames, test_ph_finish_tick_refuses_after_end, test_ph_start_after_end_sends_nothing, test_ph_finish_tick_refuses_out_of_order, test_ph_take_checks_next_tick, test_ph_driver_matches_advance_peer, test_ph_nested_cache_freeze, test_pal_survivors_query, test_pal_note_carries_survivors, test_pal_three_drivers_play_on, test_pal_driver_quiet_defers_verdict, test_pal_played_on_catches_up, test_pal_driver_play_on_then_end_closes_room, test_trio_leave_has_no_match_ended_heading, test_pump_bot_first_wave_at_5400, test_pump_bot_lines_on_request, test_shot_carries_its_building_target, test_plan_bots_leaves_sim_untouched, test_planned_bot_commands_not_in_pump_record, test_planner_drops_invalid_bot_order, test_setup_plans_no_bot_orders, test_host_submits_bot_commands_after_human, test_bot_refusal_not_in_driver_answers, test_guest_runs_no_bot, test_bot_refused_submit_recovers_next_decision, test_sb5a_mode_from_switch, test_sb5b_headless_pump_refuses_the_switch, test_sb5a_null_job_marker_fails_pump, test_sb5a_idle_is_no_stall, test_sb5a_abandoned_worker_takes_no_more_jobs, test_sb5a_post_refused_when_full, test_sb5a_empty_drain_keeps_slots, test_sb5a_drain_at_publish_boundary, test_sb5a_held_view_never_changes, test_sb5a_queue_stats_counts, test_sb5a_undrained_notes_bounded, test_sb5a_worker_runs_off_main, test_sb5a_payload_is_values, test_sb5a_query_never_touches_slots, test_sb5a_query_waits_behind_jobs, test_sb5a_record_waits_for_queue, test_sb5a_query_after_stop_runs_inline, test_sb5a_query_null_on_failed_pump, test_sb5a_record_keeps_commands, test_sb5a_record_on_stalled_worker_is_empty, test_sb5a_query_null_job_fails_worker_pump, test_sb5a_query_behind_a_failing_job_answers_null, test_sb5a_stop_idle_worker, test_sb5a_stop_with_job_in_flight, test_sb5a_stop_is_idempotent, test_sb5a_stop_reads_failure_marker, test_sb5a_stopped_pump_keeps_timing_rows, test_sb5a_owner_marker_stops_the_worker, test_sb5a_window_end_follows_the_first_tick, test_sb5a_job_zero_null_fails_pump, test_sb5a_create_stops_old_pump_first, test_sb5a_restart_drops_old_notes, test_sb5a_leave_record_replays, test_sb5a_end_record_replays, test_sb5a_full_pump_leaves_next_tick_in_lockstep, test_sb5a_preview_waits_for_room, test_sb5a_two_notes_one_frame_pair_in_order, test_sb5a_hash_tick_note_carries_digest, test_sb5a_failure_between_room_and_post, test_sb5a_online_failure_ends_and_closes, test_sb5a_relay_loss_and_pump_failure_same_frame, test_sb5a_job_zero_null_ends_online_match, test_sb5a_pairing_rejects_foreign_note, test_sb5a_notice_waiting_empty, test_sb5a_play_on_leave_with_jobs_in_flight, test_sb5a_worker_host_bot_frames, test_sb5a_human_order_in_held_window_leads_the_bots, test_sb5a_ring_may_trail_desync_tick, test_sb5a_report_survives_failed_query, test_sb5a_suspend_is_no_stall, test_sb5a_lock_guards_publish, test_sb5a_publish_orders, test_sb5a_stop_and_post_same_frame, test_sb5a_free_running_equals_inline, test_sb5a_queue_stats_job_timings, test_sb5a_offline_digest_every_and_bots, test_sb5a_job_timing_rows_edges, test_sb5a_team_bench_requires_combat, test_sb5b_request_reaches_the_next_pump_only, test_sb5b_restart_after_failure_falls_back, test_sb5b_start_polls_readiness_across_frames, test_sb5b_start_driver_waits_for_ready, test_sb5b_start_cancelled_before_ready, test_sb5b_start_late_poll_is_no_stall, test_sb5b_start_late_poll_in_the_spawn_frame_is_no_stall, test_sb5b_start_timeout_falls_back_in_place, test_sb5b_start_fallback_late_worker_touches_nothing, test_sb5b_start_spawn_failure_falls_back_in_place, test_sb5b_failure_after_fallback_keeps_the_commands, test_d2_native_start_never_blocks_main, test_d2_native_quit_after_fallback, test_sb5b_start_online_reads_job_zero, test_sb5b_log_online_commands_kept_once, test_sb5b_log_offline_record_replays, test_t0b_quit_helper_kills_only_a_live_worker_off_the_web, test_sb6_bench_params, test_sb6_bench_row_keeps_handshake, test_sb6_bench_row_has_shown_latency, test_sb6_bench_cadence_keeps_every_digest, test_sb6_bench_auto_quality, test_sb6_bench_auto_pick_spares_a_real_profile, test_sb6_fault_param_refused_without_bench_feature, test_sb6_fault_probe_owner_thread, test_sb6_job_inputs_not_shared, test_sb6_watch_joins_dead_thread, test_sb6_lock_release_invariant, test_sb6_leave_keeps_last_hash_row, test_sb6_stall_record_replays, test_sb6_stall_record_matches_recorder, test_sb6_stall_record_after_leave, test_sb6_stall_record_is_a_copy, test_sb6_stall_record_after_watchdog_drain]
+	return [test_sb3_pump_digests_equal_direct, test_sb3_two_notes_one_drain, test_sb3_slot_invariant, test_sb3_sequence_stamp, test_sb3_refusal_one_tick_later, test_sb3_preview_answer, test_standing_preview_one_grid_per_navigation, test_standing_preview_survives_same_footprint_rubble, test_standing_preview_other_footprint_builds, test_standing_preview_keeps_digest, test_sb3_query_leaves_slots, test_sb3_job0_starts, test_sb3_freeze_rejects_late_insert, test_sb3_freeze_covers_match, test_sb3_ring_off_same_digest, test_sb4_two_drivers_loopback, test_sb4_two_drivers_match_end, test_sb4_take_record_equals_advance, test_sb4_quiet_take_keeps_status, test_sb4_finish_tick_uses_given_digest, test_sb4_ring_query, test_th_pump_tick_hash_on_request, test_ph_fresh_slot_per_job, test_ph_null_job_fails_pump, test_ph_sequence_stamp_only_on_request, test_ph_record_returns_command_log, test_ph_pair_drivers_send_legal_frames, test_ph_finish_tick_refuses_after_end, test_ph_start_after_end_sends_nothing, test_ph_finish_tick_refuses_out_of_order, test_ph_take_checks_next_tick, test_ph_driver_matches_advance_peer, test_ph_nested_cache_freeze, test_pal_survivors_query, test_pal_note_carries_survivors, test_pal_three_drivers_play_on, test_pal_driver_quiet_defers_verdict, test_pal_played_on_catches_up, test_pal_driver_play_on_then_end_closes_room, test_trio_leave_has_no_match_ended_heading, test_pump_bot_first_wave_at_5400, test_pump_bot_lines_on_request, test_shot_carries_its_building_target, test_plan_bots_leaves_sim_untouched, test_planned_bot_commands_not_in_pump_record, test_planner_drops_invalid_bot_order, test_setup_plans_no_bot_orders, test_host_submits_bot_commands_after_human, test_bot_refusal_not_in_driver_answers, test_guest_runs_no_bot, test_bot_refused_submit_recovers_next_decision, test_sb5a_mode_from_switch, test_sb5b_headless_pump_refuses_the_switch, test_sb5a_null_job_marker_fails_pump, test_sb5a_idle_is_no_stall, test_sb5a_abandoned_worker_takes_no_more_jobs, test_sb5a_post_refused_when_full, test_sb5a_empty_drain_keeps_slots, test_sb5a_drain_at_publish_boundary, test_sb5a_held_view_never_changes, test_sb5a_queue_stats_counts, test_sb5a_undrained_notes_bounded, test_sb5a_worker_runs_off_main, test_sb5a_payload_is_values, test_sb5a_query_never_touches_slots, test_sb5a_query_waits_behind_jobs, test_sb5a_record_waits_for_queue, test_sb5a_query_after_stop_runs_inline, test_sb5a_query_null_on_failed_pump, test_sb5a_record_keeps_commands, test_sb5a_record_on_stalled_worker_is_empty, test_sb5a_query_null_job_fails_worker_pump, test_sb5a_query_behind_a_failing_job_answers_null, test_sb5a_stop_idle_worker, test_sb5a_stop_with_job_in_flight, test_sb5a_stop_is_idempotent, test_sb5a_stop_reads_failure_marker, test_sb5a_stopped_pump_keeps_timing_rows, test_sb5a_owner_marker_stops_the_worker, test_sb5a_window_end_follows_the_first_tick, test_sb5a_job_zero_null_fails_pump, test_sb5a_create_stops_old_pump_first, test_sb5a_restart_drops_old_notes, test_sb5a_leave_record_replays, test_sb5a_end_record_replays, test_sb5a_full_pump_leaves_next_tick_in_lockstep, test_sb5a_preview_waits_for_room, test_sb5a_two_notes_one_frame_pair_in_order, test_sb5a_hash_tick_note_carries_digest, test_sb5a_failure_between_room_and_post, test_sb5a_online_failure_ends_and_closes, test_sb5a_relay_loss_and_pump_failure_same_frame, test_sb5a_job_zero_null_ends_online_match, test_sb5a_pairing_rejects_foreign_note, test_sb5a_notice_waiting_empty, test_sb5a_play_on_leave_with_jobs_in_flight, test_sb5a_worker_host_bot_frames, test_sb5a_human_order_in_held_window_leads_the_bots, test_sb5a_ring_may_trail_desync_tick, test_sb5a_report_survives_failed_query, test_sb5a_suspend_is_no_stall, test_sb5a_lock_guards_publish, test_sb5a_publish_orders, test_sb5a_stop_and_post_same_frame, test_sb5a_free_running_equals_inline, test_sb5a_queue_stats_job_timings, test_sb5a_offline_digest_every_and_bots, test_sb5a_job_timing_rows_edges, test_sb5a_team_bench_requires_combat, test_sb5b_request_reaches_the_next_pump_only, test_sb5b_restart_after_failure_falls_back, test_sb5b_start_polls_readiness_across_frames, test_sb5b_start_driver_waits_for_ready, test_sb5b_start_cancelled_before_ready, test_sb5b_start_late_poll_is_no_stall, test_sb5b_start_late_poll_in_the_spawn_frame_is_no_stall, test_sb5b_start_timeout_falls_back_in_place, test_sb5b_start_fallback_late_worker_touches_nothing, test_sb5b_start_spawn_failure_falls_back_in_place, test_sb5b_failure_after_fallback_keeps_the_commands, test_d2_native_start_never_blocks_main, test_d2_native_quit_after_fallback, test_sb5b_start_online_reads_job_zero, test_sb5b_log_online_commands_kept_once, test_sb5b_log_offline_record_replays, test_t0b_quit_helper_kills_only_a_live_worker_off_the_web, test_sb6_bench_params, test_sb6_bench_row_keeps_handshake, test_sb6_bench_row_has_shown_latency, test_sb6_bench_cadence_keeps_every_digest, test_sb6_bench_auto_quality, test_sb6_bench_auto_pick_spares_a_real_profile, test_sb6_fault_param_refused_without_bench_feature, test_sb6_fault_probe_owner_thread, test_sb6_job_inputs_not_shared, test_sb6_watch_joins_dead_thread, test_sb6_lock_release_invariant, test_sb6_leave_keeps_last_hash_row, test_sb6_stall_record_replays, test_sb6_stall_record_matches_recorder, test_sb6_stall_record_after_leave, test_sb6_stall_record_is_a_copy, test_sb6_stall_record_after_watchdog_drain, test_sb6_trace_pace_window, test_sb6_trace_frames_to_show, test_sb6_trace_overlap_split, test_sb6_trace_counts, test_sb6_trace_stamp_gaps, test_sb6_bench_report_keeps_the_row, test_sb6_bench_config_names_audio_only_for_probes, test_sb6_bench_trace_short_offline_run, test_sb6_bench_trace_worker_stamps_jobs, test_sb6_pump_trace_is_off_by_default]
 
 func _sim():
 	return Skirmish.create(true, "ai", FACTIONS, Skirmish.MAP_PATH, [] as Array[int])

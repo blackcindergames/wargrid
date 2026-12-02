@@ -28,6 +28,7 @@ class Job:
 	var want_log: bool = false
 	var want_bot_lines: bool = false
 	var preview: Dictionary = {}
+	var posted: int = 0
 	var stamp_sequence: bool = false
 	# 0 shows every object; a team id shows that team's fogged view.
 	var view_team: int = 0
@@ -116,6 +117,9 @@ var _stats: Dictionary = _zero_stats()
 # Worker only: the running job's clock stamps, then (under _mutex) the published jobs not yet drained.
 var _timing: Dictionary = {}
 var _unread: Array[Dictionary] = []
+# Bench trace only: stamps each job's post and keeps the last drain's rows. Off, it costs a bool check.
+var trace_jobs: bool = false
+var _last_drain: Dictionary = {"rows": [], "unpublished": 0}
 
 # A failed pump turns every later pump inline for the rest of the process.
 static var _latched: bool = false
@@ -200,6 +204,7 @@ func drain() -> Array[Note]:
 	var unpublished: int = _unpublished
 	_mutex.unlock()
 	_check_depth(unpublished)
+	if trace_jobs: _last_drain = {"rows": read.duplicate(), "unpublished": unpublished}
 	if not read.is_empty(): _stamp_drained(read)
 	if not marker.is_empty(): _fail(marker)
 	else: _watch(notes.size(), unpublished)
@@ -305,6 +310,12 @@ func _count_refusal() -> void:
 		_stats.streak = _stats.streak + 1 if frame == _last_refusal_frame + 1 else 1
 		_stats.streak_max = maxi(_stats.streak_max, _stats.streak)
 		_last_refusal_frame = frame
+
+func refusal_count() -> int:
+	return _stats.room_refusals
+
+func last_drain() -> Dictionary:
+	return _last_drain
 
 func queue_stats() -> Dictionary:
 	var accepted: int = _stats.accepted
@@ -429,7 +440,9 @@ func _stamp_drained(read: Array[Dictionary]) -> void:
 	var now: int = Time.get_ticks_usec()
 	for row: Dictionary in read:
 		if _stats.jobs.size() >= TIMING_CAP: return
-		_stats.jobs.append({"tag": row.tag, "job_usec": row.ended - row.began, "handoff_usec": row.ended - row.stepped, "age_usec": now - row.published})
+		var stamped: Dictionary = {"tag": row.tag, "job_usec": row.ended - row.began, "handoff_usec": row.ended - row.stepped, "age_usec": now - row.published}
+		if trace_jobs: stamped.merge({"posted": row.get("posted", 0), "began": row.began, "ended": row.ended, "published": row.published, "drained": now})
+		_stats.jobs.append(stamped)
 
 func _note_wait(began: int) -> void:
 	var waited: int = Time.get_ticks_msec() - began
@@ -457,6 +470,7 @@ func _run_next() -> bool:
 	var job: Job = entry
 	var slot := Slot.new()
 	_timing = {"began": Time.get_ticks_usec(), "tag": "snapshot+digest" if job.want_digest else "plain"}
+	if trace_jobs: _timing.posted = job.posted
 	var note: Note = _run_owned(job, slot)
 	_timing.ended = Time.get_ticks_usec()
 	if note != null: _wait_gate("before_publish")
@@ -514,6 +528,7 @@ func _wait_gate(where: String) -> void:
 	while not gate.try_wait() and Time.get_ticks_msec() < end: OS.delay_usec(200)
 
 func _post_queued(job: Job) -> bool:
+	if trace_jobs: job.posted = Time.get_ticks_usec()
 	_mutex.lock()
 	var marker: String = _marker
 	var room: bool = marker.is_empty() and _unpublished < _cap()

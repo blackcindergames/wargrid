@@ -462,6 +462,16 @@ class WorkerAbTest(unittest.TestCase):
             ]
             (self.root / f"{name}-bench.log").write_text(_page(rows))
 
+    def test_trace_and_sound_off_rows_are_report_only(self) -> None:
+        for extra in ({"trace": "pace"}, {"sound": "off"}):
+            _write(self.root, common=extra)
+            text = _run("decide", str(self.root))
+            self.assertIn("NO VERDICT", text)
+            self.assertIn("trace or sound=off rows are diagnostic", text)
+            self.assertNotIn("VERDICT GO", text)
+        _write(self.root, common={"sound": "on"})
+        self.assertNotIn("diagnostic", _run("decide", str(self.root)))
+
     def test_report_partitions_by_cadence(self) -> None:
         self._mixed_cadence_folder()
         text = _run("report", str(self.root))

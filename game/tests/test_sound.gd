@@ -14,7 +14,7 @@ const Fixture = preload("res://tests/combat_fixture.gd")
 const OnlineTests = preload("res://tests/test_online_scene.gd")
 
 func cases() -> Array[Callable]:
-	return [test_catch_up_collects_every_step, test_collect_step_copies, test_stalled_tick_is_collected_once, test_event_accessors_are_live, test_every_weapon_and_kind_has_a_cue, test_cue_by_weapon_then_damage_type, test_tier_picks_weapon, test_shared_weapons_split_by_faction, test_missing_licensed_plays_today, test_licensed_resolves, test_burst_file_holds, test_rifle_burst_plays_once_per_burst, test_splash_weapons_add_impact, test_laser_intercept_cue, test_salvage_pickup_cue, test_death_cues, test_death_uses_previous_snapshot, test_unknown_dead_object_is_skipped, test_limits_and_cap, test_far_shot_takes_no_voice, test_mass_death_batch, test_container_burst, test_placement_and_errors, test_hole_and_site_are_not_placements, test_setup_phase_is_silent, test_stalled_tick_is_silent, test_first_shot_after_restart_is_heard, test_scenes_boot_with_sound, test_bus_layout, test_update_drains_pending, test_click_after_leaving_tree_is_silent]
+	return [test_catch_up_collects_every_step, test_collect_step_copies, test_stalled_tick_is_collected_once, test_event_accessors_are_live, test_every_weapon_and_kind_has_a_cue, test_cue_by_weapon_then_damage_type, test_tier_picks_weapon, test_shared_weapons_split_by_faction, test_missing_licensed_plays_today, test_licensed_resolves, test_burst_file_holds, test_rifle_burst_plays_once_per_burst, test_splash_weapons_add_impact, test_laser_intercept_cue, test_salvage_pickup_cue, test_death_cues, test_death_uses_previous_snapshot, test_unknown_dead_object_is_skipped, test_limits_and_cap, test_far_shot_takes_no_voice, test_mass_death_batch, test_container_burst, test_placement_and_errors, test_hole_and_site_are_not_placements, test_setup_phase_is_silent, test_stalled_tick_is_silent, test_first_shot_after_restart_is_heard, test_scenes_boot_with_sound, test_bus_layout, test_update_drains_pending, test_click_after_leaving_tree_is_silent, test_silent_player_starts_no_voice]
 
 func test_catch_up_collects_every_step(runner) -> bool:
 	var suite = OnlineTests.new()
@@ -421,4 +421,17 @@ func test_click_after_leaving_tree_is_silent(runner) -> bool:
 	button.pressed.emit()
 	runner.check(screen.get_node("Sound").last_requests().is_empty(), "SD24 a click after the screen left the tree plays nothing")
 	screen.free()
+	return true
+
+func test_silent_player_starts_no_voice(runner) -> bool:
+	var counts: Array[int] = []
+	for silent: bool in [true, false]:
+		var player := Player.new(1)
+		player.silent = silent
+		runner.root.add_child(player)
+		var requests: Array[Dictionary] = [_request("carbine", Vector2.ZERO)]
+		player.play(requests)
+		counts.append(player._world.filter(func(voice: AudioStreamPlayer2D) -> bool: return voice.playing).size())
+		player.free()
+	runner.check(counts[0] == 0 and counts[1] == 1, "SD25 a silent player starts no voice and a normal one starts one, got %s" % [counts])
 	return true
