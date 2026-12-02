@@ -312,7 +312,10 @@ class DeckRates(NamedTuple):
 
 
 # shortcut: the CSV holds milliseconds only, so frames per second, long frames per second (medians of 3) and the simulation's unit count (rounded) come from the label's History row in the archive; add an entry per new Deck label, move them into the CSV if a second non-millisecond metric appears.
-DECK_RATES = {"Deck frame goal main P15": DeckRates(61.72, 0.40, 250)}
+DECK_RATES = {
+    "Deck frame goal main P15": DeckRates(61.72, 0.40, 250),
+    "Deck frame goal worker-go-blockers": DeckRates(60.11, 0.67, 250),
+}
 
 
 class Overview(NamedTuple):

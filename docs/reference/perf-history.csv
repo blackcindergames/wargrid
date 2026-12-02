@@ -2950,3 +2950,6 @@ date,commit,label,machine,metric,scenario,run,p95_ms,p99_ms,mean_ms,method,load,
 2026-12-02,7f0b8691,worker-go-blockers,dev,plumbing,team_match_fog:profile,1,,,0.8343,P1,1.12,log sha256:74174aedb37a
 2026-12-02,7f0b8691,worker-go-blockers,dev,team_tick,team_match:profile,1,2.774,,1.4378,P1,1.12,log sha256:74174aedb37a
 2026-12-02,7f0b8691,worker-go-blockers,dev,step,team_match:profile,1,2.368,,1.3229,P1,1.12,log sha256:74174aedb37a
+2026-12-02,24b6ed39,Deck frame goal worker-go-blockers,deck-firefox,frame_cpu,team,1,30.3,34.62,,match-bench,1.09,frame-goal worker-go-blockers (private)
+2026-12-02,24b6ed39,Deck frame goal worker-go-blockers,deck-firefox,frame_cpu,team,2,29.4,34.14,,match-bench,0.96,frame-goal worker-go-blockers (private)
+2026-12-02,24b6ed39,Deck frame goal worker-go-blockers,deck-firefox,frame_cpu,team,3,30.5,34.44,,match-bench,1.05,frame-goal worker-go-blockers (private)
