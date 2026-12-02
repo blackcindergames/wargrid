@@ -1390,10 +1390,10 @@ Owed: the Deck rerun of the three worker runs (`team` load, the window of the SB
 Plan: SB6 decision rows, `docs/superpowers/plans/2026-11-29-sim-boundary-sb6.md` on branch `sb6-plan` (revision 3, `bacc3786`; not on this tree).
 
 ```text
-Resume record (updated 2026-12-01 night)
-Branch / base commit / working-tree state: sim-boundary-sb6 / 92a6c5fc (main 45f8043b merged) / exports built at cee3d3cf; later commits change tests, bench-only code and notes
-Last green task / next incomplete task: Tasks 1 to 6, Task 9's Mac rows and placement check / Task 7 (Deck jobs B, H, C, D, L running), then Task 8
-Next exact action: collect and check each Deck job; Task 8 decides at forced High (H-offline, C-stress) and forced Low (B-offline, L-stress); Task 10 gate fix round, push, CI
+Resume record (updated 2026-12-02 night, end of the attended evening and the night)
+Branch / base commit / working-tree state: sim-boundary-sb6 / 92a6c5fc (main 45f8043b merged) / clean; Deck exports at cee3d3cf; CI red on bba69586 in the exported suite only, fixed in f581c459 (push pending the owner's approval)
+Last green task / next incomplete task: Tasks 1 to 8, Task 9's Mac rows and placement check, Task 10 Steps 1, 3 and 4 / Task 9's Deck look (D14) and G3, then Task 10 Steps 2 (CI rerun, trace compare) and 5 (G4 to G6)
+Next exact action: owner: approve the push, the GO decision (G4) on VERDICT PARK, the D14 Deck look, the G5 wording; then CI, `sh tools/compare_local_traces.sh <run id>`
 ```
 
 **Task 1, entry checks (2026-11-30, base `1b5ed323`):**
