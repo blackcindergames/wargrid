@@ -4,6 +4,7 @@ signal finished(result: Dictionary)
 
 const TimingStats = preload("res://scripts/debug/timing_stats.gd")
 const BenchLoads = preload("res://scripts/debug/bench_loads.gd")
+const DIGEST_EVERY: int = 300
 const MISSED_MS: float = 25.0
 const LONG_MS: float = 33.3
 const ZOOM: float = 0.5
@@ -26,13 +27,16 @@ var build_id: String = "none"
 var start_tick: int = 0
 var quality: int = GraphicsSettings.HIGH
 var quality_param: String = "high"
+var auto_pick_p95: Variant = null
+# Runs only the game's own automatic pick, as a fresh player's match start, then finishes.
+var pick_only: bool = false
 var smooth: bool = true
 var online_cadence: bool = false
 var holds := Vector2i.ZERO
 var digests := PackedStringArray()
 
 var _long: int = 0
-var _open: bool = false
+var _window_open: bool = false
 var _done: bool = false
 var _t_first: int = 0
 var _open_usec: int = 0
@@ -63,6 +67,9 @@ var _sites: Array[Vector2i] = []
 var _fed_tick: int = -1
 var _scripted: int = 0
 var _asked: Array[int] = []
+var _asked_usec: Array[int] = []
+var _awaiting: Array[Dictionary] = []
+var _shown_ms := PackedFloat64Array()
 var _answer_frames := PackedFloat64Array()
 var _frame_notes: int = 0
 var _two_plus: int = 0
@@ -80,9 +87,15 @@ var _hold_start: int = 0
 var _hold_drains := PackedInt64Array()
 var _hold_steps := PackedInt64Array()
 var _hold_frames := PackedInt64Array()
+var _pick_started_by_game: bool = false
 
 func _ready() -> void:
 	super._ready()
+	if pick_only:
+		_pick_started_by_game = _auto_pending
+		# Headless never starts the pick on its own; a real fresh browser profile does (printed as started_by_game).
+		_start_auto_pick(true)
+		return
 	_start_auto_pick(false)
 	_view.set_quality(quality)
 	# GraphicsSettings.load_smooth() defaults to on only under High; forced so a stored choice cannot change the row.
@@ -126,7 +139,7 @@ func _step_frame() -> void:
 	super()
 
 func _feed_inputs(next: int) -> void:
-	if next == _fed_tick or _movers.is_empty() or driver.over(): return
+	if next == _fed_tick or _movers.is_empty() or driver.over() or pick_only: return
 	if next % MOVE_EVERY != 0 and next % BUILD_EVERY != 0: return
 	_fed_tick = next
 	if next % MOVE_EVERY == 0:
@@ -138,12 +151,14 @@ func _feed_inputs(next: int) -> void:
 
 func _script(payload: Dictionary) -> void:
 	driver.submit(payload)
-	_asked.append(Engine.get_process_frames() if _open and not _done else -1)
-	if _open and not _done: _scripted += 1
+	var live: bool = _window_open and not _done
+	_asked.append(Engine.get_process_frames() if live else -1)
+	_asked_usec.append(Time.get_ticks_usec() if live else -1)
+	if live: _scripted += 1
 
 func _process(delta: float) -> void:
 	var started: int = Time.get_ticks_usec()
-	if _open and not _done:
+	if _window_open and not _done:
 		var interval: float = (started - _last_start) / 1000.0
 		_start_ms.append(interval)
 		if interval > LONG_MS: _long += 1
@@ -154,17 +169,24 @@ func _process(delta: float) -> void:
 	# advance_frame's blend runs inside super() and also lands in draw_usec; count it once.
 	_script_usec += Time.get_ticks_usec() - started - (_view.draw_usec - draws_before)
 	if _done: return
+	if pick_only: return _pick_decided()
 	_window()
-	if _open: _feel()
+	if _window_open: _feel()
+
+func _pick_decided() -> void:
+	if _auto_pending: return
+	_done = true
+	finished.emit({"quality": _view._quality, "p95_ms": _auto_samples[int(AUTO_FRAMES * 0.95)], "tick": driver.current().tick, "started_by_game": _pick_started_by_game})
 
 func _refresh() -> void:
 	var started: int = Time.get_ticks_usec()
 	super()
-	if _open and not _done: _refresh_ms.append((Time.get_ticks_usec() - started) / 1000.0)
+	if _window_open and not _done: _refresh_ms.append((Time.get_ticks_usec() - started) / 1000.0)
 
 func _show(state: Dictionary, fresh: bool = true) -> void:
 	_last_view_tick = state.tick
-	if fresh and _open and not _done:
+	if fresh: _note_shown(state.tick)
+	if fresh and _window_open and not _done:
 		_views_shown += 1
 		_units.append(state.units.size())
 	super(state, fresh)
@@ -172,9 +194,9 @@ func _show(state: Dictionary, fresh: bool = true) -> void:
 func _collect_note(note: SimPump.Note) -> void:
 	_frame_notes += 1
 	if _hold_on: _hold_drains.append(Time.get_ticks_usec())
-	if not note.digest.is_empty() and note.tick % 300 == 0 and note.tick > start_tick: _digest(note)
+	_keep_digest(note)
 	_answered(note)
-	if _open and not _done:
+	if _window_open and not _done:
 		for event: Dictionary in note.events:
 			if event.type == "shot": _shots += 1
 			elif event.type == "death": _deaths += 1
@@ -182,6 +204,10 @@ func _collect_note(note: SimPump.Note) -> void:
 			if result.get("ok", false): _commands += 1
 		_bot_commands += note.bot_commands.size()
 	super(note)
+
+func _keep_digest(note: SimPump.Note) -> void:
+	if note.digest.is_empty() or note.tick <= start_tick: return
+	if online_cadence or note.tick % DIGEST_EVERY == 0: _digest(note)
 
 func _digest(note: SimPump.Note) -> void:
 	var entry: String = "%d %s" % [note.tick, note.digest]
@@ -191,7 +217,19 @@ func _answered(note: SimPump.Note) -> void:
 	for entry: Dictionary in note.issued:
 		if _asked.is_empty(): return
 		var asked: int = _asked.pop_front()
-		if asked >= 0: _answer_frames.append(Engine.get_process_frames() - asked)
+		var asked_usec: int = _asked_usec.pop_front()
+		if asked < 0: continue
+		_answer_frames.append(Engine.get_process_frames() - asked)
+		_awaiting.append({"usec": asked_usec, "tick": note.tick})
+
+# Click to visible: a command counts once a fresh view reaches the tick of the note that answered it.
+func _note_shown(tick: int) -> void:
+	var now: int = Time.get_ticks_usec()
+	var waiting: Array[Dictionary] = []
+	for row: Dictionary in _awaiting:
+		if tick >= row.tick: _shown_ms.append((now - row.usec) / 1000.0)
+		else: waiting.append(row)
+	_awaiting = waiting
 
 func _window() -> void:
 	var t: int = driver.current().tick
@@ -201,7 +239,7 @@ func _window() -> void:
 		_seen_tick = t
 		_seen_usec = now
 	elif now - _seen_usec > STALL_USEC: return _close(t, "simulation stalled at tick %d" % t)
-	if not _open:
+	if not _window_open:
 		if t >= start_tick + BenchLoads.WARMUP: _begin(t)
 		return
 	if driver.over() and t < end: return _close(t, "match ended before the window end")
@@ -231,6 +269,8 @@ func _begin(t: int) -> void:
 	_view.batch_builds = 0
 	_scripted = 0
 	_answer_frames.clear()
+	_awaiting.clear()
+	_shown_ms.clear()
 	_two_plus = 0
 	_frame_notes = 0
 	_gaps = [0, 0, 0]
@@ -244,7 +284,7 @@ func _begin(t: int) -> void:
 	_open_usec = Time.get_ticks_usec()
 	_last_frame = _open_usec
 	_hold_next = _open_usec + HOLD_FIRST_USEC
-	_open = true
+	_window_open = true
 
 func _sample_frame() -> void:
 	var now: int = Time.get_ticks_usec()
@@ -290,7 +330,7 @@ func _hold_clock() -> void:
 func _hold_finish() -> void:
 	var drained: int = _hold_drains[-1] if not _hold_drains.is_empty() else _hold_start
 	var row: Dictionary = {"hold": _holds_done + 1, "start": _hold_start / 1000.0, "drain": drained / 1000.0, "take": _first_after(_hold_steps, drained) / 1000.0, "frame": _first_after(_hold_frames, drained) / 1000.0}
-	print("WORKER HOLD " + JSON.stringify(row))
+	get_parent()._emit("WORKER HOLD " + JSON.stringify(row))
 	_hold_on = false
 	_holds_done += 1
 	_hold_next = Time.get_ticks_usec() + HOLD_GAP_USEC
@@ -330,12 +370,12 @@ func _bench_result(t: int, failure: String) -> Dictionary:
 		"missed_share": float(_missed) / maxi(1, _frame_ms.size()), "cpu_ms": TimingStats.summary(_cpu_ms),
 		"main_per_tick": cpu_sum / maxi(1, window_ticks), "refresh_ms": TimingStats.summary(_refresh_ms),
 		"split_share": _clock.split_share(), "units_median": TimingStats.summary(_units).p50, "units_end": _units[-1] if not _units.is_empty() else 0.0,
-		"quality": "high" if _view._quality == GraphicsSettings.HIGH else "low", "quality_param": quality_param, "quality_used": "high" if quality == GraphicsSettings.HIGH else "low", "auto_pick_p95_ms": null, "smooth": _view._interpolating(), "zoom": _camera.zoom.x, "failed": failure,
+		"quality": "high" if _view._quality == GraphicsSettings.HIGH else "low", "quality_param": quality_param, "quality_used": "high" if quality == GraphicsSettings.HIGH else "low", "auto_pick_p95_ms": auto_pick_p95, "smooth": _view._interpolating(), "zoom": _camera.zoom.x, "failed": failure,
 		"physics_cap": Engine.max_physics_steps_per_frame,
 		"harness": "v2-blend-once+long", "start_ms": TimingStats.summary(_start_ms), "frames_per_s": _frame_ms.size() / wall if wall > 0.0 else 0.0,
 		"long_frames": _long, "long_per_s": _long / wall if wall > 0.0 else 0.0,
 		"pace_worst_2s_tps": _worst_pace(), "tick_gap_frames": {"1": _gaps[0] / float(gap_total), "2": _gaps[1] / float(gap_total), "3": _gaps[2] / float(gap_total)},
-		"drains_two_plus_ticks": _two_plus, "answer_latency_frames": TimingStats.summary(_answer_frames), "scripted_inputs": _scripted}
+		"drains_two_plus_ticks": _two_plus, "answer_latency_frames": TimingStats.summary(_answer_frames), "shown_latency_ms": TimingStats.summary(_shown_ms), "scripted_inputs": _scripted}
 	return result.merged(_queue_rows())
 
 # The slowest stretch of at least two seconds, in ticks per second of wall time.
@@ -360,6 +400,8 @@ func _queue_rows() -> Dictionary:
 		handoff.append(row.handoff_usec / 1000.0)
 		age.append(row.age_usec / 1000.0)
 		by_tag[row.tag].append(row.job_usec / 1000.0)
-	stats.erase("jobs")
+	stats.start_handshake_frames = stats.start_frames
+	stats.start_handshake_ms = stats.start_ms
+	for gone: String in ["jobs", "start_frames", "start_ms"]: stats.erase(gone)
 	return stats.merged({"age_ms": TimingStats.summary(age), "job_ms": TimingStats.summary(job), "handoff_ms": TimingStats.summary(handoff),
 		"job_ms_by_tag": {"plain": TimingStats.summary(by_tag.plain), "snapshot+digest": TimingStats.summary(by_tag["snapshot+digest"])}})

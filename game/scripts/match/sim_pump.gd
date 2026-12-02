@@ -165,6 +165,9 @@ func _failed_start() -> Note:
 func post(job: Job) -> bool:
 	if _stopped or _starting or not _failure.is_empty(): return false
 	job.view_team = view_team
+	# The driver keeps editing its own bots and preview request while the job waits for the worker.
+	job.bots = job.bots.duplicate()
+	job.preview = job.preview.duplicate(true)
 	if _mode == "worker": return _post_queued(job)
 	var slot := Slot.new()
 	var note: Note = _run_owned(job, slot)
@@ -185,13 +188,16 @@ func drain() -> Array[Note]:
 	_notes = []
 	var read: Array[Dictionary] = _unread
 	if not read.is_empty(): _unread = []
+	var retired: Slot = null
 	if _ready != null:
+		retired = _previous
 		_previous = _current
 		_current = _ready
 		_ready = null
 	var marker: String = _marker
 	var unpublished: int = _unpublished
 	_mutex.unlock()
+	_check_depth(unpublished)
 	if not read.is_empty(): _stamp_drained(read)
 	if not marker.is_empty(): _fail(marker)
 	else: _watch(notes.size(), unpublished)
@@ -489,6 +495,8 @@ func _publish(note: Note, slot: Slot) -> bool:
 		return false
 	_notes.append(note)
 	_wait_gate("inside_publish")
+	# Freed after the unlock, so a big view never frees while main waits on the lock.
+	var superseded: Slot = _ready
 	_ready = slot
 	if _unread.size() < TIMING_CAP:
 		_timing.published = Time.get_ticks_usec()
@@ -499,9 +507,13 @@ func _publish(note: Note, slot: Slot) -> bool:
 	return true
 
 func _wait_gate(where: String) -> void:
-	if _gate == null or _gate_where != where: return
+	_mutex.lock()
+	var gate: Semaphore = _gate
+	var armed: String = _gate_where
+	_mutex.unlock()
+	if gate == null or armed != where: return
 	var end: int = Time.get_ticks_msec() + 2 * WAIT_MSEC
-	while not _gate.try_wait() and Time.get_ticks_msec() < end: OS.delay_usec(200)
+	while not gate.try_wait() and Time.get_ticks_msec() < end: OS.delay_usec(200)
 
 func _post_queued(job: Job) -> bool:
 	_mutex.lock()
@@ -512,6 +524,7 @@ func _post_queued(job: Job) -> bool:
 		_unpublished += 1
 	var depth: int = _unpublished
 	_mutex.unlock()
+	_check_depth(depth)
 	if not marker.is_empty(): _fail(marker)
 	if not room: return false
 	_work.post()
@@ -554,13 +567,19 @@ func _set_stall_clock() -> void:
 	_stall_frame = frame_source.call()
 	_stall_msec = clock.call()
 
+# Debug only, on main after the unlock: the worker never writes _failure.
+func _check_depth(unpublished: int) -> void:
+	if OS.is_debug_build() and unpublished > _cap(): _set_failure("invariant: %d jobs unpublished, cap %d" % [unpublished, _cap()])
+
 # Runs after drain took its notes, outside the lock.
 func _watch(took: int, unpublished: int) -> void:
 	if _thread == null or _abandoned or unpublished == 0 or not _failure.is_empty(): return
 	if took > 0:
 		_set_stall_clock()
 		return
-	if not _thread.is_alive(): _set_failure("dead thread")
+	if not _thread.is_alive():
+		_join()
+		_set_failure("dead thread")
 	elif int(frame_source.call()) >= _stall_frame + STALL_FRAMES and int(clock.call()) >= _stall_msec + STALL_MSEC:
 		_abandon("stall: job at tick %d ran over %d frames" % [_current.tick + 1, STALL_FRAMES])
 

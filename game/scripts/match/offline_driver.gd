@@ -29,6 +29,11 @@ var _preview_answer: Dictionary = {}
 var _failure: String = ""
 var _next_tick: int = 0
 var _tick_hashes := PackedStringArray()
+# shortcut: a second log beside the recorder's (about 942 B per command, STATUS F78); the single-log alternative is a pump that keeps no log offline either, as online since SB5b, with this copy as the only one.
+var _kept: Array[Dictionary] = []
+var _held: Array[Dictionary] = []
+var _posted: int = 0
+var _drained: int = 0
 var _bot_lines := PackedStringArray()
 # printerr, not push_error: the test runner fails the suite on ERROR lines.
 var log_error: Callable = func(line: String) -> void: printerr(line)
@@ -53,6 +58,10 @@ func adopt(value: Simulation) -> void:
 	_last = first_note
 	_next_tick = first_note.tick
 	_tick_hashes = PackedStringArray()
+	_kept = []
+	_held = []
+	_posted = 0
+	_drained = 0
 	_bot_lines = PackedStringArray()
 	_queue = []
 	_flushed = []
@@ -81,6 +90,7 @@ func step() -> void:
 		_read_failure()
 		return
 	_next_tick += 1
+	_posted += 1
 	_queue = []
 
 func drain() -> Array[SimPump.Note]:
@@ -95,10 +105,32 @@ func drain() -> Array[SimPump.Note]:
 		_answers.append_array(note.issued)
 		if not note.preview.is_empty(): _preview_answer = note.preview
 		if show_bots and not note.bot_lines.is_empty(): _bot_lines = note.bot_lines
-		# A post after the end leaves the tick standing; only a note whose tick moved is a row.
-		if not note.tick_hash.is_empty() and note.tick > _last.tick: _tick_hashes.append("%d\t%s" % [note.tick, note.tick_hash])
-		_last = note
+		_file_row(note)
+		_keep(note)
 	return notes
+
+# What the recorder logged for this note, in its order: the accepted orders, then the bots'.
+func _keep(note: SimPump.Note) -> void:
+	_drained += 1
+	_kept.append_array(_accepted(note.issued))
+	_kept.append_array(note.bot_commands.duplicate(true))
+	_release_held()
+
+# A flush ran after every job posted so far, so it files once all of them have drained.
+func _release_held() -> void:
+	while not _held.is_empty() and _held[0].after <= _drained:
+		_kept.append_array(_held.pop_front().commands)
+
+func _accepted(issued: Array[Dictionary]) -> Array[Dictionary]:
+	var accepted: Array[Dictionary] = []
+	for entry: Dictionary in issued:
+		if entry.ok: accepted.append(entry.command.duplicate(true))
+	return accepted
+
+# A post after the end leaves the tick standing; only a note whose tick moved is a row.
+func _file_row(note: SimPump.Note) -> void:
+	if not note.tick_hash.is_empty() and note.tick > _last.tick: _tick_hashes.append("%d\t%s" % [note.tick, note.tick_hash])
+	_last = note
 
 # The P22 dev key shows another team's fog; jobs posted from now on carry it.
 func set_view_team(team: int) -> void:
@@ -127,10 +159,12 @@ func flush() -> void:
 	_queue = []
 	var note: SimPump.Note = pump.query(job)
 	if note == null:
-		_queue = job.commands
+		_queue = job.commands.duplicate()
 		_read_failure()
 		return
 	_flushed.append_array(note.issued)
+	_held.append({"after": _posted, "commands": _accepted(note.issued)})
+	_release_held()
 
 func current() -> SimPump.Slot:
 	return pump.current()
@@ -139,6 +173,8 @@ func record() -> Dictionary:
 	var played: Dictionary = pump.record()
 	_read_failure()
 	played.tick_hashes = _tick_hashes.duplicate()
+	# A stalled worker may still write the recorder's log, so a failed pump's record takes the copy.
+	if not _failure.is_empty(): played.commands = _kept.duplicate(true)
 	return played
 
 func failure() -> String:
@@ -232,8 +268,13 @@ func over() -> bool:
 func leave() -> void:
 	pass
 
+# A stopped pump's completed notes still file their hash rows, so a leave keeps the last one; nothing else is read from them.
 func stop() -> void:
 	pump.stop()
+	if not pump.failure().is_empty(): return
+	for note: SimPump.Note in pump.drain():
+		_file_row(note)
+		_keep(note)
 
 func detach() -> void:
 	pass
@@ -248,8 +289,7 @@ func match_header() -> Dictionary:
 	return {"mode": "offline", "factions": factions, "teams": teams(), "bots": []}
 
 func match_log() -> Dictionary:
-	var played: Dictionary = pump.record()
-	_read_failure()
-	var logged: Dictionary = match_header().merged({"commands": Lockstep.log_lines(played.commands)})
+	var filed: Dictionary = record()
+	var logged: Dictionary = match_header().merged({"commands": Lockstep.log_lines(filed.commands), "record": filed})
 	if not _failure.is_empty(): logged.end = "sim pump failed: " + _failure
 	return logged

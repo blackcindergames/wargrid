@@ -34,6 +34,7 @@ var _seed: int = 0
 var _report_path: String = ""
 var _finished: bool = false
 var _left: bool = false
+# Not the pump's flag: a pump stopped behind the driver's back must still end the match at the refused post.
 var _stopped: bool = false
 var _credit: int = 0
 var _rejections_seen: int = 0

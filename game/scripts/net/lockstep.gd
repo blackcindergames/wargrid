@@ -182,7 +182,10 @@ func finish_tick(tick: int, state: Variant, digest: String = "") -> void:
 		_end("ended_protocol", "own tick %d after %d" % [tick + _delay, _last_sent])
 		return
 	var hash_entry: Variant = null
-	if state != null and tick % _hash_interval == 0:
+	if tick % _hash_interval == 0:
+		if state == null:
+			_end("ended_protocol", "no state at hash tick %d" % tick)
+			return
 		var value: String = digest if not digest.is_empty() else StateHash.digest(state)
 		_own_hashes[tick] = value
 		_hash_order.append(tick)

@@ -7,6 +7,7 @@ const MapData = preload("res://scripts/simulation/map_data.gd")
 const StateHash = preload("res://scripts/simulation/state_hash.gd")
 const CommandRecorder = preload("res://scripts/playtest/command_recorder.gd")
 const SimPump = preload("res://scripts/match/sim_pump.gd")
+const BenchFaults = preload("res://scripts/debug/bench_faults.gd")
 const NullJobPump = preload("res://tests/failing_pump.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const CombatDefinitions = preload("res://scripts/simulation/combat_definitions.gd")
@@ -14,6 +15,11 @@ const Combat = preload("res://scripts/simulation/combat.gd")
 const TeamMatch = preload("res://scripts/debug/team_match.gd")
 const BenchLoads = preload("res://scripts/debug/bench_loads.gd")
 const MatchBenchScreen = preload("res://scripts/debug/match_bench_screen.gd")
+const TimingStats = preload("res://scripts/debug/timing_stats.gd")
+const MatchBench = preload("res://scripts/debug/match_bench.gd")
+const BenchScreenScene = preload("res://scenes/match_bench_screen.tscn")
+const GraphicsSettings = preload("res://scripts/presentation/graphics_settings.gd")
+const AudioSettings = preload("res://scripts/presentation/audio_settings.gd")
 const OnlineDriver = preload("res://scripts/match/online_driver.gd")
 const OfflineDriver = preload("res://scripts/match/offline_driver.gd")
 const Lockstep = preload("res://scripts/net/lockstep.gd")
@@ -225,8 +231,309 @@ func test_sb5a_team_bench_requires_combat(runner) -> bool:
 	runner.check(BenchLoads.start_tick("team") == 10200, "SB5A the team window opens at tick 10200, where the first shot falls near 10365")
 	return true
 
+class ForcedStartPump extends "res://scripts/match/sim_pump.gd":
+	func queue_stats() -> Dictionary:
+		return super().merged({"start_frames": 3, "start_ms": 99.0}, true)
+
+func test_sb6_bench_params(runner) -> bool:
+	var params: Dictionary = MatchBench.parse_pairs(PackedStringArray(["driver=worker", "load=team", "quality=auto", "deadline-s=9", "online-cadence=on", "physics-cap=2", "bogus=1", "novalue"]))
+	runner.check(params.driver == "worker" and params.load == "team" and params.quality == "auto", "SB6 the pairs set driver, load and quality, got %s" % [params])
+	runner.check(params.deadline == "9" and params.online_cadence == "on" and params.physics_cap == "2", "SB6 the aliases map as before, got %s" % [params])
+	runner.check(not params.has("bogus") and params.size() == 9 and params.fault == "", "SB6 an unknown key is ignored and fault defaults to empty, got %s" % [params])
+	var defaults: Dictionary = MatchBench.parse_pairs(PackedStringArray(["driver=worker"]))
+	runner.check(defaults.deadline == 3000 and defaults.smooth == "on" and defaults.holds == "off" and defaults.online_cadence == "off" and defaults.quality == "high", "SB6 the defaults stay, got %s" % [defaults])
+	return true
+
+func _bench_scene(pick_only: bool):
+	var screen = BenchScreenScene.instantiate()
+	screen.driver = OfflineDriver.new(1)
+	screen.bench_sim = BenchLoads.create("skirmish3v3")
+	screen.load_name = "skirmish3v3"
+	screen.pick_only = pick_only
+	return screen
+
+func test_sb6_bench_row_keeps_handshake(runner) -> bool:
+	var screen = _bench_scene(false)
+	runner.root.add_child(screen)
+	await runner.process_frame
+	screen.set_process(false)
+	screen.set_physics_process(false)
+	screen.driver.pump.stop()
+	screen.driver.pump = _make(_sim(), "", ForcedStartPump)
+	var row: Dictionary = screen._bench_result(0, "")
+	runner.check(row.get("start_handshake_frames", -1) == 3 and row.get("start_handshake_ms", -1.0) == 99.0, "SB6 the handshake rows carry the pump's start frames and ms, got %s and %s" % [row.get("start_handshake_frames"), row.get("start_handshake_ms")])
+	runner.check(row.get("start_ms") is Dictionary and row.start_ms.has("p95") and not row.has("start_frames"), "SB6 the pump's start_ms cannot overwrite the frame-start summary, got %s" % [row.get("start_ms")])
+	screen.queue_free()
+	await runner.process_frame
+	return true
+
+func test_sb6_bench_row_has_shown_latency(runner) -> bool:
+	var screen = _bench_scene(false)
+	runner.root.add_child(screen)
+	await runner.process_frame
+	var t: int = screen.shown_state.tick + 5
+	var state: Dictionary = screen.shown_state.duplicate()
+	screen._asked.clear()
+	screen._asked_usec.clear()
+	screen._window_open = true
+	screen._script({"type": "move", "entity_ids": [], "target": [0.0, 0.0]})
+	screen._window_open = false
+	runner.check(screen._asked_usec.size() == 1 and screen._asked_usec[0] > 0, "SB6 a command asked inside the window is stamped")
+	var note := SimPump.Note.new()
+	note.tick = t
+	note.issued.append({"command": {}, "ok": true, "error": ""})
+	screen._answered(note)
+	state.tick = t - 1
+	screen._show(state, true)
+	runner.check(TimingStats.summary(screen._shown_ms).n == 0, "SB6 a view before the answering tick shows nothing")
+	state.tick = t
+	screen._show(state, false)
+	runner.check(TimingStats.summary(screen._shown_ms).n == 0, "SB6 a repaint is not the first fresh view")
+	screen._show(state, true)
+	runner.check(TimingStats.summary(screen._shown_ms).n == 1, "SB6 the first fresh view at the answering tick counts")
+	screen._show(state, true)
+	runner.check(TimingStats.summary(screen._shown_ms).n == 1, "SB6 a repeated view counts nothing more")
+	runner.check(screen._bench_result(t, "").shown_latency_ms.n == 1, "SB6 the row carries the shown latency")
+	screen.queue_free()
+	await runner.process_frame
+	return true
+
+func test_sb6_bench_cadence_keeps_every_digest(runner) -> bool:
+	var screen = MatchBenchScreen.new()
+	screen.online_cadence = true
+	screen.start_tick = 300
+	for tick: int in range(330, 631, 30):
+		var note := SimPump.Note.new()
+		note.tick = tick
+		note.digest = "d%d" % tick
+		screen._keep_digest(note)
+	runner.check(screen.digests.size() == 11, "SB6 a cadence page keeps a digest every 30 ticks, got %d" % screen.digests.size())
+	screen.online_cadence = false
+	screen.digests.clear()
+	for tick: int in range(330, 631, 30):
+		var note := SimPump.Note.new()
+		note.tick = tick
+		note.digest = "d%d" % tick
+		screen._keep_digest(note)
+	runner.check(screen.digests == PackedStringArray(["600 d600"]), "SB6 an offline page keeps the 300-tick digests only, got %s" % [screen.digests])
+	screen.free()
+	return true
+
+func test_sb6_bench_auto_quality(runner) -> bool:
+	var saved: String = AudioSettings.path
+	var scratch: String = "user://test-bench-auto-%d.cfg" % OS.get_process_id()
+	AudioSettings.path = scratch
+	DirAccess.remove_absolute(scratch)
+	var pick = _bench_scene(true)
+	var picked: Array[Dictionary] = []
+	pick.finished.connect(func(result: Dictionary) -> void: picked.append(result))
+	runner.root.add_child(pick)
+	var frames: int = 0
+	while picked.is_empty() and frames < 600:
+		await runner.process_frame
+		frames += 1
+	runner.check(picked.size() == 1 and [GraphicsSettings.HIGH, GraphicsSettings.LOW].has(picked[0].quality) and picked[0].p95_ms is float, "SB6 a pick-only screen reports a quality and a p95, got %s after %d frames" % [picked, frames])
+	pick.queue_free()
+	var screen = _bench_scene(false)
+	screen.quality_param = "auto"
+	screen.auto_pick_p95 = 12.5
+	runner.root.add_child(screen)
+	await runner.process_frame
+	var result: Dictionary = screen._bench_result(screen.shown_state.tick, "")
+	runner.check(result.quality_param == "auto" and result.auto_pick_p95_ms == 12.5, "SB6 the row names the auto pick, got %s and %s" % [result.quality_param, result.auto_pick_p95_ms])
+	screen.queue_free()
+	await runner.process_frame
+	DirAccess.remove_absolute(scratch)
+	AudioSettings.path = saved
+	return true
+
+func test_sb6_bench_auto_pick_spares_a_real_profile(runner) -> bool:
+	SimPump.end_for_test = func(_code: int, _kill: bool) -> void: pass
+	var bench = MatchBench.new()
+	bench.test_pairs = PackedStringArray(["driver=bogus"])
+	runner.root.add_child(bench)
+	var saved: String = AudioSettings.path
+	var sentinel: String = "user://test-bench-sentinel-%d.cfg" % OS.get_process_id()
+	AudioSettings.path = sentinel
+	var file := FileAccess.open(sentinel, FileAccess.WRITE)
+	file.store_string("[sentinel]\n")
+	file.close()
+	var pick: Dictionary = await bench._auto_pick("skirmish3v3", "inline")
+	runner.check(pick.has("failed"), "SB6 auto pick refuses a settings path that is not the bench profile, got %s" % [pick])
+	runner.check(FileAccess.file_exists(sentinel), "SB6 auto pick leaves a real settings file alone")
+	DirAccess.remove_absolute(sentinel)
+	AudioSettings.path = saved
+	bench.queue_free()
+	SimPump.end_for_test = Callable()
+	return true
+
+func _fault_bench(fault: String, features: Callable, ended: Array[int]) -> Node:
+	SimPump.end_for_test = func(code: int, _kill: bool) -> void: ended.append(code)
+	var bench = MatchBench.new()
+	bench.test_pairs = PackedStringArray(["driver=worker", "load=skirmish3v3", "fault=" + fault])
+	bench.has_feature = features
+	return bench
+
+func test_sb6_fault_param_refused_without_bench_feature(runner) -> bool:
+	var ended: Array[int] = []
+	var bench: Node = _fault_bench("stall", func(_name: String) -> bool: return false, ended)
+	runner.root.add_child(bench)
+	runner.check(bench._lines[-1] == "WORKER BENCH FAILED fault probes need the bench build" and ended.size() == 1 and ended[0] == 1, "SB6 fault= is refused without the bench or editor feature, got %s and %s" % [bench._lines[-1], ended])
+	bench.queue_free()
+	SimPump.end_for_test = Callable()
+	return true
+
+func test_sb6_fault_probe_owner_thread(runner) -> bool:
+	if not OS.has_feature("threads"): return true
+	var ended: Array[int] = []
+	var bench: Node = _fault_bench("owner_thread", func(name: String) -> bool: return name == "wargrid_match_bench", ended)
+	SimPump.force_mode_for_test("worker")
+	runner.root.add_child(bench)
+	var end: int = Time.get_ticks_msec() + 30000
+	while ended.is_empty() and Time.get_ticks_msec() < end: await runner.process_frame
+	var probes: Array = Array(bench._lines).filter(func(line: String) -> bool: return line.begins_with("FAULT PROBE"))
+	runner.check(probes.size() == 1 and probes[0].begins_with("FAULT PROBE owner_thread ") and probes[0].ends_with(" pass"), "SB6 the owner_thread probe passes once, got %s" % [probes])
+	runner.check(ended.size() == 1 and ended[0] == 0 and bench._lines[-1] == "WORKER BENCH DONE", "SB6 the probe run ends DONE with exit 0, got %s and %s" % [bench._lines[-1], ended])
+	bench.queue_free()
+	SimPump.end_for_test = Callable()
+	SimPump.force_mode_for_test("")
+	SimPump.reset_process_latch_for_test()
+	return true
+
+# The job is held before run_job reads its inputs, so an edit made meanwhile reaches the job only if the driver's own containers were shared with it.
+func test_sb6_job_inputs_not_shared(runner) -> bool:
+	if not OS.has_feature("threads"): return true
+	_inputs_offline(runner)
+	_inputs_online(runner)
+	return true
+
+func _held_job(driver) -> Semaphore:
+	var pump = driver.pump
+	pump.hold = Semaphore.new()
+	return pump.hold
+
+func _await_entered(runner, pump, label: String) -> void:
+	var end: int = Time.get_ticks_msec() + 5000
+	var entered: bool = pump.entered.try_wait()
+	while not entered and Time.get_ticks_msec() < end:
+		OS.delay_usec(200)
+		entered = pump.entered.try_wait()
+	runner.check(entered, "SB6 fixture: the worker holds the job before it reads its inputs (%s)" % label)
+
+# At hold_tick the job is held and, if edit, the driver's bots emptied; hold_tick 0 only finds the first tick whose note carries bot orders. Returns that tick, or the order count of the held tick.
+func _offline_bot_orders(runner, hold_tick: int, edit: bool) -> int:
+	var driver = _offline_driver()
+	driver.create(Skirmish.MAP_PATH, [] as Array[int], FACTIONS, 0)
+	driver.bots = [2] as Array[int]
+	_swap_pump(driver, "worker", BenchFaults.HookPump)
+	var pump = driver.pump
+	var result: int = -1
+	for tick in range(1, 2000):
+		var held: bool = tick == hold_tick
+		var hold: Semaphore = _held_job(driver) if held else null
+		driver.step()
+		if held:
+			_await_entered(runner, pump, "offline bots")
+			if edit: driver.bots.clear()
+			hold.post()
+		_idle(pump)
+		var notes: Array = pump.drain()
+		if notes.size() != 1: break
+		if held: result = notes[0].bot_commands.size()
+		elif hold_tick == 0 and not notes[0].bot_commands.is_empty(): result = tick
+		if held or result > 0: break
+	driver.stop()
+	_stop_built()
+	return result
+
+func _inputs_offline(runner) -> void:
+	var first: int = _offline_bot_orders(runner, 0, false)
+	runner.check(first > 0, "SB6 fixture: a bot issues orders at some tick, got %d" % first)
+	var posted: int = _offline_bot_orders(runner, first, false)
+	runner.check(posted > 0 and _offline_bot_orders(runner, first, true) == posted, "SB6 offline: emptying the driver's bots while the job waits changes nothing in the job, got %d orders" % posted)
+	var driver = _offline_driver()
+	driver.create(Skirmish.MAP_PATH, [] as Array[int], FACTIONS, 0)
+	_swap_pump(driver, "worker", BenchFaults.HookPump)
+	var request: Dictionary = _preview_request(driver.pump.live())
+	driver.request_preview(request)
+	var hold: Semaphore = _held_job(driver)
+	driver.step()
+	_await_entered(runner, driver.pump, "offline preview")
+	request.kind = "usa_barracks"
+	hold.post()
+	_idle(driver.pump)
+	driver.drain()
+	runner.check(driver.preview_answer().get("kind", "") == "usa_power_plant", "SB6 offline: the preview answers the request the job was posted with, got %s" % [driver.preview_answer()])
+	driver.stop()
+	_stop_built()
+
+func _preview_request(sim) -> Dictionary:
+	return {"player": 1, "builder_id": _own_unit(sim, "usa_builder"), "kind": "usa_power_plant", "origin": Vector2i(14, 14)}
+
+func _inputs_online(runner) -> void:
+	var seat: Dictionary = _seat_two("worker", BenchFaults.HookPump)
+	var driver = seat.driver
+	driver.start()
+	_seat_one_packets(seat.transport, 4, 60, -1, -1)
+	_frames_to(driver, 8)
+	var request := {"player": 2, "builder_id": _first_mobile(driver.pump.live(), 2), "kind": "usa_power_plant", "origin": Vector2i(14, 14)}
+	driver.request_preview(request)
+	var hold: Semaphore = _held_job(driver)
+	_take_one(driver)
+	_await_entered(runner, driver.pump, "online preview")
+	request.kind = "usa_barracks"
+	hold.post()
+	_idle(driver.pump)
+	driver.drain()
+	runner.check(driver.preview_answer().get("kind", "") == "usa_power_plant", "SB6 online: the preview answers the request the job was posted with, got %s" % [driver.preview_answer()])
+	driver.stop()
+	_stop_built()
+
+func test_sb6_watch_joins_dead_thread(runner) -> bool:
+	if not OS.has_feature("threads"): return true
+	var pump = _make(_sim(), "worker", BenchFaults.DeadPump)
+	pump.start()
+	# Read after start(): start() reaps earlier abandoned workers, which would hide a missing join.
+	var started: int = SimPump.live_workers()
+	runner.check(pump.post(_job()), "SB6 fixture: the dead thread's pump takes a job")
+	var end: int = Time.get_ticks_msec() + 5000
+	while pump.failure().is_empty() and Time.get_ticks_msec() < end:
+		pump.drain()
+		OS.delay_usec(200)
+	runner.check(pump.failure() == "dead thread", "SB6 fixture: the watch reports the dead thread, got '%s'" % pump.failure())
+	runner.check(SimPump.live_workers() == started - 1, "SB6 the dead thread is joined by the report, before any stop (%d live, %d after start)" % [SimPump.live_workers(), started])
+	_stop_built()
+	SimPump.reset_process_latch_for_test()
+	return true
+
+func test_sb6_lock_release_invariant(runner) -> bool:
+	if not OS.has_feature("threads"): return true
+	# The invariant is debug-only: a release export must never trip it.
+	var debug: bool = OS.is_debug_build()
+	var tripped := func(failure: String) -> bool: return failure.begins_with("invariant:") if debug else failure.is_empty()
+	var gated: Dictionary = _gated()
+	var pump = gated.pump
+	pump.post(_job())
+	pump.post(_job())
+	pump.drain()
+	runner.check(pump.failure().is_empty(), "SB6 a drain within the cap leaves the failure empty, got '%s'" % pump.failure())
+	pump.cap_for_test(1)
+	pump.drain()
+	runner.check(tripped.call(pump.failure()), "SB6 two unpublished jobs over a cap of one fail the pump in a debug build only (debug %s), got '%s'" % [debug, pump.failure()])
+	_release(gated.gate, 2)
+	var queued: Dictionary = _gated()
+	queued.pump.post(_job())
+	queued.pump.post(_job())
+	queued.pump.cap_for_test(1)
+	queued.pump.post(_job())
+	runner.check(tripped.call(queued.pump.failure()), "SB6 a refused post over a lowered cap fails the pump before any drain in a debug build only (debug %s), got '%s'" % [debug, queued.pump.failure()])
+	_release(queued.gate, 2)
+	_stop_built()
+	SimPump.reset_process_latch_for_test()
+	return true
+
 func cases() -> Array[Callable]:
-	return [test_sb3_pump_digests_equal_direct, test_sb3_two_notes_one_drain, test_sb3_slot_invariant, test_sb3_sequence_stamp, test_sb3_refusal_one_tick_later, test_sb3_preview_answer, test_standing_preview_one_grid_per_navigation, test_standing_preview_survives_same_footprint_rubble, test_standing_preview_other_footprint_builds, test_standing_preview_keeps_digest, test_sb3_query_leaves_slots, test_sb3_job0_starts, test_sb3_freeze_rejects_late_insert, test_sb3_freeze_covers_match, test_sb3_ring_off_same_digest, test_sb4_two_drivers_loopback, test_sb4_two_drivers_match_end, test_sb4_take_record_equals_advance, test_sb4_quiet_take_keeps_status, test_sb4_finish_tick_uses_given_digest, test_sb4_ring_query, test_th_pump_tick_hash_on_request, test_ph_fresh_slot_per_job, test_ph_null_job_fails_pump, test_ph_sequence_stamp_only_on_request, test_ph_record_returns_command_log, test_ph_pair_drivers_send_legal_frames, test_ph_finish_tick_refuses_after_end, test_ph_start_after_end_sends_nothing, test_ph_finish_tick_refuses_out_of_order, test_ph_take_checks_next_tick, test_ph_driver_matches_advance_peer, test_ph_nested_cache_freeze, test_pal_survivors_query, test_pal_note_carries_survivors, test_pal_three_drivers_play_on, test_pal_driver_quiet_defers_verdict, test_pal_played_on_catches_up, test_pal_driver_play_on_then_end_closes_room, test_trio_leave_has_no_match_ended_heading, test_pump_bot_first_wave_at_5400, test_pump_bot_lines_on_request, test_shot_carries_its_building_target, test_plan_bots_leaves_sim_untouched, test_planned_bot_commands_not_in_pump_record, test_planner_drops_invalid_bot_order, test_setup_plans_no_bot_orders, test_host_submits_bot_commands_after_human, test_bot_refusal_not_in_driver_answers, test_guest_runs_no_bot, test_bot_refused_submit_recovers_next_decision, test_sb5a_mode_from_switch, test_sb5b_headless_pump_refuses_the_switch, test_sb5a_null_job_marker_fails_pump, test_sb5a_idle_is_no_stall, test_sb5a_abandoned_worker_takes_no_more_jobs, test_sb5a_post_refused_when_full, test_sb5a_empty_drain_keeps_slots, test_sb5a_drain_at_publish_boundary, test_sb5a_held_view_never_changes, test_sb5a_queue_stats_counts, test_sb5a_undrained_notes_bounded, test_sb5a_worker_runs_off_main, test_sb5a_payload_is_values, test_sb5a_query_never_touches_slots, test_sb5a_query_waits_behind_jobs, test_sb5a_record_waits_for_queue, test_sb5a_query_after_stop_runs_inline, test_sb5a_query_null_on_failed_pump, test_sb5a_record_keeps_commands, test_sb5a_record_on_stalled_worker_is_empty, test_sb5a_query_null_job_fails_worker_pump, test_sb5a_query_behind_a_failing_job_answers_null, test_sb5a_stop_idle_worker, test_sb5a_stop_with_job_in_flight, test_sb5a_stop_is_idempotent, test_sb5a_stop_reads_failure_marker, test_sb5a_thread_start_failure_fails_pump, test_sb5a_stopped_pump_keeps_timing_rows, test_sb5a_owner_marker_stops_the_worker, test_sb5a_window_end_follows_the_first_tick, test_sb5a_job_zero_null_fails_pump, test_sb5a_create_stops_old_pump_first, test_sb5a_restart_drops_old_notes, test_sb5a_leave_record_replays, test_sb5a_end_record_replays, test_sb5a_full_pump_leaves_next_tick_in_lockstep, test_sb5a_preview_waits_for_room, test_sb5a_two_notes_one_frame_pair_in_order, test_sb5a_hash_tick_note_carries_digest, test_sb5a_failure_between_room_and_post, test_sb5a_online_failure_ends_and_closes, test_sb5a_relay_loss_and_pump_failure_same_frame, test_sb5a_job_zero_null_ends_online_match, test_sb5a_pairing_rejects_foreign_note, test_sb5a_notice_waiting_empty, test_sb5a_play_on_leave_with_jobs_in_flight, test_sb5a_worker_host_bot_frames, test_sb5a_human_order_in_held_window_leads_the_bots, test_sb5a_ring_may_trail_desync_tick, test_sb5a_report_survives_failed_query, test_sb5a_suspend_is_no_stall, test_sb5a_lock_guards_publish, test_sb5a_publish_orders, test_sb5a_stop_and_post_same_frame, test_sb5a_free_running_equals_inline, test_sb5a_queue_stats_job_timings, test_sb5a_offline_digest_every_and_bots, test_sb5a_job_timing_rows_edges, test_sb5a_team_bench_requires_combat, test_sb5b_request_reaches_the_next_pump_only, test_sb5b_restart_after_failure_falls_back, test_sb5b_start_polls_readiness_across_frames, test_sb5b_start_driver_waits_for_ready, test_sb5b_start_cancelled_before_ready, test_sb5b_start_late_poll_is_no_stall, test_sb5b_start_late_poll_in_the_spawn_frame_is_no_stall, test_sb5b_start_timeout_falls_back_in_place, test_sb5b_start_fallback_late_worker_touches_nothing, test_sb5b_start_spawn_failure_falls_back_in_place, test_sb5b_failure_after_fallback_keeps_the_commands, test_sb5b_start_online_reads_job_zero, test_sb5b_log_online_commands_kept_once, test_sb5b_log_offline_record_replays, test_t0b_quit_helper_kills_only_a_live_worker_off_the_web]
+	return [test_sb3_pump_digests_equal_direct, test_sb3_two_notes_one_drain, test_sb3_slot_invariant, test_sb3_sequence_stamp, test_sb3_refusal_one_tick_later, test_sb3_preview_answer, test_standing_preview_one_grid_per_navigation, test_standing_preview_survives_same_footprint_rubble, test_standing_preview_other_footprint_builds, test_standing_preview_keeps_digest, test_sb3_query_leaves_slots, test_sb3_job0_starts, test_sb3_freeze_rejects_late_insert, test_sb3_freeze_covers_match, test_sb3_ring_off_same_digest, test_sb4_two_drivers_loopback, test_sb4_two_drivers_match_end, test_sb4_take_record_equals_advance, test_sb4_quiet_take_keeps_status, test_sb4_finish_tick_uses_given_digest, test_sb4_ring_query, test_th_pump_tick_hash_on_request, test_ph_fresh_slot_per_job, test_ph_null_job_fails_pump, test_ph_sequence_stamp_only_on_request, test_ph_record_returns_command_log, test_ph_pair_drivers_send_legal_frames, test_ph_finish_tick_refuses_after_end, test_ph_start_after_end_sends_nothing, test_ph_finish_tick_refuses_out_of_order, test_ph_take_checks_next_tick, test_ph_driver_matches_advance_peer, test_ph_nested_cache_freeze, test_pal_survivors_query, test_pal_note_carries_survivors, test_pal_three_drivers_play_on, test_pal_driver_quiet_defers_verdict, test_pal_played_on_catches_up, test_pal_driver_play_on_then_end_closes_room, test_trio_leave_has_no_match_ended_heading, test_pump_bot_first_wave_at_5400, test_pump_bot_lines_on_request, test_shot_carries_its_building_target, test_plan_bots_leaves_sim_untouched, test_planned_bot_commands_not_in_pump_record, test_planner_drops_invalid_bot_order, test_setup_plans_no_bot_orders, test_host_submits_bot_commands_after_human, test_bot_refusal_not_in_driver_answers, test_guest_runs_no_bot, test_bot_refused_submit_recovers_next_decision, test_sb5a_mode_from_switch, test_sb5b_headless_pump_refuses_the_switch, test_sb5a_null_job_marker_fails_pump, test_sb5a_idle_is_no_stall, test_sb5a_abandoned_worker_takes_no_more_jobs, test_sb5a_post_refused_when_full, test_sb5a_empty_drain_keeps_slots, test_sb5a_drain_at_publish_boundary, test_sb5a_held_view_never_changes, test_sb5a_queue_stats_counts, test_sb5a_undrained_notes_bounded, test_sb5a_worker_runs_off_main, test_sb5a_payload_is_values, test_sb5a_query_never_touches_slots, test_sb5a_query_waits_behind_jobs, test_sb5a_record_waits_for_queue, test_sb5a_query_after_stop_runs_inline, test_sb5a_query_null_on_failed_pump, test_sb5a_record_keeps_commands, test_sb5a_record_on_stalled_worker_is_empty, test_sb5a_query_null_job_fails_worker_pump, test_sb5a_query_behind_a_failing_job_answers_null, test_sb5a_stop_idle_worker, test_sb5a_stop_with_job_in_flight, test_sb5a_stop_is_idempotent, test_sb5a_stop_reads_failure_marker, test_sb5a_thread_start_failure_fails_pump, test_sb5a_stopped_pump_keeps_timing_rows, test_sb5a_owner_marker_stops_the_worker, test_sb5a_window_end_follows_the_first_tick, test_sb5a_job_zero_null_fails_pump, test_sb5a_create_stops_old_pump_first, test_sb5a_restart_drops_old_notes, test_sb5a_leave_record_replays, test_sb5a_end_record_replays, test_sb5a_full_pump_leaves_next_tick_in_lockstep, test_sb5a_preview_waits_for_room, test_sb5a_two_notes_one_frame_pair_in_order, test_sb5a_hash_tick_note_carries_digest, test_sb5a_failure_between_room_and_post, test_sb5a_online_failure_ends_and_closes, test_sb5a_relay_loss_and_pump_failure_same_frame, test_sb5a_job_zero_null_ends_online_match, test_sb5a_pairing_rejects_foreign_note, test_sb5a_notice_waiting_empty, test_sb5a_play_on_leave_with_jobs_in_flight, test_sb5a_worker_host_bot_frames, test_sb5a_human_order_in_held_window_leads_the_bots, test_sb5a_ring_may_trail_desync_tick, test_sb5a_report_survives_failed_query, test_sb5a_suspend_is_no_stall, test_sb5a_lock_guards_publish, test_sb5a_publish_orders, test_sb5a_stop_and_post_same_frame, test_sb5a_free_running_equals_inline, test_sb5a_queue_stats_job_timings, test_sb5a_offline_digest_every_and_bots, test_sb5a_job_timing_rows_edges, test_sb5a_team_bench_requires_combat, test_sb5b_request_reaches_the_next_pump_only, test_sb5b_restart_after_failure_falls_back, test_sb5b_start_polls_readiness_across_frames, test_sb5b_start_driver_waits_for_ready, test_sb5b_start_cancelled_before_ready, test_sb5b_start_late_poll_is_no_stall, test_sb5b_start_late_poll_in_the_spawn_frame_is_no_stall, test_sb5b_start_timeout_falls_back_in_place, test_sb5b_start_fallback_late_worker_touches_nothing, test_sb5b_start_spawn_failure_falls_back_in_place, test_sb5b_failure_after_fallback_keeps_the_commands, test_sb5b_start_online_reads_job_zero, test_sb5b_log_online_commands_kept_once, test_sb5b_log_offline_record_replays, test_t0b_quit_helper_kills_only_a_live_worker_off_the_web, test_sb6_bench_params, test_sb6_bench_row_keeps_handshake, test_sb6_bench_row_has_shown_latency, test_sb6_bench_cadence_keeps_every_digest, test_sb6_bench_auto_quality, test_sb6_bench_auto_pick_spares_a_real_profile, test_sb6_fault_param_refused_without_bench_feature, test_sb6_fault_probe_owner_thread, test_sb6_job_inputs_not_shared, test_sb6_watch_joins_dead_thread, test_sb6_lock_release_invariant, test_sb6_leave_keeps_last_hash_row, test_sb6_stall_record_replays, test_sb6_stall_record_matches_recorder, test_sb6_stall_record_after_leave, test_sb6_stall_record_is_a_copy, test_sb6_stall_record_after_watchdog_drain]
 
 func _sim():
 	return Skirmish.create(true, "ai", FACTIONS, Skirmish.MAP_PATH, [] as Array[int])
@@ -2301,12 +2608,15 @@ func _stop_in_flight(runner, waiting: int) -> void:
 	var record: Dictionary = pump.record()
 	runner.check(record.tick == 1 and record.commands.size() == 1 and _replayed_digest(record.commands, record.tick, _sim()) == record.digest, "SB5A the record's log replays to its digest at tick %d" % record.tick)
 
-func _replayed_digest(commands: Array, end_tick: int, sim = null) -> String:
-	if sim == null: sim = Skirmish.create(true, "human", {}, Skirmish.MAP_PATH, [] as Array[int])
+func _advance(sim, commands: Array, end_tick: int) -> void:
 	for tick in end_tick:
 		for command in commands:
 			if command.tick == tick: sim.issue_command(command)
 		sim.step()
+
+func _replayed_digest(commands: Array, end_tick: int, sim = null) -> String:
+	if sim == null: sim = Skirmish.create(true, "human", {}, Skirmish.MAP_PATH, [] as Array[int])
+	_advance(sim, commands, end_tick)
 	return StateHash.digest(sim.snapshot())
 
 func test_sb5a_stop_is_idempotent(runner) -> bool:
@@ -3721,4 +4031,232 @@ func test_t0b_quit_helper_kills_only_a_live_worker_off_the_web(runner) -> bool:
 	SimPump.finish_quit(null, 0, false)
 	SimPump._threads.erase(running)
 	runner.check(ends == [[0, false]] and running.stops == 1, "T0B a running worker is stopped and joined at quit, not killed, got %s, %d stops" % [ends, running.stops])
+	return true
+
+func test_sb6_leave_keeps_last_hash_row(runner) -> bool:
+	for mode in _modes():
+		var driver = _stall_driver(mode)
+		for tick in 30:
+			driver.step()
+			_idle(driver.pump)
+			if tick < 29: driver.drain()
+		driver.stop()
+		driver.stop()
+		var rows: Array = Array(driver.record().tick_hashes)
+		runner.check(rows.size() == 1 and rows[0].begins_with("30\t"), "SB6 leaving with tick 30's note undrained keeps its one hash row, got %s [%s]" % [rows, mode])
+		_stop_built()
+	return true
+
+func _stall_driver(mode: String):
+	var driver = _offline_driver()
+	SimPump.force_mode_for_test(mode)
+	driver.create(Skirmish.MAP_PATH, [] as Array[int], FACTIONS, 0)
+	SimPump.force_mode_for_test("")
+	return driver
+
+func _stop_order(unit: int) -> Dictionary:
+	return {"type": "stop", "entity_ids": [unit]}
+
+# Job 3 carries the player's order and the bot's first decision; the flush before job 30 runs with every note drained.
+# last_drained false leaves job 30, which then carries an order of its own, published and undrained; seen collects the drained notes.
+func _stall_play(driver, unit: int, last_drained: bool = true, seen: Array = []) -> void:
+	for tick in 30:
+		if tick == 2:
+			driver.submit(_move(unit))
+			driver.submit({"type": "attack", "entity_ids": [unit], "target_id": 999999})
+		if tick == 29:
+			driver.submit(_stop_order(unit))
+			driver.flush()
+			if not last_drained: driver.submit({"type": "move", "player": 1, "entity_ids": [unit], "target": [14.5, 14.5]})
+		driver.step()
+		_idle(driver.pump)
+		if tick < 29 or last_drained: seen.append_array(driver.drain())
+
+func _replay_driver_match(commands: Array, end_tick: int) -> String:
+	var sim = Skirmish.create(true, "human", FACTIONS, Skirmish.MAP_PATH, [] as Array[int], FACTIONS.size(), MatchSettings.teams(1, 1))
+	_advance(sim, commands, end_tick)
+	return sim.tick_hash()
+
+func test_sb6_stall_record_replays(runner) -> bool:
+	if not _modes().has("worker"): return true
+	var frames: Array[int] = [1000]
+	var now: Array[int] = [50000]
+	var gate := Semaphore.new()
+	var threads: int = SimPump.live_workers()
+	var driver = _stall_driver("worker")
+	_swap_pump(driver, "worker", RanPump)
+	var pump = driver.pump
+	pump.frame_source = func() -> int: return frames[0]
+	pump.clock = func() -> int: return now[0]
+	_stall_play(driver, _own_unit(pump.live()))
+	while pump.ran.try_wait(): pass
+	pump.gate_publish_for_test(gate, "before_publish")
+	driver.step()
+	runner.check(_await_ran(pump), "SB6 fixture: job 31 ran and waits at the gate")
+	frames[0] += SimPump.STALL_FRAMES
+	now[0] += SimPump.STALL_MSEC
+	driver.drain()
+	runner.check(driver.failure().begins_with("stall"), "SB6 fixture: the held job 31 stalled the pump, got '%s'" % driver.failure())
+	var shown: Dictionary = driver.record()
+	var commands: Array = shown.commands
+	var rows: Array = Array(shown.tick_hashes)
+	runner.check(shown.tick == 30 and shown.digest == "" and rows.size() == 1 and rows[0].begins_with("30\t"), "SB6 the stall record is tick 30 with one hash row and no digest, got tick %d, %s" % [shown.tick, rows])
+	var ours: Array = commands.filter(func(command: Dictionary) -> bool: return command.player == 1)
+	var bots: Array = commands.filter(func(command: Dictionary) -> bool: return command.player == 2)
+	runner.check(ours.map(func(command: Dictionary) -> String: return command.type) == ["move", "stop"] and not bots.is_empty(), "SB6 the record keeps the accepted orders in order and the bot's, not the refused one, got %s" % [commands.map(func(command: Dictionary) -> String: return command.type)])
+	runner.check(not rows.is_empty() and _replay_driver_match(commands, 30) == rows[0].get_slice("\t", 1), "SB6 a fresh simulation replaying the record to tick 30 has the row's hash")
+	var size: int = commands.size()
+	if size > 0: commands[0].type = "scratch"
+	commands.clear()
+	var again: Array = driver.record().commands
+	runner.check(size > 0 and again.size() == size and again[0].type == "move", "SB6 each record is an independent copy")
+	_release(gate, 2)
+	runner.check(_gone(pump), "SB6 the abandoned worker exits once the gate opens")
+	driver.stop()
+	SimPump._reap_abandoned()
+	runner.check(SimPump.live_workers() == threads, "SB6 the exited worker is reaped")
+	_stop_built()
+	SimPump.reset_process_latch_for_test()
+	return true
+
+func test_sb6_stall_record_matches_recorder(runner) -> bool:
+	return _each_mode(runner, _sb6_stall_record_matches_recorder)
+
+# Job 31 is published and never drained, so the flush answered behind it is left out with it.
+func _sb6_failed_match(mode: String, fails: bool) -> Dictionary:
+	var driver = _stall_driver(mode)
+	_swap_pump(driver, mode, NullJobPump)
+	var unit: int = _own_unit(driver.pump.live())
+	_stall_play(driver, unit)
+	driver.submit(_stop_order(unit))
+	driver.step()
+	_idle(driver.pump)
+	driver.submit(_stop_order(unit))
+	driver.flush()
+	driver.pump.fail_next = fails
+	driver.step()
+	_idle(driver.pump)
+	driver.step()
+	var record: Dictionary = driver.record()
+	var failure: String = driver.failure()
+	driver.stop()
+	_stop_built()
+	SimPump.reset_process_latch_for_test()
+	return {"commands": record.commands, "failure": failure}
+
+func _sb6_stall_record_matches_recorder(runner, mode: String) -> void:
+	var healthy: Dictionary = _sb6_failed_match(mode, false)
+	var failed: Dictionary = _sb6_failed_match(mode, true)
+	var recorded: Array = healthy.commands
+	var kept: Array = failed.commands
+	runner.check(healthy.failure.is_empty() and not failed.failure.is_empty(), "SB6 fixture: only the second run failed, got '%s' and '%s'" % [healthy.failure, failed.failure])
+	runner.check(recorded.size() == kept.size() + 2 and kept.any(func(command: Dictionary) -> bool: return command.player == 2), "SB6 fixture: the healthy log adds the held job's command and its flush, got %d and %d" % [recorded.size(), kept.size()])
+	runner.check(kept.map(var_to_str) == recorded.slice(0, kept.size()).map(var_to_str), "SB6 the failure record's commands are the recorder log's prefix before the held job [%s]" % mode)
+
+func test_sb6_stall_record_after_leave(runner) -> bool:
+	return _each_mode(runner, _sb6_stall_record_after_leave)
+
+# Leaving drains job 30 for its hash row; the record query that fails afterwards must still find its orders.
+func _sb6_leave_match(mode: String, fails: bool) -> Dictionary:
+	var driver = _stall_driver(mode)
+	_swap_pump(driver, mode, NullJobPump)
+	var unit: int = _own_unit(driver.pump.live())
+	_stall_play(driver, unit, false)
+	driver.submit(_stop_order(unit))
+	driver.flush()
+	driver.stop()
+	driver.pump.fail_next = fails
+	var record: Dictionary = driver.record()
+	var failure: String = driver.failure()
+	driver.stop()
+	_stop_built()
+	SimPump.reset_process_latch_for_test()
+	return {"record": record, "failure": failure}
+
+func _sb6_stall_record_after_leave(runner, mode: String) -> void:
+	var healthy: Dictionary = _sb6_leave_match(mode, false)
+	var failed: Dictionary = _sb6_leave_match(mode, true)
+	var kept: Array = failed.record.commands
+	var rows: Array = Array(failed.record.tick_hashes)
+	runner.check(healthy.failure.is_empty() and failed.failure.begins_with("query"), "SB6 fixture: only the record query of the second run failed, got '%s' and '%s' [%s]" % [healthy.failure, failed.failure, mode])
+	runner.check(healthy.record.commands.size() >= 5 and kept.map(var_to_str) == healthy.record.commands.map(var_to_str), "SB6 the leave's drained note and the flush behind it are in the failure record [%s]" % mode)
+	runner.check(rows.size() == 1 and rows[0].begins_with("30\t") and _replay_driver_match(kept, 30) == rows[0].get_slice("\t", 1), "SB6 the failure record replays to the leave's tick-30 row [%s]" % mode)
+
+func test_sb6_stall_record_is_a_copy(runner) -> bool:
+	return _each_mode(runner, _sb6_stall_record_is_a_copy)
+
+func _sb6_stall_record_is_a_copy(runner, mode: String) -> void:
+	var driver = _stall_driver(mode)
+	_swap_pump(driver, mode, NullJobPump)
+	var unit: int = _own_unit(driver.pump.live())
+	var seen: Array = []
+	_stall_play(driver, unit, true, seen)
+	for answer: Dictionary in driver.take_answers():
+		if answer.ok:
+			answer.command.entity_ids[0] = -1
+			answer.command.player = 99
+	for note in seen:
+		for command: Dictionary in note.bot_commands: command.player = 99
+	driver.pump.fail_next = true
+	driver.step()
+	_idle(driver.pump)
+	driver.step()
+	var commands: Array = driver.record().commands
+	var moves: Array = commands.filter(func(command: Dictionary) -> bool: return command.type == "move")
+	runner.check(not driver.failure().is_empty() and commands.size() >= 3 and commands.all(func(command: Dictionary) -> bool: return command.player != 99), "SB6 orders changed after the drain stay as issued in the failure record, got %s [%s]" % [commands.map(func(command: Dictionary) -> int: return command.player), mode])
+	runner.check(moves.size() == 1 and moves[0].entity_ids == [unit], "SB6 the move keeps its entity ids [%s]" % mode)
+	driver.stop()
+	_stop_built()
+	SimPump.reset_process_latch_for_test()
+
+func _watchdog_match(held: bool) -> Dictionary:
+	var frames: Array[int] = [1000]
+	var now: Array[int] = [50000]
+	var gate := Semaphore.new()
+	var driver = _stall_driver("worker")
+	_swap_pump(driver, "worker", RanPump)
+	var pump = driver.pump
+	pump.frame_source = func() -> int: return frames[0]
+	pump.clock = func() -> int: return now[0]
+	var unit: int = _own_unit(pump.live())
+	_stall_play(driver, unit)
+	driver.submit(_stop_order(unit))
+	driver.step()
+	_idle(pump)
+	driver.submit(_stop_order(unit))
+	driver.flush()
+	while pump.ran.try_wait(): pass
+	if held: pump.gate_publish_for_test(gate, "before_publish")
+	driver.submit(_stop_order(unit))
+	driver.step()
+	var ran: bool = _await_ran(pump)
+	if held:
+		driver.drain()
+		frames[0] += SimPump.STALL_FRAMES
+		now[0] += SimPump.STALL_MSEC
+		driver.drain()
+	else:
+		_idle(pump)
+		driver.drain()
+	# Read before record(): a missed stall would otherwise surface as the record query's own timeout.
+	var failure: String = driver.failure()
+	var record: Dictionary = driver.record()
+	_release(gate, 2)
+	driver.stop()
+	var gone: bool = _gone(pump)
+	SimPump._reap_abandoned()
+	_stop_built()
+	SimPump.reset_process_latch_for_test()
+	return {"commands": record.commands, "failure": failure, "ran": ran, "gone": gone}
+
+# The watchdog's first drain takes published job 31, which files the flush answered behind it; held job 32 then stalls.
+func test_sb6_stall_record_after_watchdog_drain(runner) -> bool:
+	if not _modes().has("worker"): return true
+	var healthy: Dictionary = _watchdog_match(false)
+	var stalled: Dictionary = _watchdog_match(true)
+	runner.check(healthy.ran and stalled.ran and healthy.gone and stalled.gone and healthy.failure.is_empty() and stalled.failure.begins_with("stall: job at tick"), "SB6 fixture: only the held run stalled and both workers exit, got '%s' and '%s'" % [healthy.failure, stalled.failure])
+	var recorded: Array = healthy.commands
+	var kept: Array = stalled.commands
+	runner.check(kept.size() == recorded.size() - 1 and kept.size() >= 5, "SB6 fixture: the record holds job 31, its flush and not held job 32, got %d and %d" % [kept.size(), recorded.size()])
+	runner.check(kept.map(var_to_str) == recorded.slice(0, kept.size()).map(var_to_str), "SB6 the stall record is the recorder log up to the held job")
 	return true
