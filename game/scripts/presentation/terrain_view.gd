@@ -4,15 +4,24 @@ const Iso = preload("res://scripts/presentation/isometric.gd")
 const Profiler = preload("res://scripts/debug/profiler.gd")
 const Palette = preload("res://scripts/presentation/palette.gd")
 const CLIFF_HEIGHT: float = 8.0
+# Diagonals (x + y) per cliff band: a placement rebuilds only the bands whose cells changed.
+const BAND: int = 16
 
 var draws: int = 0
 var ground_builds: int = 0
+var rebuilt_bands: Array[int] = []
+# Tests swap in a recorder: the engine has no getter for a canvas item's draw index.
+var server: Object = RenderingServer
 var _map: Dictionary = {}
 var _colors: Dictionary = Palette.ground(Palette.DEFAULT_BIOME)
-var _ground: Dictionary = {}
+var _ground_item: RID
+var _ground_key: Array = []
+var _band_items: Array[RID] = []
+var _band_cells: Array = []
 
 func set_palette(colors: Dictionary) -> void:
 	_colors = colors
+	_band_cells.fill(null)
 	queue_redraw()
 
 func set_map(map: Dictionary) -> void:
@@ -21,19 +30,29 @@ func set_map(map: Dictionary) -> void:
 	_map = map
 	queue_redraw()
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_EXIT_TREE or what == NOTIFICATION_PREDELETE: _free_items()
+
 func _draw() -> void:
-	if _map.is_empty(): return
+	if _map.is_empty():
+		_free_items()
+		return
 	var zone: int = Profiler.begin()
 	draws += 1
 	var size := Vector2(_map.size[0], _map.size[1])
 	_draw_ground(size)
-	_draw_blocked(_map.blocked_cells)
+	_draw_bands(_map.blocked_cells, size)
 	Profiler.end(&"draw.terrain", zone)
 
 # Built once per map size and ground colour: a placement redraws the cliffs but not these 70k triangles.
 func _draw_ground(size: Vector2) -> void:
-	if _ground.get("key") != [size, _colors.ground]: _ground = _build_ground(size)
-	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _ground.indices, _ground.points, _ground.colors)
+	var key: Array = [size, _colors.ground]
+	if key == _ground_key: return
+	_ground_key = key
+	if not _ground_item.is_valid(): _ground_item = _new_item(0)
+	var ground: Dictionary = _build_ground(size)
+	server.canvas_item_clear(_ground_item)
+	server.canvas_item_add_triangle_array(_ground_item, ground.indices, ground.points, ground.colors)
 
 # Every cell a few percent lighter or darker by a hash of its position.
 func _build_ground(size: Vector2) -> Dictionary:
@@ -46,23 +65,65 @@ func _build_ground(size: Vector2) -> Dictionary:
 			var shade: float = float(((x * 73856093) ^ (y * 19349663)) & 15) / 15.0 - 0.5
 			var color: Color = _colors.ground.lightened(shade * 0.08) if shade > 0.0 else _colors.ground.darkened(-shade * 0.08)
 			_add_quad(points, colors, indices, _corners(Vector2(x, y), Vector2.ONE), color)
-	return {"key": [size, _colors.ground], "points": points, "colors": colors, "indices": indices}
+	return {"points": points, "colors": colors, "indices": indices}
 
-# Back to front, so a cell in front covers the side faces of the one behind it.
-func _draw_blocked(cells: Array) -> void:
+func _draw_bands(cells: Array, size: Vector2) -> void:
+	var bands: Array = _split_bands(cells, floori((size.x + size.y - 2.0) / BAND) + 1)
+	if bands.size() != _band_items.size():
+		_free_bands()
+		for i in bands.size(): _band_items.append(_new_item(1 + i))
+		_band_cells.resize(bands.size())
+	rebuilt_bands.clear()
+	for i in bands.size():
+		if _band_cells[i] == bands[i]: continue
+		_band_cells[i] = bands[i]
+		server.canvas_item_clear(_band_items[i])
+		_draw_blocked(_band_items[i], bands[i])
+		rebuilt_bands.append(i)
+
+# Back to front by x + y without a sort: within one diagonal no cell overlaps another, so their order is free.
+func _split_bands(cells: Array, count: int) -> Array:
+	var diagonals: Array = []
+	diagonals.resize(count * BAND)
+	for d in diagonals.size(): diagonals[d] = []
+	for cell: Array in cells: diagonals[cell[0] + cell[1]].append(cell)
+	var bands: Array = []
+	for i in count:
+		var band: Array = []
+		for d in BAND: band.append_array(diagonals[i * BAND + d])
+		bands.append(band)
+	return bands
+
+func _draw_blocked(item: RID, cells: Array) -> void:
 	if cells.is_empty(): return
-	var sorted: Array = cells.duplicate()
-	sorted.sort_custom(func(a: Array, b: Array) -> bool: return a[0] + a[1] < b[0] + b[1])
 	var points := PackedVector2Array()
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
 	var lift := Vector2(0, -CLIFF_HEIGHT)
-	for cell: Array in sorted:
+	for cell: Array in cells:
 		var c: PackedVector2Array = _corners(Vector2(cell[0], cell[1]), Vector2.ONE)
 		_add_quad(points, colors, indices, PackedVector2Array([c[3], c[2], c[2] + lift, c[3] + lift]), _colors.cliff_side.lightened(0.08))
 		_add_quad(points, colors, indices, PackedVector2Array([c[2], c[1], c[1] + lift, c[2] + lift]), _colors.cliff_side)
 		_add_quad(points, colors, indices, PackedVector2Array([c[0] + lift, c[1] + lift, c[2] + lift, c[3] + lift]), _colors.cliff_top)
-	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), indices, points, colors)
+	server.canvas_item_add_triangle_array(item, indices, points, colors)
+
+# Sibling items sort by draw index alone, and unstably: ground 0, band i at 1 + i keeps back to front.
+func _new_item(index: int) -> RID:
+	var item: RID = server.canvas_item_create()
+	server.canvas_item_set_parent(item, get_canvas_item())
+	server.canvas_item_set_draw_index(item, index)
+	return item
+
+func _free_bands() -> void:
+	for item in _band_items: server.free_rid(item)
+	_band_items.clear()
+	_band_cells.clear()
+
+func _free_items() -> void:
+	_free_bands()
+	if _ground_item.is_valid(): server.free_rid(_ground_item)
+	_ground_item = RID()
+	_ground_key = []
 
 func _add_quad(points: PackedVector2Array, colors: PackedColorArray, indices: PackedInt32Array, quad: PackedVector2Array, color: Color) -> void:
 	var base: int = points.size()
