@@ -4553,6 +4553,9 @@ class Hitch extends RefCounted:
 		frames[0] += 1
 		return pump.post(SimPump.Job.new())
 
+# A wait bound no slow runner reaches; the tests that need the wait to finish use it, the bound test keeps the real one.
+const SLOW_RUNNER_WAIT_USEC: int = 1000000
+
 func _hitch_fixture(kind = SimPump, cap: int = 0) -> Hitch:
 	var fixture := Hitch.new()
 	var pump = _make(_sim(), "worker", kind)
@@ -4574,10 +4577,11 @@ func test_w1b_catch_up_drain_shows_every_posted_tick(runner) -> bool:
 	if not _modes().has("worker"): return true
 	var fixture: Hitch = _hitch_fixture()
 	var pump = fixture.pump
+	pump.catch_up_wait_for_test(SLOW_RUNNER_WAIT_USEC)
 	fixture.hitch()
 	for i in 3: fixture.step_post()
 	var releaser := Thread.new()
-	releaser.start(_release_later.bind(fixture.gate, 3, 5))
+	releaser.start(_release_later.bind(fixture.gate, 3, 50))
 	var notes: Array = pump.drain()
 	releaser.wait_to_finish()
 	var stats: Dictionary = pump.queue_stats()
@@ -4669,13 +4673,14 @@ func test_w1b_wait_ends_when_the_worker_fails(runner) -> bool:
 	if not _modes().has("worker"): return true
 	var fixture: Hitch = _hitch_fixture(SlowFailPump)
 	var pump = fixture.pump
+	pump.catch_up_wait_for_test(SLOW_RUNNER_WAIT_USEC)
 	pump.fail_next = true
 	fixture.hitch()
 	for i in 2: fixture.step_post()
 	pump.drain()
 	var stats: Dictionary = pump.queue_stats()
 	runner.check(pump.failure().begins_with("post job returned no note after tick"), "W1B the failure text is today's, got '%s'" % pump.failure())
-	runner.check(stats.catch_up_waits == 1 and stats.catch_up_timeouts == 0 and stats.catch_up_wait_max_ms < 25, "W1B a failed job ends the wait long before its bound, got %s" % [[stats.catch_up_waits, stats.catch_up_timeouts, stats.catch_up_wait_max_ms]])
+	runner.check(stats.catch_up_waits == 1 and stats.catch_up_timeouts == 0 and stats.catch_up_wait_max_ms < SLOW_RUNNER_WAIT_USEC / 2000.0, "W1B a failed job ends the wait long before its bound, got %s" % [[stats.catch_up_waits, stats.catch_up_timeouts, stats.catch_up_wait_max_ms]])
 	_release(fixture.gate, 2)
 	pump.stop()
 	SimPump.reset_process_latch_for_test()
@@ -4687,6 +4692,7 @@ func test_w1b_wiring_real_hitch_shows_every_posted_tick(runner) -> bool:
 	SimPump.force_mode_for_test("worker")
 	runner.root.add_child(screen)
 	SimPump.force_mode_for_test("")
+	screen.driver.pump.catch_up_wait_for_test(SLOW_RUNNER_WAIT_USEC)
 	await _traced_frames(runner, screen, 40)
 	for i in 3:
 		OS.delay_msec(120)

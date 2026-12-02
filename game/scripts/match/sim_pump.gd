@@ -113,6 +113,7 @@ var _start_frames: int = 0
 var _start_ms: int = 0
 var _hold_frames: int = 0
 var _cap_test: int = 0
+var _catch_up_usec: int = CATCH_UP_WAIT_USEC
 var _gate: Semaphore
 var _gate_where: String = ""
 var _stall_frame: int = 0
@@ -237,7 +238,7 @@ func _wait_published() -> int:
 	_stats.catch_up_waits += 1
 	if not busy(): return 0
 	var began: int = Time.get_ticks_usec()
-	var deadline: int = began + CATCH_UP_WAIT_USEC
+	var deadline: int = began + _catch_up_usec
 	while busy() and Time.get_ticks_usec() < deadline: OS.delay_usec(200)
 	var waited: int = int((Time.get_ticks_usec() - began) / 1000.0)
 	_stats.catch_up_wait_max = maxi(_stats.catch_up_wait_max, waited)
@@ -380,6 +381,9 @@ func reset_queue_stats() -> void:
 
 func cap_for_test(cap: int) -> void:
 	_cap_test = cap
+
+func catch_up_wait_for_test(usec: int) -> void:
+	_catch_up_usec = usec
 
 func hold_start_for_test(frames: int) -> void:
 	_hold_frames = frames
