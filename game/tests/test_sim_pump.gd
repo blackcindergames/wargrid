@@ -3759,7 +3759,7 @@ func _in_order(ticks: Array) -> bool:
 
 # A click with a note pending keeps the running pump and its mode, the notes drain in order, and only the next create (Restart, rematch) follows the click.
 func test_sb5b_request_reaches_the_next_pump_only(runner) -> bool:
-	SimSettings.available_in_tests = true
+	SimSettings.platform_in_tests = "web"
 	var offline = _offline_driver()
 	offline.create(Skirmish.MAP_PATH, [] as Array[int], FACTIONS, 0)
 	for want in ["inline", "worker"]:
@@ -3792,12 +3792,12 @@ func test_sb5b_request_reaches_the_next_pump_only(runner) -> bool:
 	online.create(Skirmish.MAP_PATH, [] as Array[int], {}, 7)
 	runner.check(online.sim_mode() == "inline", "SB5B online: the next rematch runs inline, got %s" % online.sim_mode())
 	online.stop()
-	SimSettings.available_in_tests = false
+	SimSettings.platform_in_tests = "none"
 	return true
 
 # Restart and rematch stop the old pump before the next one is built, so a failure that stop finds still turns the stored on into inline-fallback.
 func test_sb5b_restart_after_failure_falls_back(runner) -> bool:
-	SimSettings.available_in_tests = true
+	SimSettings.platform_in_tests = "web"
 	SimSettings.save_worker(true)
 	for kind in ["offline", "online"]:
 		var driver = _offline_driver() if kind == "offline" else _seat_two("").driver
@@ -3814,7 +3814,7 @@ func test_sb5b_restart_after_failure_falls_back(runner) -> bool:
 		driver.stop()
 		_built.clear()
 		SimPump.reset_process_latch_for_test()
-	SimSettings.available_in_tests = false
+	SimSettings.platform_in_tests = "none"
 	return true
 
 # The worker start is polled across frame callbacks, never waited for: a Web pthread starts only once the page returns to the event loop, a native one may start late.
