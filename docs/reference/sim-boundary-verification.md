@@ -1438,6 +1438,7 @@ A gap audit of the simulation worker review (the review synthesis and the prompt
 - **Browsers:** about 20 cold loads on Safari and a real Chromium (the Deck's start handshake is already 671 to 761 ms); a hidden-tab check on the threaded build (left out of SB6, Decided 5).
 - **CI coverage:** `tools/run_worker_digests.sh` runs by hand only; the review's guarantee assumed CI. Worker-mode coverage for the scene cases that run inline under the switch (`INLINE_UNDER_SWITCH`, `run_tests.gd`).
 - **Re-measurement:** the P6 and P9 re-measurement riders of the spec (not in `docs/packages.md`), whether the post-P22 rows count as the fog gate, a throttled-peer mixed online run (the review's H4), the lock-hold timer with the review's bar (above 1 ms a real finding, below 0.1 ms ruled out).
+- **Settings row riders (player-experience pass on the worker GO blockers branch, 2026-12-02):** with `WARGRID_SIM_THREAD` set the desktop row shows the stored value and changes nothing (disable it and say why); a `worker = true` saved in a bench build would switch the worker on in the release once the tag moves (own key or a reset at the GO); after a failed start the row still reads on and promises the next match; "Simulation worker" is jargon for players (a player-facing hint).
 
 ### Task 8: verdict (2026-12-02 night)
 
