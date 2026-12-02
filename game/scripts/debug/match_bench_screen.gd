@@ -301,7 +301,7 @@ func _begin(t: int) -> void:
 	_gap_frame = Engine.get_process_frames()
 	_pace_usec.clear()
 	_pace_tick.clear()
-	if _tr != null: _tr.clear()
+	if _tr != null: _tr = BenchTrace.new()
 	# The warm-up and the start handshake stay out of the queue numbers.
 	driver.pump.reset_queue_stats()
 	_t_first = t

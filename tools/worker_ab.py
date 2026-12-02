@@ -562,7 +562,7 @@ def _pair_clock_problem(name: str, wrows: list[Row], brows: list[Row]) -> str | 
 
 def _boost_notes(groups: Groups) -> list[str]:
     notes: list[str] = []
-    for load in (*GOAL, "late_game_3v3"):
+    for load in NATIVE_LOADS:
         rows = _clock_rows(groups.get((load, "threads", "worker")))
         if rows and (share := max(c["boosted_share"] for c in rows)) > BOOST_NOTE_SHARE:
             notes.append(

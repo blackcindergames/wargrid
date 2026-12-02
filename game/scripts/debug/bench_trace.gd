@@ -26,22 +26,6 @@ var refusals_seen: int = 0
 var shots_seen: int = 0
 var deaths_seen: int = 0
 
-func clear() -> void:
-	rows.clear()
-	refresh_from.clear()
-	refresh_to.clear()
-	step_usec = 0
-	draw_usec = 0
-	script_sum = 0.0
-	script_ms = 0.0
-	render_ms = 0.0
-	cpu_ms = 0.0
-	steps_now = 0
-	sounds_now = 0
-	refusals_seen = 0
-	shots_seen = 0
-	deaths_seen = 0
-
 func take_frame(script: float, render: float, cpu: float) -> void:
 	script_ms = script
 	render_ms = render

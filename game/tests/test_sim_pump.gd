@@ -3904,9 +3904,9 @@ func _polled_pump(kind, clock: StartClock, hold_frames: int, sim = null):
 	return pump
 
 # A started driver takes a fresh Web pump over its simulation, as the start-driver case does.
-func _swap_polled_pump(driver, kind, clock: StartClock, hold_frames: int = 0):
+func _swap_polled_pump(driver, kind, clock: StartClock):
 	driver.pump.stop()
-	var pump = _polled_pump(kind, clock, hold_frames, driver.pump.live())
+	var pump = _polled_pump(kind, clock, 0, driver.pump.live())
 	driver._last = pump.start()
 	driver.pump = pump
 	return pump

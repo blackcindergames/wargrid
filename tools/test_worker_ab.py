@@ -617,10 +617,6 @@ class NativeDecideTest(unittest.TestCase):
         self.assertIn("NO VERDICT: late_game_3v3: worker rows missing", text)
         self.assertNotIn("nothreads", text)
 
-    def test_native_gain_must_beat_the_spread(self) -> None:
-        _write_native(self.root, worker_gain=0.0)
-        self.assertIn("VERDICT DROP", _run("decide", str(self.root)))
-
     def test_native_gain_must_beat_twice_the_spread(self) -> None:
         _write_native(self.root, worker_gain=0.15)
         text = _run("decide", str(self.root))
@@ -716,11 +712,7 @@ class NativeDecideTest(unittest.TestCase):
 
     def test_native_hordes300_is_report_only(self) -> None:
         _write_native(self.root)
-        rows = [
-            _row("hordes300", "threads", arm, 1, 30.0, web=False, isolated=False, quality_param="high")
-            for arm in ("inline", "worker")
-        ]
-        (self.root / "web-hordes300-threads.log").write_text(_page(rows))
+        _write_native_hordes(self.root, gain=0.0)
         text = _run("decide", "--max-job-p99", "33.3", str(self.root))
         self.assertIn("VERDICT GO", text)
         self.assertIn("hordes300 | threads | worker | 1 |", text)
