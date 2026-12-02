@@ -881,7 +881,7 @@ func test_d4_desktop_worker_row(runner) -> bool:
 		var tagged: Array[String] = []
 		for section: String in presets.get_sections():
 			if not section.ends_with(".options") and "wargrid_worker_row" in str(presets.get_value(section, "custom_features", "")): tagged.append(str(presets.get_value(section, "name", section)))
-		runner.check(tagged == ["Linux Match Bench"],"D4 only the Linux Match Bench preset carries the desktop worker row, not the release zips, got %s" % [tagged])
+		runner.check(tagged == ["Linux Match Bench", "macOS Match Bench"], "D4 only the two Match Bench presets carry the desktop worker row, not the release zips, got %s" % [tagged])
 	SimSettings.platform_in_tests = "desktop"
 	var env_set: bool = not OS.get_environment("WARGRID_SIM_THREAD").is_empty()
 	var menu = PauseMenu.new(false)
