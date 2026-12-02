@@ -69,7 +69,7 @@ func _released_start_is_no_leak(runner) -> void:
 	SimPump.force_mode_for_test("worker")
 	var pump := SimPump.new(Skirmish.create(true, "ai", {1: "usa", 2: "china"}, Skirmish.MAP_PATH, [] as Array[int]))
 	SimPump.force_mode_for_test("")
-	pump.web = true
+	pump._settles = false
 	pump.hold_start_for_test(1000)
 	pump.start()
 	pump.stop()

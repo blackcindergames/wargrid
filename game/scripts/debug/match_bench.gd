@@ -151,10 +151,10 @@ func _probe(cause: String, arms: PackedStringArray, loads: PackedStringArray, de
 				SimPump.force_mode_for_test("")
 				swapped = true
 			if driver.pump.mode() != "worker": break
-			# On the Web the worker start handshake takes frames; arm only once the worker owns the simulation.
+			# The worker start handshake takes frames; arm only once the worker owns the simulation.
 			if driver.pump._worker_owns():
 				BenchFaults.arm(driver, cause)
-				# After arming: the pump swap's stop and start and the Web handshake are not detection time.
+				# After arming: the pump swap's stop and start and the handshake are not detection time.
 				injected = Time.get_ticks_msec()
 		driver.step()
 		driver.drain()

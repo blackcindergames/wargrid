@@ -870,7 +870,7 @@ func test_sb5b_start_fallback_reaches_f3_and_header(runner) -> bool:
 	var main = await _scene(runner, Skirmish)
 	var helper = PumpTests.new()
 	var clock := PumpTests.StartClock.new()
-	var pump = helper._swap_web_pump(main.driver, PumpTests.SleepyStartPump, clock)
+	var pump = helper._swap_polled_pump(main.driver, PumpTests.SleepyStartPump, clock)
 	runner.check(_shown_mode(main) == "worker" and main.playtest_header().sim == "worker", "SB5B fixture: F3 and the header say worker while the start waits, got F3 %s" % _shown_mode(main))
 	clock.advance(SimPump.WAIT_MSEC)
 	for i in 3: BaseScene.tick(main)

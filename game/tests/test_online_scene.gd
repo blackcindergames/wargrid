@@ -3029,7 +3029,7 @@ func test_sb5b_start_fallback_seat_against_peer(runner) -> bool:
 		var pair: Dictionary = _mixed_pair()
 		var clock := PumpTests.StartClock.new()
 		var seat = pair.drivers[fallen]
-		var pump = helper._swap_web_pump(seat, PumpTests.SleepyStartPump, clock)
+		var pump = helper._swap_polled_pump(seat, PumpTests.SleepyStartPump, clock)
 		var peer: String = pair.drivers[1 - fallen].sim_mode()
 		clock.advance(SimPump.WAIT_MSEC)
 		helper._frames(pair.drivers, 20, 0)
