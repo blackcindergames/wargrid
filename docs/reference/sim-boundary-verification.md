@@ -1438,3 +1438,45 @@ A gap audit of the simulation worker review (the review synthesis and the prompt
 - **Browsers:** about 20 cold loads on Safari and a real Chromium (the Deck's start handshake is already 671 to 761 ms); a hidden-tab check on the threaded build (left out of SB6, Decided 5).
 - **CI coverage:** `tools/run_worker_digests.sh` runs by hand only; the review's guarantee assumed CI. Worker-mode coverage for the scene cases that run inline under the switch (`INLINE_UNDER_SWITCH`, `run_tests.gd`).
 - **Re-measurement:** the P6 and P9 re-measurement riders of the spec (not in `docs/packages.md`), whether the post-P22 rows count as the fog gate, a throttled-peer mixed online run (the review's H4), the lock-hold timer with the review's bar (above 1 ms a real finding, below 0.1 ms ruled out).
+
+### Task 8: verdict (2026-12-02 night)
+
+Rows: Deck jobs A (auto), B (forced Low), H (forced High), C (stress at High, fault probes, drift), D (native), L (stress at Low), 115 pages, every page `ok`, every load's digests equal across arms; Firefox 161.0 on every job; Deck load 0.0 to 1.7 at page start (tagged, report-only, Decided 16). `decide` ran with For the owner 1's limits: `--max-refusal-share 0.01 --min-worst-pace 28.5 --tick-rate-tolerance 0.3 --max-refusal-streak 5 --max-job-p99 33.3`.
+
+```text
+High (H-offline + C-stress, FILES 30): VERDICT PARK
+Low  (B-offline + L-stress, FILES 30): VERDICT PARK
+Combined (GO only when both say GO, user, 2026-12-01): PARK
+```
+
+| | `team` High | `team` Low | `skirmish3v3` High | `skirmish3v3` Low |
+|---|---|---|---|---|
+| CPU p95 worker / threaded inline / no-threads (ms) | 15.16 / 31.24 / 29.32 | 14.48 / 39.10 / 38.96 | 12.78 / 18.92 / 13.92 | 9.86 / 17.20 / 14.38 |
+| Missed share worker / threaded inline | 0.0000 / 0.272 | 0.009 / 0.578 | 0.002 / 0.015 | 0.003 / 0.044 |
+| Worker worst two-second pace (floor 28.5) | 29.34 | 28.98 | **28.39** | **27.90** |
+| Worker job p99, worst run (bar 33.3 ms) | 30.88 | **38.70** | 19.00 (report-only) | 19.10 (report-only) |
+| Shown latency p95 worker / threaded inline (ms) | 32.4 / 21.9 | 39.2 / 22.2 | 23.2 / 19.8 | 23.4 / 19.5 |
+
+Why PARK and not GO (checked against the page logs by an adversarial Fable pass):
+
+- **`skirmish3v3` worst pace, both qualities.** The slowest two-second window counts whole ticks: 28.39 to 28.43 is 57 ticks where the floor needs 58 (Low: 56). It repeats (5 of 6 High worker pages fail, Low 2 of 3) and no inline page fails (lowest of 64 inline pages 28.60). It follows a 60 to 120 ms frame that every arm has on this load, outside the bench's CPU measure: after it the worker shows the caught-up state one tick later than inline. Load tags do not explain it. The floor was sized on `team` rows only. Settling it needs a per-frame trace around that frame (not built).
+- **`skirmish3v3` gain at High** misses because the threaded inline arm is bimodal (14.08, 18.92, 19.02 ms; the worker's range is 0.04): with that baseline the test cannot pass, and more runs would not flip it. Against the no-threads build the gain is 1.14 ms (passes).
+- **`team` worker job p99 at Low**, 37.98 to 38.70 ms (High 29.58 to 30.88). Same work (identical digests; the job does not read quality), so the Deck ran the same job about 30 % slower at forced Low; the High headroom is 2.4 ms (1.2 ms on the cadence rows). Cause under test (job S below).
+- **PARK, not DROP:** the stress loads show the gain (High `hordes300` 15.8 ms, `late_game_3v3` 8.1 ms; Low 16.4 and 16.5 ms, spreads 0.3 to 1.4 ms).
+
+Report-only rows:
+
+- **D4 Deck goal (`team`, Deck Firefox):** the worker at forced High is the only arm inside all four limits: CPU p95 15.10 to 15.18 ms (16.7), p99 16.70 to 17.26 (33.3), 89.8 frames per second (57), 0 long frames per second (1). Inline at High: p95 29.0 to 31.7, 55.8 to 62.9 fps, 0.42 to 0.90 long frames per second.
+- **Shown latency:** the worker shows an order's result later: about one 90 Hz frame on `team` at High (32 against 21 to 22 ms p95), more at Low and in late game (`late_game_3v3` 57 against 35 to 42 ms at High, 76 against 51 to 54 at Low); native Deck `team` 23.8 against 19.2. Answer latency p50: 1 frame (worker) against 0 (inline).
+- **Drift flag (Decided 1):** `C-drift` worker CPU p95 15.10 / 15.30 / 15.34 ms against the sb5b baseline 18.46 ± 0.76: outside, lower (better); missed share 0.0002 (baseline at most 0.0002). Between the two builds: Finding 2's change (no presentation-clock deferral in worker mode) and the main-side command copy (above); a flag, not a stop.
+- **Automatic pick:** chose High on every worker page and Low on every inline `skirmish3v3` page (above); with the worker a Deck player keeps High on `skirmish3v3`, with a thin margin (pick p95 7.3 to 7.5 ms against 8.3).
+- **Native Deck (`Linux Match Bench`, release):** `team` worker CPU p95 12.16 against inline 23.41, missed share 0.000 against 0.032; `skirmish3v3` 8.72 against 9.32; digests equal.
+- **Cadence rows (online digest every 30, `team`):** digests equal; High worker 15.36 against inline 32.06; Low worker 14.70 against 46.10; worker job p99 at High 31.7 to 32.1 ms.
+- **Cap refuter:** no `REFUTER cap3` line; highest depth-at-cap share 0.0094 (`late_game_3v3` at Low, 5 refused posts per page), close to the 0.01 line.
+- **Release fault probe (Deck, `Web Match Bench T`):** `owner_thread` 1 ms, `dead_worker` 29 ms, `stall` 3053 ms, each ending in the pump's failure; `script_error` `pass` after the 2 s settle: in a release export a script error inside a job is not detected and the match goes on. That is the measured behaviour, not yet accepted by the owner.
+- **Start handshake (worker pages):** 671 to 761 ms in job A, 843 to 1458 ms in jobs H, B, C and L.
+- **Tick arrival:** at High 86 to 93 % of ticks on the three-frame beat on `skirmish3v3` (worker 92 to 93 %, inline 86 to 92 %); Low `team` worker 69 to 70 % (High 88 to 89 %), and Low has no interpolation to hide it.
+- **For the owner 7b (`WAIT_MSEC`):** no data: `main_wait_count` is 0 on every row by construction (the bench never leaves, stops or queries mid-window). Owed to the day-release plan's leave probe.
+- **Memory:** not measurable in release exports (Decided 4). **F34** (one tick in 150 never shown at 30 fps or slower) applies to inline; worker mode bypasses the presentation clock where F34's fix would live (`match_screen.gd`). **Unknowns:** worker thread CPU time, lock contention, job mean (p50 stands in), cadence rows on `team` only. A stalled match's record still prints `REPLAY DIFFERS` in `tools/replay_session.sh` (no final digest), as planned.
+- **What PARK means (owner, 2026-11-18):** production stays on the no-threads Web build, the flag code stays and CI keeps the suite under the flag; the threaded test app's worker-on default stays as it is, and changing it is a G4 question; F77 Finding 5 and the day-release inputs wait for a later GO.
+- **G5 (owner's pick, not applied):** `perf-history.csv` already carries Deck rows for `main` (labels `Deck frame goal main`, `Deck frame goal main P15`), so the owed sb5b-baseline rows are superseded. Draft alternative from SB6: label `Deck frame goal SB6 worker`, `deck-firefox`, `frame_cpu`, `team`, runs 1 to 3 at p95 / p99 15.10 / 17.04, 15.18 / 16.70, 15.16 / 17.26 (commit `cee3d3cf`, method `match-bench`), with a `DECK_RATES` entry of 89.8 frames per second and 0.0 long frames per second, and one sentence under the README chart: "With the simulation worker thread (SB6, not shipped) the Deck meets the frame goal on this match."
