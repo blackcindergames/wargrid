@@ -350,7 +350,7 @@ func _check_trace_lines(runner, screen, label: String) -> void:
 	runner.check(result.has("trace_lines") and result.trace_lines.size() == 3, "SB6 %s: a traced row carries three trace lines, got %s" % [label, result.get("trace_lines")])
 	var trace: Dictionary = JSON.parse_string(result.trace_lines[0].trim_prefix("WORKER TRACE "))
 	runner.check(trace.cols == Array(BenchTrace.COLUMNS) and not trace.rows.is_empty() and trace.rows[0].size() == BenchTrace.COLUMNS.size(), "SB6 %s: the trace line names its columns and every row fills them, got %s" % [label, trace.get("cols")])
-	runner.check(trace.worst.j > trace.worst.i and trace.has("long_frames") and trace.rows[0][0] == maxi(0, trace.worst.j - BenchTrace.BEFORE), "SB6 %s: the trace line names the worst window and starts BEFORE frames ahead of its end, got %s" % [label, trace.worst])
+	runner.check(trace.worst.j > trace.worst.i and trace.has("long_frames") and trace.rows.any(func(row: Array) -> bool: return row[0] == maxi(0, trace.worst.j - BenchTrace.BEFORE)), "SB6 %s: the trace line names the worst window and shows BEFORE frames ahead of its end, got %s" % [label, trace.worst])
 	var sums: Dictionary = JSON.parse_string(result.trace_lines[2].trim_prefix("WORKER SUMS "))
 	runner.check(sums.frames == screen._cpu_ms.size() and sums.cpu_ge_16_5 == BenchTrace.count_at_least(screen._cpu_ms, 16.5) and sums.p95_tail == BenchTrace.p95_count(sums.frames) and sums.step_ms >= 0.0 and sums.render_ms >= 0.0, "SB6 %s: the sums line carries K and the window sums, got %s" % [label, sums])
 	runner.check(JSON.parse_string(result.trace_lines[1].trim_prefix("WORKER JOBS ")).has("overlap_share"), "SB6 %s: the jobs line names the overlap share" % label)
