@@ -530,6 +530,140 @@ class WorkerAbTest(unittest.TestCase):
         self.assertTrue(text.startswith("FILES 4\n"))
 
 
+LATE = {**BASE, "late_game_3v3": 14.0}
+
+
+def _write_native(root: Path, loads: dict[str, float] | None = None, quality: str = "high", **kw: Any) -> None:
+    common = {"web": False, "isolated": False, "quality_used": quality, "quality_param": quality}
+    _write(root, loads=loads or LATE, common={**common, **kw.pop("common", {})}, **kw)
+    for gone in root.glob("*nothreads*"):
+        gone.unlink()
+
+
+def _write_native_hordes(root: Path, gain: float) -> None:
+    rows = [
+        _row("hordes300", "threads", arm, 1, 30.0 - (gain if arm == "worker" else 0.0), web=False, isolated=False,
+             quality_param="high")
+        for arm in ("inline", "worker")
+    ]  # fmt: skip
+    (root / "web-hordes300-threads.log").write_text(_page(rows))
+
+
+class NativeDecideTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+
+    def test_native_rows_decide_against_threaded_inline_only(self) -> None:
+        _write_native(self.root)
+        text = _run("decide", "--max-job-p99", "33.3", str(self.root))
+        self.assertIn("VERDICT GO", text)
+        self.assertNotIn("NO VERDICT", text)
+        self.assertIn("team vs threads inline: gain", text)
+        self.assertNotIn("nothreads", text)
+        self.assertNotIn("not isolated", _run("report", str(self.root)))
+
+    def test_native_without_late_game_rows_is_no_verdict(self) -> None:
+        _write_native(self.root, loads=BASE)
+        text = _run("decide", str(self.root))
+        self.assertIn("NO VERDICT: late_game_3v3: worker rows missing", text)
+        self.assertNotIn("nothreads", text)
+
+    def test_native_gain_must_beat_the_spread(self) -> None:
+        _write_native(self.root, worker_gain=0.0)
+        self.assertIn("VERDICT DROP", _run("decide", str(self.root)))
+
+    def test_native_gain_must_beat_twice_the_spread(self) -> None:
+        _write_native(self.root, worker_gain=0.15)
+        text = _run("decide", str(self.root))
+        self.assertNotIn("VERDICT GO", text)
+        self.assertIn("VERDICT", text)
+
+    def test_native_park_comes_from_late_game_only(self) -> None:
+        _write_native(self.root)
+        slow = {"n": 1800, "p50": 4.0, "p95": 6.0, "p99": 40.0, "max": 41.0}
+        _patch(self.root / "web-team-threads.log", arm="worker", set={"job_ms": slow})
+        self.assertIn("VERDICT PARK", _run("decide", "--max-job-p99", "33.3", str(self.root)))
+
+    def test_native_hordes300_never_parks(self) -> None:
+        _write_native(self.root, worker_gain=0.0)
+        _write_native_hordes(self.root, gain=15.0)
+        text = _run("decide", str(self.root))
+        self.assertIn("VERDICT DROP", text)
+        self.assertNotIn("hordes300 vs threaded inline", text)
+
+    def test_native_job_p99_gates_team_and_late_game_but_not_skirmish(self) -> None:
+        slow = {"n": 1800, "p50": 4.0, "p95": 6.0, "p99": 40.0, "max": 41.0}
+        for load, gating in (("team", True), ("late_game_3v3", True), ("skirmish3v3", False)):
+            with self.subTest(load=load):
+                _write_native(self.root)
+                _patch(self.root / f"web-{load}-threads.log", arm="worker", set={"job_ms": slow})
+                text = _run("decide", "--max-job-p99", "33.3", str(self.root))
+                self.assertEqual("VERDICT GO" in text, not gating, text)
+                self.assertEqual("job_ms.p99: FAIL" in text or "job_ms.p99 late_game_3v3: FAIL" in text, gating, text)
+
+    def test_native_hordes300_is_report_only(self) -> None:
+        _write_native(self.root)
+        rows = [
+            _row("hordes300", "threads", arm, 1, 30.0, web=False, isolated=False, quality_param="high")
+            for arm in ("inline", "worker")
+        ]
+        (self.root / "web-hordes300-threads.log").write_text(_page(rows))
+        text = _run("decide", "--max-job-p99", "33.3", str(self.root))
+        self.assertIn("VERDICT GO", text)
+        self.assertIn("hordes300 | threads | worker | 1 |", text)
+
+    def test_native_needs_one_forced_quality(self) -> None:
+        _write_native(self.root)
+        _patch(self.root / "web-team-threads.log", set={"quality_used": "low", "quality_param": "low"})
+        text = _run("decide", str(self.root))
+        self.assertIn("NO VERDICT", text)
+        self.assertIn("native rows mix quality_used", text)
+        _write_native(self.root)
+        _patch(self.root / "web-team-threads.log", set={"quality_param": "auto"})
+        text = _run("decide", str(self.root))
+        self.assertIn("NO VERDICT", text)
+        self.assertIn("not forced", text)
+
+    def test_native_low_decides_on_its_own(self) -> None:
+        _write_native(self.root, quality="low")
+        self.assertIn("VERDICT GO", _run("decide", str(self.root)))
+
+    def test_native_and_web_rows_do_not_mix(self) -> None:
+        _write_native(self.root)
+        web = {"web": True, "quality_param": "high", "build": "b1", "start_handshake_ms": 40.0}
+        rows = [_row("hordes300", "threads", arm, 1, 30.0, sim_mode=arm, **web) for arm in ("inline", "worker")]
+        (self.root / "web-hordes300-threads.log").write_text(_page(rows))
+        text = _run("decide", str(self.root))
+        self.assertIn("native and web rows are mixed", text)
+        self.assertNotIn("VERDICT GO", text)
+
+    def test_web_rows_still_need_the_nothreads_arm(self) -> None:
+        _write(self.root, loads=LATE, common={"quality_used": "high"}, web=True)
+        for gone in self.root.glob("*nothreads*"):
+            gone.unlink()
+        text = _run("decide", str(self.root))
+        self.assertIn("NO VERDICT", text)
+        self.assertIn("team/nothreads/inline: 0 runs", text)
+
+    def test_web_rows_still_need_isolation(self) -> None:
+        _write(self.root, common={"quality_used": "high"}, web=True)
+        _patch(self.root / "web-team-threads.log", arm="inline", run=1, set={"isolated": False})
+        text = _run("decide", str(self.root))
+        self.assertIn("(not isolated)", text)
+        self.assertIn("NO VERDICT", text)
+
+    def test_web_gain_must_also_beat_nothreads_inline(self) -> None:
+        _write(self.root, common={"quality_used": "high"}, web=True)
+        for i in (1, 2, 3):
+            fast = {"n": 5000, "p50": 0.5, "p95": 1.0 + 0.05 * i, "p99": 10.0, "max": 11.0}
+            _patch(self.root / "web-team-nothreads.log", run=i, set={"cpu_ms": fast})
+        text = _run("decide", str(self.root))
+        self.assertNotIn("VERDICT GO", text)
+        self.assertIn("team vs nothreads inline: gain", text)
+
+
 class SelfTest(unittest.TestCase):
     """A complete synthetic control set decides; one field changed at a time names its own rejection."""
 

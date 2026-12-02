@@ -1,8 +1,10 @@
 """Worker-thread A/B extractor, from the spike's. usage: worker_ab.py decide|report [guards] PATH...
 
 Reads the match bench's logs (WORKER RUN, DIGEST lines). Folders give their web-*.log and *bench*.log, not
-recursive. The refusal, refusal-streak, worst-pace, job-p99 and tick-rate-tolerance guards are unset by default: their
-values are the owner's before SB6. The tick-rate floor is never below the spec's 29.7.
+recursive. Rows with web=false are native (Deck desktop build): decide judges them against the threaded inline arm
+only, on one forced quality per run of the tool, and they skip the isolation rule (no cross-origin isolation off Web).
+The refusal, refusal-streak, worst-pace, job-p99 and tick-rate-tolerance guards are unset by default: their values are
+the owner's before SB6. The tick-rate floor is never below the spec's 29.7.
 
 Limit guards judge the worst worker run, not the median (user, 2026-11-30). Threat model: accidents in our own
 captures (a stalled run, a copied folder), not forged logs.
@@ -26,6 +28,7 @@ Row = dict[str, Any]
 GOAL = ("skirmish3v3", "team")
 LATE_WORKER = ("late_game_3v3", "threads", "worker")
 PARK_LOADS = ("hordes300", "late_game_3v3")
+NATIVE_LOADS = (*GOAL, "late_game_3v3")
 MIN_WINDOW = 1800
 DIGEST_EVERY = 300
 ONLINE_DIGEST_EVERY = 30
@@ -153,6 +156,10 @@ def group_runs(runs: list[Row]) -> Groups:
 
 def _online(r: Row) -> bool:
     return bool(r.get("online_cadence"))
+
+
+def _native(r: Row) -> bool:
+    return r.get("web") is False
 
 
 def _cadence_name(load: str, online: bool, runs: list[Row]) -> str:
@@ -346,16 +353,36 @@ def validity(runs: list[Row], problems: list[str]) -> tuple[list[Row], list[str]
     return good, bad + digest_notes(good)[1]
 
 
-def run_requirements(groups: Groups, args: argparse.Namespace) -> list[str]:
+def native_reasons(runs: list[Row]) -> list[str]:
+    native = [r for r in runs if _native(r)]
+    if not native:
+        return []
+    bad: list[str] = []
+    if len(native) != len(runs):
+        bad.append("native and web rows are mixed; decide them separately")
+    qualities = sorted({r["quality_used"] for r in native})
+    if len(qualities) > 1:
+        bad.append(f"native rows mix quality_used {qualities}; decide each forced quality separately")
+    bad += [
+        f"{_tag(r)}: quality_param {r.get('quality_param')!r} is not forced"
+        for r in native
+        if r.get("quality_param") != r["quality_used"]
+    ]
+    return bad
+
+
+def run_requirements(groups: Groups, args: argparse.Namespace, native: bool = False) -> list[str]:
     bad: list[str] = []
     loads = {k[0] for k in groups}
-    if args.max_job_p99 is not None and LATE_WORKER not in groups:
-        bad.append("late_game_3v3: worker rows missing, --max-job-p99 needs them")
+    needs = "native mode" if native else "--max-job-p99"
+    if (native or args.max_job_p99 is not None) and LATE_WORKER not in groups:
+        bad.append(f"late_game_3v3: worker rows missing, {needs} needs them")
     for load in GOAL:
         if load not in loads:
             bad.append(f"{load}: goal load missing")
-    for load in loads:
-        arms = {("threads", "inline"), ("threads", "worker")} | ({("nothreads", "inline")} if load in GOAL else set())
+    for load in sorted(loads & set(NATIVE_LOADS) if native else loads):
+        arms = {("threads", "inline"), ("threads", "worker")}
+        arms |= {("nothreads", "inline")} if load in GOAL and not native else set()
         n = 3 if load in GOAL else 2
         for exp, arm in sorted(arms):
             have = len(groups.get((load, exp, arm), Group([])).runs)
@@ -365,7 +392,7 @@ def run_requirements(groups: Groups, args: argparse.Namespace) -> list[str]:
 
 
 def not_isolated(runs: list[Row]) -> list[str]:
-    return [f"{_tag(r)} not isolated" for r in runs if not r["isolated"]]
+    return [f"{_tag(r)} not isolated" for r in runs if not r["isolated"] and not _native(r)]
 
 
 def _limit_guard(
@@ -440,11 +467,11 @@ def cadence_reasons(runs: list[Row]) -> list[str]:
     return [f"{f}: online_cadence rows are report-only" for f in files]
 
 
-def verdict_lines(groups: Groups, args: argparse.Namespace) -> tuple[str, list[str]]:
+def verdict_lines(groups: Groups, args: argparse.Namespace, native: bool = False) -> tuple[str, list[str]]:
     out: list[str] = []
     go = True
     for load in GOAL:
-        for exp in ("threads", "nothreads"):
+        for exp in ("threads",) if native else ("threads", "nothreads"):
             base_key = (load, exp, "inline")
             gain, spread, guards = compare(groups, load, base_key, args)
             ok = gain > 2 * spread and all(g[0] for g in guards.values())
@@ -459,6 +486,8 @@ def verdict_lines(groups: Groups, args: argparse.Namespace) -> tuple[str, list[s
             out.append(
                 f"  main_per_tick worker {w.med('main_per_tick'):.2f}, {exp} inline {ni.med('main_per_tick'):.2f}"
             )
+        if native:
+            continue
         threaded = groups[(load, "threads", "inline")].med("cpu_ms.p95")
         tax = f"{groups[(load, 'nothreads', 'inline')].med('cpu_ms.p95') / threaded:.3f}" if threaded else "n/a"
         out.append(f"  tax (nothreads inline / threaded inline, cpu_ms.p95): {tax}")
@@ -469,7 +498,7 @@ def verdict_lines(groups: Groups, args: argparse.Namespace) -> tuple[str, list[s
     if go:
         return "GO", out
     park = False
-    for load in PARK_LOADS:
+    for load in NATIVE_LOADS[-1:] if native else PARK_LOADS:
         if (load, "threads", "worker") in groups:
             gain, spread, _ = compare(groups, load, (load, "threads", "inline"), args)
             out.append(f"{load} vs threaded inline: gain {gain:.3f} ms, spread {spread:.3f} ms")
@@ -555,6 +584,8 @@ def main(argv: list[str]) -> int:
         all_runs += r
         problems += p
     runs, reasons = validity(all_runs, problems)
+    reasons += native_reasons(runs)
+    native = any(_native(r) for r in runs)
     groups = group_runs([r for r in runs if not _online(r)])
     if args.mode == "report":
         print("REPORT ONLY")
@@ -566,7 +597,7 @@ def main(argv: list[str]) -> int:
             table(runs)
         print("AB DONE")
         return 0
-    reasons += run_requirements(groups, args) + cadence_reasons(runs)
+    reasons += run_requirements(groups, args, native) + cadence_reasons(runs)
     if not reasons:
         reasons = [f"{x} (not isolated)" for x in not_isolated(runs)]
     for line in digest_notes(runs)[0] + refuter_lines(runs):
@@ -576,9 +607,12 @@ def main(argv: list[str]) -> int:
         print("AB DONE")
         return 0
     table(runs)
-    verdict, lines = verdict_lines(groups, args)
+    verdict, lines = verdict_lines(groups, args, native)
     print("\n".join(lines))
-    print("no-threads inline runs are not interleaved with the threaded page")
+    if native:
+        print(f"NATIVE rows, forced {runs[0]['quality_used']}: gain judged against threaded inline only")
+    else:
+        print("no-threads inline runs are not interleaved with the threaded page")
     unset = unset_guards(args)
     print(f"VERDICT {verdict}" + (f" (unset: {', '.join(unset)})" if verdict == "GO" and unset else ""))
     print("AB DONE")
