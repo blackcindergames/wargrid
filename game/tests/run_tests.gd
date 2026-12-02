@@ -41,7 +41,7 @@ func _after_case(case_name: String) -> String:
 	SimPump.reset_process_latch_for_test()
 	SimPump.force_mode_for_test("")
 	# A case that errors before its own reset must not turn later pumps into stored-request ones.
-	SimSettings.available_in_tests = false
+	SimSettings.platform_in_tests = "none"
 	SimPump.end_for_test = _no_process_end
 	if not switch_on() or leak.is_empty(): return ""
 	failures += 1
@@ -122,6 +122,7 @@ func _initialize() -> void:
 func _run() -> void:
 	AudioSettings.path = "user://test-settings-%d.cfg" % OS.get_process_id() # a developer machine's real volumes must not reach the suite
 	PlaytestSession.dir = "user://test-runner-playtests-%d" % OS.get_process_id() # scene tests resume and write sittings; the player's real one must stay untouched
+	SimSettings.platform_in_tests = "none" # cases opt into a stored request; the rest keep the environment switch
 	root.size = Vector2i(1280, 720) # the headless root starts at 64x64, which the match's stretch caps would read as a 1:1 window
 	if current_scene != null: # exported builds also load the main scene (the launcher), whose UI swallows test clicks
 		current_scene.free()
