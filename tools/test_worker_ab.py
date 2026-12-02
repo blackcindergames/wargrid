@@ -397,6 +397,20 @@ class WorkerAbTest(unittest.TestCase):
                 self.assertIn("NO VERDICT", text)
                 self.assertIn(needle, text)
 
+    def test_decision_and_scan_job_tags_are_read_like_any_tag(self) -> None:
+        tags = {
+            "plain": {"n": 1500, "p50": 3.0, "p99": 5.0},
+            "decision": {"n": 60, "p50": 9.0, "p99": 12.0},
+            "scan": {"n": 200, "p50": 5.0, "p99": 7.0},
+        }
+        _write(self.root, worker={"job_ms_by_tag": tags})
+        self.assertIn("VERDICT GO", _run("decide", str(self.root)))
+        tags = {**tags, "decision": {"n": 60, "p50": 9.0, "p99": -3.0}}
+        _write(self.root, worker={"job_ms_by_tag": tags})
+        text = _run("decide", str(self.root))
+        self.assertIn("absurd duration job_ms_by_tag.decision.p99", text)
+        self.assertNotIn("VERDICT GO", text)
+
     def test_float_ticks_and_a_zero_threaded_inline_p95_do_not_raise(self) -> None:
         _write(self.root)
         for each in self.root.glob("*.log"):

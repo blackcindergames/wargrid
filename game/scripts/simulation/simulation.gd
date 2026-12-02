@@ -56,6 +56,7 @@ var _last_sequences: Dictionary = {}
 var _combat_events: Array[Dictionary] = []
 var _match: Variant = null
 var _combat_work: int = 0
+var _defence_scans: int = 0
 var _horde_checks: int = 0
 var _chases: Dictionary = {}
 var _scan_chases: int = 0
@@ -601,6 +602,9 @@ func _service_paths() -> void:
 func combat_work() -> int:
 	return _combat_work
 
+func defence_scans() -> int:
+	return _defence_scans
+
 func horde_checks() -> int:
 	return _horde_checks
 
@@ -645,6 +649,7 @@ func step() -> void:
 	_command_results.clear()
 	_combat_events.clear()
 	_combat_work = 0
+	_defence_scans = 0
 	_horde_checks = 0
 	_scan_chases = 0
 	_retaliations = 0

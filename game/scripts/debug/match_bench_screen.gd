@@ -388,6 +388,11 @@ func _worst_pace() -> float:
 		worst = minf(worst, (_pace_tick[j] - _pace_tick[i]) * 1000000.0 / (_pace_usec[j] - _pace_usec[i]))
 	return worst if worst != INF else 0.0
 
+static func _summaries(by_tag: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for tag: String in by_tag: out[tag] = TimingStats.summary(by_tag[tag])
+	return out
+
 # Job timings reach the bench only through queue_stats(); inline pumps leave the timing lists empty.
 func _queue_rows() -> Dictionary:
 	var stats: Dictionary = driver.pump.queue_stats()
@@ -399,9 +404,10 @@ func _queue_rows() -> Dictionary:
 		job.append(row.job_usec / 1000.0)
 		handoff.append(row.handoff_usec / 1000.0)
 		age.append(row.age_usec / 1000.0)
+		if not by_tag.has(row.tag): by_tag[row.tag] = PackedFloat64Array()
 		by_tag[row.tag].append(row.job_usec / 1000.0)
 	stats.start_handshake_frames = stats.start_frames
 	stats.start_handshake_ms = stats.start_ms
 	for gone: String in ["jobs", "start_frames", "start_ms"]: stats.erase(gone)
 	return stats.merged({"age_ms": TimingStats.summary(age), "job_ms": TimingStats.summary(job), "handoff_ms": TimingStats.summary(handoff),
-		"job_ms_by_tag": {"plain": TimingStats.summary(by_tag.plain), "snapshot+digest": TimingStats.summary(by_tag["snapshot+digest"])}})
+		"job_ms_by_tag": _summaries(by_tag)})

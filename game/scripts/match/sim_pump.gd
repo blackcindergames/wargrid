@@ -680,6 +680,10 @@ static func _attach_targets(events: Array[Dictionary], buildings: Array) -> void
 	for event: Dictionary in events:
 		if event.type == "shot" and rows.has(event.target_id): event.target_building = rows[event.target_id]
 
+static func job_kind(decided: bool, scans: int) -> String:
+	if decided: return "decision+scan" if scans > 0 else "decision"
+	return "scan" if scans > 0 else "plain"
+
 static func run_job(sim: Simulation, command_recorder: CommandRecorder, job: Job, slot: Slot, timing: Dictionary = {}) -> Note:
 	var note := Note.new()
 	for payload: Dictionary in job.commands:
@@ -688,12 +692,14 @@ static func run_job(sim: Simulation, command_recorder: CommandRecorder, job: Job
 		if job.stamp_sequence and not command.has("sequence"): command.sequence = sim.last_sequence(command.player) + 1
 		var result: Dictionary = command_recorder.issue_command(command)
 		note.issued.append({"command": command, "ok": result.ok, "error": result.error})
+	var decided: bool = job.bots.any(func(seat: int) -> bool: return Skirmish.decides(sim.tick(), seat))
 	var planner: RefCounted = PlanRecorder.new(sim) if job.plan_bots else command_recorder
 	var recorded: int = planner.commands().size()
 	Skirmish.issue_opponents(planner, job.bots)
 	note.bot_commands.assign(planner.commands().slice(recorded).duplicate(true))
 	if job.step: sim.step()
 	timing.stepped = Time.get_ticks_usec()
+	if job.step and timing.get("tag", "") == "plain": timing.tag = job_kind(decided, sim.defence_scans())
 	note.events = sim.combat_events().duplicate(true)
 	note.results = sim.command_results().duplicate(true)
 	if not job.preview.is_empty():
