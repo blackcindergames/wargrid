@@ -364,7 +364,10 @@ static func finish_quit(tree: SceneTree, code: int = 0, on_web: bool = OS.has_fe
 	var kill: bool = live_workers() > 0 and not on_web
 	if kill: print("SimPump: killing the process at quit, %d abandoned workers live" % live_workers())
 	if end_for_test.is_valid(): end_for_test.call(code, kill)
-	elif not kill or OS.kill(OS.get_process_id()) != OK: tree.quit(code)
+	elif not kill: tree.quit(code)
+	elif OS.kill(OS.get_process_id()) != OK:
+		print("SimPump: kill failed")
+		tree.quit(code)
 
 static func stop_live_for_test() -> int:
 	var stopped: int = 0
