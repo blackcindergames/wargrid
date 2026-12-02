@@ -10,6 +10,7 @@ boot_splash/stretch_mode=0
 boot_splash/bg_color=Color(0.3019608, 0.3019608, 0.3019608, 1)
 run/main_scene="res://scenes/launcher.tscn"
 run/main_loop_type.wargrid_tests="WargridTestRunner"
+run/main_loop_type.wargrid_pump_faults="PumpFaultsLoop"
 run/main_loop_type.wargrid_bench="WargridBenchRunner"
 run/main_scene.wargrid_render_bench="res://scenes/movement_benchmark.tscn"
 run/main_scene.wargrid_match_bench="res://scenes/match_bench.tscn"

@@ -4,6 +4,7 @@ signal finished(result: Dictionary)
 
 const TimingStats = preload("res://scripts/debug/timing_stats.gd")
 const BenchLoads = preload("res://scripts/debug/bench_loads.gd")
+const BenchTrace = preload("res://scripts/debug/bench_trace.gd")
 const DIGEST_EVERY: int = 300
 const MISSED_MS: float = 25.0
 const LONG_MS: float = 33.3
@@ -33,6 +34,10 @@ var pick_only: bool = false
 var smooth: bool = true
 var online_cadence: bool = false
 var holds := Vector2i.ZERO
+# pace records a row per frame and per-job stamps and adds trace lines to the result; off records nothing.
+var trace: String = "off"
+# Skips only the sound playback; the director and the voice picks still run.
+var sound_off: bool = false
 var digests := PackedStringArray()
 
 var _long: int = 0
@@ -78,6 +83,7 @@ var _gap_frame: int = 0
 var _gaps: Array[int] = [0, 0, 0]
 var _pace_usec := PackedInt64Array()
 var _pace_tick := PackedInt64Array()
+var _tr: BenchTrace = null
 
 var _hold_on: bool = false
 var _holds_done: int = 0
@@ -97,6 +103,9 @@ func _ready() -> void:
 		_start_auto_pick(true)
 		return
 	_start_auto_pick(false)
+	if trace == "pace":
+		_tr = BenchTrace.new()
+		driver.pump.trace_jobs = true
 	_view.set_quality(quality)
 	# GraphicsSettings.load_smooth() defaults to on only under High; forced so a stored choice cannot change the row.
 	_view.set_smooth(quality == GraphicsSettings.HIGH and smooth)
@@ -132,11 +141,15 @@ func _physics_process(delta: float) -> void:
 
 # The track is keyed to the tick the driver posts next, so both modes issue the same orders on the same ticks.
 func _step_frame() -> void:
+	if _tr != null: _tr.steps_now += 1
 	if _hold_on:
 		_hold_steps.append(Time.get_ticks_usec())
 		return
 	_feed_inputs(int(driver.get("_next_tick")))
+	if _tr == null: return super()
+	var started: int = Time.get_ticks_usec()
 	super()
+	if _window_open and not _done: _tr.step_usec += Time.get_ticks_usec() - started
 
 func _feed_inputs(next: int) -> void:
 	if next == _fed_tick or _movers.is_empty() or driver.over() or pick_only: return
@@ -181,7 +194,12 @@ func _pick_decided() -> void:
 func _refresh() -> void:
 	var started: int = Time.get_ticks_usec()
 	super()
-	if _window_open and not _done: _refresh_ms.append((Time.get_ticks_usec() - started) / 1000.0)
+	if not _window_open or _done: return
+	var ended: int = Time.get_ticks_usec()
+	_refresh_ms.append((ended - started) / 1000.0)
+	if _tr != null:
+		_tr.refresh_from.append(started)
+		_tr.refresh_to.append(ended)
 
 func _show(state: Dictionary, fresh: bool = true) -> void:
 	_last_view_tick = state.tick
@@ -190,6 +208,11 @@ func _show(state: Dictionary, fresh: bool = true) -> void:
 		_views_shown += 1
 		_units.append(state.units.size())
 	super(state, fresh)
+	if fresh and _tr != null and _window_open and not _done and _sound != null: _tr.sounds_now += _sound.last_requests().size()
+
+func _ensure_sound() -> void:
+	super()
+	if sound_off: _sound.silent = true
 
 func _collect_note(note: SimPump.Note) -> void:
 	_frame_notes += 1
@@ -278,6 +301,7 @@ func _begin(t: int) -> void:
 	_gap_frame = Engine.get_process_frames()
 	_pace_usec.clear()
 	_pace_tick.clear()
+	if _tr != null: _tr = BenchTrace.new()
 	# The warm-up and the start handshake stay out of the queue numbers.
 	driver.pump.reset_queue_stats()
 	_t_first = t
@@ -296,14 +320,18 @@ func _sample_frame() -> void:
 	var script_ms: float = (_carried_usec + _view.draw_usec) / 1000.0
 	_carried_usec = _script_usec
 	_script_usec = 0
+	if _tr != null: _tr.draw_usec += _view.draw_usec
 	_view.draw_usec = 0
 	var render_ms: float = RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid())
 	_render_sum += render_ms
-	_cpu_ms.append(script_ms + render_ms + RenderingServer.get_frame_setup_time_cpu())
+	var cpu: float = script_ms + render_ms + RenderingServer.get_frame_setup_time_cpu()
+	_cpu_ms.append(cpu)
+	if _tr != null: _tr.take_frame(script_ms, render_ms, cpu)
 
 func _feel() -> void:
 	var tick: int = driver.current().tick
 	var frame: int = Engine.get_process_frames()
+	if _tr != null: _trace_row(tick)
 	if _frame_notes >= 2: _two_plus += 1
 	_frame_notes = 0
 	if tick != _gap_tick:
@@ -313,6 +341,19 @@ func _feel() -> void:
 	_pace_usec.append(Time.get_ticks_usec())
 	_pace_tick.append(tick)
 	_hold_clock()
+
+# One row per _feel, so a row's index is its pace sample's index.
+func _trace_row(tick: int) -> void:
+	var pump: SimPump = driver.pump
+	var drained: Dictionary = pump.last_drain()
+	var jobs: Array[float] = []
+	for row: Dictionary in drained.rows: jobs.append(BenchTrace.round_ms((row.ended - row.began) / 1000.0))
+	var refusals: int = pump.refusal_count()
+	var interval: float = _start_ms[-1] if not _start_ms.is_empty() else 0.0
+	_tr.rows.append([_pace_usec.size(), BenchTrace.round_ms((Time.get_ticks_usec() - _open_usec) / 1000.0), BenchTrace.round_ms(interval), BenchTrace.round_ms(_tr.cpu_ms), BenchTrace.round_ms(_tr.script_ms), BenchTrace.round_ms(_tr.render_ms),
+		_tr.steps_now, int(driver.get("_next_tick")), tick, _frame_notes, refusals - _tr.refusals_seen, drained.unpublished, _shots - _tr.shots_seen, _deaths - _tr.deaths_seen, _tr.sounds_now,
+		snappedf(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, 0.1), jobs])
+	_tr.next_frame(refusals, _shots, _deaths)
 
 func _hold_clock() -> void:
 	if holds.x == 0: return
@@ -376,17 +417,41 @@ func _bench_result(t: int, failure: String) -> Dictionary:
 		"long_frames": _long, "long_per_s": _long / wall if wall > 0.0 else 0.0,
 		"pace_worst_2s_tps": _worst_pace(), "tick_gap_frames": {"1": _gaps[0] / float(gap_total), "2": _gaps[1] / float(gap_total), "3": _gaps[2] / float(gap_total)},
 		"drains_two_plus_ticks": _two_plus, "answer_latency_frames": TimingStats.summary(_answer_frames), "shown_latency_ms": TimingStats.summary(_shown_ms), "scripted_inputs": _scripted}
-	return result.merged(_queue_rows())
+	var row: Dictionary = result.merged(_queue_rows())
+	# Set only for a diagnostic page, so a verdict page's row keys stay as they were and worker_ab can refuse the others.
+	if trace != "off": row.trace = trace
+	if sound_off: row.sound = "off"
+	if _tr != null: row.trace_lines = _trace_lines(t - _t_first)
+	return row
 
 # The slowest stretch of at least two seconds, in ticks per second of wall time.
 func _worst_pace() -> float:
-	var worst: float = INF
-	var j: int = 0
-	for i: int in _pace_usec.size():
-		while j < _pace_usec.size() and _pace_usec[j] - _pace_usec[i] < PACE_USEC: j += 1
-		if j == _pace_usec.size(): break
-		worst = minf(worst, (_pace_tick[j] - _pace_tick[i]) * 1000000.0 / (_pace_usec[j] - _pace_usec[i]))
-	return worst if worst != INF else 0.0
+	return BenchTrace.pace_window(_pace_usec, _pace_tick, PACE_USEC).tps
+
+func _trace_lines(window_ticks: int) -> PackedStringArray:
+	var window: Dictionary = BenchTrace.pace_window(_pace_usec, _pace_tick, PACE_USEC)
+	var long_at := PackedInt32Array()
+	for k: int in _tr.rows.size():
+		if _tr.rows[k][2] > LONG_MS: long_at.append(k)
+	var shown: Array[Array] = []
+	for k: int in BenchTrace.frames_to_show(_tr.rows.size(), window.j, long_at): shown.append(_tr.rows[k])
+	var head: Dictionary = {"run": run_index, "arm": arm, "load": load_name}
+	var body: Dictionary = head.merged({"cols": BenchTrace.COLUMNS, "frames": _tr.rows.size(), "worst": {"i": window.i, "j": window.j, "tps": BenchTrace.round_ms(window.tps)}, "long_frames": long_at.size(), "rows": shown})
+	var stamped: Array[Dictionary] = []
+	stamped.assign(driver.pump.queue_stats().jobs)
+	var job_sum: float = 0.0
+	for job: Dictionary in stamped: job_sum += (job.ended - job.began) / 1000.0
+	var jobs: Dictionary = head.merged(BenchTrace.overlap_split(stamped, _tr.refresh_from, _tr.refresh_to)).merged(BenchTrace.stamp_gaps(stamped))
+	var refresh_sum: float = 0.0
+	for sample: float in _refresh_ms: refresh_sum += sample
+	var sums: Dictionary = head.merged({"frames": _cpu_ms.size(), "ticks": window_ticks, "step_ms": _tr.step_usec / 1000.0, "refresh_ms": refresh_sum, "draw_ms": _tr.draw_usec / 1000.0, "script_ms": _tr.script_sum, "render_ms": _render_sum, "job_ms": job_sum,
+		"cpu_ge_16_5": BenchTrace.count_at_least(_cpu_ms, BenchTrace.CPU_GAP_MS), "p95_tail": BenchTrace.p95_count(_cpu_ms.size())})
+	return PackedStringArray(["WORKER TRACE " + JSON.stringify(body), "WORKER JOBS " + JSON.stringify(jobs), "WORKER SUMS " + JSON.stringify(sums)])
+
+static func _summaries(by_tag: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for tag: String in by_tag: out[tag] = TimingStats.summary(by_tag[tag])
+	return out
 
 # Job timings reach the bench only through queue_stats(); inline pumps leave the timing lists empty.
 func _queue_rows() -> Dictionary:
@@ -399,9 +464,10 @@ func _queue_rows() -> Dictionary:
 		job.append(row.job_usec / 1000.0)
 		handoff.append(row.handoff_usec / 1000.0)
 		age.append(row.age_usec / 1000.0)
+		if not by_tag.has(row.tag): by_tag[row.tag] = PackedFloat64Array()
 		by_tag[row.tag].append(row.job_usec / 1000.0)
 	stats.start_handshake_frames = stats.start_frames
 	stats.start_handshake_ms = stats.start_ms
 	for gone: String in ["jobs", "start_frames", "start_ms"]: stats.erase(gone)
 	return stats.merged({"age_ms": TimingStats.summary(age), "job_ms": TimingStats.summary(job), "handoff_ms": TimingStats.summary(handoff),
-		"job_ms_by_tag": {"plain": TimingStats.summary(by_tag.plain), "snapshot+digest": TimingStats.summary(by_tag["snapshot+digest"])}})
+		"job_ms_by_tag": _summaries(by_tag)})

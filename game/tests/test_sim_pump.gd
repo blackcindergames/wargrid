@@ -17,6 +17,8 @@ const BenchLoads = preload("res://scripts/debug/bench_loads.gd")
 const MatchBenchScreen = preload("res://scripts/debug/match_bench_screen.gd")
 const TimingStats = preload("res://scripts/debug/timing_stats.gd")
 const MatchBench = preload("res://scripts/debug/match_bench.gd")
+const BenchTrace = preload("res://scripts/debug/bench_trace.gd")
+const WorkerDigests = preload("res://benchmarks/run_worker_digests.gd")
 const BenchScreenScene = preload("res://scenes/match_bench_screen.tscn")
 const GraphicsSettings = preload("res://scripts/presentation/graphics_settings.gd")
 const AudioSettings = preload("res://scripts/presentation/audio_settings.gd")
@@ -235,13 +237,186 @@ class ForcedStartPump extends "res://scripts/match/sim_pump.gd":
 	func queue_stats() -> Dictionary:
 		return super().merged({"start_frames": 3, "start_ms": 99.0}, true)
 
+class TaggedJobsPump extends "res://scripts/match/sim_pump.gd":
+	func queue_stats() -> Dictionary:
+		var rows: Array = []
+		for tag: String in ["decision", "decision+scan", "plain"]: rows.append({"tag": tag, "job_usec": 2000, "handoff_usec": 100, "age_usec": 500})
+		return super().merged({"jobs": rows}, true)
+
 func test_sb6_bench_params(runner) -> bool:
 	var params: Dictionary = MatchBench.parse_pairs(PackedStringArray(["driver=worker", "load=team", "quality=auto", "deadline-s=9", "online-cadence=on", "physics-cap=2", "bogus=1", "novalue"]))
 	runner.check(params.driver == "worker" and params.load == "team" and params.quality == "auto", "SB6 the pairs set driver, load and quality, got %s" % [params])
 	runner.check(params.deadline == "9" and params.online_cadence == "on" and params.physics_cap == "2", "SB6 the aliases map as before, got %s" % [params])
-	runner.check(not params.has("bogus") and params.size() == 9 and params.fault == "", "SB6 an unknown key is ignored and fault defaults to empty, got %s" % [params])
+	runner.check(not params.has("bogus") and params.size() == 11 and params.fault == "", "SB6 an unknown key is ignored and fault defaults to empty, got %s" % [params])
 	var defaults: Dictionary = MatchBench.parse_pairs(PackedStringArray(["driver=worker"]))
 	runner.check(defaults.deadline == 3000 and defaults.smooth == "on" and defaults.holds == "off" and defaults.online_cadence == "off" and defaults.quality == "high", "SB6 the defaults stay, got %s" % [defaults])
+	runner.check(defaults.trace == "off" and defaults.sound == "on", "SB6 trace and sound default to off and on, got %s" % [defaults])
+	var traced: Dictionary = MatchBench.parse_pairs(PackedStringArray(["trace=pace", "sound=off"]))
+	runner.check(traced.trace == "pace" and traced.sound == "off", "SB6 trace=pace and sound=off parse, got %s" % [traced])
+	return true
+
+func test_sb6_trace_pace_window(runner) -> bool:
+	var usec := PackedInt64Array([0, 700000, 1500000, 2100000, 2600000, 3300000, 4300000])
+	var ticks := PackedInt64Array([0, 21, 45, 63, 78, 99, 129])
+	var window: Dictionary = BenchTrace.pace_window(usec, ticks, 2000000)
+	var brute: float = INF
+	for i: int in usec.size():
+		for j: int in range(i + 1, usec.size()):
+			if usec[j] - usec[i] >= 2000000: brute = minf(brute, (ticks[j] - ticks[i]) * 1000000.0 / (usec[j] - usec[i]))
+	runner.check(is_equal_approx(window.tps, brute), "SB6 the worst window keeps the old pace %f, got %f" % [brute, window.tps])
+	runner.check(usec[window.j] - usec[window.i] >= 2000000 and window.j > window.i, "SB6 the worst window spans at least two seconds, got %s" % [window])
+	var slow: Dictionary = BenchTrace.pace_window(PackedInt64Array([0, 1000000, 2000000, 3000000, 4000000, 5000000, 6000000]), PackedInt64Array([0, 30, 60, 70, 95, 125, 155]), 2000000)
+	runner.check(slow.i == 2 and slow.j == 4 and is_equal_approx(slow.tps, 17.5), "SB6 the one slow stretch is the window picked, 2..4 at 17.5, got %s" % [slow])
+	var empty: Dictionary = BenchTrace.pace_window(PackedInt64Array([0, 1000]), PackedInt64Array([0, 1]), 2000000)
+	runner.check(empty.i == -1 and empty.tps == 0.0, "SB6 no two-second stretch reports no window, got %s" % [empty])
+	return true
+
+func test_sb6_trace_frames_to_show(runner) -> bool:
+	var shown: PackedInt32Array = BenchTrace.frames_to_show(100, 50, PackedInt32Array([5, 8, 99]))
+	var expected: Array = range(30, 61) + range(2, 12) + range(96, 100)
+	expected.sort()
+	runner.check(Array(shown) == expected, "SB6 the worst window shows j-20..j+10 and 3 frames around each long frame, got %s" % [shown])
+	var edge: PackedInt32Array = BenchTrace.frames_to_show(25, 3, PackedInt32Array())
+	runner.check(edge[0] == 0 and edge[-1] == 13 and edge.size() == 14, "SB6 the shown frames stop at the ends of the run, got %s" % [edge])
+	runner.check(BenchTrace.frames_to_show(10, -1, PackedInt32Array()).is_empty(), "SB6 no window and no long frame shows nothing")
+	var many := PackedInt32Array()
+	for k: int in 200: many.append(k * 10 + 10)
+	runner.check(BenchTrace.frames_to_show(2000, -1, many).size() == BenchTrace.MAX_LONG_GROUPS * (2 * BenchTrace.AROUND + 1), "SB6 the long-frame rows are capped")
+	return true
+
+func test_sb6_trace_overlap_split(runner) -> bool:
+	var jobs: Array[Dictionary] = [{"began": 0, "ended": 10000}, {"began": 10000, "ended": 20000}, {"began": 20000, "ended": 36000}, {"began": 40000, "ended": 50000}]
+	var from := PackedInt64Array([5000, 30000, 36000])
+	var to := PackedInt64Array([9000, 34000, 38000])
+	var split: Dictionary = BenchTrace.overlap_split(jobs, from, to)
+	runner.check(split.jobs == 4 and split.overlapped.n == 2 and split.clear.n == 2, "SB6 jobs 1 and 3 meet a refresh, got %s" % [split])
+	runner.check(is_equal_approx(split.overlap_share, 0.5) and split.refreshes == 3, "SB6 the overlap share is half, got %s" % [split])
+	runner.check(split.overlapped.max == 16.0 and split.clear.max == 10.0, "SB6 the split keeps each job's own ms, got %s" % [split])
+	var touching: Dictionary = BenchTrace.overlap_split([{"began": 10, "ended": 20}] as Array[Dictionary], PackedInt64Array([20]), PackedInt64Array([30]))
+	runner.check(touching.overlapped.n == 0, "SB6 a refresh that starts as the job ends does not overlap it")
+	runner.check(BenchTrace.overlap_split([] as Array[Dictionary], PackedInt64Array(), PackedInt64Array()).overlap_share == 0.0, "SB6 no jobs, no share")
+	return true
+
+func test_sb6_trace_counts(runner) -> bool:
+	var samples := PackedFloat64Array([1.0, 16.5, 16.4, 20.0])
+	runner.check(BenchTrace.count_at_least(samples, 16.5) == 2, "SB6 K counts frames at or above the gap, got %d" % BenchTrace.count_at_least(samples, 16.5))
+	var n: int = 5126
+	runner.check(BenchTrace.p95_count(n) == 257 and BenchTrace.p95_count(5192) == 260 and BenchTrace.p95_count(0) == 0, "SB6 the p95 tail size follows the summary's index, got %d" % BenchTrace.p95_count(n))
+	return true
+
+func test_sb6_trace_stamp_gaps(runner) -> bool:
+	var jobs: Array[Dictionary] = [{"posted": 1000, "began": 3000, "drained": 9000}, {"posted": 0, "began": 5000, "drained": 6000}]
+	var gaps: Dictionary = BenchTrace.stamp_gaps(jobs)
+	runner.check(gaps.post_to_begin_ms.n == 1 and gaps.post_to_begin_ms.max == 2.0 and gaps.post_to_drain_ms.max == 8.0, "SB6 only stamped jobs give post gaps, got %s" % [gaps])
+	return true
+
+func test_sb6_bench_report_keeps_the_row(runner) -> bool:
+	var bench = MatchBench.new()
+	var result: Dictionary = {"arm": "inline", "start_tick": 300, "end_tick": 300, "failed": ""}
+	bench._report(PackedStringArray(), result, 1, 11.1)
+	var plain: PackedStringArray = bench._lines.duplicate()
+	runner.check(plain.size() == 2 and plain[1].begins_with("WORKER RUN {") and not plain[1].contains("trace_lines"), "SB6 a row without a trace prints the two lines it did, got %s" % [plain])
+	bench._lines.clear()
+	bench._report(PackedStringArray(), result.merged({"trace_lines": PackedStringArray(["WORKER TRACE {}", "WORKER SUMS {}"])}), 1, 11.1)
+	runner.check(bench._lines.size() == 4 and bench._lines[1] == plain[1] and bench._lines[2] == "WORKER TRACE {}" and bench._lines[3] == "WORKER SUMS {}", "SB6 a traced row prints the same row line, then its trace lines, got %s" % [bench._lines])
+	bench.free()
+	return true
+
+func test_sb6_bench_config_names_audio_only_for_probes(runner) -> bool:
+	var bench = MatchBench.new()
+	runner.check(bench._probe_note() == "", "SB6 a verdict page's config line gains nothing")
+	bench._sound_off = true
+	runner.check(bench._probe_note() == " sound=off audio=" + AudioServer.get_driver_name(), "SB6 a sound=off page names the audio driver, got '%s'" % bench._probe_note())
+	bench._sound_off = false
+	bench._trace = "pace"
+	runner.check(bench._probe_note().begins_with(" trace=pace audio="), "SB6 a traced page names the audio driver, got '%s'" % bench._probe_note())
+	bench.free()
+	return true
+
+func _traced_screen(arm: String):
+	var screen = BenchScreenScene.instantiate()
+	screen.driver = OfflineDriver.new(1)
+	screen.bench_sim = BenchLoads.create("skirmish3v3")
+	screen.load_name = "skirmish3v3"
+	screen.arm = arm
+	screen.start_tick = -BenchLoads.WARMUP
+	screen.trace = "pace"
+	screen.sound_off = true
+	return screen
+
+func _traced_frames(runner, screen, frames: int) -> void:
+	var began: int = Time.get_ticks_msec()
+	while (screen._tr.rows.size() < frames or Time.get_ticks_msec() - began < 2300) and Time.get_ticks_msec() - began < 20000: await runner.process_frame
+
+func _check_trace_lines(runner, screen, label: String) -> void:
+	var result: Dictionary = screen._bench_result(screen.driver.current().tick, "")
+	runner.check(result.has("trace_lines") and result.trace_lines.size() == 3, "SB6 %s: a traced row carries three trace lines, got %s" % [label, result.get("trace_lines")])
+	var trace: Dictionary = JSON.parse_string(result.trace_lines[0].trim_prefix("WORKER TRACE "))
+	runner.check(trace.cols == Array(BenchTrace.COLUMNS) and not trace.rows.is_empty() and trace.rows[0].size() == BenchTrace.COLUMNS.size(), "SB6 %s: the trace line names its columns and every row fills them, got %s" % [label, trace.get("cols")])
+	runner.check(trace.worst.j > trace.worst.i and trace.has("long_frames") and trace.rows.any(func(row: Array) -> bool: return row[0] == maxi(0, trace.worst.j - BenchTrace.BEFORE)), "SB6 %s: the trace line names the worst window and shows BEFORE frames ahead of its end, got %s" % [label, trace.worst])
+	var sums: Dictionary = JSON.parse_string(result.trace_lines[2].trim_prefix("WORKER SUMS "))
+	runner.check(sums.frames == screen._cpu_ms.size() and sums.cpu_ge_16_5 == BenchTrace.count_at_least(screen._cpu_ms, 16.5) and sums.p95_tail == BenchTrace.p95_count(sums.frames) and sums.step_ms >= 0.0 and sums.render_ms >= 0.0, "SB6 %s: the sums line carries K and the window sums, got %s" % [label, sums])
+	runner.check(JSON.parse_string(result.trace_lines[1].trim_prefix("WORKER JOBS ")).has("overlap_share"), "SB6 %s: the jobs line names the overlap share" % label)
+
+func test_sb6_bench_trace_short_offline_run(runner) -> bool:
+	var screen = _traced_screen("inline")
+	SimPump.force_mode_for_test("inline")
+	runner.root.add_child(screen)
+	SimPump.force_mode_for_test("")
+	await _traced_frames(runner, screen, 30)
+	runner.check(screen._tr.rows.size() >= 30, "SB6 a traced inline run records a row per frame, got %d" % screen._tr.rows.size())
+	_check_trace_lines(runner, screen, "inline")
+	runner.check(screen._sound != null and screen._sound.silent, "SB6 sound=off silences the screen's sound player")
+	var marked: Dictionary = screen._bench_result(screen.driver.current().tick, "")
+	runner.check(marked.get("trace") == "pace" and marked.get("sound") == "off", "SB6 a diagnostic row names its trace and sound keys, got %s" % [[marked.get("trace"), marked.get("sound")]])
+	var quiet = _bench_scene(false)
+	runner.root.add_child(quiet)
+	await runner.process_frame
+	var plain_row: Dictionary = quiet._bench_result(quiet.shown_state.tick, "")
+	runner.check(quiet._tr == null and not plain_row.has("trace_lines"), "SB6 without trace=pace nothing is recorded and the row has no trace lines")
+	runner.check(not plain_row.has("trace") and not plain_row.has("sound"), "SB6 a verdict row carries neither probe key")
+	quiet.queue_free()
+	screen.queue_free()
+	await runner.process_frame
+	return true
+
+func test_sb6_bench_trace_worker_stamps_jobs(runner) -> bool:
+	if not OS.has_feature("threads"): return true
+	var screen = _traced_screen("worker")
+	SimPump.force_mode_for_test("worker")
+	runner.root.add_child(screen)
+	SimPump.force_mode_for_test("")
+	await _traced_frames(runner, screen, 60)
+	_check_trace_lines(runner, screen, "worker")
+	var jobs: Array = screen.driver.pump.queue_stats().jobs
+	var stamped: bool = not jobs.is_empty()
+	for job: Dictionary in jobs: stamped = stamped and job.has("posted") and job.posted > 0 and job.began >= job.posted and job.ended > job.began and job.drained >= job.ended
+	var matched: bool = true
+	var drained: int = 0
+	for row: Array in screen._tr.rows.slice(2):
+		matched = matched and row[9] == row[16].size()
+		drained += row[9]
+	runner.check(matched and drained > 0, "SB6 each traced row lists the job ms of the notes it drained, after the opening frames, got %d drained" % drained)
+	runner.check(stamped, "SB6 every worker job carries post, begin, end and drain stamps in order, got %s" % [jobs.slice(0, 2)])
+	screen.queue_free()
+	await runner.process_frame
+	SimPump.reset_process_latch_for_test()
+	return true
+
+func test_sb6_pump_trace_is_off_by_default(runner) -> bool:
+	for mode in _modes():
+		var pump = _pump(mode)
+		runner.check(not pump.trace_jobs and pump.last_drain().rows.is_empty(), "SB6 a %s pump traces nothing unless asked" % mode)
+		pump.post(_job())
+		_drain(pump)
+		runner.check(pump.last_drain().rows.is_empty() and pump.queue_stats().jobs.all(func(row: Dictionary) -> bool: return not row.has("posted")), "SB6 an untraced %s drain keeps no trace stamps" % mode)
+	if _modes().has("worker"):
+		var traced = _pump("worker")
+		traced.trace_jobs = true
+		traced.post(_job())
+		_drain(traced)
+		runner.check(not traced.last_drain().rows.is_empty() and traced.queue_stats().jobs.all(func(row: Dictionary) -> bool: return row.has("posted")), "SB6 a traced worker drain keeps its job rows with the post stamp")
+	_stop_built()
 	return true
 
 func _bench_scene(pick_only: bool):
@@ -400,6 +575,26 @@ func test_sb6_fault_probe_owner_thread(runner) -> bool:
 	SimPump.reset_process_latch_for_test()
 	return true
 
+# The thread's first post races the probe's first step, so one run can pass by luck.
+func test_i1_fault_probe_dead_worker_with_a_polled_start(runner) -> bool:
+	if not OS.has_feature("threads"): return true
+	SimPump.settles_starts_for_test = false
+	for run in 6:
+		var ended: Array[int] = []
+		var bench: Node = _fault_bench("dead_worker", func(name: String) -> bool: return name == "wargrid_match_bench", ended)
+		SimPump.force_mode_for_test("worker")
+		runner.root.add_child(bench)
+		var end: int = Time.get_ticks_msec() + 30000
+		while ended.is_empty() and Time.get_ticks_msec() < end: await runner.process_frame
+		var probes: Array = Array(bench._lines).filter(func(line: String) -> bool: return line.begins_with("FAULT PROBE"))
+		runner.check(probes.size() == 1 and probes[0].begins_with("FAULT PROBE dead_worker ") and probes[0].ends_with(" pass"), "I1 the dead_worker probe passes with a polled start (run %d), got %s" % [run, probes])
+		bench.queue_free()
+		SimPump.end_for_test = Callable()
+		SimPump.force_mode_for_test("")
+		SimPump.reset_process_latch_for_test()
+	SimPump.settles_starts_for_test = true
+	return true
+
 # The job is held before run_job reads its inputs, so an edit made meanwhile reaches the job only if the driver's own containers were shared with it.
 func test_sb6_job_inputs_not_shared(runner) -> bool:
 	if not OS.has_feature("threads"): return true
@@ -533,7 +728,7 @@ func test_sb6_lock_release_invariant(runner) -> bool:
 	return true
 
 func cases() -> Array[Callable]:
-	return [test_sb3_pump_digests_equal_direct, test_sb3_two_notes_one_drain, test_sb3_slot_invariant, test_sb3_sequence_stamp, test_sb3_refusal_one_tick_later, test_sb3_preview_answer, test_standing_preview_one_grid_per_navigation, test_standing_preview_survives_same_footprint_rubble, test_standing_preview_other_footprint_builds, test_standing_preview_keeps_digest, test_sb3_query_leaves_slots, test_sb3_job0_starts, test_sb3_freeze_rejects_late_insert, test_sb3_freeze_covers_match, test_sb3_ring_off_same_digest, test_sb4_two_drivers_loopback, test_sb4_two_drivers_match_end, test_sb4_take_record_equals_advance, test_sb4_quiet_take_keeps_status, test_sb4_finish_tick_uses_given_digest, test_sb4_ring_query, test_th_pump_tick_hash_on_request, test_ph_fresh_slot_per_job, test_ph_null_job_fails_pump, test_ph_sequence_stamp_only_on_request, test_ph_record_returns_command_log, test_ph_pair_drivers_send_legal_frames, test_ph_finish_tick_refuses_after_end, test_ph_start_after_end_sends_nothing, test_ph_finish_tick_refuses_out_of_order, test_ph_take_checks_next_tick, test_ph_driver_matches_advance_peer, test_ph_nested_cache_freeze, test_pal_survivors_query, test_pal_note_carries_survivors, test_pal_three_drivers_play_on, test_pal_driver_quiet_defers_verdict, test_pal_played_on_catches_up, test_pal_driver_play_on_then_end_closes_room, test_trio_leave_has_no_match_ended_heading, test_pump_bot_first_wave_at_5400, test_pump_bot_lines_on_request, test_shot_carries_its_building_target, test_plan_bots_leaves_sim_untouched, test_planned_bot_commands_not_in_pump_record, test_planner_drops_invalid_bot_order, test_setup_plans_no_bot_orders, test_host_submits_bot_commands_after_human, test_bot_refusal_not_in_driver_answers, test_guest_runs_no_bot, test_bot_refused_submit_recovers_next_decision, test_sb5a_mode_from_switch, test_sb5b_headless_pump_refuses_the_switch, test_sb5a_null_job_marker_fails_pump, test_sb5a_idle_is_no_stall, test_sb5a_abandoned_worker_takes_no_more_jobs, test_sb5a_post_refused_when_full, test_sb5a_empty_drain_keeps_slots, test_sb5a_drain_at_publish_boundary, test_sb5a_held_view_never_changes, test_sb5a_queue_stats_counts, test_sb5a_undrained_notes_bounded, test_sb5a_worker_runs_off_main, test_sb5a_payload_is_values, test_sb5a_query_never_touches_slots, test_sb5a_query_waits_behind_jobs, test_sb5a_record_waits_for_queue, test_sb5a_query_after_stop_runs_inline, test_sb5a_query_null_on_failed_pump, test_sb5a_record_keeps_commands, test_sb5a_record_on_stalled_worker_is_empty, test_sb5a_query_null_job_fails_worker_pump, test_sb5a_query_behind_a_failing_job_answers_null, test_sb5a_stop_idle_worker, test_sb5a_stop_with_job_in_flight, test_sb5a_stop_is_idempotent, test_sb5a_stop_reads_failure_marker, test_sb5a_thread_start_failure_fails_pump, test_sb5a_stopped_pump_keeps_timing_rows, test_sb5a_owner_marker_stops_the_worker, test_sb5a_window_end_follows_the_first_tick, test_sb5a_job_zero_null_fails_pump, test_sb5a_create_stops_old_pump_first, test_sb5a_restart_drops_old_notes, test_sb5a_leave_record_replays, test_sb5a_end_record_replays, test_sb5a_full_pump_leaves_next_tick_in_lockstep, test_sb5a_preview_waits_for_room, test_sb5a_two_notes_one_frame_pair_in_order, test_sb5a_hash_tick_note_carries_digest, test_sb5a_failure_between_room_and_post, test_sb5a_online_failure_ends_and_closes, test_sb5a_relay_loss_and_pump_failure_same_frame, test_sb5a_job_zero_null_ends_online_match, test_sb5a_pairing_rejects_foreign_note, test_sb5a_notice_waiting_empty, test_sb5a_play_on_leave_with_jobs_in_flight, test_sb5a_worker_host_bot_frames, test_sb5a_human_order_in_held_window_leads_the_bots, test_sb5a_ring_may_trail_desync_tick, test_sb5a_report_survives_failed_query, test_sb5a_suspend_is_no_stall, test_sb5a_lock_guards_publish, test_sb5a_publish_orders, test_sb5a_stop_and_post_same_frame, test_sb5a_free_running_equals_inline, test_sb5a_queue_stats_job_timings, test_sb5a_offline_digest_every_and_bots, test_sb5a_job_timing_rows_edges, test_sb5a_team_bench_requires_combat, test_sb5b_request_reaches_the_next_pump_only, test_sb5b_restart_after_failure_falls_back, test_sb5b_start_polls_readiness_across_frames, test_sb5b_start_driver_waits_for_ready, test_sb5b_start_cancelled_before_ready, test_sb5b_start_late_poll_is_no_stall, test_sb5b_start_late_poll_in_the_spawn_frame_is_no_stall, test_sb5b_start_timeout_falls_back_in_place, test_sb5b_start_fallback_late_worker_touches_nothing, test_sb5b_start_spawn_failure_falls_back_in_place, test_sb5b_failure_after_fallback_keeps_the_commands, test_sb5b_start_online_reads_job_zero, test_sb5b_log_online_commands_kept_once, test_sb5b_log_offline_record_replays, test_t0b_quit_helper_kills_only_a_live_worker_off_the_web, test_sb6_bench_params, test_sb6_bench_row_keeps_handshake, test_sb6_bench_row_has_shown_latency, test_sb6_bench_cadence_keeps_every_digest, test_sb6_bench_auto_quality, test_sb6_bench_auto_pick_spares_a_real_profile, test_sb6_fault_param_refused_without_bench_feature, test_sb6_fault_probe_owner_thread, test_sb6_job_inputs_not_shared, test_sb6_watch_joins_dead_thread, test_sb6_lock_release_invariant, test_sb6_leave_keeps_last_hash_row, test_sb6_stall_record_replays, test_sb6_stall_record_matches_recorder, test_sb6_stall_record_after_leave, test_sb6_stall_record_is_a_copy, test_sb6_stall_record_after_watchdog_drain]
+	return [test_sb3_pump_digests_equal_direct, test_sb3_two_notes_one_drain, test_sb3_slot_invariant, test_sb3_sequence_stamp, test_sb3_refusal_one_tick_later, test_sb3_preview_answer, test_standing_preview_one_grid_per_navigation, test_standing_preview_survives_same_footprint_rubble, test_standing_preview_other_footprint_builds, test_standing_preview_keeps_digest, test_sb3_query_leaves_slots, test_sb3_job0_starts, test_sb3_freeze_rejects_late_insert, test_sb3_freeze_covers_match, test_sb3_ring_off_same_digest, test_sb4_two_drivers_loopback, test_sb4_two_drivers_match_end, test_sb4_take_record_equals_advance, test_sb4_quiet_take_keeps_status, test_sb4_finish_tick_uses_given_digest, test_sb4_ring_query, test_th_pump_tick_hash_on_request, test_ph_fresh_slot_per_job, test_ph_null_job_fails_pump, test_ph_sequence_stamp_only_on_request, test_ph_record_returns_command_log, test_ph_pair_drivers_send_legal_frames, test_ph_finish_tick_refuses_after_end, test_ph_start_after_end_sends_nothing, test_ph_finish_tick_refuses_out_of_order, test_ph_take_checks_next_tick, test_ph_driver_matches_advance_peer, test_ph_nested_cache_freeze, test_pal_survivors_query, test_pal_note_carries_survivors, test_pal_three_drivers_play_on, test_pal_driver_quiet_defers_verdict, test_pal_played_on_catches_up, test_pal_driver_play_on_then_end_closes_room, test_trio_leave_has_no_match_ended_heading, test_pump_bot_first_wave_at_5400, test_pump_bot_lines_on_request, test_shot_carries_its_building_target, test_plan_bots_leaves_sim_untouched, test_planned_bot_commands_not_in_pump_record, test_planner_drops_invalid_bot_order, test_setup_plans_no_bot_orders, test_host_submits_bot_commands_after_human, test_bot_refusal_not_in_driver_answers, test_guest_runs_no_bot, test_bot_refused_submit_recovers_next_decision, test_sb5a_mode_from_switch, test_sb5b_headless_pump_refuses_the_switch, test_sb5a_null_job_marker_fails_pump, test_sb5a_idle_is_no_stall, test_sb5a_abandoned_worker_takes_no_more_jobs, test_sb5a_post_refused_when_full, test_sb5a_empty_drain_keeps_slots, test_sb5a_drain_at_publish_boundary, test_sb5a_held_view_never_changes, test_sb5a_queue_stats_counts, test_sb5a_undrained_notes_bounded, test_sb5a_worker_runs_off_main, test_sb5a_payload_is_values, test_sb5a_query_never_touches_slots, test_sb5a_query_waits_behind_jobs, test_sb5a_record_waits_for_queue, test_sb5a_query_after_stop_runs_inline, test_sb5a_query_null_on_failed_pump, test_sb5a_record_keeps_commands, test_sb5a_record_on_stalled_worker_is_empty, test_sb5a_query_null_job_fails_worker_pump, test_sb5a_query_behind_a_failing_job_answers_null, test_sb5a_stop_idle_worker, test_sb5a_stop_with_job_in_flight, test_sb5a_stop_is_idempotent, test_sb5a_stop_reads_failure_marker, test_sb5a_stopped_pump_keeps_timing_rows, test_sb5a_owner_marker_stops_the_worker, test_sb5a_window_end_follows_the_first_tick, test_sb5a_job_zero_null_fails_pump, test_sb5a_create_stops_old_pump_first, test_sb5a_restart_drops_old_notes, test_sb5a_leave_record_replays, test_sb5a_end_record_replays, test_sb5a_full_pump_leaves_next_tick_in_lockstep, test_sb5a_preview_waits_for_room, test_sb5a_two_notes_one_frame_pair_in_order, test_sb5a_hash_tick_note_carries_digest, test_sb5a_failure_between_room_and_post, test_sb5a_online_failure_ends_and_closes, test_sb5a_relay_loss_and_pump_failure_same_frame, test_sb5a_job_zero_null_ends_online_match, test_sb5a_pairing_rejects_foreign_note, test_sb5a_notice_waiting_empty, test_sb5a_play_on_leave_with_jobs_in_flight, test_sb5a_worker_host_bot_frames, test_sb5a_human_order_in_held_window_leads_the_bots, test_sb5a_ring_may_trail_desync_tick, test_sb5a_report_survives_failed_query, test_sb5a_suspend_is_no_stall, test_sb5a_lock_guards_publish, test_sb5a_publish_orders, test_sb5a_stop_and_post_same_frame, test_sb5a_free_running_equals_inline, test_sb5a_queue_stats_job_timings, test_sb5a_offline_digest_every_and_bots, test_sb5a_job_timing_rows_edges, test_sb5a_team_bench_requires_combat, test_sb5b_request_reaches_the_next_pump_only, test_sb5b_restart_after_failure_falls_back, test_sb5b_start_polls_readiness_across_frames, test_sb5b_start_driver_waits_for_ready, test_sb5b_start_cancelled_before_ready, test_sb5b_start_late_poll_is_no_stall, test_sb5b_start_late_poll_in_the_spawn_frame_is_no_stall, test_i5_digest_run_names_a_worker_start_that_fell_back, test_sb5b_start_timeout_falls_back_in_place, test_sb5b_start_fallback_late_worker_touches_nothing, test_sb5b_start_spawn_failure_falls_back_in_place, test_sb5b_failure_after_fallback_keeps_the_commands, test_d2_native_start_never_blocks_main, test_d2_native_quit_after_fallback, test_sb5b_start_online_reads_job_zero, test_sb5b_log_online_commands_kept_once, test_sb5b_log_offline_record_replays, test_t0b_quit_helper_kills_only_a_live_worker_off_the_web, test_sb6_bench_params, test_sb6_bench_row_keeps_handshake, test_sb6_bench_row_has_shown_latency, test_sb6_bench_cadence_keeps_every_digest, test_sb6_bench_auto_quality, test_sb6_bench_auto_pick_spares_a_real_profile, test_sb6_fault_param_refused_without_bench_feature, test_sb6_fault_probe_owner_thread, test_i1_fault_probe_dead_worker_with_a_polled_start, test_sb6_job_inputs_not_shared, test_sb6_watch_joins_dead_thread, test_sb6_lock_release_invariant, test_sb6_leave_keeps_last_hash_row, test_sb6_stall_record_replays, test_sb6_stall_record_matches_recorder, test_sb6_stall_record_after_leave, test_sb6_stall_record_is_a_copy, test_sb6_stall_record_after_watchdog_drain, test_sb6_trace_pace_window, test_sb6_trace_frames_to_show, test_sb6_trace_overlap_split, test_sb6_trace_counts, test_sb6_trace_stamp_gaps, test_sb6_bench_report_keeps_the_row, test_sb6_bench_config_names_audio_only_for_probes, test_sb6_bench_trace_short_offline_run, test_sb6_bench_trace_worker_stamps_jobs, test_sb6_pump_trace_is_off_by_default, test_d16_job_kind_names, test_d16_worker_tags_decision_jobs, test_d16_bench_rows_keep_every_tag, test_w1b_catch_up_drain_shows_every_posted_tick, test_w1b_wait_is_bounded_and_loses_nothing, test_w1b_no_wait_without_hitch_or_catch_up, test_w1b_a_wait_is_no_hitch, test_w1b_wait_ends_when_the_worker_fails, test_w1b_wiring_real_hitch_shows_every_posted_tick]
 
 func _sim():
 	return Skirmish.create(true, "ai", FACTIONS, Skirmish.MAP_PATH, [] as Array[int])
@@ -2256,6 +2451,47 @@ func test_sb5a_queue_stats_job_timings(runner) -> bool:
 	pump.stop()
 	return true
 
+func test_d16_job_kind_names(runner) -> bool:
+	runner.check(SimPump.job_kind(false, 0) == "plain" and SimPump.job_kind(true, 0) == "decision", "D16 a job with no scan is plain or decision")
+	runner.check(SimPump.job_kind(false, 2) == "scan" and SimPump.job_kind(true, 1) == "decision+scan", "D16 a job with a scan is scan or decision+scan")
+	return true
+
+func test_d16_worker_tags_decision_jobs(runner) -> bool:
+	if not OS.has_feature("threads"): return true
+	var sim = _sim()
+	var pump = _make(sim, "worker")
+	var t0: int = pump.start().tick
+	var expected: Array = []
+	for i in 31:
+		var job = _job([], [2])
+		job.want_digest = i == 1
+		expected.append("snapshot+digest" if i == 1 else ("decision" if Skirmish.decides(t0 + i, 2) else "plain"))
+		_post_when_room(pump, job)
+		_collect(pump, 1, 5000)
+	var tags: Array = pump.queue_stats().get("jobs", []).map(func(row: Dictionary) -> String: return row.get("tag", ""))
+	runner.check(tags == expected and expected.has("decision"), "D16 a job that ran a bot decision says so, got %s want %s" % [tags, expected])
+	pump.reset_queue_stats()
+	pump.stop()
+	_built.clear()
+	SimPump.reset_process_latch_for_test()
+	return true
+
+func test_d16_bench_rows_keep_every_tag(runner) -> bool:
+	var screen = _bench_scene(false)
+	runner.root.add_child(screen)
+	await runner.process_frame
+	screen.set_process(false)
+	screen.set_physics_process(false)
+	screen.driver.pump.stop()
+	screen.driver.pump = _make(_sim(), "", TaggedJobsPump)
+	var row: Dictionary = screen._bench_result(0, "")
+	var by_tag: Dictionary = row.get("job_ms_by_tag", {})
+	runner.check(by_tag.has("plain") and by_tag.has("snapshot+digest") and by_tag.has("decision") and by_tag.has("decision+scan"), "D16 the row has a summary for every tag, got %s" % [by_tag.keys()])
+	runner.check(by_tag.get("decision", {}).get("n", -1) == 1, "D16 a tag's summary counts its jobs, got %s" % [by_tag.get("decision")])
+	screen.queue_free()
+	await runner.process_frame
+	return true
+
 func test_sb5a_undrained_notes_bounded(runner) -> bool:
 	var threads: int = SimPump.live_workers()
 	var pump = _pump("worker")
@@ -2661,19 +2897,6 @@ func test_sb5a_stop_reads_failure_marker(runner) -> bool:
 
 class NoThreadPump extends "res://tests/failing_pump.gd":
 	func _start_thread() -> Error: return ERR_CANT_CREATE
-
-func test_sb5a_thread_start_failure_fails_pump(runner) -> bool:
-	var threads: int = SimPump.live_workers()
-	var pump = _make(_sim(), "worker", NoThreadPump)
-	var began: int = Time.get_ticks_msec()
-	pump.start()
-	var waited: int = Time.get_ticks_msec() - began
-	runner.check(not pump.failure().is_empty() and waited < 1000 and SimPump.live_workers() == threads, "SB5A a thread that cannot start fails the pump at once, no stall (%d ms, '%s')" % [waited, pump.failure()])
-	runner.check(not pump.post(_job()) and pump.query(_job()) == null, "SB5A a pump without its thread takes no jobs")
-	pump.stop()
-	_built.clear()
-	SimPump.reset_process_latch_for_test()
-	return true
 
 func test_sb5a_stopped_pump_keeps_timing_rows(runner) -> bool:
 	var pump = _pump("worker")
@@ -3613,7 +3836,7 @@ func _in_order(ticks: Array) -> bool:
 
 # A click with a note pending keeps the running pump and its mode, the notes drain in order, and only the next create (Restart, rematch) follows the click.
 func test_sb5b_request_reaches_the_next_pump_only(runner) -> bool:
-	SimSettings.available_in_tests = true
+	SimSettings.platform_in_tests = "web"
 	var offline = _offline_driver()
 	offline.create(Skirmish.MAP_PATH, [] as Array[int], FACTIONS, 0)
 	for want in ["inline", "worker"]:
@@ -3646,12 +3869,12 @@ func test_sb5b_request_reaches_the_next_pump_only(runner) -> bool:
 	online.create(Skirmish.MAP_PATH, [] as Array[int], {}, 7)
 	runner.check(online.sim_mode() == "inline", "SB5B online: the next rematch runs inline, got %s" % online.sim_mode())
 	online.stop()
-	SimSettings.available_in_tests = false
+	SimSettings.platform_in_tests = "none"
 	return true
 
 # Restart and rematch stop the old pump before the next one is built, so a failure that stop finds still turns the stored on into inline-fallback.
 func test_sb5b_restart_after_failure_falls_back(runner) -> bool:
-	SimSettings.available_in_tests = true
+	SimSettings.platform_in_tests = "web"
 	SimSettings.save_worker(true)
 	for kind in ["offline", "online"]:
 		var driver = _offline_driver() if kind == "offline" else _seat_two("").driver
@@ -3668,22 +3891,22 @@ func test_sb5b_restart_after_failure_falls_back(runner) -> bool:
 		driver.stop()
 		_built.clear()
 		SimPump.reset_process_latch_for_test()
-	SimSettings.available_in_tests = false
+	SimSettings.platform_in_tests = "none"
 	return true
 
-# A Web pump: the pthread starts once the page returns to the event loop, so the handshake is polled across frame callbacks.
-func _web_pump(kind, clock: StartClock, hold_frames: int, sim = null):
+# The worker start is polled across frame callbacks, never waited for: a Web pthread starts only once the page returns to the event loop, a native one may start late.
+func _polled_pump(kind, clock: StartClock, hold_frames: int, sim = null):
 	var pump = _make(sim if sim != null else _sim(), "worker", kind)
-	pump.web = true
+	pump._settles = false
 	pump.frame_source = clock.frame_now
 	pump.clock = clock.msec_now
 	pump.hold_start_for_test(hold_frames)
 	return pump
 
 # A started driver takes a fresh Web pump over its simulation, as the start-driver case does.
-func _swap_web_pump(driver, kind, clock: StartClock, hold_frames: int = 0):
+func _swap_polled_pump(driver, kind, clock: StartClock):
 	driver.pump.stop()
-	var pump = _web_pump(kind, clock, hold_frames, driver.pump.live())
+	var pump = _polled_pump(kind, clock, 0, driver.pump.live())
 	driver._last = pump.start()
 	driver.pump = pump
 	return pump
@@ -3691,7 +3914,7 @@ func _swap_web_pump(driver, kind, clock: StartClock, hold_frames: int = 0):
 func test_sb5b_start_polls_readiness_across_frames(runner) -> bool:
 	if not _modes().has("worker"): return true
 	var clock := StartClock.new()
-	var pump = _web_pump(StartSpy, clock, 2)
+	var pump = _polled_pump(StartSpy, clock, 2)
 	var note = pump.start()
 	var main_id: int = OS.get_thread_caller_id()
 	runner.check(note != null and note.tick == 0 and pump.mode() == "worker" and pump.failure().is_empty() and pump.ids == [main_id], "SB5B job zero runs on main and the Web pump starts unready, got %s" % [pump.failure()])
@@ -3714,14 +3937,10 @@ func test_sb5b_start_polls_readiness_across_frames(runner) -> bool:
 	_idle(pump)
 	pump.drain()
 	runner.check(pump.ids.slice(2).all(func(id: int) -> bool: return id != main_id) and pump.failure().is_empty(), "SB5B the posted jobs ran on the worker thread, got %s" % [pump.failure()])
-	var native = _web_pump(StartSpy, clock, 0)
-	native.web = false
-	native.start()
-	runner.check(native.has_room() and native.queue_stats().start_frames == 0, "SB5B native keeps the synchronous handshake: room at once")
 	_stop_built()
 	return true
 
-# Both drivers keep stepping their frames while the Web worker starts, and post their first tick only once it is ready.
+# Both drivers keep stepping their frames while the worker starts, and post their first tick only once it is ready.
 func test_sb5b_start_driver_waits_for_ready(runner) -> bool:
 	if not _modes().has("worker"): return true
 	var clock := StartClock.new()
@@ -3734,7 +3953,7 @@ func test_sb5b_start_driver_waits_for_ready(runner) -> bool:
 	for driver in [offline, online]:
 		driver.pump.stop()
 		var pump = _make(driver.pump.live(), "worker", StartSpy)
-		pump.web = true
+		pump._settles = false
 		pump.frame_source = clock.frame_now
 		pump.clock = clock.msec_now
 		pump.hold_start_for_test(2)
@@ -3761,7 +3980,7 @@ func test_sb5b_start_cancelled_before_ready(runner) -> bool:
 	if not _modes().has("worker"): return true
 	var threads: int = SimPump.live_workers()
 	var clock := StartClock.new()
-	var pump = _web_pump(StartSpy, clock, 1000)
+	var pump = _polled_pump(StartSpy, clock, 1000)
 	pump.start()
 	pump.query(_job([_move(_own_unit(pump.live()))]))
 	pump.stop()
@@ -3775,7 +3994,7 @@ func test_sb5b_start_cancelled_before_ready(runner) -> bool:
 	_built.append(next)
 	next.start()
 	runner.check(next.mode() == "worker" and SimPump.live_workers() == threads + 1 and pump._thread == null, "SB5B the next pump is a worker and its start joined the old thread, got %s with %d live" % [next.mode(), SimPump.live_workers() - threads])
-	var started = _web_pump(StartSpy, clock, 0)
+	var started = _polled_pump(StartSpy, clock, 0)
 	started.start()
 	_await_worker(runner, started)
 	started.stop()
@@ -3794,7 +4013,7 @@ func test_sb5b_start_cancelled_before_ready(runner) -> bool:
 func test_sb5b_start_late_poll_is_no_stall(runner) -> bool:
 	if not _modes().has("worker"): return true
 	var clock := StartClock.new()
-	var pump = _web_pump(StartSpy, clock, 0)
+	var pump = _polled_pump(StartSpy, clock, 0)
 	pump.start()
 	_await_worker(runner, pump)
 	clock.advance(SimPump.WAIT_MSEC + 1)
@@ -3807,7 +4026,7 @@ func test_sb5b_start_late_poll_is_no_stall(runner) -> bool:
 func test_sb5b_start_late_poll_in_the_spawn_frame_is_no_stall(runner) -> bool:
 	if not _modes().has("worker"): return true
 	var clock := StartClock.new()
-	var pump = _web_pump(StartSpy, clock, 0)
+	var pump = _polled_pump(StartSpy, clock, 0)
 	pump.start()
 	_await_worker(runner, pump)
 	clock.msec += SimPump.WAIT_MSEC + 1
@@ -3837,11 +4056,27 @@ func _gone(pump, limit_ms: int = 3000) -> bool:
 	return pump._thread == null or not pump._thread.is_alive()
 
 # A start that never comes is no failure: main owns the simulation, so the same match goes on inline and the next ones start inline.
+func test_i5_digest_run_names_a_worker_start_that_fell_back(runner) -> bool:
+	if not _modes().has("worker"): return true
+	var clock := StartClock.new()
+	var pump = _polled_pump(SleepyStartPump, clock, 0)
+	pump.start()
+	runner.check(WorkerDigests.fallback_error(pump, "worker").is_empty(), "I5 a pump still starting is still a worker")
+	clock.advance(SimPump.WAIT_MSEC)
+	pump.drain()
+	runner.check(pump.failure().is_empty() and WorkerDigests.fallback_error(pump, "worker") == "the pump fell back to inline-fallback, not worker", "I5 a start that missed its wait is named although no failure is set, got '%s'" % [WorkerDigests.fallback_error(pump, "worker")])
+	pump.let_go = true
+	runner.check(_gone(pump), "I5 fixture: the late worker ended")
+	SimPump._reap_abandoned()
+	_stop_built()
+	SimPump.reset_process_latch_for_test()
+	return true
+
 func test_sb5b_start_timeout_falls_back_in_place(runner) -> bool:
 	if not _modes().has("worker"): return true
 	var threads: int = SimPump.live_workers()
 	var clock := StartClock.new()
-	var pump = _web_pump(SleepyStartPump, clock, 0)
+	var pump = _polled_pump(SleepyStartPump, clock, 0)
 	pump.start()
 	var unit: int = _own_unit(pump.live())
 	clock.advance(SimPump.WAIT_MSEC - 1)
@@ -3879,7 +4114,7 @@ func test_sb5b_start_fallback_late_worker_touches_nothing(runner) -> bool:
 	if not _modes().has("worker"): return true
 	var threads: int = SimPump.live_workers()
 	var clock := StartClock.new()
-	var pump = _web_pump(SleepyStartPump, clock, 0)
+	var pump = _polled_pump(SleepyStartPump, clock, 0)
 	pump.start()
 	clock.advance(SimPump.WAIT_MSEC)
 	pump.drain()
@@ -3903,10 +4138,10 @@ func test_sb5b_start_fallback_late_worker_touches_nothing(runner) -> bool:
 func test_sb5b_start_spawn_failure_falls_back_in_place(runner) -> bool:
 	if not _modes().has("worker"): return true
 	var threads: int = SimPump.live_workers()
-	var pump = _web_pump(NoThreadPump, StartClock.new(), 0)
+	var pump = _polled_pump(NoThreadPump, StartClock.new(), 0)
 	var fallbacks: int = SimPump.pump_counts().fallback
 	pump.start()
-	runner.check(pump.failure().is_empty() and pump.mode() == "inline-fallback" and SimPump._latched and SimPump.pump_counts().fallback == fallbacks + 1, "SB5B a Web thread that cannot start falls back in place, got '%s' %s" % [pump.failure(), pump.mode()])
+	runner.check(pump.failure().is_empty() and pump.mode() == "inline-fallback" and SimPump._latched and SimPump.pump_counts().fallback == fallbacks + 1, "SB5B a thread that cannot start falls back in place, got '%s' %s" % [pump.failure(), pump.mode()])
 	runner.check(pump.has_room() and pump.post(_job()) and pump.drain().size() == 1 and pump.query(_job()) != null and SimPump.live_workers() == threads, "SB5B the pump runs inline and holds no thread")
 	_stop_built()
 	SimPump.reset_process_latch_for_test()
@@ -3916,7 +4151,7 @@ func test_sb5b_start_spawn_failure_falls_back_in_place(runner) -> bool:
 func test_sb5b_failure_after_fallback_keeps_the_commands(runner) -> bool:
 	if not _modes().has("worker"): return true
 	var clock := StartClock.new()
-	var pump = _web_pump(SleepyFailingPump, clock, 0)
+	var pump = _polled_pump(SleepyFailingPump, clock, 0)
 	pump.start()
 	var unit: int = _own_unit(pump.live())
 	clock.advance(SimPump.WAIT_MSEC)
@@ -3931,6 +4166,47 @@ func test_sb5b_failure_after_fallback_keeps_the_commands(runner) -> bool:
 	pump.let_go = true
 	_gone(pump)
 	SimPump._reap_abandoned()
+	_stop_built()
+	SimPump.reset_process_latch_for_test()
+	return true
+
+# A worker thread that is slow to run must not hold main: start() returns at once and main keeps the simulation until the worker reports in.
+func test_d2_native_start_never_blocks_main(runner) -> bool:
+	if not _modes().has("worker"): return true
+	var threads: int = SimPump.live_workers()
+	var pump = _make(_sim(), "worker", SleepyStartPump)
+	pump._settles = false
+	var began: int = Time.get_ticks_msec()
+	var note = pump.start()
+	var waited: int = Time.get_ticks_msec() - began
+	runner.check(note != null and waited < 1000 and pump.failure().is_empty() and pump.mode() == "worker" and not pump.has_room(), "D2 start() with a slow thread returns at once and the start stays pending, got %d ms '%s' %s" % [waited, pump.failure(), pump.mode()])
+	runner.check(pump.query(_job()) != null and pump.failure().is_empty(), "D2 main runs a query inline while the thread has not started")
+	pump.stop()
+	pump.let_go = true
+	runner.check(_gone(pump), "D2 fixture: the late worker ended")
+	SimPump._reap_abandoned()
+	runner.check(SimPump.live_workers() == threads and pump.failure().is_empty() and not SimPump._latched, "D2 a stop before ready is no failure, no latch, and the thread was reaped")
+	_stop_built()
+	return true
+
+# After a fallback the released thread may still be asleep: the quit then ends the process by kill, and by a plain quit once the thread is gone.
+func test_d2_native_quit_after_fallback(runner) -> bool:
+	if not _modes().has("worker"): return true
+	var threads: int = SimPump.live_workers()
+	var clock := StartClock.new()
+	var pump = _polled_pump(SleepyStartPump, clock, 0)
+	pump.start()
+	clock.advance(SimPump.WAIT_MSEC)
+	pump.drain()
+	var ends: Array = []
+	SimPump.end_for_test = func(code: int, kill: bool) -> void: ends.append([code, kill])
+	SimPump.finish_quit(null, 0, false)
+	runner.check(pump.mode() == "inline-fallback" and ends == [[0, true]] and SimPump.live_workers() == threads + 1, "D2 a quit with the released thread still asleep kills the process, got %s %s, %d live" % [pump.mode(), ends, SimPump.live_workers() - threads])
+	pump.let_go = true
+	runner.check(_gone(pump), "D2 fixture: the late worker ended")
+	ends.clear()
+	SimPump.finish_quit(null, 0, false)
+	runner.check(ends == [[0, false]] and SimPump.live_workers() == threads, "D2 once the released thread ended the quit is normal, got %s, %d live" % [ends, SimPump.live_workers() - threads])
 	_stop_built()
 	SimPump.reset_process_latch_for_test()
 	return true
@@ -4259,4 +4535,172 @@ func test_sb6_stall_record_after_watchdog_drain(runner) -> bool:
 	var kept: Array = stalled.commands
 	runner.check(kept.size() == recorded.size() - 1 and kept.size() >= 5, "SB6 fixture: the record holds job 31, its flush and not held job 32, got %d and %d" % [kept.size(), recorded.size()])
 	runner.check(kept.map(var_to_str) == recorded.slice(0, kept.size()).map(var_to_str), "SB6 the stall record is the recorder log up to the held job")
+	return true
+
+# Fails after a short delay, so a wait that started on it has something to end on.
+class SlowFailPump extends "res://tests/failing_pump.gd":
+	func _note_for(job: Job, slot: Slot) -> Note:
+		OS.delay_msec(5)
+		return super(job, slot)
+
+class Hitch extends RefCounted:
+	var pump
+	var frames: Array[int] = [1000]
+	var now: Array[int] = [50000]
+	var gate := Semaphore.new()
+	func hitch() -> void: now[0] += 80
+	func step_post() -> bool:
+		frames[0] += 1
+		return pump.post(SimPump.Job.new())
+
+func _hitch_fixture(kind = SimPump, cap: int = 0) -> Hitch:
+	var fixture := Hitch.new()
+	var pump = _make(_sim(), "worker", kind)
+	fixture.pump = pump
+	var frames: Array[int] = fixture.frames
+	var now: Array[int] = fixture.now
+	pump.frame_source = func() -> int: return frames[0]
+	pump.clock = func() -> int: return now[0]
+	if cap > 0: pump.cap_for_test(cap)
+	pump.start()
+	pump.gate_publish_for_test(fixture.gate, "before_publish")
+	pump.drain()
+	return fixture
+
+func _note_ticks(notes: Array) -> Array:
+	return notes.map(func(note) -> int: return note.tick)
+
+func test_w1b_catch_up_drain_shows_every_posted_tick(runner) -> bool:
+	if not _modes().has("worker"): return true
+	var fixture: Hitch = _hitch_fixture()
+	var pump = fixture.pump
+	fixture.hitch()
+	for i in 3: fixture.step_post()
+	var releaser := Thread.new()
+	releaser.start(_release_later.bind(fixture.gate, 3, 5))
+	var notes: Array = pump.drain()
+	releaser.wait_to_finish()
+	var stats: Dictionary = pump.queue_stats()
+	runner.check(_note_ticks(notes) == [1, 2, 3] and pump.current().tick == 3, "W1B a hitch frame with three step posts shows all three ticks in one drain, got %s, current %d" % [_note_ticks(notes), pump.current().tick])
+	runner.check(stats.catch_up_waits == 1 and stats.catch_up_timeouts == 0 and stats.catch_up_wait_max_ms >= 3, "W1B the wait is counted once, without a timeout, got %s" % [[stats.catch_up_waits, stats.catch_up_timeouts, stats.catch_up_wait_max_ms]])
+	runner.check(stats.main_wait_count == 0, "W1B the catch-up wait is no main wait")
+	pump.stop()
+	return true
+
+func test_w1b_wait_is_bounded_and_loses_nothing(runner) -> bool:
+	if not _modes().has("worker"): return true
+	var fixture: Hitch = _hitch_fixture()
+	var pump = fixture.pump
+	fixture.hitch()
+	for i in 2: fixture.step_post()
+	var began: int = Time.get_ticks_usec()
+	var held: Array = pump.drain()
+	var waited_ms: float = (Time.get_ticks_usec() - began) / 1000.0
+	var stats: Dictionary = pump.queue_stats()
+	runner.check(held.is_empty() and waited_ms >= 33.0 and waited_ms < 100.0, "W1B a worker that never publishes costs one bound, not the gate's limit, got %d notes after %.1f ms" % [held.size(), waited_ms])
+	runner.check(stats.catch_up_waits == 1 and stats.catch_up_timeouts == 1, "W1B the deadline is counted as a timeout, got %s" % [[stats.catch_up_waits, stats.catch_up_timeouts]])
+	_release(fixture.gate, 2)
+	runner.check(_note_ticks(_drain(pump)) == [1, 2], "W1B the jobs the wait gave up on are drained in order by the next drain")
+	pump.stop()
+	return true
+
+func _no_wait_cases() -> Array[Dictionary]:
+	return [
+		{"name": "a 20 ms gap", "gap": 20, "posts": 2, "same_frame": false, "cap": 0},
+		{"name": "one post after a hitch", "gap": 80, "posts": 1, "same_frame": false, "cap": 0},
+		{"name": "two posts in one physics frame", "gap": 80, "posts": 2, "same_frame": true, "cap": 0},
+		{"name": "one accepted and one refused post", "gap": 80, "posts": 2, "same_frame": false, "cap": 1},
+	]
+
+func test_w1b_no_wait_without_hitch_or_catch_up(runner) -> bool:
+	if not _modes().has("worker"): return true
+	for each: Dictionary in _no_wait_cases():
+		var fixture: Hitch = _hitch_fixture(SimPump, each.cap)
+		var pump = fixture.pump
+		fixture.now[0] += each.gap
+		if each.same_frame:
+			for i in each.posts: pump.post(SimPump.Job.new())
+		else:
+			for i in each.posts: fixture.step_post()
+		pump.drain()
+		var stats: Dictionary = pump.queue_stats()
+		runner.check(stats.catch_up_waits == 0, "W1B no wait for %s, got %d waits" % [each.name, stats.catch_up_waits])
+		_release(fixture.gate, 2)
+		pump.stop()
+	var clock := StartClock.new()
+	var polled = _polled_pump(SimPump, clock, 100)
+	polled.start()
+	polled.drain()
+	clock.msec += 80
+	var refused: int = 0
+	for i in 2:
+		clock.frame += 1
+		if not polled.post(SimPump.Job.new()): refused += 1
+	polled.drain()
+	runner.check(refused == 2 and polled.queue_stats().catch_up_waits == 0, "W1B posts a starting pump refused do not count as catch-up frames, got %d refused, %d waits" % [refused, polled.queue_stats().catch_up_waits])
+	_stop_built()
+	return true
+
+func test_w1b_a_wait_is_no_hitch(runner) -> bool:
+	if not _modes().has("worker"): return true
+	var fixture: Hitch = _hitch_fixture()
+	var pump = fixture.pump
+	fixture.hitch()
+	for i in 2: fixture.step_post()
+	pump.drain()
+	_release(fixture.gate, 2)
+	_idle(pump)
+	fixture.now[0] += 43
+	for i in 2: fixture.step_post()
+	pump.drain()
+	var after_b: int = pump.queue_stats().catch_up_waits
+	_release(fixture.gate, 2)
+	_idle(pump)
+	fixture.now[0] += 58
+	for i in 2: fixture.step_post()
+	pump.drain()
+	var stats: Dictionary = pump.queue_stats()
+	runner.check(after_b == 2 and stats.catch_up_waits == 2 and stats.catch_up_timeouts == 2, "W1B a hitch arms two drains, and a 58 ms gap after a wait is no hitch, got waits %d then %d, timeouts %d" % [after_b, stats.catch_up_waits, stats.catch_up_timeouts])
+	_release(fixture.gate, 2)
+	pump.stop()
+	return true
+
+func test_w1b_wait_ends_when_the_worker_fails(runner) -> bool:
+	if not _modes().has("worker"): return true
+	var fixture: Hitch = _hitch_fixture(SlowFailPump)
+	var pump = fixture.pump
+	pump.fail_next = true
+	fixture.hitch()
+	for i in 2: fixture.step_post()
+	pump.drain()
+	var stats: Dictionary = pump.queue_stats()
+	runner.check(pump.failure().begins_with("post job returned no note after tick"), "W1B the failure text is today's, got '%s'" % pump.failure())
+	runner.check(stats.catch_up_waits == 1 and stats.catch_up_timeouts == 0 and stats.catch_up_wait_max_ms < 25, "W1B a failed job ends the wait long before its bound, got %s" % [[stats.catch_up_waits, stats.catch_up_timeouts, stats.catch_up_wait_max_ms]])
+	_release(fixture.gate, 2)
+	pump.stop()
+	SimPump.reset_process_latch_for_test()
+	return true
+
+func test_w1b_wiring_real_hitch_shows_every_posted_tick(runner) -> bool:
+	if not _modes().has("worker"): return true
+	var screen = _traced_screen("worker")
+	SimPump.force_mode_for_test("worker")
+	runner.root.add_child(screen)
+	SimPump.force_mode_for_test("")
+	await _traced_frames(runner, screen, 40)
+	for i in 3:
+		OS.delay_msec(120)
+		await runner.process_frame
+		await runner.process_frame
+	await _traced_frames(runner, screen, screen._tr.rows.size() + 30)
+	var rows: Array[Array] = screen._tr.rows
+	var hitched: Array = []
+	for k in range(1, rows.size()):
+		if rows[k][6] >= 2 and maxf(rows[k][2], rows[k - 1][2]) >= 100.0: hitched.append(rows[k])
+	var lagging: Array = hitched.filter(func(row: Array) -> bool: return row[7] != row[8])
+	runner.check(not hitched.is_empty() and lagging.is_empty(), "W1B every frame that stepped twice or more after a 120 ms hitch shows what it posted, got %d such frames, lagging %s" % [hitched.size(), lagging.slice(0, 3)])
+	runner.check(screen.driver.pump.queue_stats().catch_up_waits >= 1, "W1B the real loop made a catch-up wait")
+	screen.queue_free()
+	await runner.process_frame
+	SimPump.reset_process_latch_for_test()
 	return true

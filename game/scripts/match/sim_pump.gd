@@ -16,6 +16,11 @@ const STALL_FRAMES: int = 90
 const STALL_MSEC: int = 3000
 const WAIT_MSEC: int = 5000
 const TIMING_CAP: int = 4000
+# One tick: a catch-up drain waits this long for the worker, then shows what is published.
+const CATCH_UP_WAIT_USEC: int = 33333
+const HITCH_MSEC: int = 50
+# A hitch arms this drain and the next, which covers the two-step frame the wait itself can cause.
+const HITCH_DRAINS: int = 2
 
 class Job:
 	var commands: Array[Dictionary] = []
@@ -28,6 +33,7 @@ class Job:
 	var want_log: bool = false
 	var want_bot_lines: bool = false
 	var preview: Dictionary = {}
+	var posted: int = 0
 	var stamp_sequence: bool = false
 	# 0 shows every object; a team id shows that team's fogged view.
 	var view_team: int = 0
@@ -99,8 +105,8 @@ var _worker_id: int = 0
 var _abandoned: bool = false
 var _released: bool = false
 var _keeps_log: bool
-var web: bool = OS.has_feature("web")
 var _starting: bool = false
+var _settles: bool = settles_starts_for_test
 var _start_frame: int = 0
 var _start_msec: int = 0
 var _start_frames: int = 0
@@ -113,9 +119,17 @@ var _stall_frame: int = 0
 var _stall_msec: int = 0
 var _last_refusal_frame: int = -2
 var _stats: Dictionary = _zero_stats()
+# Main only: physics frames that posted since the last drain, and the hitch gate's state.
+var _step_posts: int = 0
+var _post_frame: int = -1
+var _drained_msec: int = -1
+var _hitch_drains: int = 0
 # Worker only: the running job's clock stamps, then (under _mutex) the published jobs not yet drained.
 var _timing: Dictionary = {}
 var _unread: Array[Dictionary] = []
+# Bench trace only: stamps each job's post and keeps the last drain's rows. Off, it costs a bool check.
+var trace_jobs: bool = false
+var _last_drain: Dictionary = {"rows": [], "unpublished": 0}
 
 # A failed pump turns every later pump inline for the rest of the process.
 static var _latched: bool = false
@@ -128,6 +142,8 @@ static var _threads: Array[RefCounted] = []
 static var _logger: PumpLogger
 # Tests take the process end in place of quit or kill: (code: int, kill: bool) -> void.
 static var end_for_test: Callable
+# The suite lets a started worker settle inside start(); a case that tests the polling sets its pump's _settles off.
+static var settles_starts_for_test: bool = false
 
 # requested: null follows the environment switch; a bool is the stored setting, captured on main once per pump.
 # keeps_log false (online) drops the recorder's log after each job; Lockstep.command_log() is the online log.
@@ -183,6 +199,7 @@ func drain() -> Array[Note]:
 	_poll_start()
 	# An abandoned worker's late note stays in the abandoned pump, which nothing reads again.
 	if _abandoned: return []
+	_catch_up()
 	_mutex.lock()
 	var notes: Array[Note] = _notes
 	_notes = []
@@ -198,10 +215,34 @@ func drain() -> Array[Note]:
 	var unpublished: int = _unpublished
 	_mutex.unlock()
 	_check_depth(unpublished)
+	if trace_jobs: _last_drain = {"rows": read.duplicate(), "unpublished": unpublished}
 	if not read.is_empty(): _stamp_drained(read)
 	if not marker.is_empty(): _fail(marker)
 	else: _watch(notes.size(), unpublished)
 	return notes
+
+# After a real hitch the frame owes several ticks; showing them all keeps the screen within the in-flight tick, as inline does.
+func _catch_up() -> void:
+	if _mode != "worker": return
+	var now: int = clock.call()
+	var steps: int = _step_posts
+	_step_posts = 0
+	if _drained_msec >= 0 and now - _drained_msec >= HITCH_MSEC: _hitch_drains = HITCH_DRAINS
+	var due: bool = _hitch_drains > 0 and steps >= 2 and not _stopped
+	_hitch_drains = maxi(0, _hitch_drains - 1)
+	_drained_msec = now + (_wait_published() if due else 0)
+
+# Returns the real milliseconds waited, so the wait itself is never read as the next hitch.
+func _wait_published() -> int:
+	_stats.catch_up_waits += 1
+	if not busy(): return 0
+	var began: int = Time.get_ticks_usec()
+	var deadline: int = began + CATCH_UP_WAIT_USEC
+	while busy() and Time.get_ticks_usec() < deadline: OS.delay_usec(200)
+	var waited: int = int((Time.get_ticks_usec() - began) / 1000.0)
+	_stats.catch_up_wait_max = maxi(_stats.catch_up_wait_max, waited)
+	if busy(): _stats.catch_up_timeouts += 1
+	return waited
 
 func current() -> Slot:
 	return _current
@@ -269,7 +310,7 @@ func _set_failure(reason: String) -> void:
 	if _failure.is_empty(): _failure = reason
 
 static func _zero_stats() -> Dictionary:
-	return {"accepted": 0, "room_refusals": 0, "streak": 0, "streak_max": 0, "depth_max": 0, "cap_hits": 0, "wait_count": 0, "wait_total": 0, "wait_max": 0, "jobs": []}
+	return {"accepted": 0, "room_refusals": 0, "streak": 0, "streak_max": 0, "depth_max": 0, "cap_hits": 0, "wait_count": 0, "wait_total": 0, "wait_max": 0, "catch_up_waits": 0, "catch_up_timeouts": 0, "catch_up_wait_max": 0, "jobs": []}
 
 func _cap() -> int:
 	return _cap_test if _cap_test > 0 else MAX_QUEUED
@@ -304,6 +345,12 @@ func _count_refusal() -> void:
 		_stats.streak_max = maxi(_stats.streak_max, _stats.streak)
 		_last_refusal_frame = frame
 
+func refusal_count() -> int:
+	return _stats.room_refusals
+
+func last_drain() -> Dictionary:
+	return _last_drain
+
 func queue_stats() -> Dictionary:
 	var accepted: int = _stats.accepted
 	return {
@@ -318,6 +365,9 @@ func queue_stats() -> Dictionary:
 		"main_wait_count": _stats.wait_count,
 		"main_wait_total_ms": _stats.wait_total,
 		"main_wait_max_ms": _stats.wait_max,
+		"catch_up_waits": _stats.catch_up_waits,
+		"catch_up_timeouts": _stats.catch_up_timeouts,
+		"catch_up_wait_max_ms": _stats.catch_up_wait_max,
 		"jobs": _stats.jobs.duplicate(),
 	}
 
@@ -351,7 +401,10 @@ static func finish_quit(tree: SceneTree, code: int = 0, on_web: bool = OS.has_fe
 	var kill: bool = live_workers() > 0 and not on_web
 	if kill: print("SimPump: killing the process at quit, %d abandoned workers live" % live_workers())
 	if end_for_test.is_valid(): end_for_test.call(code, kill)
-	elif not kill or OS.kill(OS.get_process_id()) != OK: tree.quit(code)
+	elif not kill: tree.quit(code)
+	elif OS.kill(OS.get_process_id()) != OK:
+		print("SimPump: kill failed")
+		tree.quit(code)
 
 static func stop_live_for_test() -> int:
 	var stopped: int = 0
@@ -370,25 +423,21 @@ func _spawn() -> void:
 	_thread = Thread.new()
 	if _start_thread() != OK:
 		_thread = null
-		if web: _fall_back()
-		else: _set_failure("worker thread could not start")
+		_fall_back()
 		return
 	_threads.append(self)
-	# A pooled Web pthread runs at once, an unpooled one only after the event loop turns, so the handshake is polled across frames.
-	if web:
-		_starting = true
-		_start_frame = frame_source.call()
-		_start_msec = clock.call()
-		return
+	# A Web pthread runs only after the event loop turns and a native thread may start late, so main polls the handshake across frames instead of waiting.
+	_starting = true
+	_start_frame = frame_source.call()
+	_start_msec = clock.call()
+	if _settles: _settle_start()
+
+# Tests that post right after start() ask for the handshake to be polled to its end in place.
+func _settle_start() -> void:
 	var began: int = Time.get_ticks_msec()
-	var running: bool = _started.try_wait()
-	while not running and Time.get_ticks_msec() - began < WAIT_MSEC:
+	while _starting and not _stopped and Time.get_ticks_msec() - began < 2 * WAIT_MSEC:
 		OS.delay_usec(200)
-		running = _started.try_wait()
-	_note_wait(began)
-	_start_ms = Time.get_ticks_msec() - began
-	if running: _owner_id = _worker_id
-	else: _abandon("stall: worker did not start")
+		_poll_start()
 
 # Main owns the simulation until the worker has said it runs.
 func _worker_owns() -> bool:
@@ -431,7 +480,9 @@ func _stamp_drained(read: Array[Dictionary]) -> void:
 	var now: int = Time.get_ticks_usec()
 	for row: Dictionary in read:
 		if _stats.jobs.size() >= TIMING_CAP: return
-		_stats.jobs.append({"tag": row.tag, "job_usec": row.ended - row.began, "handoff_usec": row.ended - row.stepped, "age_usec": now - row.published})
+		var stamped: Dictionary = {"tag": row.tag, "job_usec": row.ended - row.began, "handoff_usec": row.ended - row.stepped, "age_usec": now - row.published}
+		if trace_jobs: stamped.merge({"posted": row.get("posted", 0), "began": row.began, "ended": row.ended, "published": row.published, "drained": now})
+		_stats.jobs.append(stamped)
 
 func _note_wait(began: int) -> void:
 	var waited: int = Time.get_ticks_msec() - began
@@ -459,6 +510,7 @@ func _run_next() -> bool:
 	var job: Job = entry
 	var slot := Slot.new()
 	_timing = {"began": Time.get_ticks_usec(), "tag": "snapshot+digest" if job.want_digest else "plain"}
+	if trace_jobs: _timing.posted = job.posted
 	var note: Note = _run_owned(job, slot)
 	_timing.ended = Time.get_ticks_usec()
 	if note != null: _wait_gate("before_publish")
@@ -516,6 +568,7 @@ func _wait_gate(where: String) -> void:
 	while not gate.try_wait() and Time.get_ticks_msec() < end: OS.delay_usec(200)
 
 func _post_queued(job: Job) -> bool:
+	if trace_jobs: job.posted = Time.get_ticks_usec()
 	_mutex.lock()
 	var marker: String = _marker
 	var room: bool = marker.is_empty() and _unpublished < _cap()
@@ -529,10 +582,17 @@ func _post_queued(job: Job) -> bool:
 	if not room: return false
 	_work.post()
 	_stats.accepted += 1
+	_count_step_post()
 	_stats.depth_max = maxi(_stats.depth_max, depth)
 	if depth == _cap(): _stats.cap_hits += 1
 	if depth == 1: _set_stall_clock()
 	return true
+
+func _count_step_post() -> void:
+	var frame: int = frame_source.call()
+	if frame == _post_frame: return
+	_post_frame = frame
+	_step_posts += 1
 
 # Main blocks here, so the worker is the only other thread and the queue holds at most this one query.
 func _query_worker(job: Job) -> Note:
@@ -682,6 +742,10 @@ static func _attach_targets(events: Array[Dictionary], buildings: Array) -> void
 	for event: Dictionary in events:
 		if event.type == "shot" and rows.has(event.target_id): event.target_building = rows[event.target_id]
 
+static func job_kind(decided: bool, scans: int) -> String:
+	if decided: return "decision+scan" if scans > 0 else "decision"
+	return "scan" if scans > 0 else "plain"
+
 static func run_job(sim: Simulation, command_recorder: CommandRecorder, job: Job, slot: Slot, timing: Dictionary = {}) -> Note:
 	var note := Note.new()
 	for payload: Dictionary in job.commands:
@@ -690,12 +754,14 @@ static func run_job(sim: Simulation, command_recorder: CommandRecorder, job: Job
 		if job.stamp_sequence and not command.has("sequence"): command.sequence = sim.last_sequence(command.player) + 1
 		var result: Dictionary = command_recorder.issue_command(command)
 		note.issued.append({"command": command, "ok": result.ok, "error": result.error})
+	var decided: bool = job.bots.any(func(seat: int) -> bool: return Skirmish.decides(sim.tick(), seat))
 	var planner: RefCounted = PlanRecorder.new(sim) if job.plan_bots else command_recorder
 	var recorded: int = planner.commands().size()
 	Skirmish.issue_opponents(planner, job.bots)
 	note.bot_commands.assign(planner.commands().slice(recorded).duplicate(true))
 	if job.step: sim.step()
 	timing.stepped = Time.get_ticks_usec()
+	if job.step and timing.get("tag", "") == "plain": timing.tag = job_kind(decided, sim.defence_scans())
 	note.events = sim.combat_events().duplicate(true)
 	note.results = sim.command_results().duplicate(true)
 	if not job.preview.is_empty():

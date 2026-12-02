@@ -40,7 +40,7 @@ class FakeTransport extends RefCounted:
 	func rtt_samples() -> PackedInt64Array: return PackedInt64Array()
 
 func cases() -> Array[Callable]:
-	return [test_esc_toggles_and_defers_to_cancel, test_offline_pauses_sim, test_offline_leave_and_quit, test_online_keeps_running, test_online_leave_confirm, test_online_leave_cancel, test_online_leave_text_and_focus, test_online_quit_asks_first, test_menu_buttons, test_faction_guide_page, test_pages_and_back, test_playtest_switch, test_pages_layout, test_mouse_rows_in_button_order, test_controls_list_shows_every_row, test_controls_list_digits_and_platform_words, test_controls_list_keys_work, test_defeated_host_leave_question, test_host_questions_after_friend_left, test_2v2_guest_questions, test_2v2_questions_layout, test_sb5b_worker_switch, test_sb5b_switch_sets_next_match, test_sb5b_start_fallback_reaches_f3_and_header, test_sb5b_fallback_match_keeps_its_mode]
+	return [test_esc_toggles_and_defers_to_cancel, test_offline_pauses_sim, test_offline_leave_and_quit, test_online_keeps_running, test_online_leave_confirm, test_online_leave_cancel, test_online_leave_text_and_focus, test_online_quit_asks_first, test_menu_buttons, test_faction_guide_page, test_pages_and_back, test_playtest_switch, test_pages_layout, test_mouse_rows_in_button_order, test_controls_list_shows_every_row, test_controls_list_digits_and_platform_words, test_controls_list_keys_work, test_defeated_host_leave_question, test_host_questions_after_friend_left, test_2v2_guest_questions, test_2v2_questions_layout, test_sb5b_worker_switch, test_d4_desktop_worker_row, test_sb5b_switch_sets_next_match, test_sb5b_start_fallback_reaches_f3_and_header, test_sb5b_fallback_match_keeps_its_mode]
 
 var helper_scratch: String = "user://test-pause-settings-%d.cfg" % OS.get_process_id()
 
@@ -401,13 +401,14 @@ static func _leaves(page: Control) -> Array:
 
 # The brief's three sizes and the ultrawide one: each page 16 px inside the view, its words whole and apart; with and without the worker row.
 func test_pages_layout(runner) -> bool:
-	for available: bool in [false, true]:
-		SimSettings.available_in_tests = available
-		await _pages_layout(runner, available)
-	SimSettings.available_in_tests = false
+	for platform: String in ["none", "web", "desktop"]:
+		SimSettings.platform_in_tests = platform
+		await _pages_layout(runner, platform)
+	SimSettings.platform_in_tests = "none"
 	return true
 
-func _pages_layout(runner, available: bool) -> void:
+func _pages_layout(runner, platform: String) -> void:
+	var available: bool = platform != "none"
 	for pair: Array in BaseScene.HUD_SIZES:
 		var size: Vector2i = pair[1]
 		var inner := Rect2(Vector2.ZERO, Vector2(size)).grow(-16.0)
@@ -420,7 +421,7 @@ func _pages_layout(runner, available: bool) -> void:
 			await runner.process_frame
 			await runner.process_frame
 			var page: Control = main.get_node("HUD/PauseMenu").find_child(step[1], true, false)
-			var at: String = "%s at %s, worker row %s" % [step[1], size, available]
+			var at: String = "%s at %s, %s build" % [step[1], size, platform]
 			runner.check(main.get_viewport().get_visible_rect().size == Vector2(size), "L1 the viewport really is %s" % size)
 			runner.check(page.is_visible_in_tree() and inner.encloses(page.get_global_rect()), "L1 %s: the panel %s 16 px inside the view" % [at, page.get_global_rect()])
 			var leaves: Array = _leaves(page)
@@ -822,10 +823,10 @@ func test_sb5b_worker_switch(runner) -> bool:
 	var saved: String = AudioSettings.path
 	SimSettings.save_worker(true)
 	var absent = PauseMenu.new(false)
-	runner.check(absent.find_child("Worker", true, false) == null and not _row_words(absent).has(WORKER_LABEL) and SimSettings.request() == null, "SB5B a build without the threaded Web export shows no worker row and ignores a saved on")
+	runner.check(absent.find_child("Worker", true, false) == null and not _row_words(absent).has(WORKER_LABEL) and SimSettings.request() == null, "SB5B a build without threads shows no worker row and ignores a saved on")
 	absent.free()
 	DirAccess.remove_absolute(AudioSettings.path)
-	SimSettings.available_in_tests = true
+	SimSettings.platform_in_tests = "web"
 	var menu = PauseMenu.new(false)
 	runner.root.add_child(menu)
 	var switch: CheckButton = menu.find_child("Worker", true, false)
@@ -860,17 +861,58 @@ func test_sb5b_worker_switch(runner) -> bool:
 	runner.check(switch.button_pressed, "SB5B after a failed save the reopened switch shows the default on")
 	AudioSettings.path = saved
 	menu.free()
-	SimSettings.available_in_tests = false
+	SimSettings.platform_in_tests = "none"
+	return true
+
+# A set WARGRID_SIM_THREAD keeps the pump's own switch on desktop, so the worker suite expects what that switch gives.
+func _desktop_mode(stored_on: bool) -> String:
+	var env_set: bool = not OS.get_environment("WARGRID_SIM_THREAD").is_empty()
+	return "worker" if (SimPump.worker_wanted() if env_set else stored_on) else "inline"
+
+func test_d4_desktop_worker_row(runner) -> bool:
+	SimSettings.platform_in_tests = ""
+	SimSettings.save_worker(true)
+	var row: bool = OS.has_feature("threads") and OS.has_feature("wargrid_worker_row")
+	runner.check(SimSettings.platform() == ("desktop" if row else "none") and SimSettings.available() == row, "D4 only a threaded desktop build tagged wargrid_worker_row has the worker row, got %s" % SimSettings.platform())
+	runner.check(row or SimSettings.request() == null, "D4 an untagged desktop build (release zips, headless tools) ignores a stored on, got %s" % SimSettings.request())
+	DirAccess.remove_absolute(AudioSettings.path)
+	var presets := ConfigFile.new()
+	if presets.load("res://export_presets.cfg") == OK: # exported packs omit the presets; the project run checks them
+		var tagged: Array[String] = []
+		for section: String in presets.get_sections():
+			if not section.ends_with(".options") and "wargrid_worker_row" in str(presets.get_value(section, "custom_features", "")): tagged.append(str(presets.get_value(section, "name", section)))
+		runner.check(tagged == ["Linux Match Bench", "macOS Match Bench"], "D4 only the two Match Bench presets carry the desktop worker row, not the release zips, got %s" % [tagged])
+	SimSettings.platform_in_tests = "desktop"
+	var env_set: bool = not OS.get_environment("WARGRID_SIM_THREAD").is_empty()
+	var menu = PauseMenu.new(false)
+	runner.root.add_child(menu)
+	var switch: CheckButton = menu.find_child("Worker", true, false)
+	var words: Array = _row_words(menu)
+	runner.check(switch != null and words.has(WORKER_LABEL) and words.has(WORKER_HINT), "D4 the desktop GAME section has '%s' with the hint '%s', got %s" % [WORKER_LABEL, WORKER_HINT, words])
+	runner.check(not switch.button_pressed and not SimSettings.load_worker() and _stored_worker() == null, "D4 the desktop worker switch is off by default")
+	runner.check(SimSettings.request() == (null if env_set else false) and _next_pump_mode() == _desktop_mode(false), "D4 the desktop default gives an inline next pump, got request %s, mode %s" % [SimSettings.request(), _next_pump_mode()])
+	switch.button_pressed = true
+	runner.check(_stored_worker() == true and SimSettings.request() == (null if env_set else true) and _next_pump_mode() == _desktop_mode(true), "D4 switching on saves worker = true and the next desktop pump follows it, got %s" % _next_pump_mode())
+	var config := ConfigFile.new()
+	config.set_value("simulation", "worker", "yes")
+	config.save(AudioSettings.path)
+	menu.open()
+	runner.check(not switch.button_pressed and not SimSettings.load_worker(), "D4 an invalid stored value reads as the desktop default off")
+	menu.free()
+	DirAccess.remove_absolute(AudioSettings.path)
+	SimSettings.platform_in_tests = "web"
+	runner.check(SimSettings.load_worker(), "D4 the Web default stays on")
+	SimSettings.platform_in_tests = "none"
 	return true
 
 # The pump falls back after the screen was built: the F3 word and the playtest header say so from then on.
 func test_sb5b_start_fallback_reaches_f3_and_header(runner) -> bool:
 	if not OS.has_feature("threads"): return true
-	SimSettings.available_in_tests = true
+	SimSettings.platform_in_tests = "web"
 	var main = await _scene(runner, Skirmish)
 	var helper = PumpTests.new()
 	var clock := PumpTests.StartClock.new()
-	var pump = helper._swap_web_pump(main.driver, PumpTests.SleepyStartPump, clock)
+	var pump = helper._swap_polled_pump(main.driver, PumpTests.SleepyStartPump, clock)
 	runner.check(_shown_mode(main) == "worker" and main.playtest_header().sim == "worker", "SB5B fixture: F3 and the header say worker while the start waits, got F3 %s" % _shown_mode(main))
 	clock.advance(SimPump.WAIT_MSEC)
 	for i in 3: BaseScene.tick(main)
@@ -881,7 +923,7 @@ func test_sb5b_start_fallback_reaches_f3_and_header(runner) -> bool:
 	SimPump._reap_abandoned()
 	helper._stop_built()
 	SimPump.reset_process_latch_for_test()
-	SimSettings.available_in_tests = false
+	SimSettings.platform_in_tests = "none"
 	return true
 
 func _worker_switch(main) -> CheckButton:
@@ -895,7 +937,7 @@ func _shown_mode(main) -> String:
 
 # Offline: a click changes nothing in the running match, the next one (Restart, the result panel's Play again) follows it both ways.
 func test_sb5b_switch_sets_next_match(runner) -> bool:
-	SimSettings.available_in_tests = true
+	SimSettings.platform_in_tests = "web"
 	var config := ConfigFile.new()
 	config.set_value("audio", "master", 0.5)
 	config.save(AudioSettings.path)
@@ -912,12 +954,12 @@ func test_sb5b_switch_sets_next_match(runner) -> bool:
 		BaseScene.tick(main)
 		runner.check(main.driver.sim_mode() == want and _shown_mode(main) == want and main.playtest_header().sim == want, "SB5B the match after Restart runs %s, got %s, F3 %s" % [want, main.driver.sim_mode(), _shown_mode(main)])
 	main.free()
-	SimSettings.available_in_tests = false
+	SimSettings.platform_in_tests = "none"
 	return true
 
 # A latched failure wins over the stored on; switching off shows in the next match only, and reopening keeps the latch.
 func test_sb5b_fallback_match_keeps_its_mode(runner) -> bool:
-	SimSettings.available_in_tests = true
+	SimSettings.platform_in_tests = "web"
 	SimSettings.save_worker(true)
 	PumpTests.latch_for_test()
 	var online: Dictionary = await _online(runner)
@@ -932,5 +974,5 @@ func test_sb5b_fallback_match_keeps_its_mode(runner) -> bool:
 	runner.check(not switch.button_pressed and SimPump._latched and main.driver.sim_mode() == "inline-fallback", "SB5B reopening Settings shows the stored off and keeps the latch")
 	main.free()
 	SimPump.reset_process_latch_for_test()
-	SimSettings.available_in_tests = false
+	SimSettings.platform_in_tests = "none"
 	return true

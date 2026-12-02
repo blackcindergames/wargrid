@@ -7,9 +7,10 @@ const EconomyFixture = preload("res://tests/economy_fixture.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const CombatDefinitions = preload("res://scripts/simulation/combat_definitions.gd")
 const Skirmish = preload("res://scripts/simulation/skirmish.gd")
+const Combat = preload("res://scripts/simulation/combat.gd")
 
 func cases() -> Array[Callable]:
-	return [test_defence_fires_edge_range, test_defence_clip_and_reload, test_defence_picks_nearest_hostile, test_powered_defence_dark_when_low_power, test_bot_does_not_build_defence, test_defence_shots_trigger_retaliation, test_defence_keeps_current_target, test_defence_splash, test_defence_ignores_air_and_contained, test_defence_deaths_after_all_shots, test_idle_defence_scans_on_interval, test_defence_keeps_target_without_scanning, test_defence_scan_deterministic, test_defence_attack_overrides_nearest, test_defence_attack_rejections, test_defence_attack_same_tick_cases, test_defence_attack_edge_cases, test_defence_splash_sees_objects_fire_added]
+	return [test_defence_fires_edge_range, test_defence_clip_and_reload, test_defence_picks_nearest_hostile, test_powered_defence_dark_when_low_power, test_bot_does_not_build_defence, test_defence_shots_trigger_retaliation, test_defence_keeps_current_target, test_defence_splash, test_defence_ignores_air_and_contained, test_defence_deaths_after_all_shots, test_idle_defence_scans_on_interval, test_defence_keeps_target_without_scanning, test_defence_scan_deterministic, test_defence_attack_overrides_nearest, test_defence_attack_rejections, test_defence_attack_same_tick_cases, test_defence_attack_edge_cases, test_defence_splash_sees_objects_fire_added, test_defence_scans_counted_per_due_scan, test_defence_scan_visits_only_nearby_candidates, test_defence_pick_equals_full_scan, test_defence_pick_finds_lone_target_at_reach_edge, test_defence_pick_skips_fogged_target, test_defence_acquires_unit_that_moved_in, test_defence_skips_unit_killed_by_fire_this_tick]
 
 func _world() -> RefCounted:
 	var sim = Fixture.world()
@@ -355,4 +356,181 @@ func test_defence_splash_sees_objects_fire_added(runner) -> bool:
 	var battery_shots: Array = _shots(sim, battery)
 	runner.check(not hole.is_empty() and battery_shots.any(func(e: Dictionary) -> bool: return e.splash and e.target_id == hole[0].id), "SI4 a battery splash hits the rebuild hole fire opened this tick, got %s" % str(battery_shots))
 	runner.check(not battery_shots.any(func(e: Dictionary) -> bool: return e.target_id == barracks), "SI4 no battery shot names the removed barracks")
+	return true
+
+func test_defence_scans_counted_per_due_scan(runner) -> bool:
+	var sim = _world()
+	EconomyFixture.add_completed(sim, 1, "usa_defence", Vector2i(10, 10))
+	var scanned: Array = []
+	for i in range(80):
+		sim.step()
+		if sim.defence_scans() == 1: scanned.append(i)
+		elif sim.defence_scans() != 0: scanned.append(-1)
+	runner.check(scanned == [0, 8, 16, 24, 32, 40, 48, 56, 64, 72], "DF14 one scan per due interval and none between, got %s" % [scanned])
+	return true
+
+func _scan_work(with_battery: bool) -> int:
+	var sim = _world()
+	if with_battery: EconomyFixture.add_completed(sim, 1, "usa_defence", Vector2i(2, 12))
+	sim.spawn(2, Vector2(9.5, 13.5), "usa_builder")
+	for i in range(150): sim.spawn(2, Vector2(24.5 + float(i % 8), 0.5 + floorf(i / 8.0)), "usa_builder")
+	sim.step()
+	return sim.combat_work()
+
+func test_defence_scan_visits_only_nearby_candidates(runner) -> bool:
+	var work: int = _scan_work(true) - _scan_work(false)
+	runner.check(work == 1, "DF15 a due scan tests only the candidates around the battery, got %d" % work)
+	return true
+
+func _full_scan_pick(sim, building: Dictionary, weapon: Dictionary) -> Variant:
+	var best: Variant = null
+	var best_gap: float = INF
+	for pool in [sim._entities, sim._buildings]:
+		for target: Dictionary in pool.values():
+			if not Combat.valid_target(sim, building.owner, target.id): continue
+			var gap: float = Combat._defence_gap(building, target)
+			if gap > weapon.range - Combat.RANGE_SLACK + Combat.EDGE_EPS or not sim._shown(sim.team_of(building.owner), target): continue
+			if gap < best_gap or (gap == best_gap and target.id < best):
+				best = target.id
+				best_gap = gap
+	return best
+
+func _tied_best(sim, building: Dictionary, weapon: Dictionary) -> bool:
+	var gaps: Array = []
+	for pool in [sim._entities, sim._buildings]:
+		for target: Dictionary in pool.values():
+			if not Combat.valid_target(sim, building.owner, target.id): continue
+			var gap: float = Combat._defence_gap(building, target)
+			if gap <= weapon.range - Combat.RANGE_SLACK + Combat.EDGE_EPS and sim._shown(sim.team_of(building.owner), target): gaps.append(gap)
+	gaps.sort()
+	return gaps.size() >= 2 and gaps[0] == gaps[1]
+
+func _pick_world(rng: RandomNumberGenerator, fogged: bool) -> RefCounted:
+	var sim = Fixture.world()
+	var owners: int = 3 + rng.randi() % 3
+	for p in range(1, owners + 1): sim.add_player(p, 0, "human", 1 + rng.randi() % 3 if rng.randi() % 3 != 0 else 0)
+	var defences: Array = []
+	for i in range(3):
+		var kind: String = "usa_defence" if rng.randi() % 2 == 0 else "china_defence"
+		defences.append(EconomyFixture.add_completed(sim, 1 + rng.randi() % owners, kind, Vector2i(4 + rng.randi() % 22, 4 + rng.randi() % 22)))
+	var masked: int = -1
+	for kind: String in ["usa_power_plant", "usa_supply_center", "usa_barracks", "usa_power_plant", "usa_supply_center", "usa_barracks"]:
+		var id: int = EconomyFixture.add_completed(sim, 1 + rng.randi() % owners, kind, Vector2i(rng.randi() % 26, rng.randi() % 26))
+		if masked == -1: masked = id
+	var units: Array = []
+	for i in range(60):
+		var kind: String = ["usa_rifle_infantry", "usa_tank", "usa_collector", "usa_builder"][rng.randi() % 4]
+		var id: int = sim.spawn(1 + rng.randi() % owners, Vector2(0.5 + rng.randi() % 32, 0.5 + rng.randi() % 32), kind)
+		if id > 0: units.append(id)
+	var first: Dictionary = sim._buildings[defences[0]]
+	var centre: Vector2 = Combat._victim_centre(first)
+	var gap: float = 2.0 + float(rng.randi() % 5)
+	var hostile: int = 1 + first.owner % owners
+	sim.spawn(hostile, centre + Vector2(gap, 0), "usa_tank")
+	sim.spawn(hostile, centre - Vector2(gap, 0), "usa_tank")
+	var second: Dictionary = sim._buildings[defences[1]]
+	var weapon: Dictionary = CombatDefinitions.weapon(CombatDefinitions.profile(second.kind).weapon)
+	var edge: float = weapon.range - Combat.RANGE_SLACK + CombatDefinitions.radius(second.kind) + CombatDefinitions.radius("usa_tank")
+	sim.spawn(1 + second.owner % owners, Combat._victim_centre(second) + Vector2(0, edge), "usa_tank")
+	if fogged:
+		sim._fog.revealed = false
+		sim.step()
+	for id: int in units:
+		if sim._entities.has(id) and rng.randi() % 8 == 0: sim._entities[id].container_id = 0
+	if sim._buildings.has(masked): sim._buildings[masked].rebuild = {"worker_id": 7}
+	return sim
+
+func test_defence_pick_equals_full_scan(runner) -> bool:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261202
+	var picks: int = 0
+	var found: int = 0
+	var tied: int = 0
+	var mismatches: int = 0
+	for state in range(200):
+		var sim = _pick_world(rng, state % 4 == 3)
+		for building: Dictionary in sim._buildings.values():
+			if not building.has("combat"): continue
+			var weapon: Dictionary = CombatDefinitions.weapon(CombatDefinitions.profile(building.kind).weapon)
+			var want: Variant = _full_scan_pick(sim, building, weapon)
+			picks += 1
+			if want != null: found += 1
+			if _tied_best(sim, building, weapon): tied += 1
+			if Combat._defence_pick(sim, building, weapon, {}) != want: mismatches += 1
+	runner.check(picks == 600 and found >= 300 and tied >= 20 and mismatches == 0, "DF16 the pick equals a full scan: picks %d, found %d, tied %d, mismatches %d" % [picks, found, tied, mismatches])
+	return true
+
+func test_defence_pick_finds_lone_target_at_reach_edge(runner) -> bool:
+	var misses: int = 0
+	var probes: int = 0
+	for kind: String in ["usa_defence", "china_defence"]:
+		var weapon: Dictionary = CombatDefinitions.weapon(CombatDefinitions.profile(kind).weapon)
+		for unit_kind: String in ["usa_rifle_infantry", "usa_tank"]:
+			var reach: float = weapon.range - Combat.RANGE_SLACK + CombatDefinitions.radius(kind) + CombatDefinitions.radius(unit_kind) - 0.001
+			for offset in range(8):
+				for dir: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]:
+					var sim = Fixture.world()
+					sim.add_player(1, 0, "human", 1)
+					sim.add_player(2, 0, "human", 2)
+					var battery: int = EconomyFixture.add_completed(sim, 1, kind, Vector2i(12 + offset, 12 + offset))
+					var building: Dictionary = sim._buildings[battery]
+					var unit: int = sim.spawn(2, Combat._victim_centre(building) + dir * reach, unit_kind)
+					probes += 1
+					if Combat._defence_pick(sim, building, weapon, {}) != unit: misses += 1
+	runner.check(probes == 128 and misses == 0, "DF19 a lone target just inside reach is picked at every grid phase: probes %d, misses %d" % [probes, misses])
+	return true
+
+func test_defence_pick_skips_fogged_target(runner) -> bool:
+	var row: Dictionary = Registry.kind("usa_defence").duplicate(true)
+	row.sight = 1.0
+	row.vision = 1.0
+	Registry.add_test_kind("x_blind_defence", row)
+	var sim = Fixture.world()
+	sim._fog.revealed = false
+	sim.add_player(1, 0, "human", 1)
+	sim.add_player(2, 0, "human", 2)
+	var battery: int = EconomyFixture.add_completed(sim, 1, "x_blind_defence", Vector2i(4, 4))
+	var tank: int = sim.spawn(2, Vector2(10.5, 4.5), "usa_tank")
+	sim.step()
+	var building: Dictionary = sim._buildings[battery]
+	var weapon: Dictionary = CombatDefinitions.weapon(CombatDefinitions.profile(building.kind).weapon)
+	var target: Dictionary = sim._entities[tank]
+	runner.check(Combat._defence_in_reach(building, target, weapon.range) and not sim._shown(1, target), "DF17 setup: the tank is in reach and not shown")
+	runner.check(Combat._defence_pick(sim, building, weapon, {}) == null and _full_scan_pick(sim, building, weapon) == null, "DF17 a target in reach but in the fog is not picked")
+	sim.spawn(1, Vector2(9.5, 6.5), "usa_rifle_infantry")
+	sim.step()
+	runner.check(Combat._defence_pick(sim, building, weapon, {}) == tank and _full_scan_pick(sim, building, weapon) == tank, "DF17 the same target is picked once a friendly unit lights it")
+	Registry.clear_test_kinds()
+	return true
+
+func test_defence_acquires_unit_that_moved_in(runner) -> bool:
+	var sim = _world()
+	var battery: int = EconomyFixture.add_completed(sim, 1, "usa_defence", Vector2i(2, 12))
+	var tank: int = sim.spawn(2, Vector2(24.5, 12.5), "usa_tank")
+	Fixture.send(sim, {"type": "move", "player": 2, "entity_ids": [tank], "target": [6.5, 12.5]})
+	var expected: int = -1
+	var acquired: int = -1
+	for i in range(800):
+		var t: int = sim.tick()
+		sim.step()
+		if expected == -1 and t % 8 == 0 and Combat._defence_in_reach(sim._buildings[battery], sim._entities[tank], 9.0): expected = t
+		if sim._buildings[battery].combat.target_id != null:
+			acquired = t
+			break
+	runner.check(expected != -1 and acquired == expected and sim._buildings[battery].combat.target_id == tank, "DF18 a unit that moves into reach is picked on the first scan after it arrives: expected %d, acquired %d" % [expected, acquired])
+	return true
+
+func test_defence_skips_unit_killed_by_fire_this_tick(runner) -> bool:
+	var sim = _world()
+	var battery: int = EconomyFixture.add_completed(sim, 1, "usa_defence", Vector2i(10, 10))
+	var near: int = sim.spawn(2, Vector2(14.5, 10.5), "usa_tank")
+	var far: int = sim.spawn(2, Vector2(16.5, 10.5), "usa_tank")
+	sim._entities[near].hp = 1
+	var tank: int = sim.spawn(1, Vector2(12.5, 14.5), "usa_tank")
+	runner.check(Fixture.send(sim, {"type": "attack", "entity_ids": [tank], "target_id": near}).ok, "DF20 attack accepted")
+	sim.step()
+	var events: Array = sim.snapshot().combat_events
+	runner.check(events.any(func(e: Dictionary) -> bool: return e.type == "death" and e.object_id == near), "DF20 setup: the near tank dies in the friendly tank's fire")
+	var shots: Array = _shots(sim, battery)
+	runner.check(sim._buildings[battery].combat.target_id == far and shots.size() == 1 and shots[0].target_id == far, "DF20 the battery picks the far tank and shoots only it, got %s" % [shots])
 	return true

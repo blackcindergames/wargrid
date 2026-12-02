@@ -428,7 +428,8 @@ static func fire_defences(sim: Simulation) -> void:
 		if not _defence_target_valid(sim, building):
 			combat.target_id = null
 			if sim._tick >= combat.get("scan_tick", 0):
-				combat.target_id = _defence_pick(sim, building, weapon)
+				sim._defence_scans += 1
+				combat.target_id = _defence_pick(sim, building, weapon, splash_box)
 				combat.scan_tick = sim._tick + DEFENCE_SCAN_TICKS
 		if combat.target_id == null or sim._tick < combat.next_fire_tick: continue
 		var target: Dictionary = record(sim, combat.target_id)
@@ -494,19 +495,26 @@ static func _defence_target_valid(sim: Simulation, building: Dictionary) -> bool
 	if id == null or not valid_target(sim, building.owner, id): return false
 	return _defence_in_reach(building, record(sim, id), CombatDefinitions.weapon(CombatDefinitions.profile(building.kind).weapon).range)
 
-# shortcut: scans every object per due scan (every 8 ticks); grid it if the defences layout still shows in the ledger.
-static func _defence_pick(sim: Simulation, building: Dictionary, weapon: Dictionary) -> Variant:
+# Reads the pass's live index, so the pick equals a full scan: same final test, minimum of (gap, id).
+static func _defence_pick(sim: Simulation, building: Dictionary, weapon: Dictionary, box: Dictionary) -> Variant:
+	var index: Dictionary = _splash_index(sim, box)
+	var reach: float = weapon.range - RANGE_SLACK + EDGE_EPS
+	var centre: Vector2 = _victim_centre(building)
+	var window: float = reach + CombatDefinitions.radius(building.kind) + index.reach + SPLASH_SLACK
 	var best: Variant = null
 	var best_gap: float = INF
-	for pool: Variant in [sim._entities, sim._buildings]:
-		for target: Dictionary in pool.values():
-			if not valid_target(sim, building.owner, target.id): continue
-			sim._combat_work += 1
-			var gap: float = _defence_gap(building, target)
-			if gap > weapon.range - RANGE_SLACK + EDGE_EPS or not sim._shown(sim.team_of(building.owner), target): continue
-			if gap < best_gap or (gap == best_gap and target.id < best):
-				best = target.id
-				best_gap = gap
+	for y in range(floori((centre.y - window) / GRID_CELL), floori((centre.y + window) / GRID_CELL) + 1):
+		for x in range(floori((centre.x - window) / GRID_CELL), floori((centre.x + window) / GRID_CELL) + 1):
+			var key := Vector2i(x, y)
+			if not index.cells.has(key): continue
+			for target: Dictionary in index.cells[key]:
+				if not valid_target(sim, building.owner, target.id): continue
+				sim._combat_work += 1
+				var gap: float = _defence_gap(building, target)
+				if gap > reach or not sim._shown(sim.team_of(building.owner), target): continue
+				if gap < best_gap or (gap == best_gap and target.id < best):
+					best = target.id
+					best_gap = gap
 	return best
 
 static func weapon_of(object: Dictionary) -> Dictionary:

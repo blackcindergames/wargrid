@@ -56,7 +56,7 @@ func test_exports_ship_map_notice(runner) -> bool:
 		if section.ends_with(".options"): continue
 		presets += 1
 		runner.check("data/maps/NOTICE.md" in str(config.get_value(section, "include_filter", "")), "MP5 %s ships EA's map notice" % config.get_value(section, "name", section))
-	runner.check(presets == 15, "MP5 fifteen presets checked")
+	runner.check(presets == 19, "MP5 nineteen presets checked")
 	return true
 
 func test_exports_ship_audio_credits(runner) -> bool:
@@ -69,7 +69,7 @@ func test_exports_ship_audio_credits(runner) -> bool:
 		if section.ends_with(".options"): continue
 		presets += 1
 		runner.check("audio/CREDITS.md" in str(config.get_value(section, "include_filter", "")), "MP9 %s ships the audio credits" % config.get_value(section, "name", section))
-	runner.check(presets == 15, "MP9 fifteen presets checked")
+	runner.check(presets == 19, "MP9 nineteen presets checked")
 	return true
 
 func test_small_source_from_map(runner) -> bool:

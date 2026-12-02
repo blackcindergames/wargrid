@@ -26,6 +26,8 @@ class Run:
 	var commands: String = ""
 	var stats: Dictionary = {}
 	var error: String = ""
+	var mode: String = ""
+	var final_mode: String = ""
 
 var _layout: String = ""
 var _mode: String = "inline"
@@ -61,6 +63,7 @@ func _drive(mode: String, inject: bool, window: Vector2i) -> Run:
 	run.inputs = _inputs(sim, inject)
 	run.seats = BenchLoads.bots(_layout)
 	run.window = window
+	run.mode = mode
 	SimPump.force_mode_for_test(mode)
 	run.pump = SimPump.new(sim)
 	run.start = run.pump.start().tick
@@ -69,6 +72,7 @@ func _drive(mode: String, inject: bool, window: Vector2i) -> Run:
 	else: _loop(run)
 	if run.error.is_empty() and window.y == 0: run.commands = _hash(run.pump.record().commands)
 	run.stats = run.pump.queue_stats()
+	run.final_mode = run.pump.mode()
 	run.pump.stop()
 	return run
 
@@ -77,7 +81,12 @@ func _loop(run: Run) -> void:
 	while run.seen < run.total and run.error.is_empty():
 		if Time.get_ticks_msec() > end: run.error = "over %d ms at note %d of %d" % [RUN_MSEC, run.seen, run.total]
 		elif not run.pump.failure().is_empty(): run.error = "the pump failed: " + run.pump.failure()
+		elif not fallback_error(run.pump, run.mode).is_empty(): run.error = fallback_error(run.pump, run.mode)
 		else: _step(run)
+
+# A worker start that missed its wait falls back in place with no failure, so the mode is the only sign.
+static func fallback_error(pump: SimPump, mode: String) -> String:
+	return "" if pump.mode() == mode else "the pump fell back to %s, not %s" % [pump.mode(), mode]
 
 func _step(run: Run) -> void:
 	_post_next(run)
@@ -136,7 +145,7 @@ func _report_run() -> bool:
 	var ok: bool = run.error.is_empty() and not run.entries.is_empty()
 	if not ok: print("WORKER DIGESTS FAILED ", _layout, " ", _mode, ": ", run.error if not run.error.is_empty() else "no digest")
 	if ok: print("COMMANDS ", _layout, " ", run.commands)
-	if ok: print("RUN ", _layout, " mode=", _mode, " ticks=", run.seen, " digests=", run.entries.size(), " depth_max=", run.stats.depth_max, " room_refusals=", run.stats.room_refusals)
+	if ok: print("RUN ", _layout, " mode=", run.final_mode, " ticks=", run.seen, " digests=", run.entries.size(), " depth_max=", run.stats.depth_max, " room_refusals=", run.stats.room_refusals)
 	for entry: Dictionary in run.entries: print("DIGEST ", _layout, " tick=", entry.tick, " ", entry.digest, " view=", entry.view)
 	return ok
 
