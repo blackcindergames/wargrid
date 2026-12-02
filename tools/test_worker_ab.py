@@ -259,14 +259,14 @@ class WorkerAbTest(unittest.TestCase):
         slow = {"n": 1800, "p50": 4.0, "p95": 6.0, "p99": 33.4, "max": 40.0}
         _write(self.root, loads=loads)
         self.assertIn("VERDICT GO", _run("decide", "--max-job-p99", "33.3", str(self.root)))
-        for load, goal in (("team", True), ("late_game_3v3", False)):
+        for load in ("team", "late_game_3v3"):
             with self.subTest(load=load):
                 path = self.root / f"web-{load}-threads.log"
                 original = path.read_text()
                 _patch(path, arm="worker", set={"job_ms": slow})
                 self.assertIn("VERDICT GO", _run("decide", str(self.root)))
                 text = _run("decide", "--max-job-p99", "33.3", str(self.root))
-                self.assertIn("guard job_ms.p99" + ("" if goal else " late_game_3v3") + ": FAIL", text)
+                self.assertIn("guard job_ms.p99: FAIL", text)
                 self.assertIn("VERDICT PARK", text)
                 path.write_text(original)
 
@@ -486,8 +486,9 @@ class WorkerAbTest(unittest.TestCase):
             self.assertIn("NO VERDICT", text)
             self.assertIn("trace or sound=off rows are diagnostic", text)
             self.assertNotIn("VERDICT GO", text)
-        _write(self.root, common={"sound": "on"})
-        self.assertNotIn("diagnostic", _run("decide", str(self.root)))
+        for quiet in ({"sound": "on"}, {"trace": "off"}):
+            _write(self.root, common=quiet)
+            self.assertNotIn("diagnostic", _run("decide", str(self.root)))
 
     def test_report_partitions_by_cadence(self) -> None:
         self._mixed_cadence_folder()
@@ -585,6 +586,16 @@ def _write_native_hordes(root: Path, gain: float) -> None:
     (root / "web-hordes300-threads.log").write_text(_page(rows))
 
 
+def _patch_worker_runs(path: Path, change: dict[str, Any]) -> None:
+    """Sets the fields on every worker run; a cpu_ms change keeps each run's own p95 offset, so no row is a copy."""
+    for i in (1, 2, 3):
+        fields = dict(change)
+        if "cpu_ms" in fields:
+            cpu = {"n": 5000, "p50": 3.0, "max": 70.0, **fields["cpu_ms"]}
+            fields["cpu_ms"] = {**cpu, "p95": cpu["p95"] + 0.05 * i, "p99": cpu["p99"] + 0.05 * i}
+        _patch(path, arm="worker", run=i, set=fields)
+
+
 class NativeDecideTest(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
@@ -613,8 +624,7 @@ class NativeDecideTest(unittest.TestCase):
     def test_native_gain_must_beat_twice_the_spread(self) -> None:
         _write_native(self.root, worker_gain=0.15)
         text = _run("decide", str(self.root))
-        self.assertNotIn("VERDICT GO", text)
-        self.assertIn("VERDICT", text)
+        self.assertIn("VERDICT DROP", text)
 
     def test_native_park_comes_from_late_game_only(self) -> None:
         _write_native(self.root)
@@ -638,6 +648,71 @@ class NativeDecideTest(unittest.TestCase):
                 text = _run("decide", "--max-job-p99", "33.3", str(self.root))
                 self.assertEqual("VERDICT GO" in text, not gating, text)
                 self.assertEqual("job_ms.p99: FAIL" in text or "job_ms.p99 late_game_3v3: FAIL" in text, gating, text)
+
+    def test_native_harmed_late_game_worker_is_not_go(self) -> None:
+        harm: dict[str, dict[str, Any]] = {
+            "cpu_ms.p99": {"cpu_ms": {"p95": 13.9, "p99": 62.0}},
+            "missed_share": {"missed_share": 0.5},
+            "tick_rate": {"tick_rate": 25.0},
+            "pace_worst_2s_tps": {"pace_worst_2s_tps": 20.0},
+            "refusal_share": {"room_refusals": 900},
+            "refusal_streak_max": {"refusal_streak_max": 20},
+        }
+        flags = (
+            "--max-refusal-share",
+            "0.1",
+            "--max-refusal-streak",
+            "5",
+            "--min-worst-pace",
+            "28.5",
+            "--tick-rate-tolerance",
+            "0.1",
+        )
+        for guard, change in harm.items():
+            with self.subTest(guard=guard):
+                _write_native(self.root)
+                _patch_worker_runs(self.root / "web-late_game_3v3-threads.log", change)
+                text = _run("decide", *flags, str(self.root))
+                self.assertNotIn("VERDICT GO", text, text)
+                self.assertIn(f"guard {guard}: FAIL", text)
+
+    def test_late_game_gain_is_reported_not_required(self) -> None:
+        for web in (False, True):
+            with self.subTest(web=web):
+                if web:
+                    _write(self.root, loads=LATE, common={"quality_used": "high"}, web=True)
+                else:
+                    _write_native(self.root)
+                _patch_worker_runs(self.root / "web-late_game_3v3-threads.log", {"cpu_ms": {"p95": 13.9, "p99": 14.9}})
+                text = _run("decide", str(self.root))
+                self.assertIn("VERDICT GO", text, text)
+                self.assertIn("late_game_3v3 vs threads inline: gain 0.100 ms", text)
+                self.assertIn("gain reported, not required", text)
+
+    def test_web_harmed_late_game_worker_is_not_go(self) -> None:
+        _write(self.root, loads=LATE, common={"quality_used": "high"}, web=True)
+        _patch_worker_runs(self.root / "web-late_game_3v3-threads.log", {"cpu_ms": {"p95": 13.9, "p99": 62.0}})
+        text = _run("decide", str(self.root))
+        self.assertNotIn("VERDICT GO", text, text)
+        self.assertIn("guard cpu_ms.p99: FAIL", text)
+
+    def test_native_rows_from_two_operating_systems_are_no_verdict(self) -> None:
+        _write_native(self.root)
+        path = self.root / "web-team-threads.log"
+        path.write_text(path.read_text().replace("os=Linux", "os=macOS"))
+        text = _run("decide", str(self.root))
+        self.assertIn("NO VERDICT", text)
+        self.assertIn("native rows come from more than one os", text)
+        self.assertIn("REPORT ONLY", _run("report", str(self.root)))
+
+    def test_native_editor_rows_without_a_build_are_no_verdict(self) -> None:
+        _write_native(self.root)
+        for path in self.root.glob("web-*-threads.log"):
+            _patch(path, set={"build": "none"})
+        text = _run("decide", str(self.root))
+        self.assertIn("NO VERDICT", text)
+        self.assertIn("build is none", text)
+        self.assertIn("team | threads | worker | 3 |", _run("report", str(self.root)))
 
     def test_native_hordes300_is_report_only(self) -> None:
         _write_native(self.root)
@@ -766,6 +841,34 @@ class ClockRuleTest(unittest.TestCase):
         self.assertIn("boosted share 0.74 vs 0.40", text)
         _web_clocked(self.root, _clock(3.2, 0.50), _clock(3.3, 0.75))
         self.assertIn("VERDICT GO", _run("decide", str(self.root)))
+
+    def test_a_ten_percent_gap_computed_as_a_float_is_not_over_the_limit(self) -> None:
+        _web_clocked(self.root, _clock(2.0), _clock(2.2))
+        self.assertIn("VERDICT GO", _run("decide", str(self.root)))
+        _web_clocked(self.root, _clock(2.5, 0.30), _clock(2.5, 0.55))
+        self.assertIn("VERDICT GO", _run("decide", str(self.root)))
+        _web_clocked(self.root, _clock(2.5, 0.30), _clock(2.5, 0.551))
+        self.assertIn("NO VERDICT", _run("decide", str(self.root)))
+
+    def test_a_clock_line_after_a_page_with_both_arms_is_a_problem(self) -> None:
+        rows = [_row("team", "threads", arm, 1, 9.0, web=True, sim_mode=arm) for arm in ("inline", "worker")]
+        path = self.root / "web-both.log"
+        path.write_text(_page(rows, clock="CLOCK " + json.dumps(_clock(2.5))))
+        _, problems = worker_ab.parse(str(path))
+        self.assertEqual(1, len(problems), problems)
+        self.assertIn("more than one arm", problems[0])
+
+    def test_one_boosted_row_prints_the_note_although_the_mean_is_low(self) -> None:
+        _web_clocked(self.root, _clock(2.5), _clock(2.5))
+        worker = self.root / "web-team-threads-worker.log"
+        rows = [
+            json.loads(x[len("WORKER RUN ") :]) for x in worker.read_text().splitlines() if x.startswith("WORKER RUN ")
+        ]
+        worker.unlink()
+        for row, share in zip(rows, (0.2, 0.0, 0.0), strict=True):
+            clock = "CLOCK " + json.dumps(_clock(2.5, share))
+            (self.root / f"web-team-worker-{row['run']}.log").write_text(_page([row], clock=clock))
+        self.assertIn("CLOCK BOOSTED team threads/worker: boosted share 0.20", _run("decide", str(self.root)))
 
     def test_the_nothreads_baseline_is_a_compared_pair_too(self) -> None:
         _web_clocked(self.root, _clock(2.5), _clock(2.5), nothreads=_clock(3.4, 0.9))

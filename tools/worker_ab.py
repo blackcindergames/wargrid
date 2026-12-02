@@ -52,6 +52,7 @@ TIMED = ("job_ms", "age_ms", "handoff_ms")
 ROW_ORIGIN = ("run", "file", "digests", "head", "run_header", "clock")
 CLOCK_MAX_GAP = 0.10
 CLOCK_MAX_BOOST_GAP = 0.25
+CLOCK_EDGE = 1e-9  # a gap of exactly the limit must not read as over it through float error
 BOOST_NOTE_SHARE = 0.10
 CLOCK_REQUIRED = ("fastest_ghz", "boosted_share")
 CLOCK_RANGE = {
@@ -113,7 +114,12 @@ def parse(path: str) -> tuple[list[Row], list[str]]:
             clock, why = read_clock(line[len("CLOCK ") :])
             if clock is None:
                 problems.append(f"{path}: CLOCK line {why}")
-            for row in runs[page_first:] if clock else []:
+            page_runs = runs[page_first:] if clock else []
+            if len({r["arm"] for r in page_runs}) > 1:
+                problems.append(
+                    f"{path}: CLOCK line after a page with more than one arm, one line cannot describe both"
+                )
+            for row in page_runs:
                 row["clock"] = clock
         elif line.startswith("DIGEST "):
             m = re.match(r"DIGEST tick=(\d+) (\S+)", line)
@@ -395,6 +401,11 @@ def native_reasons(runs: list[Row]) -> list[str]:
     bad: list[str] = []
     if len(native) != len(runs):
         bad.append("native and web rows are mixed; decide them separately")
+    systems = sorted({r["head"].get("os", "?") for r in native})
+    if len(systems) > 1:
+        bad.append(f"native rows come from more than one os {systems}; decide each machine separately")
+    if any(r["build"] == "none" for r in native):
+        bad.append("native rows with build is none are editor captures, not an export")
     qualities = sorted({r["quality_used"] for r in native})
     if len(qualities) > 1:
         bad.append(f"native rows mix quality_used {qualities}; decide each forced quality separately")
@@ -477,7 +488,7 @@ def compare(
     guards["refusal_streak_max"] = _limit_guard(
         w.worst("refusal_streak_max", high=True), args.max_refusal_streak, below=True
     )
-    guards["job_ms.p99"] = job_p99_guard(w, args.max_job_p99, load == "team")
+    guards["job_ms.p99"] = job_p99_guard(w, args.max_job_p99, load in ("team", "late_game_3v3"))
     tolerance = args.tick_rate_tolerance
     inline = groups[(load, "threads", "inline")].med("tick_rate")
     floor = TICK_RATE_REFERENCE if tolerance is None else max(inline - tolerance, TICK_RATE_REFERENCE)
@@ -503,7 +514,7 @@ def cadence_reasons(runs: list[Row]) -> list[str]:
 
 
 def probe_reasons(runs: list[Row]) -> list[str]:
-    files = sorted({_where(r["file"]) for r in runs if r.get("trace") or r.get("sound") == "off"})
+    files = sorted({_where(r["file"]) for r in runs if r.get("trace", "off") != "off" or r.get("sound") == "off"})
     return [f"{f}: trace or sound=off rows are diagnostic, report-only" for f in files]
 
 
@@ -526,7 +537,7 @@ def _clock_gaps(ghz: float, share: float, ref_ghz: float, ref_share: float) -> t
 
 
 def _clock_limits_hit(gaps: tuple[float, float]) -> bool:
-    return gaps[0] > CLOCK_MAX_GAP or gaps[1] > CLOCK_MAX_BOOST_GAP
+    return gaps[0] > CLOCK_MAX_GAP + CLOCK_EDGE or gaps[1] > CLOCK_MAX_BOOST_GAP + CLOCK_EDGE
 
 
 def _pair_clock_problem(name: str, wrows: list[Row], brows: list[Row]) -> str | None:
@@ -553,9 +564,9 @@ def _boost_notes(groups: Groups) -> list[str]:
     notes: list[str] = []
     for load in (*GOAL, "late_game_3v3"):
         rows = _clock_rows(groups.get((load, "threads", "worker")))
-        if rows and (share := _clock_mean(rows, "boosted_share")) > BOOST_NOTE_SHARE:
+        if rows and (share := max(c["boosted_share"] for c in rows)) > BOOST_NOTE_SHARE:
             notes.append(
-                f"CLOCK BOOSTED {load} threads/worker: boosted share {share:.2f}, fastest core "
+                f"CLOCK BOOSTED {load} threads/worker: boosted share {share:.2f} (worst row), fastest core "
                 f"{_clock_mean(rows, 'fastest_ghz'):.2f} GHz; the job p99 and pace guards may pass on the boost "
                 "alone, while players without the boost run slower"
             )
@@ -609,9 +620,13 @@ def verdict_lines(groups: Groups, args: argparse.Namespace, native: bool = False
         tax = f"{groups[(load, 'nothreads', 'inline')].med('cpu_ms.p95') / threaded:.3f}" if threaded else "n/a"
         out.append(f"  tax (nothreads inline / threaded inline, cpu_ms.p95): {tax}")
     if LATE_WORKER in groups:
-        ok, txt = job_p99_guard(groups[LATE_WORKER], args.max_job_p99, True)
-        out.append(f"  guard job_ms.p99 late_game_3v3: {'ok' if ok else 'FAIL'} ({txt})")
-        go &= ok
+        gain, spread, guards = compare(groups, "late_game_3v3", ("late_game_3v3", "threads", "inline"), args)
+        out.append(
+            f"late_game_3v3 vs threads inline: gain {gain:.3f} ms, spread {spread:.3f} ms, "
+            "gain reported, not required; the no-harm guards must pass"
+        )
+        out += [f"  guard {k}: {'ok' if good else 'FAIL'} ({txt})" for k, (good, txt) in guards.items()]
+        go &= all(g[0] for g in guards.values())
     if go:
         return "GO", out
     park = False
@@ -636,7 +651,7 @@ def clock_table(runs: list[Row]) -> None:
     if not any("clock" in r for r in runs):
         return
     print(
-        "clock: load | export | arm | pages with clock | fastest-core GHz | boosted share | "
+        "clock: load | export | arm | rows with clock | fastest-core GHz | boosted share | "
         "job Minstr/tick | main Minstr/frame | main Minstr/tick"
     )
     for (load, exp, arm), g in sorted(_table_groups(runs).items()):

@@ -527,10 +527,10 @@ func test_defence_skips_unit_killed_by_fire_this_tick(runner) -> bool:
 	var far: int = sim.spawn(2, Vector2(16.5, 10.5), "usa_tank")
 	sim._entities[near].hp = 1
 	var tank: int = sim.spawn(1, Vector2(12.5, 14.5), "usa_tank")
-	runner.check(Fixture.send(sim, {"type": "attack", "entity_ids": [tank], "target_id": near}).ok, "DF19 attack accepted")
+	runner.check(Fixture.send(sim, {"type": "attack", "entity_ids": [tank], "target_id": near}).ok, "DF20 attack accepted")
 	sim.step()
 	var events: Array = sim.snapshot().combat_events
-	runner.check(events.any(func(e: Dictionary) -> bool: return e.type == "death" and e.object_id == near), "DF19 setup: the near tank dies in the friendly tank's fire")
+	runner.check(events.any(func(e: Dictionary) -> bool: return e.type == "death" and e.object_id == near), "DF20 setup: the near tank dies in the friendly tank's fire")
 	var shots: Array = _shots(sim, battery)
-	runner.check(sim._buildings[battery].combat.target_id == far and shots.size() == 1 and shots[0].target_id == far, "DF19 the battery picks the far tank and shoots only it, got %s" % [shots])
+	runner.check(sim._buildings[battery].combat.target_id == far and shots.size() == 1 and shots[0].target_id == far, "DF20 the battery picks the far tank and shoots only it, got %s" % [shots])
 	return true

@@ -163,7 +163,7 @@ func _probe(cause: String, arms: PackedStringArray, loads: PackedStringArray, de
 				BenchFaults.arm(driver, cause)
 				# After arming: the pump swap's stop and start and the handshake are not detection time.
 				injected = Time.get_ticks_msec()
-		driver.step()
+		if not (swapped and injected < 0): driver.step() # drain() alone polls the swapped pump's start, or a dead thread is joined before it is armed
 		driver.drain()
 		if injected >= 0 and BenchFaults.settled(cause, driver.failure(), Time.get_ticks_msec() - injected): break
 	var ms: int = Time.get_ticks_msec() - injected if injected >= 0 else 0
