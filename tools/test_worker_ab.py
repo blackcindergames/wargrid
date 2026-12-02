@@ -529,6 +529,15 @@ class WorkerAbTest(unittest.TestCase):
         self.assertTrue(all("not isolated" in line for line in notes), notes)
         self.assertIn("VERDICT GO", _run("decide", str(self.root)))
 
+    def test_report_prints_catch_up_counters_and_never_guards_on_them(self) -> None:
+        _write(self.root, worker={"catch_up_waits": 4, "catch_up_timeouts": 9, "catch_up_wait_max_ms": 31})
+        text = _run("report", str(self.root))
+        self.assertIn("catch-up rule fired (n, timeouts, max wait ms)", text)
+        self.assertIn("4 [0], 9 [0], 31 [0]", text)
+        self.assertIn("VERDICT GO", _run("decide", str(self.root)))
+        _write(self.root)
+        self.assertIn("n/a, n/a, n/a", _run("report", str(self.root)))
+
     def test_report_prints_depth_at_cap_share(self) -> None:
         _write(self.root, worker={"depth_at_cap_share": 0.004})
         text = _run("report", str(self.root))

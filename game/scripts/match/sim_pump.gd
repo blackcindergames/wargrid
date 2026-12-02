@@ -16,6 +16,11 @@ const STALL_FRAMES: int = 90
 const STALL_MSEC: int = 3000
 const WAIT_MSEC: int = 5000
 const TIMING_CAP: int = 4000
+# One tick: a catch-up drain waits this long for the worker, then shows what is published.
+const CATCH_UP_WAIT_USEC: int = 33333
+const HITCH_MSEC: int = 50
+# A hitch arms this drain and the next, which covers the two-step frame the wait itself can cause.
+const HITCH_DRAINS: int = 2
 
 class Job:
 	var commands: Array[Dictionary] = []
@@ -114,6 +119,11 @@ var _stall_frame: int = 0
 var _stall_msec: int = 0
 var _last_refusal_frame: int = -2
 var _stats: Dictionary = _zero_stats()
+# Main only: physics frames that posted since the last drain, and the hitch gate's state.
+var _step_posts: int = 0
+var _post_frame: int = -1
+var _drained_msec: int = -1
+var _hitch_drains: int = 0
 # Worker only: the running job's clock stamps, then (under _mutex) the published jobs not yet drained.
 var _timing: Dictionary = {}
 var _unread: Array[Dictionary] = []
@@ -189,6 +199,7 @@ func drain() -> Array[Note]:
 	_poll_start()
 	# An abandoned worker's late note stays in the abandoned pump, which nothing reads again.
 	if _abandoned: return []
+	_catch_up()
 	_mutex.lock()
 	var notes: Array[Note] = _notes
 	_notes = []
@@ -209,6 +220,29 @@ func drain() -> Array[Note]:
 	if not marker.is_empty(): _fail(marker)
 	else: _watch(notes.size(), unpublished)
 	return notes
+
+# After a real hitch the frame owes several ticks; showing them all keeps the screen within the in-flight tick, as inline does.
+func _catch_up() -> void:
+	if _mode != "worker": return
+	var now: int = clock.call()
+	var steps: int = _step_posts
+	_step_posts = 0
+	if _drained_msec >= 0 and now - _drained_msec >= HITCH_MSEC: _hitch_drains = HITCH_DRAINS
+	var due: bool = _hitch_drains > 0 and steps >= 2 and not _stopped
+	_hitch_drains = maxi(0, _hitch_drains - 1)
+	_drained_msec = now + (_wait_published() if due else 0)
+
+# Returns the real milliseconds waited, so the wait itself is never read as the next hitch.
+func _wait_published() -> int:
+	_stats.catch_up_waits += 1
+	if not busy(): return 0
+	var began: int = Time.get_ticks_usec()
+	var deadline: int = began + CATCH_UP_WAIT_USEC
+	while busy() and Time.get_ticks_usec() < deadline: OS.delay_usec(200)
+	var waited: int = int((Time.get_ticks_usec() - began) / 1000.0)
+	_stats.catch_up_wait_max = maxi(_stats.catch_up_wait_max, waited)
+	if busy(): _stats.catch_up_timeouts += 1
+	return waited
 
 func current() -> Slot:
 	return _current
@@ -276,7 +310,7 @@ func _set_failure(reason: String) -> void:
 	if _failure.is_empty(): _failure = reason
 
 static func _zero_stats() -> Dictionary:
-	return {"accepted": 0, "room_refusals": 0, "streak": 0, "streak_max": 0, "depth_max": 0, "cap_hits": 0, "wait_count": 0, "wait_total": 0, "wait_max": 0, "jobs": []}
+	return {"accepted": 0, "room_refusals": 0, "streak": 0, "streak_max": 0, "depth_max": 0, "cap_hits": 0, "wait_count": 0, "wait_total": 0, "wait_max": 0, "catch_up_waits": 0, "catch_up_timeouts": 0, "catch_up_wait_max": 0, "jobs": []}
 
 func _cap() -> int:
 	return _cap_test if _cap_test > 0 else MAX_QUEUED
@@ -331,6 +365,9 @@ func queue_stats() -> Dictionary:
 		"main_wait_count": _stats.wait_count,
 		"main_wait_total_ms": _stats.wait_total,
 		"main_wait_max_ms": _stats.wait_max,
+		"catch_up_waits": _stats.catch_up_waits,
+		"catch_up_timeouts": _stats.catch_up_timeouts,
+		"catch_up_wait_max_ms": _stats.catch_up_wait_max,
 		"jobs": _stats.jobs.duplicate(),
 	}
 
@@ -545,10 +582,17 @@ func _post_queued(job: Job) -> bool:
 	if not room: return false
 	_work.post()
 	_stats.accepted += 1
+	_count_step_post()
 	_stats.depth_max = maxi(_stats.depth_max, depth)
 	if depth == _cap(): _stats.cap_hits += 1
 	if depth == 1: _set_stall_clock()
 	return true
+
+func _count_step_post() -> void:
+	var frame: int = frame_source.call()
+	if frame == _post_frame: return
+	_post_frame = frame
+	_step_posts += 1
 
 # Main blocks here, so the worker is the only other thread and the queue holds at most this one query.
 func _query_worker(job: Job) -> Note:

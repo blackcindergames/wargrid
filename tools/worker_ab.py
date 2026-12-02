@@ -534,17 +534,20 @@ def table(runs: list[Row]) -> None:
         )
     print(
         "worker: load | export | job p50/p95/max | handoff p50/p95 | age p50/p95/max | refusal streak max | "
-        "depth at cap share | main waits (n, max ms)"
+        "depth at cap share | main waits (n, max ms) | catch-up rule fired (n, timeouts, max wait ms) (report-only)"
     )
     for (load, exp, arm), g in sorted(groups.items()):
         if arm != "worker":
             continue
         waits = f"{g.fmt('main_wait_count', 0)}, {g.fmt('main_wait_max_ms', 0)}"
+        catch_up = ", ".join(
+            g.fmt(k, 0, "n/a") for k in ("catch_up_waits", "catch_up_timeouts", "catch_up_wait_max_ms")
+        )
         print(
             f"{load} | {exp} | {g.fmt('job_ms.p50')} / {g.fmt('job_ms.p95')} / {g.fmt('job_ms.max')} | "
             f"{g.fmt('handoff_ms.p50')} / {g.fmt('handoff_ms.p95')} | "
             f"{g.fmt('age_ms.p50')} / {g.fmt('age_ms.p95')} / {g.fmt('age_ms.max')} | {g.fmt('refusal_streak_max', 0)} | "
-            f"{g.fmt('depth_at_cap_share', 4)} | {waits}"
+            f"{g.fmt('depth_at_cap_share', 4)} | {waits} | {catch_up}"
         )
 
 
