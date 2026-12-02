@@ -1,6 +1,6 @@
 """Worker-thread A/B extractor, from the spike's. usage: worker_ab.py decide|report [guards] PATH...
 
-Reads the match bench's logs (WORKER RUN, DIGEST lines). Folders give their web-*.log and *bench*.log, not
+Reads the match bench's logs (WORKER RUN, DIGEST lines, and a page's optional CLOCK line from the Deck runner). Folders give their web-*.log and *bench*.log, not
 recursive. Rows with web=false are native (Deck desktop build): decide judges them against the threaded inline arm
 only, on one forced quality per run of the tool, and they skip the isolation rule (no cross-origin isolation off Web).
 The refusal, refusal-streak, worst-pace, job-p99 and tick-rate-tolerance guards are unset by default: their values are
@@ -49,7 +49,18 @@ COUNTS = ("frames", "window_ticks", "depth_max", "room_refusals", "posts_attempt
 SHARES = ("missed_share", "depth_at_cap_share")
 IDENTITY = ("load", "arm", "export", "run", "start_tick", "end_tick", "isolated")
 TIMED = ("job_ms", "age_ms", "handoff_ms")
-ROW_ORIGIN = ("run", "file", "digests", "head", "run_header")
+ROW_ORIGIN = ("run", "file", "digests", "head", "run_header", "clock")
+CLOCK_MAX_GAP = 0.10
+CLOCK_MAX_BOOST_GAP = 0.25
+BOOST_NOTE_SHARE = 0.10
+CLOCK_REQUIRED = ("fastest_ghz", "boosted_share")
+CLOCK_RANGE = {
+    "fastest_ghz": (0.1, 10.0),
+    "boosted_share": (0.0, 1.0),
+    "job_minstr_per_tick": (0.0, 1e6),
+    "main_minstr_per_frame": (0.0, 1e6),
+    "main_minstr_per_tick": (0.0, 1e6),
+}
 CADENCE = {False: "offline", True: "online"}
 
 
@@ -64,13 +75,30 @@ def files_of(paths: Iterable[str]) -> list[str]:
     return out
 
 
+def read_clock(text: str) -> tuple[Row | None, str]:
+    """A CLOCK line's JSON: (clock, "") or (None, why not)."""
+    try:
+        clock = json.loads(text)
+    except ValueError:
+        return None, "unreadable"
+    if not isinstance(clock, dict):
+        return None, "is not an object"
+    for key, (low, high) in CLOCK_RANGE.items():
+        if key not in clock:
+            if key in CLOCK_REQUIRED:
+                return None, f"lacks {key}"
+        elif not _num(clock[key]) or not low <= clock[key] <= high:
+            return None, f"field {key} is {clock[key]!r}"
+    return clock, ""
+
+
 def parse(path: str) -> tuple[list[Row], list[str]]:
     """Returns (runs, problems). A run is the WORKER RUN dict plus its digests and file."""
     runs: list[Row] = []
     problems: list[str] = []
     digests: dict[int, str] = {}
     ended = failed = False
-    page, head, header = 0, {}, None
+    page, head, header, page_first = 0, {}, None, 0
     for line in Path(path).read_text(errors="replace").splitlines():
         if line.startswith("RUN "):
             digests = {}
@@ -80,6 +108,13 @@ def parse(path: str) -> tuple[list[Row], list[str]]:
             if page and not (ended or failed):
                 problems.append(f"{path}: page {page} has no WORKER BENCH DONE line")
             page, head, ended, failed = page + 1, dict(re.findall(r"\b(os|export|load)=(\S+)", line)), False, False
+            page_first = len(runs)
+        elif line.startswith("CLOCK "):
+            clock, why = read_clock(line[len("CLOCK ") :])
+            if clock is None:
+                problems.append(f"{path}: CLOCK line {why}")
+            for row in runs[page_first:] if clock else []:
+                row["clock"] = clock
         elif line.startswith("DIGEST "):
             m = re.match(r"DIGEST tick=(\d+) (\S+)", line)
             if m:
@@ -472,6 +507,83 @@ def probe_reasons(runs: list[Row]) -> list[str]:
     return [f"{f}: trace or sound=off rows are diagnostic, report-only" for f in files]
 
 
+def _clock_mean(clocks: list[Row], key: str) -> float:
+    return statistics.mean(c[key] for c in clocks)
+
+
+def _clock_pairs(groups: Groups, native: bool) -> Iterable[tuple[str, tuple[str, str, str], tuple[str, str, str]]]:
+    for load in sorted({k[0] for k in groups}):
+        worker = (load, "threads", "worker")
+        if worker not in groups or (native and load not in NATIVE_LOADS):
+            continue
+        for exp in ("threads",) if native or load not in GOAL else ("threads", "nothreads"):
+            if (base := (load, exp, "inline")) in groups:
+                yield f"{load} threads/worker vs {exp}/inline", worker, base
+
+
+def _clock_gaps(ghz: float, share: float, ref_ghz: float, ref_share: float) -> tuple[float, float]:
+    return abs(ghz - ref_ghz) / min(ghz, ref_ghz), abs(share - ref_share)
+
+
+def _clock_limits_hit(gaps: tuple[float, float]) -> bool:
+    return gaps[0] > CLOCK_MAX_GAP or gaps[1] > CLOCK_MAX_BOOST_GAP
+
+
+def _pair_clock_problem(name: str, wrows: list[Row], brows: list[Row]) -> str | None:
+    w, b = _clock_mean(wrows, "fastest_ghz"), _clock_mean(brows, "fastest_ghz")
+    ws, bs = _clock_mean(wrows, "boosted_share"), _clock_mean(brows, "boosted_share")
+    limits = f"limits {CLOCK_MAX_GAP:.0%} and {CLOCK_MAX_BOOST_GAP}"
+    if _clock_limits_hit(gaps := _clock_gaps(w, ws, b, bs)):
+        return (
+            f"{name}: fastest-core clock {w:.2f} vs {b:.2f} GHz ({gaps[0]:.0%}), boosted share {ws:.2f} vs {bs:.2f}, "
+            f"the arms ran at different clocks ({limits})"
+        )
+    for rows, ref, ref_share in ((wrows, b, bs), (brows, w, ws)):
+        for c in rows:
+            if _clock_limits_hit(_clock_gaps(c["fastest_ghz"], c["boosted_share"], ref, ref_share)):
+                return (
+                    f"{name}: one row ran at {c['fastest_ghz']:.2f} GHz (boosted share {c['boosted_share']:.2f}) "
+                    f"against the other arm's mean {ref:.2f} GHz ({ref_share:.2f}), a row ran at a different clock "
+                    f"({limits})"
+                )
+    return None
+
+
+def _boost_notes(groups: Groups) -> list[str]:
+    notes: list[str] = []
+    for load in (*GOAL, "late_game_3v3"):
+        rows = _clock_rows(groups.get((load, "threads", "worker")))
+        if rows and (share := _clock_mean(rows, "boosted_share")) > BOOST_NOTE_SHARE:
+            notes.append(
+                f"CLOCK BOOSTED {load} threads/worker: boosted share {share:.2f}, fastest core "
+                f"{_clock_mean(rows, 'fastest_ghz'):.2f} GHz; the job p99 and pace guards may pass on the boost "
+                "alone, while players without the boost run slower"
+            )
+    return notes
+
+
+def _clock_rows(g: Group | None) -> list[Row]:
+    return [r["clock"] for r in g.runs if "clock" in r] if g else []
+
+
+def clock_findings(groups: Groups, native: bool) -> tuple[list[str], list[str]]:
+    """Returns (reasons, notes). Once any row has clock data, each judged pair needs it on every row of both arms."""
+    if not any("clock" in r for g in groups.values() for r in g.runs):
+        return [], []
+    reasons: list[str] = []
+    for name, wk, bk in _clock_pairs(groups, native):
+        short = [
+            f"{key[2]} {len(_clock_rows(groups[key]))} of {len(groups[key].runs)} rows"
+            for key in (wk, bk)
+            if len(_clock_rows(groups[key])) < len(groups[key].runs)
+        ]
+        if short:
+            reasons.append(f"CLOCK MISSING {name}: clock data on " + ", ".join(short))
+        elif problem := _pair_clock_problem(name, _clock_rows(groups[wk]), _clock_rows(groups[bk])):
+            reasons.append(f"CLOCK MISMATCH {problem}")
+    return reasons, _boost_notes(groups)
+
+
 def verdict_lines(groups: Groups, args: argparse.Namespace, native: bool = False) -> tuple[str, list[str]]:
     out: list[str] = []
     go = True
@@ -511,12 +623,32 @@ def verdict_lines(groups: Groups, args: argparse.Namespace, native: bool = False
     return ("PARK" if park else "DROP"), out
 
 
-def table(runs: list[Row]) -> None:
+def _table_groups(runs: list[Row]) -> Groups:
     groups: Groups = {}
     for online in (False, True):
         part = [r for r in runs if _online(r) == online]
         for (load, exp, arm), g in group_runs(part).items():
             groups[(_cadence_name(load, online, runs), exp, arm)] = g
+    return groups
+
+
+def clock_table(runs: list[Row]) -> None:
+    if not any("clock" in r for r in runs):
+        return
+    print(
+        "clock: load | export | arm | pages with clock | fastest-core GHz | boosted share | "
+        "job Minstr/tick | main Minstr/frame | main Minstr/tick"
+    )
+    for (load, exp, arm), g in sorted(_table_groups(runs).items()):
+        print(
+            f"{load} | {exp} | {arm} | {len(g.vals('clock.fastest_ghz'))} | {g.fmt('clock.fastest_ghz')} | "
+            f"{g.fmt('clock.boosted_share')} | {g.fmt('clock.job_minstr_per_tick')} | "
+            f"{g.fmt('clock.main_minstr_per_frame')} | {g.fmt('clock.main_minstr_per_tick')}"
+        )
+
+
+def table(runs: list[Row]) -> None:
+    groups = _table_groups(runs)
     print(
         "load | export | arm | n | cpu p95 | cpu p99 | cpu max | missed_share | main_per_tick | tick_rate | "
         "worst 2s tps | depth_max | room_refusals | frame p50/p95/p99/max (report-only) | isolated | "
@@ -595,26 +727,32 @@ def main(argv: list[str]) -> int:
     reasons += native_reasons(runs)
     native = any(_native(r) for r in runs)
     groups = group_runs([r for r in runs if not _online(r)])
+    clock_bad, clock_notes = clock_findings(groups, native)
     if args.mode == "report":
         print("REPORT ONLY")
         for note in reasons + not_isolated(runs):
             print("NOTE", note)
-        for line in digest_notes(runs)[0] + refuter_lines(runs):
+        for line in digest_notes(runs)[0] + refuter_lines(runs) + clock_notes:
+            print(line)
+        for line in clock_bad:
             print(line)
         if runs:
             table(runs)
+            clock_table(runs)
         print("AB DONE")
         return 0
     reasons += run_requirements(groups, args, native) + cadence_reasons(runs) + probe_reasons(runs)
+    reasons += clock_bad
     if not reasons:
         reasons = [f"{x} (not isolated)" for x in not_isolated(runs)]
-    for line in digest_notes(runs)[0] + refuter_lines(runs):
+    for line in digest_notes(runs)[0] + refuter_lines(runs) + clock_notes:
         print(line)
     if reasons:
         print(f"{NO_VERDICT}: " + "; ".join(reasons))
         print("AB DONE")
         return 0
     table(runs)
+    clock_table(runs)
     verdict, lines = verdict_lines(groups, args, native)
     print("\n".join(lines))
     if native:

@@ -5,6 +5,7 @@ import re
 import sys
 import tempfile
 import unittest
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -31,7 +32,9 @@ def _row(load: str, export: str, arm: str, i: int, p95: float, **kw: Any) -> dic
     return row
 
 
-def _page(rows: list[dict[str, Any]], *, digest: str = "aa", end: str = "WORKER BENCH DONE") -> str:
+def _page(
+    rows: list[dict[str, Any]], *, digest: str = "aa", end: str = "WORKER BENCH DONE", clock: str | None = None
+) -> str:
     os_name = "Web" if rows and rows[0].get("web") else "Linux"
     export = rows[0]["export"] if rows else "threads"
     loads = ",".join(dict.fromkeys(r["load"] for r in rows))
@@ -41,7 +44,7 @@ def _page(rows: list[dict[str, Any]], *, digest: str = "aa", end: str = "WORKER 
         step = 30 if r.get("online_cadence") else 300
         lines += [f"DIGEST tick={t} {digest}{t}" for t in range(r["start_tick"], r["end_tick"] + 1, step)]
         lines.append("WORKER RUN " + json.dumps(r))
-    return "\n".join([*lines, end]) + "\n"
+    return "\n".join([*lines, end, *([clock] if clock else [])]) + "\n"
 
 
 def _write(
@@ -695,6 +698,227 @@ class NativeDecideTest(unittest.TestCase):
         text = _run("decide", str(self.root))
         self.assertNotIn("VERDICT GO", text)
         self.assertIn("team vs nothreads inline: gain", text)
+
+
+def _clock(ghz: float, boosted: float = 0.0, **extra: float) -> dict[str, float]:
+    return {"fastest_ghz": ghz, "boosted_share": boosted, **extra}
+
+
+def _clocked(root: Path, clocks: Mapping[tuple[str, str], Mapping[str, Any] | str]) -> None:
+    """Rewrites each written log as one page per (export, arm), the way the Deck captures them, with a CLOCK line."""
+    for path in sorted(root.glob("web-*.log")):
+        rows = [
+            json.loads(line[len("WORKER RUN ") :])
+            for line in path.read_text().splitlines()
+            if line.startswith("WORKER RUN ")
+        ]
+        path.unlink()
+        for key in sorted({(r["export"], r["arm"]) for r in rows}):
+            mine = [r for r in rows if (r["export"], r["arm"]) == key]
+            clock = clocks.get(key)
+            line = None if clock is None else clock if isinstance(clock, str) else "CLOCK " + json.dumps(clock)
+            (root / f"web-{mine[0]['load']}-{key[0]}-{key[1]}.log").write_text(_page(mine, clock=line))
+
+
+def _web_clocked(
+    root: Path, inline: dict[str, Any], worker: dict[str, Any] | str, nothreads: dict[str, Any] | None = None
+) -> None:
+    for stale in root.glob("web-*.log"):
+        stale.unlink()
+    _write(root, common={"quality_used": "high"}, web=True)
+    _clocked(
+        root,
+        {("threads", "inline"): inline, ("threads", "worker"): worker, ("nothreads", "inline"): nothreads or inline},
+    )
+
+
+class ClockRuleTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+
+    def test_comparable_clocks_decide_as_before(self) -> None:
+        _web_clocked(self.root, _clock(2.59, 0.12), _clock(2.45, 0.01))
+        text = _run("decide", str(self.root))
+        self.assertIn("VERDICT GO", text)
+        self.assertNotIn("CLOCK MISMATCH", text)
+
+    def test_a_clock_gap_over_ten_percent_is_no_verdict_naming_the_pair(self) -> None:
+        _web_clocked(self.root, _clock(2.46, 0.02), _clock(3.32, 0.72))
+        text = _run("decide", str(self.root))
+        self.assertIn("NO VERDICT", text)
+        self.assertNotIn("VERDICT GO", text)
+        self.assertIn("team threads/worker vs threads/inline: fastest-core clock 3.32 vs 2.46 GHz", text)
+        self.assertIn("boosted share 0.72 vs 0.02", text)
+        self.assertTrue(text.rstrip().endswith("AB DONE"))
+
+    def test_the_ten_percent_line_is_inclusive_on_the_passing_side(self) -> None:
+        _web_clocked(self.root, _clock(2.0), _clock(2.19))
+        self.assertIn("VERDICT GO", _run("decide", str(self.root)))
+        _web_clocked(self.root, _clock(2.0), _clock(2.21))
+        self.assertIn("NO VERDICT", _run("decide", str(self.root)))
+
+    def test_a_boosted_share_gap_over_a_quarter_is_no_verdict_even_at_equal_clocks(self) -> None:
+        _web_clocked(self.root, _clock(3.2, 0.40), _clock(3.3, 0.74))
+        text = _run("decide", str(self.root))
+        self.assertIn("NO VERDICT", text)
+        self.assertIn("boosted share 0.74 vs 0.40", text)
+        _web_clocked(self.root, _clock(3.2, 0.50), _clock(3.3, 0.75))
+        self.assertIn("VERDICT GO", _run("decide", str(self.root)))
+
+    def test_the_nothreads_baseline_is_a_compared_pair_too(self) -> None:
+        _web_clocked(self.root, _clock(2.5), _clock(2.5), nothreads=_clock(3.4, 0.9))
+        text = _run("decide", str(self.root))
+        self.assertIn("NO VERDICT", text)
+        self.assertIn("threads/worker vs nothreads/inline", text)
+
+    def test_clocks_are_means_over_the_arms_rows(self) -> None:
+        _web_clocked(self.root, _clock(2.5), _clock(2.5))
+        extra = [
+            _row("team", "threads", "worker", i, 5.0 + i / 10, web=True, sim_mode="worker", start_handshake_ms=40.0)
+            for i in (7, 8, 9)
+        ]
+        (self.root / "web-team-more.log").write_text(_page(extra, clock="CLOCK " + json.dumps(_clock(3.3))))
+        text = _run("decide", str(self.root))
+        self.assertIn("NO VERDICT", text)
+        self.assertIn("fastest-core clock 2.90 vs 2.50 GHz", text)
+
+    def test_rows_without_clock_data_behave_as_today(self) -> None:
+        _write(self.root, common={"quality_used": "high"}, web=True)
+        text = _run("decide", str(self.root))
+        self.assertIn("VERDICT GO", text)
+        self.assertNotIn("CLOCK", text)
+        self.assertNotIn("Minstr", _run("report", str(self.root)))
+
+    def test_clock_data_on_one_arm_only_is_no_verdict_and_says_so(self) -> None:
+        _write(self.root, common={"quality_used": "high"}, web=True)
+        _clocked(self.root, {("threads", "worker"): _clock(3.3, 0.7)})
+        text = _run("decide", str(self.root))
+        self.assertIn("NO VERDICT", text)
+        self.assertNotIn("VERDICT GO", text)
+        self.assertIn("CLOCK MISSING team threads/worker vs threads/inline: clock data on inline 0 of 3 rows", text)
+
+    def test_a_page_without_its_clock_line_among_clocked_pages_is_no_verdict(self) -> None:
+        _web_clocked(self.root, _clock(2.5), _clock(2.5))
+        rows = [
+            _row("team", "threads", "worker", i, 5.0 + i / 10, web=True, sim_mode="worker", start_handshake_ms=40.0)
+            for i in (7, 8, 9)
+        ]
+        (self.root / "web-team-failed-clock.log").write_text(_page(rows))
+        text = _run("decide", str(self.root))
+        self.assertIn("NO VERDICT", text)
+        self.assertIn("CLOCK MISSING team threads/worker vs threads/inline: clock data on worker 3 of 6 rows", text)
+
+    def test_the_nothreads_pair_is_judged_on_the_goal_loads_only(self) -> None:
+        _write(self.root, loads={**BASE, "hordes300": 20.0}, common={"quality_used": "high"}, web=True)
+        clocks = {
+            ("threads", "inline"): _clock(2.5),
+            ("threads", "worker"): _clock(2.5),
+            ("nothreads", "inline"): _clock(2.5),
+        }
+        _clocked(self.root, clocks)
+        hordes = self.root / "web-hordes300-nothreads-inline.log"
+        hordes.write_text(hordes.read_text().replace(json.dumps(_clock(2.5)), json.dumps(_clock(3.4, 0.9))))
+        text = _run("decide", str(self.root))
+        self.assertNotIn("CLOCK MISMATCH", text)
+        self.assertIn("VERDICT GO", text)
+        self.assertIn("hordes300", text)
+
+    def test_one_partly_boosted_row_is_no_verdict_although_the_means_agree(self) -> None:
+        _web_clocked(self.root, _clock(2.6, 0.0), _clock(2.5))
+        worker = self.root / "web-team-threads-worker.log"
+        rows = [
+            json.loads(x[len("WORKER RUN ") :]) for x in worker.read_text().splitlines() if x.startswith("WORKER RUN ")
+        ]
+        worker.unlink()
+        for row, clock in zip(rows, (_clock(2.42), _clock(2.42), _clock(3.45, 0.7)), strict=True):
+            (self.root / f"web-team-worker-{row['run']}.log").write_text(
+                _page([row], clock="CLOCK " + json.dumps(clock))
+            )
+        text = _run("decide", str(self.root))
+        self.assertIn("NO VERDICT", text)
+        self.assertIn("CLOCK MISMATCH team threads/worker vs threads/inline: one row ran at 3.45 GHz", text)
+
+    def test_a_boosted_worker_on_a_goal_load_prints_a_note_even_at_matching_clocks(self) -> None:
+        _web_clocked(self.root, _clock(3.3, 0.7), _clock(3.3, 0.7))
+        text = _run("decide", str(self.root))
+        self.assertIn("VERDICT GO", text)
+        self.assertIn("CLOCK BOOSTED team threads/worker: boosted share 0.70", text)
+        _web_clocked(self.root, _clock(2.5), _clock(2.5))
+        self.assertNotIn("CLOCK BOOSTED", _run("decide", str(self.root)))
+
+    def test_report_names_the_mismatch_without_failing_the_check_greps(self) -> None:
+        _web_clocked(self.root, _clock(2.46, 0.02), _clock(3.32, 0.72))
+        text = _run("report", str(self.root))
+        self.assertIn("CLOCK MISMATCH team threads/worker vs threads/inline", text)
+        self.assertNotIn("NOTE", text.replace("not isolated", ""))
+        self.assertNotIn("NO VERDICT", text)
+
+    def test_instructions_per_tick_and_frame_are_printed_when_present(self) -> None:
+        perf = {"job_minstr_per_tick": 31.3, "main_minstr_per_frame": 18.1, "main_minstr_per_tick": 77.5}
+        _web_clocked(self.root, _clock(2.5, 0.0, **perf), _clock(2.5, 0.0, **perf))
+        text = _run("report", str(self.root))
+        self.assertIn("Minstr", text)
+        self.assertIn("31.30", text)
+        self.assertIn("18.10", text)
+        self.assertIn("77.50", text)
+        self.assertIn("2.50", text)
+
+    def test_an_unreadable_or_absurd_clock_line_is_named(self) -> None:
+        for bad in (
+            "CLOCK {nope",
+            'CLOCK {"fastest_ghz": 0, "boosted_share": 0}',
+            'CLOCK {"fastest_ghz": 2.5, "boosted_share": 1.5}',
+            'CLOCK {"fastest_ghz": 2.5}',
+            'CLOCK {"fastest_ghz": 2.5, "boosted_share": 0, "job_minstr_per_tick": -1}',
+        ):
+            with self.subTest(bad=bad):
+                _web_clocked(self.root, _clock(2.5), bad)
+                text = _run("decide", str(self.root))
+                self.assertIn("NO VERDICT", text)
+                self.assertIn("CLOCK line", text)
+
+    def test_the_clock_does_not_hide_a_copied_capture(self) -> None:
+        _web_clocked(self.root, _clock(2.5), _clock(2.5))
+        lines = (self.root / "web-team-threads-worker.log").read_text().splitlines()
+        copy = "\n".join([*lines[:-1], "CLOCK " + json.dumps(_clock(2.6))]) + "\n"
+        (self.root / "web-team-copy.log").write_text(copy)
+        self.assertIn("a copied capture", _run("decide", str(self.root)))
+
+    def test_two_pages_in_one_file_keep_their_own_clock(self) -> None:
+        first = _page([_row("team", "threads", "inline", 1, 9.0)], clock="CLOCK " + json.dumps(_clock(2.4)))
+        second = _page([_row("team", "threads", "inline", 2, 9.1)], clock="CLOCK " + json.dumps(_clock(3.4)))
+        path = self.root / "web-two.log"
+        path.write_text(first + second)
+        runs, problems = worker_ab.parse(str(path))
+        self.assertEqual(problems, [])
+        self.assertEqual([r["clock"]["fastest_ghz"] for r in runs], [2.4, 3.4])
+
+    def test_native_pairs_are_compared_too(self) -> None:
+        _write_native(self.root)
+        _clocked(self.root, {("threads", "inline"): _clock(2.42), ("threads", "worker"): _clock(3.5, 1.0)})
+        text = _run("decide", "--max-job-p99", "33.3", str(self.root))
+        self.assertIn("NO VERDICT", text)
+        self.assertIn("team threads/worker vs threads/inline", text)
+        self.assertIn("late_game_3v3 threads/worker vs threads/inline", text)
+
+    def test_native_hordes300_is_report_only_for_the_clock_too(self) -> None:
+        _write_native(self.root)
+        rows = [
+            _row("hordes300", "threads", a, 1, 30.0, web=False, isolated=False, quality_param="high")
+            for a in ("inline", "worker")
+        ]
+        clocks = {("threads", "inline"): _clock(2.42), ("threads", "worker"): _clock(2.43)}
+        _clocked(self.root, clocks)
+        for arm, ghz in (("inline", 2.42), ("worker", 3.5)):
+            mine = [r for r in rows if r["arm"] == arm]
+            (self.root / f"web-hordes300-{arm}.log").write_text(
+                _page(mine, clock="CLOCK " + json.dumps(_clock(ghz, 1.0 if ghz > 3 else 0.0)))
+            )
+        text = _run("decide", "--max-job-p99", "33.3", str(self.root))
+        self.assertIn("VERDICT GO", text)
+        self.assertNotIn("hordes300 threads/worker vs", text)
 
 
 class SelfTest(unittest.TestCase):
