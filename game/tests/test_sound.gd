@@ -14,7 +14,7 @@ const Fixture = preload("res://tests/combat_fixture.gd")
 const OnlineTests = preload("res://tests/test_online_scene.gd")
 
 func cases() -> Array[Callable]:
-	return [test_catch_up_collects_every_step, test_collect_step_copies, test_stalled_tick_is_collected_once, test_event_accessors_are_live, test_every_weapon_and_kind_has_a_cue, test_cue_by_weapon_then_damage_type, test_tier_picks_weapon, test_shared_weapons_split_by_faction, test_missing_licensed_plays_today, test_licensed_resolves, test_burst_file_holds, test_rifle_burst_plays_once_per_burst, test_splash_weapons_add_impact, test_laser_intercept_cue, test_salvage_pickup_cue, test_death_cues, test_death_uses_previous_snapshot, test_unknown_dead_object_is_skipped, test_limits_and_cap, test_far_shot_takes_no_voice, test_mass_death_batch, test_container_burst, test_placement_and_errors, test_hole_and_site_are_not_placements, test_setup_phase_is_silent, test_stalled_tick_is_silent, test_first_shot_after_restart_is_heard, test_scenes_boot_with_sound, test_bus_layout, test_update_drains_pending, test_click_after_leaving_tree_is_silent, test_silent_player_starts_no_voice]
+	return [test_catch_up_collects_every_step, test_collect_step_copies, test_stalled_tick_is_collected_once, test_event_accessors_are_live, test_every_weapon_and_kind_has_a_cue, test_cue_by_weapon_then_damage_type, test_tier_picks_weapon, test_shared_weapons_split_by_faction, test_missing_licensed_plays_today, test_licensed_resolves, test_burst_file_holds, test_rifle_burst_plays_once_per_burst, test_splash_weapons_add_impact, test_base_alert_waits_for_the_impact, test_laser_intercept_cue, test_salvage_pickup_cue, test_death_cues, test_death_uses_previous_snapshot, test_unknown_dead_object_is_skipped, test_limits_and_cap, test_far_shot_takes_no_voice, test_mass_death_batch, test_container_burst, test_placement_and_errors, test_hole_and_site_are_not_placements, test_setup_phase_is_silent, test_stalled_tick_is_silent, test_first_shot_after_restart_is_heard, test_scenes_boot_with_sound, test_bus_layout, test_update_drains_pending, test_click_after_leaving_tree_is_silent, test_silent_player_starts_no_voice]
 
 func test_catch_up_collects_every_step(runner) -> bool:
 	var suite = OnlineTests.new()
@@ -143,7 +143,7 @@ func test_shared_weapons_split_by_faction(runner) -> bool:
 	var director = _director(state)
 	_feed(director, 1, [_shot(1, 1, 3), _shot(1, 2, 3)])
 	var got: Array = _cues(director.update(state))
-	runner.check(got == ["frc_rifle", "china_cannon", "impact"], "SD14 the director passes the shooter's faction, got %s" % [got])
+	runner.check(got == ["frc_rifle", "china_cannon"], "SD14 the director passes the shooter's faction, got %s" % [got])
 	return true
 
 # Without the licensed files every new cue must sound exactly like the cue it splits off.
@@ -187,16 +187,68 @@ func test_rifle_burst_plays_once_per_burst(runner) -> bool:
 	runner.check(got.size() == 3 and got[0].position == Vector2(5, 5) and got[1].position == Vector2(8, 5) and got[2].position == Vector2(5, 5), "SD8 order A, B, A")
 	return true
 
+func _impact(tick: int, attacker: int, target: int, point: Vector2, there: bool = true) -> Dictionary:
+	return {"type": "impact", "tick": tick, "attacker_id": attacker, "target_id": target, "point": [point.x, point.y], "victims": [{"id": target, "damage": 1}] if there else [], "target_there": there}
+
 func test_splash_weapons_add_impact(runner) -> bool:
-	var state := _state([_unit(1, "usa_tank", 1, Vector2(5, 5)), _unit(2, "usa_rifle_infantry", 1, Vector2(6, 5)), _unit(3, "usa_tank", 2, Vector2(9, 9))])
+	var state := _state([_unit(1, "usa_tank", 1, Vector2(5, 5)), _unit(2, "usa_rifle_infantry", 1, Vector2(6, 5)), _unit(3, "usa_tank", 2, Vector2(9, 9)), _unit(4, "frc_suicide_infantry", 2, Vector2(8, 9))])
 	var director = _director(state)
 	_feed(director, 1, [_shot(1, 1, 3)])
 	var got: Array[Dictionary] = director.update(state)
-	runner.check(_cues(got) == ["cannon", "impact"] and got[0].position == Vector2(5, 5) and got[1].position == Vector2(9, 9), "SD9 cannon then impact at target, got %s" % [_cues(got)])
-	_feed(director, 2, [_shot(2, 2, 3)])
+	runner.check(_cues(got) == ["cannon"] and got[0].position == Vector2(5, 5), "SD9 a cannon's launch plays only its fire sound, got %s" % [_cues(got)])
+	_feed(director, 14, [_impact(14, 1, 3, Vector2(9.1, 9.0))])
+	got = director.update(state)
+	runner.check(_cues(got) == ["impact"] and got[0].position == Vector2(9.1, 9.0), "SD9 the impact sounds when the shell lands, where it burst, got %s" % [_cues(got)])
+	_feed(director, 15, [_impact(15, 1, 3, Vector2(7.0, 9.5), false)])
+	runner.check(_cues(director.update(state)) == ["impact"], "SD9 a shell bursting on empty ground still booms")
+	_feed(director, 16, [_shot(16, 2, 3)])
 	runner.check(_cues(director.update(state)) == ["rifle_burst"], "SD9 rifle has no impact")
-	_feed(director, 3, [_shot(3, 1, 3, true)])
+	_feed(director, 17, [_shot(17, 1, 3, true)])
 	runner.check(director.update(state).is_empty(), "SD9 splash hit is silent")
+	var charge := _shot(18, 4, 1)
+	charge.impact = true
+	_feed(director, 18, [charge])
+	runner.check(_cues(director.update(state)) == ["vehicle_death", "impact"], "SD9 an instant weapon with a blast, the Sapper's charge, keeps its impact on the shot")
+	var dark: Dictionary = state.duplicate()
+	dark.map = {"size": [16, 16]}
+	dark.fog = PackedByteArray()
+	dark.fog.resize(256)
+	director.update(dark)
+	_feed(director, 19, [_impact(19, 1, 3, Vector2(9.1, 9.0))])
+	runner.check(director.update(dark).is_empty(), "SD9 an impact on a cell the player does not see is silent")
+	return true
+
+func test_base_alert_waits_for_the_impact(runner) -> bool:
+	var factory := _building(7, "usa_factory", 1, Vector2(10, 10))
+	var state := _state([_unit(1, "china_light_vehicle", 2, Vector2(5, 5)), _unit(2, "china_rifle_infantry", 2, Vector2(6, 5))], [factory])
+	var director = _director(state)
+	_feed(director, 1, [_shot(1, 1, 7)])
+	director.update(state)
+	runner.check(director.take_alert() == "" and director.last_attack() == null, "SD22 a shell in the air raises no alert and gives Space nothing yet")
+	_feed(director, 9, [_impact(9, 1, 7, Vector2(11.5, 11.5), false)])
+	director.update(state)
+	runner.check(director.take_alert() == "", "SD22 a shell that missed the building raises no alert")
+	_feed(director, 10, [_impact(10, 1, 7, Vector2(11.5, 11.5))])
+	director.update(state)
+	runner.check(director.take_alert() == "Base under attack" and director.last_attack() == Vector2(11.5, 11.5), "SD22 the alert and the Space jump come with the hit, got %s" % [director.last_attack()])
+	var splash = _director(state)
+	var beside := _impact(12, 1, 3, Vector2(10.2, 10.2))
+	beside.victims.append({"id": 7, "damage": 1})
+	_feed(splash, 12, [beside])
+	splash.update(state)
+	runner.check(splash.take_alert() == "Base under attack" and splash.last_attack() == Vector2(11.5, 11.5), "SD22 a blast aimed at a unit that also hits the building raises the alert, got %s" % [splash.last_attack()])
+	var friendly := _state([_unit(3, "china_rifle_infantry", 2, Vector2(10, 10)), _unit(5, "usa_tank", 1, Vector2(8, 8))], [factory])
+	var own = _director(friendly)
+	var own_blast := _impact(12, 5, 3, Vector2(10.2, 10.2))
+	own_blast.victims.append({"id": 7, "damage": 1})
+	_feed(own, 12, [own_blast])
+	own.update(friendly)
+	var own_alert: String = own.take_alert()
+	runner.check(own_alert == "" and own.last_attack() == null, "SD22 the player's own blast on its own building raises no alert, as Zero Hour's, got %s %s" % [own_alert, own.last_attack()])
+	var rifle = _director(state)
+	_feed(rifle, 1, [_shot(1, 2, 7)])
+	rifle.update(state)
+	runner.check(rifle.take_alert() == "Base under attack", "SD22 an instant rifle still raises the alert on its shot")
 	return true
 
 func _death_request(kind: String, building: bool, extra: Dictionary = {}) -> Dictionary:
@@ -364,7 +416,7 @@ func test_stalled_tick_is_silent(runner) -> bool:
 	var director = _director(state)
 	_feed(director, 20, [_shot(20, 1, 3)])
 	_feed(director, 20, [_shot(20, 1, 3)])
-	runner.check(_cues(director.update(state)) == ["cannon", "impact"], "SD20 one request per event")
+	runner.check(_cues(director.update(state)) == ["cannon"], "SD20 one request per event")
 	runner.check(director.update(state).is_empty(), "SD20 second update is silent")
 	return true
 

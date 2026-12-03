@@ -153,7 +153,7 @@ func test_refusal_rejects_bad_starts(runner) -> bool:
 	return true
 
 const MS15_STARTS: Array[int] = [6, 1]
-const MS15_DIGESTS: Array[String] = ["e933534ece0324b8", "de4d2c176dc9d2f0", "83de2ad66dc9d2f0"]
+const MS15_DIGESTS: Array[String] = ["b41abef2ce0324b8", "bf1142d56dc9d2f0", "ed45e2036dc9d2f0"]
 
 # A pinned trace with chosen starts settles both windows agreeing before any match.
 func test_chosen_starts_pinned_trace(runner) -> bool:

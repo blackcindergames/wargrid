@@ -66,8 +66,18 @@ func test_hidden_shooter_draws_and_sounds_nothing(runner) -> bool:
 	var shell: Dictionary = _shot(6, 9, 1)
 	shell.impact = true
 	sound.collect_step(6, _events([shell]), _events([]))
+	runner.check(sound.update(state).is_empty(), "FV1 a hidden shooter's shell launches unheard")
+	var landed := {"type": "impact", "tick": 9, "attacker_id": 9, "target_id": 1, "point": [2.0, 2.0], "victims": [{"id": 1, "damage": 1}], "target_there": true}
+	sound.collect_step(9, _events([landed]), _events([]))
 	var heard: Array = sound.update(state).map(func(request: Dictionary) -> String: return request.cue)
-	runner.check(heard == ["impact"], "FV1 a hidden shooter's shell plays only its impact on the visible target, got %s" % [heard])
+	runner.check(heard == ["impact"], "FV1 and plays only its impact on the visible target when it lands, got %s" % [heard])
+	var hidden = Visual.new()
+	hidden.collect_step(6, _events([shell]), _events([]))
+	hidden.update(_events([_obj(1, Vector2(2, 2))]))
+	runner.check(_types(hidden).is_empty(), "FV1 a hidden shooter's shell flashes nothing at launch, got %s" % [_types(hidden)])
+	hidden.collect_step(9, _events([landed]), _events([]))
+	hidden.update(_events([_obj(1, Vector2(2, 2))]))
+	runner.check(_types(hidden) == [&"hit"], "FV1 its hit flash lands with the impact, got %s" % [_types(hidden)])
 	return true
 
 func test_shooter_gone_into_fog_is_skipped(runner) -> bool:

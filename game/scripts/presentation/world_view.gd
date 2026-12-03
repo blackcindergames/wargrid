@@ -62,6 +62,8 @@ var _pose := {}
 var _prev_pose := {}
 var _moves: Array = []
 var _drawn := {}
+var _shots := {}
+var _shot_moves: Array = []
 const WIDE_PICK_WIDTH: float = 36.0
 const HINT_TICKS: int = 40
 const MUZZLE_LIFT: float = 20.0
@@ -239,7 +241,7 @@ func set_view(view: Dictionary, selected_ids: Array[int]) -> void:
 	zone = Profiler.begin()
 	if _visuals != null and _state.get("tick", 0) != _visual_tick:
 		_visual_tick = _state.get("tick", 0)
-		_visuals.update(_unit_items + _structure_items)
+		_visuals.update(_unit_items + _structure_items, _state)
 	Profiler.end(&"view.visuals", zone)
 	zone = Profiler.begin()
 	_rebuild_batch()
@@ -269,6 +271,7 @@ func _rebuild_items(structures: Array[Dictionary], crates: Array[Dictionary]) ->
 func _track_poses() -> void:
 	var tick: int = _state.get("tick", 0)
 	if tick != _blend_tick:
+		_track_shots(tick > _blend_tick)
 		_prev_pose = _pose if tick == _blend_tick + 1 else {}
 		_pose = {}
 		if _interpolating():
@@ -283,6 +286,18 @@ func _track_poses() -> void:
 		var old: Variant = _prev_pose.get(item.id)
 		var now: Vector3 = _pose_of(item)
 		if old != null and old != now: _moves.append([item, old, now])
+
+# A shell crosses about 12 px a tick at the farthest zoom and strobes drawn per tick, so it blends from its last tick even after a skipped one.
+# One first seen this tick (at its launcher, or coming out of fog) waits a tick for a direction.
+func _track_shots(keep: bool) -> void:
+	var known: Dictionary = _shots if keep else {}
+	_shots = {}
+	_shot_moves = []
+	for row: Dictionary in _state.get("projectiles", []):
+		var at: Vector2 = Iso.world_to_plane(Vector2(row.position[0], row.position[1]))
+		var last: Variant = known.get(row.id)
+		_shots[row.id] = [at, at if last == null else last[1]]
+		if last != null: _shot_moves.append([last[0], at, last[1], WorldBatch.Shared.WEAPONS.get(row.weapon, {}).get("missile", false)])
 
 static func _pose_of(item: Dictionary) -> Vector3:
 	return Vector3(item.anchor.x, item.anchor.y, item.heading)
@@ -300,7 +315,7 @@ func _apply_alpha(alpha: float) -> void:
 
 # alpha runs 0 to 1 over one tick and stays at 1 while no tick arrives (a lockstep stall), so nothing rubber-bands.
 func blend(alpha: float) -> void:
-	if _moves.is_empty(): return
+	if not _blending(): return
 	_apply_alpha(clampf(alpha, 0.0, 1.0))
 	_rebuild_batch()
 
@@ -310,13 +325,16 @@ func advance_frame(now_usec: int = -1) -> void:
 	if _fresh:
 		_fresh = false
 		return
-	if _moves.is_empty(): return
+	if not _blending(): return
 	var now: int = Time.get_ticks_usec() if now_usec < 0 else now_usec
 	var alpha: float = clampf(float(now - _tick_usec) * Engine.physics_ticks_per_second / 1.0e6, 0.0, 1.0)
 	if alpha == _alpha: return
 	var started: int = Time.get_ticks_usec() if time_draws else 0
 	blend(alpha)
 	if time_draws: draw_usec += Time.get_ticks_usec() - started
+
+func _blending() -> bool:
+	return not _moves.is_empty() or (_interpolating() and not _shot_moves.is_empty())
 
 func _drawn_position(i: int) -> Vector2:
 	return _drawn.get(_rows.id[i], Vector2(_rows.x[i], _rows.y[i]))
@@ -332,7 +350,7 @@ func _rebuild_batch() -> void:
 	if _visuals != null:
 		angles = _visuals.turret_angles()
 		effects = _visuals.effects()
-	_batch.build(_items, angles, detail(), _quality == GraphicsSettings.HIGH, effects)
+	_batch.build(_items, angles, detail(), _quality == GraphicsSettings.HIGH, effects, _shot_moves, _alpha if _interpolating() else 1.0)
 	_bodies.queue_redraw()
 	queue_redraw()
 

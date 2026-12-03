@@ -22,6 +22,15 @@ func _world() -> RefCounted:
 func _shots(sim, defence: int) -> Array:
 	return sim.snapshot().combat_events.filter(func(e: Dictionary) -> bool: return e.type == "shot" and e.attacker_id == defence)
 
+# Steps until the launcher's shell or missile lands (or the limit) and returns its impact events.
+func _landings(sim, launcher: int, limit: int = 80) -> Array:
+	var landed: Array = []
+	for tick in range(limit):
+		sim.step()
+		landed.append_array(sim.snapshot().combat_events.filter(func(e: Dictionary) -> bool: return e.type == "impact" and e.attacker_id == launcher))
+		if not landed.is_empty(): break
+	return landed
+
 func test_defence_fires_edge_range(runner) -> bool:
 	var reach: float = 9.0 - 0.1 + CombatDefinitions.radius("usa_defence") + CombatDefinitions.radius("usa_tank")
 	for case in [[reach - 0.01, true], [reach + 0.01, false]]:
@@ -93,6 +102,8 @@ func test_defence_shots_trigger_retaliation(runner) -> bool:
 		var victim: int = sim.spawn(1, Vector2(10.5 + case[0], 10.5), "usa_rifle_infantry")
 		sim.step()
 		runner.check(_shots(sim, defence).size() == 1, "DF6 the battery shot the infantry at " + str(case[0]))
+		runner.check(Fixture.object(sim, victim).combat.mode == "guard", "DF6 the infantry does not answer a shot still in flight")
+		_landings(sim, defence)
 		var mode: String = Fixture.object(sim, victim).combat.mode
 		runner.check((mode == "retaliate") == case[1], "DF6 infantry shot from the battery at %s cells: retaliate=%s, mode %s" % [case[0], case[1], mode])
 	return true
@@ -115,9 +126,9 @@ func test_defence_splash(runner) -> bool:
 	var ring: Array = []
 	for offset in [Vector2(0.6, 0), Vector2(-0.6, 0), Vector2(0, 0.6), Vector2(0, -0.6)]: ring.append(sim.spawn(2, Vector2(16.5, 10.5) + offset, "usa_rifle_infantry"))
 	var apart: int = sim.spawn(2, Vector2(16.5, 14.5), "usa_rifle_infantry")
-	sim.step()
 	var hits: Dictionary = {}
-	for shot in _shots(sim, defence): hits[shot.target_id] = shot.splash
+	for impact in _landings(sim, defence):
+		for victim in impact.victims: hits[victim.id] = victim.id != impact.target_id
 	runner.check(ring.size() == 4 and hits.size() >= 2 and hits.values().has(true) and not hits.has(apart), "DF8 the shot also splashes neighbours, not a unit far away, got " + str(hits))
 	return true
 
@@ -144,11 +155,16 @@ func test_defence_deaths_after_all_shots(runner) -> bool:
 	EconomyFixture.add_completed(sim, 1, "usa_power_plant", Vector2i(1, 5))
 	var tank: int = sim.spawn(2, Vector2(16.5, 11.5), "usa_tank")
 	sim._entities[tank].hp = 1
-	sim.step()
-	var events: Array = sim.snapshot().combat_events
-	var shooters: Array = events.filter(func(e: Dictionary) -> bool: return e.type == "shot" and e.target_id == tank).map(func(e: Dictionary) -> int: return e.attacker_id)
-	var deaths: Array = events.filter(func(e: Dictionary) -> bool: return e.type == "death" and e.object_id == tank)
-	runner.check(shooters == [first, second] and deaths.size() == 1, "DF10 both batteries fire on the tick the target dies, one death: " + str(shooters) + " " + str(deaths.size()))
+	var shooters: Array = []
+	var deaths: int = 0
+	var landings: int = 0
+	for tick in range(60):
+		sim.step()
+		var events: Array = sim.snapshot().combat_events
+		if tick == 0: shooters.append_array(events.filter(func(e: Dictionary) -> bool: return e.type == "shot" and e.target_id == tank).map(func(e: Dictionary) -> int: return e.attacker_id))
+		deaths += events.filter(func(e: Dictionary) -> bool: return e.type == "death" and e.object_id == tank).size()
+		landings += events.filter(func(e: Dictionary) -> bool: return e.type == "impact" and e.attacker_id in [first, second]).size()
+	runner.check(shooters == [first, second] and deaths == 1 and landings >= 2, "DF10 both batteries fire at the target, their missiles land, one death: %s %d %d" % [shooters, deaths, landings])
 	return true
 
 # Work the battery adds: the same world without it is the baseline.
@@ -326,7 +342,11 @@ func test_defence_attack_edge_cases(runner) -> bool:
 	_order(sim, ids.defence, ids.far)
 	sim._buildings[killer].combat.target_id = ids.defence
 	sim.step()
-	runner.check(_last_result(sim).ok and not sim._buildings.has(ids.defence), "DA4 defence killed by fire the same tick: order ok, building gone")
+	runner.check(_last_result(sim).ok, "DA4 the order is accepted while the killing shot flies")
+	for tick in range(60):
+		if not sim._buildings.has(ids.defence): break
+		sim.step()
+	runner.check(not sim._buildings.has(ids.defence), "DA4 defence killed by fire: building gone when the shot lands")
 	sim.step()
 	runner.check(_shots(sim, ids.defence).is_empty(), "DA4 a dead defence fires no more")
 	ids = _same_tick_world()
@@ -348,14 +368,17 @@ func test_defence_splash_sees_objects_fire_added(runner) -> bool:
 	var tank: int = sim.spawn(1, Vector2(6.5, 11.5), "usa_tank")
 	runner.check(Fixture.send(sim, {"type": "attack", "entity_ids": [tank], "target_id": barracks}).ok, "SI4 attack accepted")
 	runner.check(_order(sim, battery, target).ok, "SI4 battery order accepted")
-	sim.step()
-	var events: Array = sim.snapshot().combat_events
+	var died: bool = false
+	for tick in range(60):
+		sim.step()
+		if sim.snapshot().combat_events.any(func(e: Dictionary) -> bool: return e.type == "death" and e.object_id == barracks):
+			died = true
+			break
 	var hole: Array = sim.snapshot().buildings.filter(func(b: Dictionary) -> bool: return b.has("rebuild"))
-	var died: bool = events.any(func(e: Dictionary) -> bool: return e.type == "death" and e.object_id == barracks)
 	runner.check(died and hole.size() == 1, "SI4 setup: the barracks dies in fire and leaves a hole")
-	var battery_shots: Array = _shots(sim, battery)
-	runner.check(not hole.is_empty() and battery_shots.any(func(e: Dictionary) -> bool: return e.splash and e.target_id == hole[0].id), "SI4 a battery splash hits the rebuild hole fire opened this tick, got %s" % str(battery_shots))
-	runner.check(not battery_shots.any(func(e: Dictionary) -> bool: return e.target_id == barracks), "SI4 no battery shot names the removed barracks")
+	var landed: Array = _landings(sim, battery)
+	runner.check(not hole.is_empty() and landed.size() == 1 and landed[0].victims.any(func(v: Dictionary) -> bool: return v.id == hole[0].id), "SI4 a battery missile landing after the barracks died hits the rebuild hole it left, got %s" % str(landed))
+	runner.check(not landed.is_empty() and not landed[0].victims.any(func(v: Dictionary) -> bool: return v.id == barracks), "SI4 no victim is the removed barracks")
 	return true
 
 func test_defence_scans_counted_per_due_scan(runner) -> bool:
@@ -520,15 +543,31 @@ func test_defence_acquires_unit_that_moved_in(runner) -> bool:
 	runner.check(expected != -1 and acquired == expected and sim._buildings[battery].combat.target_id == tank, "DF18 a unit that moves into reach is picked on the first scan after it arrives: expected %d, acquired %d" % [expected, acquired])
 	return true
 
-func test_defence_skips_unit_killed_by_fire_this_tick(runner) -> bool:
+# The battery's first scan is held back to the tick the near tank's killing shell lands.
+func _skip_world(scan_at: int) -> Dictionary:
 	var sim = _world()
 	var battery: int = EconomyFixture.add_completed(sim, 1, "usa_defence", Vector2i(10, 10))
 	var near: int = sim.spawn(2, Vector2(14.5, 10.5), "usa_tank")
 	var far: int = sim.spawn(2, Vector2(16.5, 10.5), "usa_tank")
 	sim._entities[near].hp = 1
+	sim._buildings[battery].combat.scan_tick = scan_at
 	var tank: int = sim.spawn(1, Vector2(12.5, 14.5), "usa_tank")
-	runner.check(Fixture.send(sim, {"type": "attack", "entity_ids": [tank], "target_id": near}).ok, "DF20 attack accepted")
-	sim.step()
+	Fixture.send(sim, {"type": "attack", "entity_ids": [tank], "target_id": near})
+	return {"sim": sim, "battery": battery, "near": near, "far": far}
+
+func test_defence_skips_unit_killed_by_fire_this_tick(runner) -> bool:
+	var probe: Dictionary = _skip_world(1000)
+	var landing: int = 0
+	while landing < 60 and not probe.sim.snapshot().combat_events.any(func(e: Dictionary) -> bool: return e.type == "death" and e.object_id == probe.near):
+		probe.sim.step()
+		landing += 1
+	runner.check(landing > 1 and landing < 60, "DF20 fixture: the near tank dies when the friendly shell lands, not at once, got %d" % landing)
+	var world: Dictionary = _skip_world(landing - 1)
+	var sim = world.sim
+	var battery: int = world.battery
+	var near: int = world.near
+	var far: int = world.far
+	for tick in range(landing): sim.step()
 	var events: Array = sim.snapshot().combat_events
 	runner.check(events.any(func(e: Dictionary) -> bool: return e.type == "death" and e.object_id == near), "DF20 setup: the near tank dies in the friendly tank's fire")
 	var shots: Array = _shots(sim, battery)

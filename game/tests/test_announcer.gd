@@ -115,8 +115,9 @@ func _lines(director, tick: int) -> Array:
 func _step(director, tick: int, events: Array, results: Array = []) -> void:
 	director.collect_step(tick, _typed(events), _typed(results))
 
-func _hit(tick: int, attacker: int, target: int, splash: bool = false) -> Dictionary:
-	return {"type": "shot", "tick": tick, "attacker_id": attacker, "target_id": target, "damage": 1, "splash": splash}
+# A shell that lands on its target; the alert waits for it, not for the launch (P27).
+func _hit(tick: int, attacker: int, target: int) -> Dictionary:
+	return {"type": "impact", "tick": tick, "attacker_id": attacker, "target_id": target, "point": [0.0, 0.0], "victims": [{"id": target, "damage": 1}], "target_there": true}
 
 func test_triggers_from_snapshots(runner) -> bool:
 	var site := _building(7, "usa_barracks", 1, {"completed": false})
@@ -435,7 +436,7 @@ func test_hit_on_a_site_gone_from_both_views(runner) -> bool:
 	var site := _building(12, "usa_barracks", 1, {"origin": [10.0, 10.0], "completed": false, "hole_id": 4})
 	var director = _director(_allied_state(1, []))
 	var shot := _hit(2, 9, 12)
-	shot.target_building = site
+	shot.victims[0].building = site
 	_step(director, 2, [shot])
 	director.update(_allied_state(3, []))
 	runner.check(_lines(director, 3) == ["base_under_attack"] and director.take_alert() == "Base under attack", "AL8 an own site hit and gone: voice and alert")
@@ -443,13 +444,13 @@ func test_hit_on_a_site_gone_from_both_views(runner) -> bool:
 	var ally := _building(13, "usa_barracks", 3, {"origin": [20.0, 20.0], "completed": false, "hole_id": 5})
 	var other = _director(_allied_state(1, []))
 	var allied_shot := _hit(2, 9, 13)
-	allied_shot.target_building = ally
+	allied_shot.victims[0].building = ally
 	_step(other, 2, [allied_shot])
 	other.update(_allied_state(3, []))
 	runner.check(_lines(other, 3) == ["allied_base_under_attack"] and other.last_attack() == Vector2(21.0, 21.0), "AL8 an allied site hit and gone: allied line and centre")
 	var hole := _building(14, "frc_hole_1", 1, {"rebuild": {}})
 	var hole_shot := _hit(2, 9, 14)
-	hole_shot.target_building = hole
+	hole_shot.victims[0].building = hole
 	var quiet = _director(_allied_state(1, []))
 	_step(quiet, 2, [hole_shot])
 	quiet.update(_allied_state(3, []))

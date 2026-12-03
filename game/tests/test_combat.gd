@@ -27,7 +27,7 @@ func test_combat_definitions(runner) -> bool:
 		runner.check(Definitions.profile(kind) == {"max_hp": hp[kind], "armor": "structure", "weapon": ""}, "D1 " + kind)
 	runner.check(Definitions.profile("nothing").is_empty() and Definitions.weapon("nothing").is_empty(), "D1 unknown empty")
 	runner.check(Definitions.weapon("rifle") == {"damage": 5000, "damage_type": "small_arms", "range": 4.0, "delay_ticks": 4, "clip_size": 3, "reload_ticks": 22, "primary_radius": 0.0, "secondary_radius": 0.0, "secondary_damage": 0, "affects": []}, "D1 rifle")
-	runner.check(Definitions.weapon("cannon") == {"damage": 60000, "damage_type": "armor_piercing", "range": 6.0, "delay_ticks": 60, "clip_size": 0, "reload_ticks": 0, "primary_radius": 0.2, "secondary_radius": 0.0, "secondary_damage": 0, "affects": ["allies", "enemies", "neutrals"]}, "D1 cannon")
+	runner.check(Definitions.weapon("cannon") == {"speed": 16, "damage": 60000, "damage_type": "armor_piercing", "range": 6.0, "delay_ticks": 60, "clip_size": 0, "reload_ticks": 0, "primary_radius": 0.2, "secondary_radius": 0.0, "secondary_damage": 0, "affects": ["allies", "enemies", "neutrals"]}, "D1 cannon")
 	var rows := {"human": [100, 10], "tank": [25, 100], "builder_vehicle": [25, 100], "light_vehicle": [50, 100], "structure": [50, 100], "helicopter": [50, 50]}
 	for armor in rows:
 		runner.check(Definitions.armor_percent(armor, "small_arms") == rows[armor][0] and Definitions.armor_percent(armor, "armor_piercing") == rows[armor][1], "D1 armor " + armor)
@@ -78,16 +78,22 @@ func _shots(sim: RefCounted) -> Array:
 		if event.type == "shot": shots.append(event)
 	return shots
 
-func _first_damage(sim: RefCounted) -> int:
-	var shots: Array = _shots(sim)
-	return shots[0].damage if not shots.is_empty() else 0
+# Steps until a shell lands (or the limit) and returns the landings of the given launcher, or of any with -1.
+func _landings(sim: RefCounted, launcher: int = -1, limit: int = 60) -> Array:
+	var landed: Array = []
+	for tick in range(limit):
+		sim.step()
+		landed.append_array(_events(sim).filter(func(e: Dictionary) -> bool: return e.type == "impact" and (launcher == -1 or e.attacker_id == launcher)))
+		if not landed.is_empty(): break
+	return landed
 
 func _hit(shooter_kind: String, shooter_at: Vector2, target_kind: String, target_at: Vector2) -> int:
 	var sim = Fixture.world()
-	sim.spawn(1, shooter_at, shooter_kind)
+	var shooter: int = sim.spawn(1, shooter_at, shooter_kind)
 	sim.spawn(2, target_at, target_kind)
 	sim.step()
-	return _first_damage(sim)
+	var shots: Array = _shots(sim).filter(func(e: Dictionary) -> bool: return e.attacker_id == shooter)
+	return shots[0].damage if not shots.is_empty() else 0
 
 func test_weapon_range_boundary(runner) -> bool:
 	runner.check(_hit("usa_rifle_infantry", Vector2(2.5, 2.5), "usa_builder", Vector2(6.5, 2.5)) == 1250, "R1 exact range hits")
@@ -201,7 +207,7 @@ func test_weapon_cooldown(runner) -> bool:
 	var tank: int = big.spawn(1, Vector2(2.5, 2.5), "usa_tank")
 	var target: int = big.spawn(2, Vector2(6.5, 2.5), "usa_light_vehicle")
 	var cannon: Array[int] = []
-	for tick in range(121):
+	for tick in range(141):
 		big.step()
 		for event in big.snapshot().combat_events:
 			if event.type == "shot" and event.attacker_id == tank: cannon.append(event.tick)
@@ -471,11 +477,11 @@ func test_mutual_lethal_fire(runner) -> bool:
 				elif event.type == "death" and death_tick == -1: death_tick = event.tick
 			if death_tick == tick:
 				var kinds: Array = events.map(func(event: Dictionary) -> String: return event.type)
-				runner.check(kinds == ["shot", "shot", "death", "death"], "L1 shots first, then deaths")
+				runner.check(kinds == ["impact", "impact", "death", "death"], "L1 landings first, then deaths")
 				runner.check(events[2].object_id < events[3].object_id, "L1 deaths in ascending ID order")
 		var expected: Array = [0, 60, 120, 180, 240, 300, 360, 420]
 		runner.check(shot_ticks[a] == expected and shot_ticks[b] == expected, "L1 eight shots each, no ninth")
-		runner.check(death_tick == 420, "L1 both die in the same fire phase")
+		runner.check(death_tick == 429, "L1 both die in the same fire phase, nine ticks after the eighth shot")
 		var state: Dictionary = sim.snapshot()
 		runner.check(state.entities.is_empty() and state.path_queue.is_empty() and state.next_entity_id == 3, "L1 nothing left behind, no IDs consumed")
 	var group = Fixture.world()
@@ -486,7 +492,7 @@ func test_mutual_lethal_fire(runner) -> bool:
 		group.step()
 		for event in _events(group):
 			if event.type == "death" and event.object_id == victim: deaths.append(event.tick)
-	runner.check(deaths == [120], "L1 three volleys kill the target exactly once at tick 120")
+	runner.check(deaths == [129], "L1 three volleys kill the target exactly once, when the third lands at tick 129")
 	return true
 
 func test_target_removed_cleanup(runner) -> bool:
@@ -542,13 +548,16 @@ func test_destroyed_unit_no_actions(runner) -> bool:
 	for offset in [Vector2(-3, 0), Vector2(-3, 1), Vector2(-3, -1), Vector2(-4, 0), Vector2(-4, 1)]:
 		sim.spawn(2, Vector2(builder.position[0], builder.position[1]) + offset, "usa_tank")
 	var before: int = EconomyFixture.object(sim, site).work
-	sim.step()
+	var steps: int = 0
+	while not EconomyFixture.object(sim, 1).is_empty() and steps < 60:
+		sim.step()
+		steps += 1
 	var foundation: Dictionary = EconomyFixture.object(sim, site)
-	runner.check(EconomyFixture.object(sim, 1).is_empty(), "D1 builder killed in one volley")
-	runner.check(foundation.work == before + 1000, "D1 the death tick still gets its work step")
+	runner.check(EconomyFixture.object(sim, 1).is_empty() and steps < 20, "D1 builder killed in one volley, once the shells land (%d ticks)" % steps)
+	runner.check(foundation.work == before + 1000 * steps, "D1 the death tick still gets its work step")
 	runner.check(foundation.builder_id == null and not foundation.completed, "D1 foundation unbound")
 	EconomyFixture.steps(sim, 30)
-	runner.check(EconomyFixture.object(sim, site).work == before + 1000, "D1 no later work")
+	runner.check(EconomyFixture.object(sim, site).work == before + 1000 * steps, "D1 no later work")
 	var armed = Fixture.world()
 	var doomed: int = armed.spawn(1, Vector2(10.5, 10.5), "usa_tank")
 	for at in [Vector2(14.5, 10.5), Vector2(14.5, 11.5), Vector2(14.5, 9.5), Vector2(15.5, 10.5), Vector2(15.5, 11.5)]: armed.spawn(2, at, "usa_tank")
@@ -586,7 +595,7 @@ func test_destroyed_producer_accounting(runner) -> bool:
 				after_death = sim.snapshot().players[0].credits
 				death_tick = event.tick
 		if after_death != -1: break
-	runner.check(death_tick == start + 360, "P1 factory dies at the seventh volley, got " + str(death_tick - start))
+	runner.check(death_tick == start + 375, "P1 factory dies when the seventh volley lands, 15 ticks after the shot, got " + str(death_tick - start))
 	runner.check(after_death - before_death == 1800, "P1 two unfinished paid entries refunded once")
 	var tanks: int = sim.snapshot().entities.filter(func(entity: Dictionary) -> bool: return entity.owner == 1 and entity.kind == "usa_tank").size()
 	runner.check(tanks == 1, "P1 the tank finished before the death tick survives")
@@ -1128,9 +1137,12 @@ func test_retaliate_return_scan_and_rehit(runner) -> bool:
 
 func test_retaliate_same_tick_cases(runner) -> bool:
 	var expected := {"move": "move", "attack": "attack", "attack_move": "attack_move", "stop": "retaliate"}
+	var landing: int = _landings_after(_ret_world()[0])
+	runner.check(landing > 1, "RC1 fixture: the shell lands after a flight, got %d" % landing)
 	for type in expected:
 		var world: Array = _ret_world()
 		var sim = world[0]
+		for tick in range(landing - 1): sim.step()
 		var payload := {"type": type, "entity_ids": [world[1]]}
 		if type == "move" or type == "attack_move": payload.target = [20.5, 20.5]
 		if type == "attack": payload.target_id = world[2]
@@ -1140,7 +1152,7 @@ func test_retaliate_same_tick_cases(runner) -> bool:
 	for type in ["move", "stop", "attack", "attack_move"]:
 		var world: Array = _ret_world()
 		var sim = world[0]
-		for tick in range(10):
+		for tick in range(60):
 			if _mode_of(sim, world[1]) == "retaliate": break
 			sim.step()
 		runner.check(_mode_of(sim, world[1]) == "retaliate", "RC2 %s: unit retaliating after the first shot" % type)
@@ -1224,24 +1236,20 @@ func test_splash_cluster(runner) -> bool:
 	var neighbour_hits: int = 0
 	var wrong: int = 0
 	for tick in range(2000):
-		if shells == 300: break
+		if shells >= 300: break
 		sim._entities[tank].combat.next_fire_tick = 0
 		sim.step()
-		var middle: bool = false
-		for shot in _shots(sim):
-			if shot.target_id == row[2]:
-				middle = true
-				wrong += 0 if not shot.splash and shot.damage == 6000 else 1
-			else:
-				neighbour_hits += 1
-				wrong += 0 if shot.splash and shot.damage == 6000 else 1
-		shells += 1 if middle else 0
-		middle_hits += 1 if middle else 0
-	var rate: float = float(neighbour_hits) / 300.0
+		for impact in _events(sim).filter(func(e: Dictionary) -> bool: return e.type == "impact"):
+			shells += 1
+			middle_hits += 1 if impact.target_there else 0
+			for victim in impact.victims:
+				if victim.id != row[2]: neighbour_hits += 1
+				wrong += 0 if victim.damage == 6000 else 1
+	var rate: float = float(neighbour_hits) / float(shells)
 	print("S7 cluster: shells ", shells, " middle ", middle_hits, " neighbour hits ", neighbour_hits, " rate ", rate)
-	runner.check(shells == 300 and middle_hits == 300 and wrong == 0, "S7 aimed infantry hit by every shell, flags and damage right")
+	runner.check(shells == 300 and wrong == 0, "S7 every shell lands and every victim takes 6000")
 	runner.check(rate >= 0.30 and rate <= 0.42, "S7 neighbour hits per shell inside 0.30-0.42")
-	runner.check(neighbour_hits == 105, "S7 draw order pinned: 105 neighbour hits")
+	runner.check(middle_hits == 300 and neighbour_hits == 105, "S7 draw order pinned: 300 aimed hits, 105 neighbour hits")
 	return true
 
 func _teamed(seats: Array) -> RefCounted:
@@ -1256,22 +1264,21 @@ func test_splash_mask(runner) -> bool:
 	var ally: int = sim.spawn(3, Vector2(11.4, 15.5), "usa_tank")
 	var own: int = sim.spawn(1, Vector2(9.6, 15.5), "usa_tank")
 	runner.check(Fixture.send(sim, {"type": "attack", "entity_ids": [attacker], "target_id": target}).ok, "S7 mask attack accepted")
-	sim.step()
 	var hit: Dictionary = {}
-	for shot in _shots(sim):
-		if shot.attacker_id == attacker: hit[shot.target_id] = shot.splash
+	for impact in _landings(sim, attacker):
+		for victim in impact.victims: hit[victim.id] = victim.id != impact.target_id
 	runner.check(hit == {target: false, ally: true, own: true}, "S7 INI mask hurts own and allied units, never the attacker")
 	var close = _teamed([[1, 1], [2, 2]])
 	var adjacent: int = close.spawn(1, Vector2(10.5, 10.5), "usa_tank")
 	var foe: int = close.spawn(2, Vector2(11.4, 10.5), "usa_tank")
 	Fixture.send(close, {"type": "attack", "entity_ids": [adjacent], "target_id": foe})
-	close.step()
-	runner.check(not _shots(close).any(func(e: Dictionary) -> bool: return e.attacker_id == adjacent and e.target_id == adjacent), "S7 attacker next to its target is not its own victim")
+	var near: Array = _landings(close, adjacent)
+	runner.check(near.size() == 1 and not near[0].victims.any(func(v: Dictionary) -> bool: return v.id == adjacent), "S7 attacker next to its target is not its own victim")
 	var record: Dictionary = Combat.record(sim, target)
 	runner.check(Combat.splash_victims(sim, Vector2(record.position[0], record.position[1]), 0.2, ["enemies"], Combat.record(sim, attacker)).size() == 1, "S7 an enemies-only mask would skip allies")
 	return true
 
-func _last_builder_world(keep_buildings: bool) -> Array:
+func _last_builder_world() -> Array:
 	var sim = _teamed([[1, 1], [2, 2], [3, 1]])
 	var target: int = sim.spawn(3, Vector2(10.5, 10.5), "usa_builder")
 	var splashed: int = sim.spawn(1, Vector2(11.4, 10.5), "usa_builder")
@@ -1281,19 +1288,28 @@ func _last_builder_world(keep_buildings: bool) -> Array:
 	for seat in [1, 2, 3]: homes.append(EconomyFixture.add_completed(sim, seat, "usa_barracks", Vector2i(2, seat * 6)))
 	for id in [target, splashed]: sim._entities[id].hp = 1000
 	sim.start_match([1, 2, 3] as Array[int])
-	if not keep_buildings:
-		sim.remove_object(homes[0])
-		sim.remove_object(homes[2])
-	return [sim, target, splashed]
+	return [sim, target, splashed, homes]
+
+# Ticks until the first shell lands in a fresh world.
+func _landings_after(sim: RefCounted) -> int:
+	for tick in range(60):
+		sim.step()
+		if _events(sim).any(func(e: Dictionary) -> bool: return e.type == "impact"): return tick + 1
+	return -1
 
 func test_splash_last_builder_same_tick(runner) -> bool:
-	var out: Array = _last_builder_world(false)
+	var landing: int = _landings_after(_last_builder_world()[0])
+	var out: Array = _last_builder_world()
+	for tick in range(landing - 1): out[0].step()
+	out[0].remove_object(out[3][0])
+	out[0].remove_object(out[3][2])
 	out[0].step()
 	var match_state: Dictionary = out[0].snapshot().match
 	runner.check(not out[0].snapshot().entities.any(func(e: Dictionary) -> bool: return e.id in [out[1], out[2]]), "S7 target and splashed builder both die")
 	runner.check(match_state.status == "won" and match_state.winner == 2 and match_state.ended_tick == out[0].tick() - 1, "S7 team out on that tick")
-	var stays: Array = _last_builder_world(true)
-	stays[0].step()
+	var stays: Array = _last_builder_world()
+	for tick in range(landing): stays[0].step()
+	runner.check(not stays[0].snapshot().entities.any(func(e: Dictionary) -> bool: return e.id in [stays[1], stays[2]]), "S7 fixture: both builders die when the shell lands")
 	runner.check(stays[0].snapshot().match.status == "ongoing", "S7 units dying never end a match while the team owns buildings")
 	return true
 
@@ -1333,13 +1349,16 @@ func test_rocket_splash_and_scatter(runner) -> bool:
 	runner.check(Fixture.send(cluster, {"type": "attack", "entity_ids": [shooter], "target_id": row[2]}).ok, "S8 cluster attack accepted")
 	var primary: int = 0
 	var neighbours: int = 0
-	for tick in range(600):
-		cluster._entities[shooter].combat.next_fire_tick = 0
+	var landed: int = 0
+	for tick in range(640):
+		if tick < 600: cluster._entities[shooter].combat.next_fire_tick = 0
 		cluster.step()
-		for shot in _shots(cluster).filter(func(shot: Dictionary) -> bool: return shot.attacker_id == shooter):
-			if shot.target_id == row[2]: primary += 1 if not shot.splash and shot.damage == 4000 else 1000
-			else: neighbours += 1 if shot.splash and shot.damage == 4000 else 1000
-	runner.check(primary == 600 and neighbours > 0 and neighbours < 1000, "S8 infantry impact scatters onto neighbours as the cannon's does")
+		for impact in _events(cluster).filter(func(e: Dictionary) -> bool: return e.type == "impact" and e.attacker_id == shooter):
+			landed += 1
+			for victim in impact.victims:
+				if victim.id == row[2]: primary += 1 if victim.damage == 4000 else 1000
+				else: neighbours += 1 if victim.damage == 4000 else 1000
+	runner.check(landed == 600 and primary == 600 and neighbours > 0 and neighbours < 1000, "S8 infantry impact scatters onto neighbours as the cannon's does (%d landed, %d aimed hits, %d neighbour hits)" % [landed, primary, neighbours])
 	return true
 
 func test_damage_table_new_types(runner) -> bool:
@@ -1395,10 +1414,9 @@ func test_damage_table_frc_weapons(runner) -> bool:
 	var outside: int = sim.spawn(2, Vector2(10.5, 15.5 - Definitions.radius("usa_tank") - 1.1), "usa_tank")
 	for id in [target, close, outside]: sim._entities[id].combat = null
 	Fixture.send(sim, {"type": "attack", "entity_ids": [pickup], "target_id": target})
-	sim.step()
 	var hit: Dictionary = {}
-	for shot in _shots(sim):
-		if shot.attacker_id == pickup: hit[shot.target_id] = shot.splash
+	for impact in _landings(sim, pickup):
+		for victim in impact.victims: hit[victim.id] = victim.id != impact.target_id
 	runner.check(hit == {target: false, close: true}, "S10 the pickup cannon hits a vehicle whose edge is within 1.0 cell, not one at 1.1")
 	return true
 
@@ -1581,12 +1599,12 @@ func test_splash_hits_passenger_unloaded_this_tick(runner) -> bool:
 		sim.step()
 		for shot in _shots(sim):
 			if shot.attacker_id == tank and first < 0: first = shot.tick
-	var next_shot: int = first + Definitions.weapon("cannon").delay_ticks
-	while sim.tick() < next_shot: sim.step()
+	var landing: int = first + sim.snapshot().projectiles[0].ticks_left
+	while sim.tick() < landing: sim.step()
 	runner.check(Fixture.send(sim, {"type": "unload", "player": 2, "target_id": car}).ok, "SI2 unload accepted")
 	sim.step()
-	var hits: Array = _shots(sim).filter(func(shot: Dictionary) -> bool: return shot.attacker_id == tank and shot.target_id == passenger)
-	runner.check(first >= 0 and hits.size() == 1 and hits[0].splash and hits[0].tick == next_shot, "SI2 a passenger unloaded on the firing tick inside the blast is hit once, got %s" % str(_shots(sim)))
+	var struck: Array = _events(sim).filter(func(e: Dictionary) -> bool: return e.type == "impact" and e.attacker_id == tank and e.victims.any(func(v: Dictionary) -> bool: return v.id == passenger))
+	runner.check(first >= 0 and struck.size() == 1 and struck[0].tick == landing and struck[0].victims.filter(func(v: Dictionary) -> bool: return v.id == passenger).size() == 1, "SI2 a passenger unloaded on the landing tick inside the blast is hit once, got %s" % str(_events(sim)))
 	Registry.clear_test_kinds()
 	return true
 

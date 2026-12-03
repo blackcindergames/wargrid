@@ -561,7 +561,7 @@ func _sent_count(main, type: String) -> int:
 
 func _base_shot(main, target: int) -> void:
 	var tick: int = main.shown_state.tick + 1
-	var events: Array[Dictionary] = [{"type": "shot", "tick": tick, "attacker_id": 9, "target_id": target, "damage": 1, "splash": false}]
+	var events: Array[Dictionary] = [{"type": "impact", "tick": tick, "attacker_id": 9, "target_id": target, "point": [0.0, 0.0], "victims": [{"id": target, "damage": 1}], "target_there": true}]
 	var results: Array[Dictionary] = []
 	main._sound.director.collect_step(tick, events, results)
 	main._refresh()

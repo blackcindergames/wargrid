@@ -7,6 +7,7 @@ const Definitions = preload("res://scripts/simulation/economy_definitions.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const CombatDefinitions = preload("res://scripts/simulation/combat_definitions.gd")
 const Combat = preload("res://scripts/simulation/combat.gd")
+const Projectiles = preload("res://scripts/simulation/projectiles.gd")
 const Containers = preload("res://scripts/simulation/containers.gd")
 const RebuildHoles = preload("res://scripts/simulation/rebuild_holes.gd")
 const Horde = preload("res://scripts/simulation/horde.gd")
@@ -54,6 +55,8 @@ var _pending: Array[Dictionary] = []
 var _path_queue: Array[int] = []
 var _last_sequences: Dictionary = {}
 var _combat_events: Array[Dictionary] = []
+var _projectiles: Array[Dictionary] = []
+var _next_projectile_id: int = 1
 var _match: Variant = null
 var _combat_work: int = 0
 var _defence_scans: int = 0
@@ -666,8 +669,12 @@ func step() -> void:
 	ids.assign(_entities.keys())
 	ids.sort()
 	var armed: Array[int] = []
+	var lasers: Array[int] = []
 	for id in ids:
-		if _entities[id].combat != null: armed.append(id)
+		var combat: Variant = _entities[id].combat
+		if combat == null: continue
+		armed.append(id)
+		if combat.has("laser_scan_tick"): lasers.append(id)
 	Profiler.end(&"step.ids", zone)
 	zone = Profiler.begin()
 	Combat.plan(self,armed)
@@ -715,7 +722,7 @@ func step() -> void:
 		if _entities[id].position != before[id] and not _entities[id].has("container_id"): moved.append(id)
 	Profiler.end(&"step.advance", zone)
 	zone = Profiler.begin()
-	Combat.fire(self,armed,moved)
+	Combat.fire(self,armed,moved,lasers)
 	Combat.fire_defences(self)
 	Profiler.end(&"step.combat_fire", zone)
 	zone = Profiler.begin()
@@ -749,6 +756,8 @@ func _tick_hash() -> int:
 		floats[f + 1] = at[1] + 0.0
 		w += 3
 		f += 2
+		var combat: Variant = unit.combat
+		if combat != null and combat.has("laser_scan_tick"): words.append_array([combat.laser_ready_tick, combat.laser_scan_tick, -1 if combat.laser_target == null else combat.laser_target])
 	for building: Dictionary in _buildings.values():
 		words.append(building.id)
 		words.append(building.hp)
@@ -761,6 +770,10 @@ func _tick_hash() -> int:
 	for player: Dictionary in _players.values():
 		words.append(player.id)
 		words.append(player.credits)
+	var weapons: Array = CombatDefinitions.weapon_names() if not _projectiles.is_empty() else []
+	for row: Dictionary in _projectiles:
+		for word: int in [row.id, row.owner, row.launcher_id, row.target_id, row.ticks_left, weapons.find(row.weapon), 1 if row.bends else 0]: words.append(word)
+		for value: float in [row.position[0], row.position[1], row.end[0], row.end[1], row.radius, row.get("speed", 0.0)]: floats.append(value + 0.0)
 	return (hash(words) << 32) | hash(floats.to_byte_array().to_int64_array())
 
 # Off in offline matches: the ring costs a full entity walk per tick; offline rows come every 30 ticks from tick_hash().
@@ -861,6 +874,8 @@ func view_state(team: int = -1) -> Dictionary:
 	var result: Dictionary = {"tick": _tick, "map": _view_map(team, buildings), "players": _player_snapshots(true), "buildings": buildings, "sources": _sorted_copies(_sources) if team <= 0 else _fog.pile_rows(team, _sources), "command_results": _command_results.duplicate(true), "match": _match.duplicate(true) if _match != null else null, "units": units}
 	var crates: Array = _seen_crates(team)
 	if not crates.is_empty(): result.crates = crates
+	var shots: Array[Dictionary] = Projectiles.view_rows(self, team)
+	if not shots.is_empty(): result.projectiles = shots
 	if team > 0: result.fog = _fog.mask(team)
 	Profiler.end(&"view_state", zone)
 	return result
@@ -1085,8 +1100,9 @@ func _snapshot() -> Dictionary:
 	var pending: Array = _pending.duplicate(true)
 	pending.sort_custom(_command_before)
 	var result: Dictionary = {"tick": _tick, "next_entity_id": _next_entity_id, "entities": entities,
-		"pending_commands": pending, "last_sequences": _sequence_rows(), "map": _navigation.snapshot(), "path_queue": _path_queue.duplicate(), "players":_player_snapshots(true),"buildings":_sorted_copies(_buildings),"sources":_sorted_copies(_sources),"terrain_cells":_terrain_snapshot(),"next_production_id":_next_production_id,"command_results":_command_results.duplicate(true),"combat_events":_combat_events.duplicate(true),"match":_match.duplicate(true) if _match != null else null,"rng":_rng,"fog":_fog.snapshot()}
+		"pending_commands": pending, "last_sequences": _sequence_rows(), "map": _navigation.snapshot(), "path_queue": _path_queue.duplicate(), "players":_player_snapshots(true),"buildings":_sorted_copies(_buildings),"sources":_sorted_copies(_sources),"terrain_cells":_terrain_snapshot(),"next_production_id":_next_production_id,"next_projectile_id":_next_projectile_id,"command_results":_command_results.duplicate(true),"combat_events":_combat_events.duplicate(true),"match":_match.duplicate(true) if _match != null else null,"rng":_rng,"fog":_fog.snapshot()}
 	if not _crates.is_empty(): result.crates = _crates.duplicate(true)
+	if not _projectiles.is_empty(): result.projectiles = Projectiles.snapshot(self)
 	if not _chases.is_empty(): result.chases = _chase_snapshots()
 	return result
 

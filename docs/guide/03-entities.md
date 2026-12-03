@@ -183,7 +183,8 @@ Checked by `rg` over `game/scripts/simulation` at the commit below; the presenta
 | `contains` | transport or tunnel: slots, who fits, shared network | `containers.gd` |
 | `horde` | bonus rule: count, radius, match by kind or class | `horde.gd`, `spawn` |
 | `salvage`, `weapon_tiers` | what a salvager takes from a wreck; weapon upgrade steps | `salvage.gd`, `combat.gd` |
-| `point_defence` | laser that cancels enemy missiles near it: range, scan, reload, damage types | `combat.gd` |
+| `point_defence` | laser that shoots enemy missiles down in flight: `scan_distance`, `fire_distance`, `scan_ticks`, `lost_scan_ticks`, `reload_ticks` | `point_defence.gd` |
+| `weapon_overrides` | per-weapon `speed` or `fuel` this kind flies its shared weapon row with, such as the Heavy Tank's shell at 12 cells/s | `combat.gd` |
 | `rebuild_hole`, `hole` | rubble left behind; the rubble's worker and timers | `rebuild_holes.gd` |
 | `weapon`, `armor`, `max_hp`, `radius`, `vision` | combat profile; `vision` is also the base of the wider guard scan (bot units, and a human unit's retarget scan) and of a human unit's retaliation leash | `combat_definitions.gd` and `combat.gd` |
 

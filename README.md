@@ -50,7 +50,7 @@ Early development; the latest build is on the [Releases](https://github.com/blac
 What is done and what comes next (generated from [packages](docs/packages.md) and [STATUS](docs/STATUS.md)):
 
 <!-- roadmap:begin -->
-**25 of 52 parts done**
+**25 of 53 parts done**
 
 | | What | State |
 | --- | --- | --- |
@@ -78,6 +78,7 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 | ✅ | Straight routes | Done |
 | ✅ | First new units | Done |
 | ⏭ | Shots you can see fly | Next |
+| 📋 | Units leave through the door | Planned |
 | 📋 | Tanks that leave the cliff | Planned |
 | 📋 | Bots that fight back | Planned |
 | ✅ | Fog of war | Done |
@@ -113,7 +114,7 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 <!-- perf-table:begin -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/perf-overview-dark.svg">
-  <img alt="Steam Deck OLED · Firefox · 3v3 match with six bots, about 250 units. Frame rate 60 FPS, goal ≥ 57: met. Stutters (over 33 ms) 0.7/s, goal ≤ 1 per second: met. CPU, slowest frames 30.3 ms, limit 16.7 ms: not met." src="docs/images/perf-overview-light.svg" width="720">
+  <img alt="Steam Deck OLED · Firefox · 3v3 match with six bots, about 250 units. Frame rate 58 FPS, goal ≥ 57: met. Stutters (over 33 ms) 0.5/s, goal ≤ 1 per second: met. CPU, slowest frames 30.4 ms, limit 16.7 ms: not met." src="docs/images/perf-overview-light.svg" width="720">
 </picture>
 
 [Performance details](docs/reference/performance.md)

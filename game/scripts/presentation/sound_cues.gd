@@ -50,6 +50,11 @@ static func weapon_id(kind: String, tier: int) -> String:
 	var tiers: Array = row.get("weapon_tiers", [])
 	return tiers[tier] if not tiers.is_empty() else row.get("weapon", "")
 
+# A hidden shooter's weapon is unknown; its shot says only whether it has a blast, which every travelling weapon has.
+static func travels(weapon: String, shot: Dictionary) -> bool:
+	if weapon.is_empty(): return shot.get("impact", false)
+	return Shared.WEAPONS.get(weapon, {}).has("speed")
+
 static func faction(kind: String) -> String:
 	return kind.get_slice("_", 0)
 

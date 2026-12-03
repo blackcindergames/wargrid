@@ -1,4 +1,18 @@
 [
+ {"id": "p27-flying-shots", "title": "Shots you can see fly",
+  "new": ["Tank shells and rockets now fly before they hit: a shell crosses its range in about half a second, a rocket in about one second.", "A shell bends after a moving vehicle, so no vehicle outruns it. Infantry that keeps walking can step out of a shell's or rocket's blast.", "Rockets follow their target. A Heavy Tank's laser shoots down one rocket near it about every second, nearest first, and you see the beam where the rocket dies.", "Damage, the hit flash, the impact sound and the base-under-attack alert now come when the shot lands, not when it is fired.", "Several shooters keep firing at a target that is already doomed, so extra shots burst where it stood.", "Rifles, machine guns, rotary guns, the Scout Car and Tunnel Hub guns and the Sapper still hit at once."],
+  "try": [
+   {"id": "setup", "text": "Play USA against a China bot on Dry Wells"},
+   {"id": "duel", "text": "Watch a tank duel zoomed all the way out (a short middle click zooms out)"},
+   {"id": "infantry", "text": "Send Battle Tanks at walking enemy infantry"},
+   {"id": "laser", "text": "Park a Heavy Tank beside a Battle Tank and let the bot's Anti-Tank Troopers attack them"}
+  ],
+  "questions": [
+   {"id": "flying", "text": "Zoomed all the way out, did shells and rockets read as flying?"},
+   {"id": "lasered", "text": "Could you tell the rockets the laser stopped from those that hit?"},
+   {"id": "missed", "text": "When a shell missed, could you see where it landed?"},
+   {"id": "rocket_fire", "text": "How much rocket fire was there: too much, about right, too little?"}
+  ]},
  {"id": "p15-sapper", "title": "The Sapper",
   "new": ["The FRC Barracks trains the Sapper (200, key E). It runs at its target and blows up on contact: 500 damage to everything within a small ring around it, itself included.", "The blast hurts your own units too, but never your other Sappers, so a pack does not set itself off. An enemy Sapper in the ring dies.", "Bots do not train Sappers yet.", "The Sapper is a small robot with a glowing chest core, and its build button has its own picture.", "Known, not new: it only blows up by its own attack; shooting it dead does not set it off."],
   "try": [
