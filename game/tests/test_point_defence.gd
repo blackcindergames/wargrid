@@ -11,7 +11,7 @@ const ROCKET: int = 40000
 const HEAVY_AT := Vector2(10.5, 15.5)
 
 func cases() -> Array[Callable]:
-	return [test_rocket_is_shot_down_in_flight, test_one_rocket_per_30_ticks_nearest_first, test_tie_goes_to_the_lowest_id, test_scan_reaches_4_8_but_fire_needs_2_5, test_rescan_every_15_ticks, test_rescan_2_ticks_after_a_lost_target, test_two_lasers_take_one_missile_each, test_squad_volley_loses_one_rocket_per_30_ticks, test_shells_are_never_lasered, test_allied_missiles_are_not_lasered, test_contained_unit_does_not_defend, test_lasered_missile_does_no_harm_and_gives_no_credit, test_laser_acts_before_the_landing, test_laser_that_dies_the_same_tick_still_fires, test_laser_state_in_snapshot_and_hash, test_battery_missile_is_shot_down]
+	return [test_rocket_is_shot_down_in_flight, test_one_rocket_per_30_ticks_nearest_first, test_tie_goes_to_the_lowest_id, test_scan_reaches_4_8_but_fire_needs_2_5, test_rescan_every_15_ticks, test_rescan_2_ticks_after_a_lost_target, test_two_lasers_take_one_missile_each, test_squad_volley_loses_one_rocket_per_30_ticks, test_shells_are_never_lasered, test_allied_missiles_are_not_lasered, test_contained_unit_does_not_defend, test_lasered_missile_does_no_harm_and_gives_no_credit, test_laser_acts_before_the_landing, test_laser_that_dies_the_same_tick_still_fires, test_laser_state_in_snapshot_and_hash, test_ready_tick_changes_the_hash, test_battery_missile_is_shot_down]
 
 func _world() -> RefCounted:
 	var sim = Fixture.world()
@@ -338,6 +338,24 @@ func test_laser_state_in_snapshot_and_hash(runner) -> bool:
 	idle.spawn(1, HEAVY_AT, "usa_heavy_tank")
 	idle.step()
 	runner.check(_combat(fired, 1).get("laser_ready_tick") == 30 and _combat(idle, 1).get("laser_ready_tick") == 0, "PD15 firing sets the ready tick in the snapshot")
+	return true
+
+# Both lasers shoot one rocket and end on the same scan tick; only the shot's tick, so the ready tick, differs.
+func _shot_at(first_tick: int, until: int) -> RefCounted:
+	var sim = _world()
+	sim.spawn(1, HEAVY_AT, "usa_heavy_tank")
+	for tick in until:
+		if tick == first_tick: _hover(sim, 2, HEAVY_AT + Vector2(0, 1.0))
+		sim.step()
+	return sim
+
+func test_ready_tick_changes_the_hash(runner) -> bool:
+	var early = _shot_at(0, 20)
+	var late = _shot_at(15, 20)
+	var a: Dictionary = _combat(early, 1)
+	var b: Dictionary = _combat(late, 1)
+	runner.check(a.laser_ready_tick != b.laser_ready_tick and a.laser_scan_tick == b.laser_scan_tick and a.laser_target == b.laser_target and _rows(early) == _rows(late), "PD15 fixture: two shots 15 ticks apart leave the same scan tick and no rocket, got %s and %s" % [a, b])
+	runner.check(early.tick_hash() != late.tick_hash(), "PD15 the ready tick alone changes tick_hash")
 	return true
 
 func test_battery_missile_is_shot_down(runner) -> bool:

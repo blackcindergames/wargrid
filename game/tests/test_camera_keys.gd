@@ -43,7 +43,7 @@ static func _plane(main, world: Vector2) -> Vector2:
 
 func _hit(main, target: int, id: int = 9, ahead: int = 1) -> void:
 	var tick: int = main.shown_state.tick + ahead
-	var events: Array[Dictionary] = [{"type": "shot", "tick": tick, "attacker_id": id, "target_id": target, "damage": 1, "splash": false}]
+	var events: Array[Dictionary] = [{"type": "impact", "tick": tick, "attacker_id": id, "target_id": target, "point": [0.0, 0.0], "victims": [{"id": target, "damage": 1}], "target_there": true}]
 	var results: Array[Dictionary] = []
 	main._sound.director.collect_step(tick, events, results)
 	main._refresh()
@@ -345,7 +345,7 @@ func _space_after_a_kill_in_the_shot_step(runner) -> bool:
 	var ids: Dictionary = world[1]
 	var camera: Camera2D = main.get_node("Camera2D")
 	var tick: int = main.shown_state.tick + 1
-	var events: Array[Dictionary] = [{"type": "shot", "tick": tick, "attacker_id": ids.enemy, "target_id": ids.factory, "damage": 1, "splash": false}]
+	var events: Array[Dictionary] = [{"type": "impact", "tick": tick, "attacker_id": ids.enemy, "target_id": ids.factory, "point": [0.0, 0.0], "victims": [{"id": ids.factory, "damage": 1}], "target_there": true}]
 	SimPump._attach_targets(events, main.shown_state.buildings)
 	main.driver.pump.live().remove_object(ids.factory)
 	BaseScene.publish(main)

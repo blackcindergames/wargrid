@@ -6,6 +6,7 @@ const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Shared = preload("res://scripts/simulation/definitions/shared.gd")
 const ViewRows = preload("res://scripts/simulation/view_rows.gd")
 const UnitVoice = preload("res://scripts/presentation/unit_voice.gd")
+const Visual = preload("res://scripts/presentation/visual_director.gd")
 const MAX_PENDING := 120
 const MAX_CONSUMED := 64
 const FUNDS_ERROR := "Insufficient credits"
@@ -26,6 +27,7 @@ var _last_play: Dictionary = {}
 var _funds_rejected: bool = false
 var _was_low_power: bool = false
 var _tick: int = 0
+var _view: Dictionary = {}
 var _own_hit: Dictionary = {}
 var _allied_hit: Dictionary = {}
 var _alert: String = ""
@@ -73,6 +75,7 @@ func update(state: Dictionary) -> Array[Dictionary]:
 	var current: Dictionary = _records(state)
 	var teams: Dictionary = _teams(state)
 	_tick = state.get("tick", 0)
+	_view = state
 	_rows = state.units
 	var match_state: Variant = state.get("match")
 	var status: String = match_state.status if match_state is Dictionary else ""
@@ -118,6 +121,7 @@ func reset() -> void:
 	_alert = ""
 	_alert_tick = -1
 	_tick = 0
+	_view = {}
 	announcer.clear()
 	_funds_rejected = false
 	_was_low_power = false
@@ -159,6 +163,7 @@ func _consume(step: Dictionary, current: Dictionary, teams: Dictionary, requests
 		if event.type == "death": _died[event.object_id] = true
 	for event: Dictionary in step.events:
 		if event.type == "shot": _shot(event, current, teams, requests)
+		elif event.type == "impact": _impact(event, current, teams, requests)
 		elif event.type == "death": _death(event, current, requests)
 		elif event.type == "intercept": _intercept(event, current, requests)
 		elif event.type == "salvage": _salvage(event, current, requests)
@@ -204,16 +209,13 @@ func take_alert() -> String:
 	_alert_tick = -1
 	return text
 
+# A travelling shot's impact sound and base alert wait for its `impact`; a hidden shooter's lands there too (P22 spec, Presentation).
 func _shot(event: Dictionary, current: Dictionary, teams: Dictionary, requests: Array[Dictionary]) -> void:
-	_base_attack(event, current, teams)
 	var attacker: Dictionary = _lookup(event.attacker_id, current)
-	if event.splash: return
-	if attacker.is_empty():
-		# A shooter hidden by fog still lands its impact on what the player sees (P22 spec, Presentation).
-		var hit: Dictionary = _lookup(event.target_id, current)
-		if event.get("impact", false) and not hit.is_empty(): requests.append(_world("impact", hit.position))
-		return
-	var weapon: String = Cues.weapon_id(attacker.kind, attacker.tier)
+	var weapon: String = "" if attacker.is_empty() else Cues.weapon_id(attacker.kind, attacker.tier)
+	var travels: bool = Cues.travels(weapon, event)
+	if not travels: _base_attack(event, current, teams)
+	if event.splash or attacker.is_empty(): return
 	var cue: String = Cues.shot_cue(weapon, Cues.faction(attacker.kind))
 	var definition: Dictionary = Shared.WEAPONS.get(weapon, {})
 	var last: int = _last_shot.get(event.attacker_id, -1000000)
@@ -226,7 +228,13 @@ func _shot(event: Dictionary, current: Dictionary, teams: Dictionary, requests: 
 		_last_play[event.attacker_id] = event.tick
 		requests.append(_world(cue, attacker.position))
 	var target: Dictionary = _lookup(event.target_id, current)
-	if event.get("impact", true) and not definition.affects.is_empty() and not target.is_empty(): requests.append(_world("impact", target.position))
+	if not travels and event.get("impact", true) and not definition.affects.is_empty() and not target.is_empty(): requests.append(_world("impact", target.position))
+
+# The boom sounds wherever the shot burst, if the player sees that spot; the alert only when the building itself was in the blast.
+func _impact(event: Dictionary, current: Dictionary, teams: Dictionary, requests: Array[Dictionary]) -> void:
+	if event.target_there: _base_attack(event, current, teams)
+	var point := Vector2(event.point[0], event.point[1])
+	if Visual.lit(_view, point): requests.append(_world("impact", point))
 
 func _intercept(event: Dictionary, current: Dictionary, requests: Array[Dictionary]) -> void:
 	var defender: Dictionary = _lookup(event.defender_id, current)

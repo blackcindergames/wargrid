@@ -9,12 +9,12 @@ const FADE_TICKS := 60
 const MUZZLE_TICKS := 4
 const HIT_TICKS := 6
 const TURRET_RATE := 0.15
+# An instant weapon's streak; shells and rockets are drawn from the simulation's projectiles instead.
 const DASH_TICKS := 6
-# The laser line shows for 100 ms ending on the tick the rocket vanishes; the flash peaks then (P15 laser round, option D).
+# The laser line shows for 100 ms from the tick the rocket vanishes, over the flash (P15 laser round, option D; no lead-in now the kill is seen in flight).
 const LINE_TICKS := 3
-const LINE_FROM := DASH_TICKS - LINE_TICKS + 1
 const FLASH_TICKS := 4
-const BEAM_TICKS := DASH_TICKS + FLASH_TICKS
+const BEAM_TICKS := FLASH_TICKS
 const SALVAGE_TICKS := 24
 const BLAST_TICKS := 8
 
@@ -26,6 +26,7 @@ var _anchors: Dictionary = {}
 var _previous: Dictionary = {}
 var _weapons: Dictionary = {}
 var _previous_weapons: Dictionary = {}
+var _view: Dictionary = {}
 var _last_collected: int = -1
 
 func collect_step(tick: int, events: Array[Dictionary], _results: Array[Dictionary]) -> void:
@@ -36,7 +37,8 @@ func collect_step(tick: int, events: Array[Dictionary], _results: Array[Dictiona
 		_pending.pop_front()
 		dropped += 1
 
-func update(objects: Array[Dictionary]) -> void:
+func update(objects: Array[Dictionary], view: Dictionary = {}) -> void:
+	_view = view
 	_previous = _anchors
 	_anchors = {}
 	_previous_weapons = _weapons
@@ -67,6 +69,7 @@ func reset() -> void:
 	_previous = {}
 	_weapons = {}
 	_previous_weapons = {}
+	_view = {}
 	_last_collected = -1
 	dropped = 0
 
@@ -92,17 +95,11 @@ func _life(type: StringName) -> int:
 func _consume(step: Dictionary) -> void:
 	var seen := {}
 	var died := {}
-	var cut := {}
 	for event: Dictionary in step.events:
 		if event.type == "death": died[event.object_id] = true
-		elif event.type == "intercept": cut[event.attacker_id] = event
 	for event: Dictionary in step.events:
-		if event.type == "shot" and _is_blast(_weapon_of(event.attacker_id)):
-			_add_once(seen, died, &"blast", event.attacker_id, 0)
-		elif event.type == "shot":
-			_add_once(seen, died, &"muzzle", event.attacker_id, 0)
-			if not cut.has(event.attacker_id): _add_once(seen, died, &"hit", event.target_id, 1)
-			_add_dash(seen, died, event, cut.get(event.attacker_id))
+		if event.type == "shot": _add_shot(seen, died, event)
+		elif event.type == "impact": _add_impact(seen, died, event)
 		elif event.type == "death":
 			_add_once(seen, died, &"fade", event.object_id, 2)
 		elif event.type == "intercept":
@@ -121,20 +118,42 @@ func _add_once(seen: Dictionary, died: Dictionary, type: StringName, id: int, sl
 	seen[key] = true
 	_effects.append({"type": type, "anchor": anchor, "age": 0, "id": id})
 
-# A shot a laser cancelled ends where the laser met it.
-func _add_dash(seen: Dictionary, died: Dictionary, event: Dictionary, cut: Variant) -> void:
+# A travelling shot's hit flash waits for its impact.
+func _add_shot(seen: Dictionary, died: Dictionary, event: Dictionary) -> void:
+	var weapon: String = _weapon_of(event.attacker_id)
+	if _is_blast(weapon):
+		_add_once(seen, died, &"blast", event.attacker_id, 0)
+		return
+	_add_once(seen, died, &"muzzle", event.attacker_id, 0)
+	if SoundCues.travels(weapon, event): return
+	_add_once(seen, died, &"hit", event.target_id, 1)
+	_add_dash(seen, died, event)
+
+# A burst that missed, or reached a target already dead, marks the ground where it went off.
+func _add_impact(seen: Dictionary, died: Dictionary, event: Dictionary) -> void:
+	var point := Vector2(event.point[0], event.point[1])
+	if event.target_there: _add_once(seen, died, &"hit", event.target_id, 1)
+	elif lit(_view, point): _effects.append({"type": &"burst", "anchor": point, "age": 0, "id": event.target_id})
+
+func _add_dash(seen: Dictionary, died: Dictionary, event: Dictionary) -> void:
 	var key: int = event.attacker_id * 4 + 3
 	var from: Variant = _anchor(event.attacker_id, died)
-	var to: Variant = Vector2(cut.at[0], cut.at[1]) if cut != null else _anchor(event.target_id, died)
+	var to: Variant = _anchor(event.target_id, died)
 	if seen.has(key) or from == null or to == null: return
 	seen[key] = true
-	_effects.append({"type": &"dash", "anchor": from, "to": to, "age": 0, "id": event.attacker_id, "rocket": _is_rocket(_weapon_of(event.attacker_id))})
+	_effects.append({"type": &"dash", "anchor": from, "to": to, "age": 0, "id": event.attacker_id})
 
 func _weapon_of(id: int) -> String:
 	return _weapons.get(id, _previous_weapons.get(id, ""))
 
-static func _is_rocket(weapon: String) -> bool:
-	return Shared.WEAPONS.get(weapon, {}).get("missile", false)
+# A view without a fog mask sees everything; a point off the map is never lit.
+static func lit(view: Dictionary, point: Vector2) -> bool:
+	var fog: Variant = view.get("fog")
+	if not fog is PackedByteArray or fog.is_empty(): return true
+	var size: Array = view.map.size
+	var cell := Vector2i(floori(point.x), floori(point.y))
+	if cell.x < 0 or cell.y < 0 or cell.x >= size[0] or cell.y >= size[1]: return false
+	return fog[cell.y * int(size[0]) + cell.x] != 0
 
 static func _is_blast(weapon: String) -> bool:
 	return Shared.WEAPONS.get(weapon, {}).get("suicide", false)
@@ -144,7 +163,7 @@ func _add_beam(seen: Dictionary, died: Dictionary, event: Dictionary) -> void:
 	var from: Variant = _anchor(event.defender_id, died)
 	if seen.has(key) or from == null: return
 	seen[key] = true
-	_effects.append({"type": &"beam", "anchor": from, "to": Vector2(event.at[0], event.at[1]), "shooter": _anchor(event.attacker_id, died), "age": 0, "id": event.defender_id})
+	_effects.append({"type": &"beam", "anchor": from, "to": Vector2(event.at[0], event.at[1]), "age": 0, "id": event.defender_id})
 
 # The line leaves the barrel as drawn this refresh, so it follows a turning turret; objects are walked only while a beam lives.
 func _face_beams(objects: Array[Dictionary]) -> void:

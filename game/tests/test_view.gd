@@ -18,7 +18,7 @@ const CombatFixture = preload("res://tests/combat_fixture.gd")
 const MovementWorkload = preload("res://scripts/debug/movement_workload.gd")
 
 func cases() -> Array[Callable]:
-	return [test_pick, test_pile_label_drawn_over_buildings, test_box_and_order,test_economy_picking,test_build_preview,test_click_hint_lifetime,test_hint_replaced_and_fades, test_resume_hint,test_depth_order_matches_comparator,test_battery_target_line,test_building_label_has_no_kind_id,test_horde_count,test_rebuild_laborer_unselectable, test_crates_frc_only, test_passengers_not_pickable, test_terrain_redraws_only_when_map_changes, test_structures_redraw_only_when_they_change, test_small_pile_view, test_structures_redraw_when_a_pile_vanishes, test_pick_under_roof, test_structure_bodies_in_shared_list, test_building_health_bar_in_overlay_pass, test_health_bar_rule, test_health_color_ends, test_selection_is_ground_diamond, test_twin_gun_diamond_is_wider, test_biome_change_redraws_terrain, test_grid_only_while_placing, test_cues_draw_on_low_in_the_view, test_effects_age_per_tick_not_per_refresh, test_bodies_submitted_each_frame, test_quality_change_rebuilds, test_draw_timing_only_on_request, test_air_pick_box_follows_lift, test_pick_covers_drawn_body, test_selected_battery_line_without_a_shot, test_kind_info_follows_air_kinds, test_custom_ground_colors_rearm_the_biome, test_default_biome_is_sand, test_ground_is_built_once, test_blend_between_ticks, test_overlays_and_picks_follow_the_drawn_pose, test_stall_holds_and_does_not_rebuild, test_catch_up_and_restart_snap, test_same_tick_refresh_keeps_the_pose, test_heading_wraps, test_low_never_blends, test_smooth_off_never_blends, test_blend_leaves_effects_alone, test_wide_infantry_pick_default, test_pivot_roles_pick_extent_covers_every_pose, test_horde_ring_in_the_batch, test_neon_reaches_structures_and_rings, test_selection_is_a_set_for_per_frame_loops, test_resolve_pick_table, test_pick_target_skips_teammate, test_contained_units_leave_the_view, test_riders_still_shoot_visibly]
+	return [test_pick, test_pile_label_drawn_over_buildings, test_box_and_order,test_economy_picking,test_build_preview,test_click_hint_lifetime,test_hint_replaced_and_fades, test_resume_hint,test_depth_order_matches_comparator,test_battery_target_line,test_building_label_has_no_kind_id,test_horde_count,test_rebuild_laborer_unselectable, test_crates_frc_only, test_passengers_not_pickable, test_terrain_redraws_only_when_map_changes, test_structures_redraw_only_when_they_change, test_small_pile_view, test_structures_redraw_when_a_pile_vanishes, test_pick_under_roof, test_structure_bodies_in_shared_list, test_building_health_bar_in_overlay_pass, test_health_bar_rule, test_health_color_ends, test_selection_is_ground_diamond, test_twin_gun_diamond_is_wider, test_biome_change_redraws_terrain, test_grid_only_while_placing, test_cues_draw_on_low_in_the_view, test_effects_age_per_tick_not_per_refresh, test_bodies_submitted_each_frame, test_quality_change_rebuilds, test_draw_timing_only_on_request, test_air_pick_box_follows_lift, test_pick_covers_drawn_body, test_selected_battery_line_without_a_shot, test_kind_info_follows_air_kinds, test_custom_ground_colors_rearm_the_biome, test_default_biome_is_sand, test_ground_is_built_once, test_shells_blend_between_ticks, test_blend_between_ticks, test_overlays_and_picks_follow_the_drawn_pose, test_stall_holds_and_does_not_rebuild, test_catch_up_and_restart_snap, test_same_tick_refresh_keeps_the_pose, test_heading_wraps, test_low_never_blends, test_smooth_off_never_blends, test_blend_leaves_effects_alone, test_wide_infantry_pick_default, test_pivot_roles_pick_extent_covers_every_pose, test_horde_ring_in_the_batch, test_neon_reaches_structures_and_rings, test_selection_is_a_set_for_per_frame_loops, test_resolve_pick_table, test_pick_target_skips_teammate, test_contained_units_leave_the_view, test_riders_still_shoot_visibly]
 
 func test_pick(runner) -> bool:
 	var view = View.new()
@@ -761,6 +761,35 @@ func _item(view, id: int) -> Dictionary:
 	for item: Dictionary in view._items:
 		if item.id == id: return item
 	return {}
+
+func _shell_head(view) -> Vector2:
+	# The tracer's white core is its last six vertices and ends at the head.
+	var points: PackedVector2Array = view._batch.points
+	return (points[points.size() - 5] + points[points.size() - 4]) / 2.0
+
+func test_shells_blend_between_ticks(runner) -> bool:
+	var f := _pair(Vector2(10.5, 10.5), Vector2(10.5, 10.5))
+	var shell := func(x: float) -> Array: return [{"id": 4, "owner": 1, "weapon": "cannon", "position": [x, 12.0]}]
+	f.a.projectiles = shell.call(4.0)
+	f.b.projectiles = shell.call(4.5)
+	f.c.projectiles = shell.call(5.0)
+	var view = View.new()
+	view.set_state(f.a, [])
+	var bare: int = view._batch.triangle_count
+	view.set_state(f.b, [])
+	runner.check(view._batch.triangle_count == bare + 4, "W13 a shell seen on a second tick draws as one tracer, first sight waits for a direction, got %d more triangles" % (view._batch.triangle_count - bare))
+	var lift := Vector2(0, -WorldBatch.SHOT_LIFT)
+	runner.check(_shell_head(view).is_equal_approx(Iso.world_to_plane(Vector2(4.0, 12.0)) + lift), "W13 right after a tick the shell is drawn where it was, got %s" % _shell_head(view))
+	var start := Time.get_ticks_usec()
+	view._tick_usec = start
+	view._fresh = false
+	view.advance_frame(start + int(TICK_USEC * 0.5))
+	runner.check(_shell_head(view).is_equal_approx(Iso.world_to_plane(Vector2(4.25, 12.0)) + lift), "W13 a frame halfway through the tick draws the shell halfway though no unit moves, got %s" % _shell_head(view))
+	view.set_state(f.c, [])
+	view.blend(1.0)
+	runner.check(_shell_head(view).is_equal_approx(Iso.world_to_plane(Vector2(5.0, 12.0)) + lift), "W13 alpha 1 reaches the new tick, got %s" % _shell_head(view))
+	view.free()
+	return true
 
 func test_blend_between_ticks(runner) -> bool:
 	var f := _pair()

@@ -579,6 +579,8 @@ func test_spent_flight_lands(runner) -> bool:
 	Projectiles.add(sim, row)
 	sim.step()
 	runner.check(_rows(sim).is_empty(), "PJ28 a shot with no ticks left lands instead of flying on with a negative count")
+	var landed: Array = _events(sim, "impact")
+	runner.check(landed.size() == 1 and landed[0].point == [10.5, 16.5], "PJ28 and it bursts at its end point, got %s" % [landed])
 	return true
 
 func _pickup_rocket_kind() -> String:
@@ -623,9 +625,10 @@ func test_missile_at_a_loaded_target_flies_to_the_last_point(runner) -> bool:
 		elif Fixture.object(sim, target).has("container_id"):
 			loaded = true
 			end = _rows(sim)[0].end
+			Fixture.send(sim, {"type": "move", "entity_ids": [car], "target": [3.5, 15.5], "player": 2})
 	var landed: Array = _events(sim, "impact")
-	runner.check(loaded and steady_after, "PJ30 fixture: the target boarded mid-flight and the aim point then stood still")
-	runner.check(landed.size() == 1 and landed[0].point == end and not landed[0].target_there, "PJ30 the missile bursts at the last point, not on the car, got %s" % [landed])
+	runner.check(loaded and steady_after, "PJ30 fixture: the target boarded mid-flight and the aim point then stood still while the car drove off")
+	runner.check(landed.size() == 1 and landed[0].point == end and not landed[0].target_there and not landed[0].victims.any(func(v: Dictionary) -> bool: return v.id == car), "PJ30 the missile bursts at the last point, not on the car, got %s" % [landed])
 	Registry.clear_test_kinds()
 	return true
 
@@ -639,5 +642,5 @@ func test_missile_hits_a_building(runner) -> bool:
 	_steps_until_gone(sim)
 	var landed: Array = _events(sim, "impact")
 	runner.check(landed.size() == 1 and landed[0].target_there and landed[0].victims.any(func(v: Dictionary) -> bool: return v.id == building), "PJ31 the rocket bursts on the building and names it, got %s" % [landed])
-	runner.check(_hp(sim, building) < before and absf(end[0] - 11.5) < 1.6 and absf(end[1] - 17.5) < 1.6, "PJ31 and the building loses hit points, aim %s hp %d of %d" % [end, _hp(sim, building), before])
+	runner.check(_hp(sim, building) < before and end == [11.0, 17.0], "PJ31 and the building loses hit points, aim %s hp %d of %d" % [end, _hp(sim, building), before])
 	return true

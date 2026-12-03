@@ -43,6 +43,11 @@ const ROCKET_FLAME := Color("ffb347")
 const ROCKET_TAIL := 20.0
 const DASH_HALF_LENGTH := 6.0
 const DASH_HALF_WIDTH := 1.0
+const TRACER_HALF_LENGTH := 8.0
+const TRACER_HALF_WIDTH := 1.25
+const TRACER_COLOR := Color("fffbe6")
+# Between the muzzle flash (16 px) and the hit flash (8 px) over the ground.
+const SHOT_LIFT := 12.0
 const DASH_FROM_LIFT := 16.0
 const DASH_TO_LIFT := 8.0
 const PIVOT_PICK_MARGIN := 3.0
@@ -231,7 +236,7 @@ static func depth_order(rows: ViewRows) -> PackedInt32Array:
 	for i in keys.size(): order[i] = keys[i] & ((1 << INDEX_BITS) - 1)
 	return order
 
-func build(items: Array[Dictionary], turret_angles: Dictionary, detail: int, shadows: bool, effects: Array[Dictionary] = []) -> void:
+func build(items: Array[Dictionary], turret_angles: Dictionary, detail: int, shadows: bool, effects: Array[Dictionary] = [], shots: Array = [], shot_alpha: float = 1.0) -> void:
 	points.clear()
 	colors.clear()
 	assert(items.size() < (1 << INDEX_BITS))
@@ -250,6 +255,7 @@ func build(items: Array[Dictionary], turret_angles: Dictionary, detail: int, sha
 		if item.has("ring"): _append_crate_ring(Iso.world_to_plane(item.anchor), item.ring, item.claimed_by)
 	for key in keys:
 		_append_body(items[key & mask], detail, turret_angles)
+	_append_shots(shots, shot_alpha)
 	for effect in effects: _append_effect(effect)
 	@warning_ignore("integer_division")
 	triangle_count = points.size() / 3
@@ -337,22 +343,43 @@ func _append_effect(effect: Dictionary) -> void:
 			_append_quad(at + Vector2(0, -6), 10.0 + 3.0 * age, _quad_colors_for(Color(HIT_COLOR, 1.0 - age / Director.BLAST_TICKS)))
 			_append_quad(at + Vector2(0, -6), maxf(12.0 - 2.0 * age, 2.0), _quad_colors_for(MUZZLE_COLOR))
 		&"fade": _append_quad(at, 9.0, _quad_colors_for(Color(FADE_COLOR, 0.6 * (1.0 - age / Director.FADE_TICKS))))
-		&"beam": _append_beam(_laser_origin(at, effect), Iso.world_to_plane(effect.to) + Vector2(0, -DASH_TO_LIFT), effect.get("shooter"), effect.age)
+		&"beam": _append_beam(_laser_origin(at, effect), Iso.world_to_plane(effect.to) + Vector2(0, -DASH_TO_LIFT), effect.age)
 		&"salvage": _append_salvage(at, age, effect.tier_up)
-		&"dash": _append_dash(at + Vector2(0, -DASH_FROM_LIFT), Iso.world_to_plane(effect.to) + Vector2(0, -DASH_TO_LIFT), _flown(age), effect.get("rocket", false))
+		&"dash": _append_dash(at + Vector2(0, -DASH_FROM_LIFT), Iso.world_to_plane(effect.to) + Vector2(0, -DASH_TO_LIFT), _flown(age))
+		&"burst": _append_burst(at, age)
 
 static func _flown(age: float) -> float:
 	return (age + 1.0) / (Director.DASH_TICKS + 1)
 
-# A short bright streak with a dark edge on its way from the attacker to the target; a rocket is a white head with a flame and a smoke tail.
-func _append_dash(from: Vector2, to: Vector2, along: float, rocket: bool) -> void:
+# An instant weapon's short bright streak with a dark edge on its way from the attacker to the target.
+func _append_dash(from: Vector2, to: Vector2, along: float) -> void:
 	var centre: Vector2 = from.lerp(to, along)
 	var direction: Vector2 = (to - from).normalized()
-	if rocket:
-		_append_rocket(from, centre, direction)
-		return
 	_append_box(centre, direction, DASH_HALF_LENGTH + 1.0, DASH_HALF_WIDTH + 1.0, EDGE_COLOR)
 	_append_box(centre, direction, DASH_HALF_LENGTH, DASH_HALF_WIDTH, DASH_COLOR)
+
+# [from, to, launch point, missile] per shell or rocket in screen space, drawn between its last two ticks like a moving unit.
+func _append_shots(shots: Array, alpha: float) -> void:
+	var lift := Vector2(0, -SHOT_LIFT)
+	for shot: Array in shots:
+		var from: Vector2 = shot[0]
+		var to: Vector2 = shot[1]
+		var direction: Vector2 = (to - from).normalized()
+		var head: Vector2 = from.lerp(to, alpha) + lift
+		if shot[3]: _append_rocket(shot[2] + lift, head, direction)
+		else: _append_tracer(head, direction)
+
+# Whiter, wider and longer than an instant streak, so a shell reads at the farthest zoom.
+func _append_tracer(head: Vector2, direction: Vector2) -> void:
+	var centre: Vector2 = head - direction * TRACER_HALF_LENGTH
+	_append_box(centre, direction, TRACER_HALF_LENGTH + 1.0, TRACER_HALF_WIDTH + 1.0, EDGE_COLOR)
+	_append_box(centre, direction, TRACER_HALF_LENGTH, TRACER_HALF_WIDTH, TRACER_COLOR)
+
+# Dust kicked up where a shell or rocket burst on empty ground, under a small flash.
+func _append_burst(at: Vector2, age: float) -> void:
+	var fade: float = 1.0 - age / Director.HIT_TICKS
+	_append_quad(at, 4.0 + age, _quad_colors_for(Color(EDGE_COLOR, 0.55 * fade)))
+	_append_quad(at + Vector2(0, -2), maxf(4.0 - age, 1.5), _quad_colors_for(Color(HIT_COLOR, fade)))
 
 func _append_rocket(from: Vector2, head: Vector2, direction: Vector2) -> void:
 	var back: Vector2 = head - direction * minf(ROCKET_TAIL, from.distance_to(head))
@@ -372,13 +399,9 @@ func _append_box(centre: Vector2, direction: Vector2, half_length: float, half_w
 	points.append_array(PackedVector2Array([centre - half - side, centre + half - side, centre + half + side, centre - half - side, centre + half + side, centre - half + side]))
 	colors.append_array(_quad_colors_for(color))
 
-# The whole line at once on the rocket's head, then the flash where the rocket vanishes.
-func _append_beam(from: Vector2, cut: Vector2, shooter: Variant, age: int) -> void:
-	if age >= Director.LINE_FROM and age < Director.LINE_FROM + Director.LINE_TICKS:
-		var head: Vector2 = cut
-		if shooter != null and age < Director.DASH_TICKS: head = (Iso.world_to_plane(shooter) + Vector2(0, -DASH_FROM_LIFT)).lerp(cut, _flown(age))
-		_append_laser_line(from, head)
-	if age >= Director.DASH_TICKS: _append_laser_flash(cut, age - Director.DASH_TICKS)
+func _append_beam(from: Vector2, cut: Vector2, age: int) -> void:
+	if age < Director.LINE_TICKS: _append_laser_line(from, cut)
+	_append_laser_flash(cut, age)
 
 # The muzzle as the baked shape draws it at this facing (owner's match, user, 2026-12-01); 16 px over the anchor while no facing is known.
 func _laser_origin(at: Vector2, effect: Dictionary) -> Vector2:

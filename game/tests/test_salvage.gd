@@ -331,6 +331,9 @@ func _quiet(sim, id: int) -> void:
 func _attack(sim, ids: Array, target: int) -> void:
 	Fixture.send(sim, {"type": "attack", "entity_ids": ids, "target_id": target})
 
+func _landings(sim, attacker: int) -> Array:
+	return sim.snapshot().combat_events.filter(func(e: Dictionary) -> bool: return e.type == "impact" and e.attacker_id == attacker)
+
 func _shots(sim, attacker: int) -> Array:
 	return sim.snapshot().combat_events.filter(func(e: Dictionary) -> bool: return e.type == "shot" and e.attacker_id == attacker)
 
@@ -385,7 +388,7 @@ func test_crate_drop_rules(runner) -> bool:
 		_quiet(splash, casualty)
 		splash._entities[casualty].hp = 1
 		_attack(splash, [pickup], target)
-		for tick in range(5): splash.step()
+		for tick in range(40): splash.step()
 		runner.check(not splash._entities.has(casualty) and _crates(splash).size() == (1 if hostile else 0), "Sv2 a splash kill drops a crate only when the victim is hostile (hostile %s)" % hostile)
 	return true
 
@@ -546,11 +549,11 @@ func test_pickup_splash_vs_infantry(runner) -> bool:
 	for id in [target, near, far]: _quiet(cannon, id)
 	_attack(cannon, [gun], target)
 	var hit: int = 0
-	for shot_index in range(8):
+	for tick in range(60):
 		for id in [target, near, far]: cannon._entities[id].hp = 120000
-		cannon._entities[gun].combat.next_fire_tick = 0
+		cannon._entities[gun].combat.next_fire_tick = 0 if tick < 8 else 1000
 		cannon.step()
-		hit += _shots(cannon, gun).filter(func(s: Dictionary) -> bool: return s.target_id == near and s.splash).size()
+		hit += _landings(cannon, gun).filter(func(i: Dictionary) -> bool: return i.victims.any(func(v: Dictionary) -> bool: return v.id == near)).size()
 	runner.check(hit == 8, "Sv8 the cannon reaches an infantry neighbour 1.5 cells away on every shell, got %d of 8" % hit)
 	var rocket = _world()
 	var launcher: int = rocket.spawn(1, Vector2(10.5, 10.5), "frc_light_vehicle")
@@ -561,9 +564,13 @@ func test_pickup_splash_vs_infantry(runner) -> bool:
 	for id in [aim, beside, apart]: _quiet(rocket, id)
 	_attack(rocket, [launcher], aim)
 	var seed_before: int = rocket.snapshot().rng
-	rocket.step()
-	var shots: Array = _shots(rocket, launcher)
-	runner.check(shots.size() == 2 and shots.any(func(s: Dictionary) -> bool: return s.target_id == beside and s.splash) and not shots.any(func(s: Dictionary) -> bool: return s.target_id == apart), "Sv8 the rocket lands on the target's centre: the near neighbour is hit, the far one is not")
+	var landed: Array = []
+	for tick in range(60):
+		rocket.step()
+		landed.append_array(_landings(rocket, launcher))
+		if not landed.is_empty(): break
+	var victims: Array = [] if landed.is_empty() else landed[0].victims.map(func(v: Dictionary) -> int: return v.id)
+	runner.check(landed.size() == 1 and victims == [aim, beside], "Sv8 the rocket lands on the target's centre: the near neighbour is hit, the far one is not")
 	runner.check(rocket.snapshot().rng == seed_before, "Sv8 the rocket draws no random number against infantry")
 	return true
 
@@ -773,6 +780,7 @@ func test_fetcher_shot_from_beyond_its_reach_retaliates(runner) -> bool:
 	var foe: int = sim.spawn(2, Vector2(11.5, 17.9), "frc_rocket_infantry")
 	var reach: float = Combat.reach_of("frc_tank")
 	var shot: int = _run_until(sim, 60, func() -> bool: return not _shots(sim, foe).is_empty())
+	_run_until(sim, 60, func() -> bool: return not _landings(sim, foe).is_empty())
 	var combat: Dictionary = sim._entities[tank].combat
 	runner.check(shot < 60 and sim._entities[tank].position[1] + reach < 17.9 - 0.4, "Sv26 setup: the foe hits the tank from beyond the tank's weapon reach")
 	runner.check(combat.mode == "retaliate" and combat.target_id == foe and combat.goal == [home.x, home.y] and combat.crate == null, "Sv26 a fetcher shot from beyond its reach drops the trip and answers the shooter, keeping its home, got %s" % [combat])
@@ -853,9 +861,11 @@ func test_armed_pickup_rocket_tier_is_cancelled(runner) -> bool:
 	sim._entities[cannon].combat.tier = 1
 	_attack(sim, [rocket, cannon], heavy)
 	var cuts: Array = []
+	var landed: Array = []
 	for tick in 40:
 		sim.step()
 		cuts.append_array(sim.snapshot().combat_events.filter(func(e: Dictionary) -> bool: return e.type == "intercept"))
+		landed.append_array(sim.snapshot().combat_events.filter(func(e: Dictionary) -> bool: return e.type == "impact" and e.attacker_id == cannon))
 	runner.check(cuts.size() == 1 and cuts[0].attacker_id == rocket and cuts[0].defender_id == heavy, "Sv19 a tier-2 Armed Pickup's rocket is shot down in flight by the Heavy Tank's laser, got %s" % [cuts])
-	runner.check(sim.snapshot().entities.filter(func(u: Dictionary) -> bool: return u.id == heavy)[0].hp < 550000, "Sv19 control: the tier-1 cannon's shell is not")
+	runner.check(landed.size() >= 1 and landed.all(func(e: Dictionary) -> bool: return e.victims.any(func(v: Dictionary) -> bool: return v.id == heavy)), "Sv19 control: the tier-1 cannon's own shells land on the Heavy Tank, got %s" % [landed])
 	return true

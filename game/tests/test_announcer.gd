@@ -115,8 +115,9 @@ func _lines(director, tick: int) -> Array:
 func _step(director, tick: int, events: Array, results: Array = []) -> void:
 	director.collect_step(tick, _typed(events), _typed(results))
 
-func _hit(tick: int, attacker: int, target: int, splash: bool = false) -> Dictionary:
-	return {"type": "shot", "tick": tick, "attacker_id": attacker, "target_id": target, "damage": 1, "splash": splash}
+# A shell that lands on its target; the alert waits for it, not for the launch (P27).
+func _hit(tick: int, attacker: int, target: int) -> Dictionary:
+	return {"type": "impact", "tick": tick, "attacker_id": attacker, "target_id": target, "point": [0.0, 0.0], "victims": [{"id": target, "damage": 1}], "target_there": true}
 
 func test_triggers_from_snapshots(runner) -> bool:
 	var site := _building(7, "usa_barracks", 1, {"completed": false})

@@ -68,13 +68,18 @@ static func _check_overrides(id: String, row: Dictionary, errors: Array[String])
 
 static func _check_missile(name: String, weapon: Dictionary, errors: Array[String]) -> void:
 	if not weapon.get("missile", false): return
-	for key: String in ["accel", "top_speed"]:
+	for key: String in ["speed", "accel", "top_speed"]:
 		if not (weapon.get(key) is float or weapon.get(key) is int): errors.append("weapon %s: missile %s is missing or not a number" % [name, key])
 	if not weapon.get("fuel") is int or weapon.fuel < 1: errors.append("weapon %s: missile fuel is missing or not an integer of at least 1" % name)
 
 static func _check_point_defence(id: String, rule: Dictionary, errors: Array[String]) -> void:
 	for key: String in ["scan_distance", "fire_distance", "scan_ticks", "lost_scan_ticks", "reload_ticks"]:
 		if not (rule.get(key) is float or rule.get(key) is int) or rule[key] <= 0: errors.append("%s: point_defence.%s is missing or not positive" % [id, key])
+	for key: String in ["scan_ticks", "lost_scan_ticks", "reload_ticks"]:
+		if rule.has(key) and not rule[key] is int: errors.append("%s: point_defence.%s is not an integer" % [id, key])
+	var fire: Variant = rule.get("fire_distance")
+	var scan: Variant = rule.get("scan_distance")
+	if (fire is float or fire is int) and (scan is float or scan is int) and fire >= scan: errors.append("%s: point_defence.fire_distance is not below scan_distance" % id)
 
 static func _check_accepts(id: String, contains: Dictionary, errors: Array[String]) -> void:
 	if not contains.get("accepts") is Array:
@@ -145,7 +150,7 @@ func test_dangling_reference_is_named(runner) -> bool:
 	return true
 
 func test_nested_and_enum_values_are_checked(runner) -> bool:
-	for case: Array in [["slot", "factroy"], ["class", "vehcile"], ["salvage", "gold"], ["hole", {"worker": "no_such_kind"}], ["hole", {}], ["hole", {"worker": "usa_barracks"}], ["contains", {"accepts": ["infantyr"]}], ["weapon_overrides", {"no_such_gun": {"speed": 1}}], ["weapon_overrides", {"cannon": {"spede": 1}}], ["weapon_overrides", {"cannon": {"fuel": 90}}], ["weapon_overrides", {"rocket": {"speed": 7}}], ["contains", {"accept": ["infantry"]}], ["point_defence", {"scan_distance": 4.8, "fire_distance": 2.5, "scan_ticks": 15, "reload_ticks": 30}], ["point_defence", {"scan_distance": 4.8, "fire_distance": 0, "scan_ticks": 15, "lost_scan_ticks": 2, "reload_ticks": 30}]]:
+	for case: Array in [["slot", "factroy"], ["class", "vehcile"], ["salvage", "gold"], ["hole", {"worker": "no_such_kind"}], ["hole", {}], ["hole", {"worker": "usa_barracks"}], ["contains", {"accepts": ["infantyr"]}], ["weapon_overrides", {"no_such_gun": {"speed": 1}}], ["weapon_overrides", {"cannon": {"spede": 1}}], ["weapon_overrides", {"cannon": {"fuel": 90}}], ["weapon_overrides", {"rocket": {"speed": 7}}], ["contains", {"accept": ["infantry"]}], ["point_defence", {"scan_distance": 4.8, "fire_distance": 2.5, "scan_ticks": 15, "reload_ticks": 30}], ["point_defence", {"scan_distance": 4.8, "fire_distance": 0, "scan_ticks": 15, "lost_scan_ticks": 2, "reload_ticks": 30}], ["point_defence", {"scan_distance": 4.8, "fire_distance": 2.5, "scan_ticks": 15.0, "lost_scan_ticks": 2, "reload_ticks": 30}], ["point_defence", {"scan_distance": 4.8, "fire_distance": 2.5, "scan_ticks": 15, "lost_scan_ticks": 2.5, "reload_ticks": 30}], ["point_defence", {"scan_distance": 4.8, "fire_distance": 2.5, "scan_ticks": 15, "lost_scan_ticks": 2, "reload_ticks": 30.0}], ["point_defence", {"scan_distance": 4.8, "fire_distance": 4.8, "scan_ticks": 15, "lost_scan_ticks": 2, "reload_ticks": 30}]]:
 		var bad: Dictionary = GOOD_ROW.duplicate(true)
 		bad.weapon = "cannon"
 		bad[case[0]] = case[1]
@@ -214,7 +219,7 @@ func test_armed_kinds_see_their_reach(runner) -> bool:
 	return true
 
 func test_missile_rows_are_complete(runner) -> bool:
-	for key: String in ["accel", "top_speed", "fuel"]:
+	for key: String in ["speed", "accel", "top_speed", "fuel"]:
 		var weapons: Dictionary = Shared.WEAPONS.duplicate(true)
 		weapons.rocket.erase(key)
 		var found: Array[String] = lint(_registry_kinds(), Registry.Factions.FACTIONS, weapons)

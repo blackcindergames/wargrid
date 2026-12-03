@@ -68,7 +68,13 @@ func test_same_tick_team_cases(runner) -> bool:
 			if shot.target_id == enemy: attackers[shot.attacker_id] = shot.damage
 		if attackers.has(ally_a) and attackers.has(ally_b):
 			both_tick = sim.tick()
-			runner.check(Economy.object(sim, enemy).hp <= hp - attackers[ally_a] - attackers[ally_b] or Economy.object(sim, enemy).is_empty(), "TM4 both allied hits land on one tick")
+			var landed: Dictionary = {}
+			for wait in range(60):
+				sim.step()
+				for impact in sim.snapshot().combat_events.filter(func(e: Dictionary) -> bool: return e.type == "impact" and e.target_id == enemy): landed[impact.attacker_id] = impact.tick
+				if landed.has(ally_a) and landed.has(ally_b): break
+			runner.check(landed.get(ally_a, -1) == landed.get(ally_b, -2) and landed.size() == 2, "TM4 both allied shells land on the same tick: %s" % [landed])
+			runner.check(Economy.object(sim, enemy).hp <= hp - attackers[ally_a] - attackers[ally_b] or Economy.object(sim, enemy).is_empty(), "TM4 both allied hits take the enemy's hit points on that tick")
 			break
 	runner.check(both_tick > 0, "TM4 two allies hit one enemy on the same tick")
 
