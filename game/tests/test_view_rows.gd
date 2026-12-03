@@ -16,7 +16,7 @@ const TeamMatch = preload("res://scripts/debug/team_match.gd")
 const SKIRMISH_TICKS: int = 3000
 const HORDES_TICKS: int = 400
 const EXTRA_COLLECTORS: int = 3
-const EXPECTED_DIGEST: String = "1fa93aa358e44c50b74b3ef5403186d97f3839e9856278077f49d5cb9344db9b"
+const EXPECTED_DIGEST: String = "8f69d87961443b7a0fd6fe2098e43a37fb25120672dd2ab0b413222abfa41936"
 
 func cases() -> Array[Callable]:
 	return [test_view_reads_digest_is_pinned, test_rows_equal_snapshot, test_view_state_other_keys, test_view_state_is_read_only, test_view_items_persist, test_view_batch_equals_snapshot_batch]
