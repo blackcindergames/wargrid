@@ -18,7 +18,7 @@ static func advance(sim: Simulation) -> Array[Dictionary]:
 	var flying: Array[Dictionary] = []
 	for row: Dictionary in sim._projectiles:
 		_step(sim, row)
-		if row.ticks_left == 0: landing.append(row)
+		if row.ticks_left <= 0: landing.append(row)
 		else: flying.append(row)
 	sim._projectiles = flying
 	return landing
@@ -37,7 +37,7 @@ static func _fly_shell(sim: Simulation, row: Dictionary) -> void:
 	if row.bends: _bend(sim, row)
 	var left: int = row.ticks_left
 	row.ticks_left = left - 1
-	if row.ticks_left == 0:
+	if row.ticks_left <= 0:
 		row.position = row.end.duplicate()
 		return
 	row.position = [row.position[0] + (row.end[0] - row.position[0]) / left, row.position[1] + (row.end[1] - row.position[1]) / left]
@@ -46,8 +46,8 @@ static func _fly_shell(sim: Simulation, row: Dictionary) -> void:
 static func _fly_missile(sim: Simulation, row: Dictionary) -> void:
 	if row.bends: _home(sim, row)
 	row.ticks_left -= 1
-	var reach: float = row.speed / TICKS_PER_SECOND
 	row.speed = minf(row.speed + row.accel / TICKS_PER_SECOND, row.top_speed)
+	var reach: float = row.speed / TICKS_PER_SECOND
 	var dx: float = row.end[0] - row.position[0]
 	var dy: float = row.end[1] - row.position[1]
 	var distance: float = sqrt(dx * dx + dy * dy)
@@ -56,7 +56,7 @@ static func _fly_missile(sim: Simulation, row: Dictionary) -> void:
 		row.ticks_left = 0
 		return
 	row.position = [row.position[0] + dx / distance * reach, row.position[1] + dy / distance * reach]
-	if row.ticks_left == 0: row.end = row.position.duplicate()
+	if row.ticks_left <= 0: row.end = row.position.duplicate()
 
 # A target that died, left the map or was loaded leaves the end point where it was.
 static func _target_centre(sim: Simulation, row: Dictionary) -> Variant:
@@ -94,4 +94,5 @@ static func view_rows(sim: Simulation, team: int) -> Array[Dictionary]:
 
 # A scattered shell can end up to a cell off the map, where the fog grid has no cell.
 static func _lit(sim: Simulation, team: int, at: Array) -> bool:
-	return sim._in_bounds(Vector2(at[0], at[1])) and sim._fog.unit_lit(team, at[0], at[1])
+	var size: Array = sim._navigation.snapshot().size
+	return at[0] >= 0.0 and at[1] >= 0.0 and at[0] < size[0] and at[1] < size[1] and sim._fog.unit_lit(team, at[0], at[1])

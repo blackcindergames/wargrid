@@ -43,6 +43,6 @@ static func initial_combat(kind: String) -> Variant:
 	if weapon_kind.is_empty(): return null
 	var combat: Dictionary = {"mode": "guard", "target_id": null, "goal": null, "next_fire_tick": 0, "shots_left": weapon(weapon_kind).clip_size, "repath_tick": 0, "retarget": false, "until": 0}
 	if Registry.kind(kind).has("weapon_tiers"): combat.merge({"tier": 0, "crate": null, "failed": [], "idle_since": 0, "fetch_until": 0})
-	if Registry.kind(kind).has("point_defence"): combat.laser_ready_tick = 0
+	if Registry.kind(kind).has("point_defence"): combat.merge({"laser_ready_tick": 0, "laser_scan_tick": 0, "laser_target": null})
 	if weapon(weapon_kind).has("ramp"): combat.merge({"ramp_level": 0, "ramp_shots": 0, "ramp_target": null, "ramp_until": 0})
 	return combat

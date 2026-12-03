@@ -852,7 +852,10 @@ func test_armed_pickup_rocket_tier_is_cancelled(runner) -> bool:
 	sim._entities[rocket].combat.tier = 2
 	sim._entities[cannon].combat.tier = 1
 	_attack(sim, [rocket, cannon], heavy)
-	sim.step()
-	runner.check(_shots(sim, rocket).map(func(s: Dictionary) -> int: return s.damage) == [0], "Sv19 a tier-2 Armed Pickup's rocket is cancelled by the Heavy Tank's laser")
-	runner.check(_shots(sim, cannon).all(func(s: Dictionary) -> bool: return s.damage > 0) and not _shots(sim, cannon).is_empty(), "Sv19 control: the tier-1 cannon is not")
+	var cuts: Array = []
+	for tick in 40:
+		sim.step()
+		cuts.append_array(sim.snapshot().combat_events.filter(func(e: Dictionary) -> bool: return e.type == "intercept"))
+	runner.check(cuts.size() == 1 and cuts[0].attacker_id == rocket and cuts[0].defender_id == heavy, "Sv19 a tier-2 Armed Pickup's rocket is shot down in flight by the Heavy Tank's laser, got %s" % [cuts])
+	runner.check(sim.snapshot().entities.filter(func(u: Dictionary) -> bool: return u.id == heavy)[0].hp < 550000, "Sv19 control: the tier-1 cannon's shell is not")
 	return true

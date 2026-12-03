@@ -752,6 +752,8 @@ func _tick_hash() -> int:
 		floats[f + 1] = at[1] + 0.0
 		w += 3
 		f += 2
+		var combat: Variant = unit.combat
+		if combat != null and combat.has("laser_scan_tick"): words.append_array([combat.laser_ready_tick, combat.laser_scan_tick, -1 if combat.laser_target == null else combat.laser_target])
 	for building: Dictionary in _buildings.values():
 		words.append(building.id)
 		words.append(building.hp)
