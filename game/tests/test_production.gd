@@ -9,7 +9,7 @@ const Simulation = preload("res://scripts/simulation/simulation.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 
 func cases() -> Array[Callable]:
-	return [test_producer_and_free_collector,test_fifo_payment_and_cancel,test_blocked_exit,test_production_power_and_removal,test_default_rally_mirrored,test_production_never_stalls,test_set_rally_applies_to_next_spawn,test_rally_blocked_cell_falls_back,test_set_rally_same_tick_cases,test_supply_center_spawns_ground_truck,test_quantity_trains_two,test_quantity_rally_on_free_exit,test_supply_cache_spawns_laborer,test_heavy_comes_from_its_own_building,test_every_faction_gates_its_heavy]
+	return [test_producer_and_free_collector,test_fifo_payment_and_cancel,test_blocked_exit,test_production_power_and_removal,test_default_rally_mirrored,test_production_never_stalls,test_set_rally_applies_to_next_spawn,test_rally_blocked_cell_falls_back,test_set_rally_same_tick_cases,test_supply_center_spawns_ground_truck,test_quantity_trains_two,test_quantity_rally_on_free_exit,test_supply_cache_spawns_laborer,test_heavy_comes_from_its_own_building,test_every_faction_gates_its_heavy,test_unit_appears_on_the_door,test_door_taken_uses_nearest_cell,test_quantity_takes_door_then_neighbour,test_every_producer_spawns_on_its_door]
 
 func ready(runner) -> Dictionary:
 	var sim = Fixture.make_world(50000)
@@ -311,6 +311,7 @@ func ground_truck_ok(runner, unit: Dictionary, label: String) -> void:
 	var cell := Vector2i(floori(unit.position[0]),floori(unit.position[1]))
 	var near: bool = cell.x >= 9 and cell.x <= 13 and cell.y >= 3 and cell.y <= 7 and not (cell.x >= 10 and cell.x <= 12 and cell.y >= 4 and cell.y <= 6)
 	runner.check(near and unit.collection.enabled and unit.order == null,"Pg1 " + label + " truck on a perimeter cell, collecting, no rally move")
+	if label == "completion": runner.check(unit.position == [11.5,7.5],"P28 completion truck on the front centre door")
 
 func quantity_world(runner, blocked: int) -> Dictionary:
 	var sim = Fixture.reveal(Simulation.new([],Vector2i(32,32)))
@@ -408,4 +409,44 @@ func test_every_faction_gates_its_heavy(runner) -> bool:
 		var factory: Dictionary = Registry.kind(faction + "_factory")
 		runner.check(not building.is_empty() and building.prerequisite == faction + "_factory" and building.produces == [faction + "_heavy_tank"] and building.slot == "heavy_factory","P20 %s heavy building: prerequisite, only product, slot" % faction)
 		runner.check(not factory.produces.has(faction + "_heavy_tank"),"P20 %s vehicle factory does not make the heavy" % faction)
+	return true
+
+func test_unit_appears_on_the_door(runner) -> bool:
+	var world: Dictionary = ready(runner)
+	var sim = world.sim
+	var id: int = Production.spawn_unit(sim,sim._buildings[world.factory],"usa_light_vehicle",null)
+	runner.check(Fixture.object(sim,id).position == [16.5,7.5],"P28 free door takes the unit")
+	return true
+
+func test_door_taken_uses_nearest_cell(runner) -> bool:
+	var world: Dictionary = ready(runner)
+	var sim = world.sim
+	sim.spawn(1,Vector2(16.5,7.5))
+	var id: int = Production.spawn_unit(sim,sim._buildings[world.factory],"usa_light_vehicle",null)
+	runner.check(Fixture.object(sim,id).position == [17.5,7.5],"P28 taken door falls to the nearest free outline cell")
+	return true
+
+func test_quantity_takes_door_then_neighbour(runner) -> bool:
+	var world: Dictionary = quantity_world(runner,0)
+	var sim = world.sim
+	var first: int = Production.spawn_unit(sim,sim._buildings[world.barracks],"china_rifle_infantry",null)
+	var positions: Array = militia(sim).map(func(unit: Dictionary) -> Array: return unit.position)
+	positions.sort()
+	runner.check(first != -1 and positions == [[12.5,14.5],[13.5,14.5]],"P28 two militia take the door and its nearest neighbour, got " + str(positions))
+	return true
+
+func test_every_producer_spawns_on_its_door(runner) -> bool:
+	var checked: int = 0
+	for kind in Registry.buildings():
+		var row: Dictionary = Registry.kind(kind)
+		var units: Array = (row.produces + row.spawns_on_complete).filter(func(unit: String) -> bool: return not Registry.air_kinds.has(unit))
+		if units.is_empty(): continue
+		var sim = Fixture.make_world()
+		var origin := Vector2i(12,12)
+		var building := {"kind":kind,"origin":[origin.x,origin.y],"owner":1,"rally":Production.default_rally(sim,kind,origin)}
+		var id: int = Production.spawn_unit(sim,building,units[0],null)
+		var door: Vector2i = Production.door_cell(kind,origin)
+		runner.check(id != -1 and Fixture.object(sim,id).position == [door.x + 0.5,door.y + 0.5],"P28 " + kind + " spawns on its door " + str(door))
+		checked += 1
+	runner.check(checked >= 12,"P28 door test covered the producing buildings, got " + str(checked))
 	return true

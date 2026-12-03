@@ -6,13 +6,14 @@ const Bake = preload("res://scripts/presentation/shape_bake.gd")
 const Palette = preload("res://scripts/presentation/palette.gd")
 const Iso = preload("res://scripts/presentation/isometric.gd")
 const Definitions = preload("res://scripts/simulation/definitions/definitions.gd")
+const Production = preload("res://scripts/simulation/production.gd")
 const TURRET_OFFSET := {&"tank_frc": 0.055}
 const TANK_ROLES: Array[StringName] = [&"tank_usa", &"tank_china", &"tank_china_gatling", &"tank_frc"]
 const Z: float = 3.5
 const PRIM_SLOTS: Array[int] = [Shapes.SLOT_ROOF, Shapes.SLOT_ROOF_DARK, Shapes.SLOT_SIDE, Shapes.SLOT_SIDE_DARK, Shapes.SLOT_MACHINE, Shapes.SLOT_SMOKE, Shapes.SLOT_OWNER_FLAT, Shapes.SLOT_SKIN]
 
 func cases() -> Array[Callable]:
-	return [test_bucket_wraps, test_box_top_face_on_top, test_bake_is_cached, test_unknown_kind_gets_default_role, test_owner_palette_eight, test_lab_roles_mapped, test_damage_stage_changes_geometry, test_turret_pivot_on_hull_top, test_offset_turret_pivot_follows_hull, test_no_kind_uses_default_role, test_roster_shares_slots, test_unit_heights, test_hulls_fit_one_cell, test_tracks_deck_and_cannon, test_neutral_faces, test_infantry_narrow_with_head, test_prims_sorted_per_heading, test_cylinder_segments_by_detail, test_back_faces_not_baked, test_palette_choices, test_sand_and_dark_palettes, test_infantry_colour_default]
+	return [test_bucket_wraps, test_box_top_face_on_top, test_bake_is_cached, test_unknown_kind_gets_default_role, test_owner_palette_eight, test_lab_roles_mapped, test_damage_stage_changes_geometry, test_turret_pivot_on_hull_top, test_offset_turret_pivot_follows_hull, test_no_kind_uses_default_role, test_roster_shares_slots, test_unit_heights, test_hulls_fit_one_cell, test_tracks_deck_and_cannon, test_neutral_faces, test_infantry_narrow_with_head, test_prims_sorted_per_heading, test_cylinder_segments_by_detail, test_back_faces_not_baked, test_palette_choices, test_sand_and_dark_palettes, test_infantry_colour_default, test_drawn_doors_over_sim_door_column]
 
 func test_bucket_wraps(runner) -> bool:
 	runner.check(Bake.bucket(0.0) == 0, "SH1 zero")
@@ -285,4 +286,15 @@ func test_infantry_colour_default(runner) -> bool:
 		runner.check(prims[0].slot == Shapes.SLOT_SIDE_DARK and prims[1].slot == Shapes.SLOT_OWNER_FLAT and prims[2].slot == Shapes.SLOT_SKIN, "W4 %s: dark legs, full owner colour torso, light head" % role)
 	var colors: PackedColorArray = Palette.owner_colors(1)
 	runner.check(colors.size() == 8 and colors[Shapes.SLOT_OWNER_FLAT] == colors[0] and colors[Shapes.SLOT_SKIN] == Palette.SKIN, "W4 every owner palette carries the flat owner and skin slots")
+	return true
+
+func test_drawn_doors_over_sim_door_column(runner) -> bool:
+	var origin := Vector2i(12, 12)
+	for kind: String in ["usa_barracks", "usa_factory", "usa_heavy_factory"]:
+		var size: Vector2i = Definitions.kind(kind).footprint
+		var door_part: Dictionary = Shapes.parts(Shapes.role(kind), 0).filter(func(part: Dictionary) -> bool: return part.name == &"opening" or part.name == &"doors")[0]
+		var offset: Vector3 = door_part.prims[0].offset
+		var drawn := Vector2(origin) + Vector2(size) / 2.0 + Vector2(offset.x, offset.y)
+		var door: Vector2i = Production.door_cell(kind, origin)
+		runner.check(int(floor(drawn.x)) == door.x and drawn.y > door.y - 1, "SH28 " + kind + " drawn door centre over sim door column")
 	return true
