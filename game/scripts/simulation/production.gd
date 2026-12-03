@@ -5,6 +5,9 @@ const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Construction = preload("res://scripts/simulation/construction.gd")
 const Simulation = preload("res://scripts/simulation/simulation.gd")
 
+# Door column on the +y face, read off the drawn doors in shapes.gd; other slots use the front centre.
+const DOOR_COLUMN := {"barracks": 0, "factory": 0, "heavy_factory": 1}
+
 static func enqueue(sim: Simulation, building_id: int, kind: String) -> void:
 	var building: Dictionary = sim._buildings[building_id]
 	var cost: int = Definitions.unit(kind).cost
@@ -65,13 +68,29 @@ static func free_exits(sim: Simulation, building: Dictionary, occupied: Dictiona
 		if sim._in_bounds(position) and sim._navigation.is_walkable(position) and not occupied.has(cell): count += 1
 	return count
 
+static func door_cell(kind: String, origin: Vector2i) -> Vector2i:
+	var size: Vector2i = Definitions.building(kind).footprint
+	@warning_ignore("integer_division")
+	return Vector2i(origin.x + DOOR_COLUMN.get(Registry.kind(kind).get("slot",""),size.x / 2),origin.y + size.y)
+
+# Outline cells nearest the door first; the index key keeps ties in perimeter order.
+static func exit_cells(building: Dictionary) -> Array[Vector2i]:
+	var origin := Vector2i(building.origin[0],building.origin[1])
+	var door: Vector2i = door_cell(building.kind,origin)
+	var keyed: Array = []
+	for cell in Construction.perimeter(building.kind,origin): keyed.append([(cell - door).length_squared(),keyed.size(),cell])
+	keyed.sort()
+	var result: Array[Vector2i] = []
+	for key: Array in keyed: result.append(key[2])
+	return result
+
 static func spawn_unit(sim: Simulation, building: Dictionary, kind: String, occupied: Variant) -> int:
 	if Registry.air_kinds.has(kind): return spawn_air(sim,building,kind)
 	if occupied == null: occupied = sim.occupied_cells()
 	var quantity: int = Registry.kind(kind).get("quantity",1)
 	if quantity > 1 and free_exits(sim,building,occupied) < quantity: return -1
 	var spawned_ids: Array[int] = []
-	for cell in Construction.perimeter(building.kind,Vector2i(building.origin[0],building.origin[1])):
+	for cell in exit_cells(building):
 		var spawned: int = sim.spawn(building.owner,Vector2(cell) + Vector2(.5,.5),kind,occupied)
 		if spawned == -1: continue
 		occupied[sim._cell(sim._entities[spawned].position)] = true

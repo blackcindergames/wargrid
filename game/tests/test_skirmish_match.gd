@@ -7,10 +7,10 @@ const StateHash = preload("res://scripts/simulation/state_hash.gd")
 const Economy = preload("res://tests/economy_fixture.gd")
 
 const TICK_LIMIT: int = 30000
-const TERMINAL_TICK: int = 22555
+const TERMINAL_TICK: int = 10468
 const WINNER: int = 1
 
-const S1_CORE_SERIES: int = 834834839873929271
+const S1_CORE_SERIES: int = 5990761179898452274
 
 func cases() -> Array[Callable]:
 	return [test_mirror_match_script, test_skirmish_core_series, test_china_skirmish_match, test_frc_skirmish_match]
@@ -105,7 +105,7 @@ func test_mirror_match_script(runner) -> bool:
 	return true
 
 const CHINA_TICK_CAP: int = 45000
-const CHINA_TERMINAL_TICK: int = 10900
+const CHINA_TERMINAL_TICK: int = 11316
 const CHINA_WINNER: int = 1
 
 func test_china_skirmish_match(runner) -> bool:
@@ -143,8 +143,8 @@ func test_china_skirmish_match(runner) -> bool:
 
 # No end-game income yet: supply runs out and bots grind (blueprint M8 "End-game income").
 const FRC_TICK_CAP: int = 50000
-const FRC_TERMINAL_TICK: int = 22686
-const FRC_WINNER: int = 1
+const FRC_TERMINAL_TICK: int = 24149
+const FRC_WINNER: int = 2
 
 func test_frc_skirmish_match(runner) -> bool:
 	var sim = Economy.reveal(Skirmish.create(true, "ai", {1: "frc", 2: "usa"}))
