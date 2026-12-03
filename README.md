@@ -114,7 +114,7 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 <!-- perf-table:begin -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/perf-overview-dark.svg">
-  <img alt="Steam Deck OLED · Firefox · 3v3 match with six bots, about 250 units. Frame rate 58 FPS, goal ≥ 57: met. Stutters (over 33 ms) 0.5/s, goal ≤ 1 per second: met. CPU, slowest frames 30.4 ms, limit 16.7 ms: not met." src="docs/images/perf-overview-light.svg" width="720">
+  <img alt="Steam Deck OLED · Firefox · 3v3 match with six bots, about 250 units. Frame rate 57 FPS, goal ≥ 57: not met. Stutters (over 33 ms) 0.5/s, goal ≤ 1 per second: met. CPU, slowest frames 30.6 ms, limit 16.7 ms: not met." src="docs/images/perf-overview-light.svg" width="720">
 </picture>
 
 [Performance details](docs/reference/performance.md)
