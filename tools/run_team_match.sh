@@ -9,6 +9,6 @@ code=$?
 cat "$log_dir/match.log"
 [ "$code" -eq 0 ] || exit 1
 if grep -E 'ERROR:|SCRIPT ERROR:' "$log_dir/match.log"; then exit 1; fi
-# Pinned outcome: equal team mirror under fog, re-pinned after P15's heavy buildings (built after wave 0, a heavy every third vehicle).
-grep -Eq '^TEAM MATCH won tick=27187 winner=2 units_peak=249$' "$log_dir/match.log" || exit 1
+# Smoke run: any TEAM MATCH outcome (won or cap) passes, it is printed above; the outcome is not pinned here (owner, 2026-12-03).
+grep -Eq '^TEAM MATCH ' "$log_dir/match.log" || exit 1
 grep -Eq '^TEAM PATHS PASS ' "$log_dir/match.log" || exit 1

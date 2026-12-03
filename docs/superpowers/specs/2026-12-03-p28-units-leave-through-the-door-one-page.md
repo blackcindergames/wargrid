@@ -4,7 +4,7 @@ Package row: [packages](../../packages.md#day-lane) P28. Placed right after P27 
 
 ## What the player will notice
 
-A trained soldier or a built tank appears at the building's drawn door and then moves to the rally point. Today it appears on the building's back-left corner. When the door cell is taken, the unit appears on the free cell nearest the door, so a crowded door spills along the front face first. Builders and supply trucks leave from the front of their building.
+A trained soldier or a built tank appears at the building's drawn door and then moves to the rally point. Today it appears on the building's back-left corner. When the door cell is taken, the unit appears on the free cell nearest the door, so a crowded door spills to the cells beside it, along the front or around the corner, whichever is nearer. Builders and supply trucks leave from the front of their building.
 
 ## Observations that would refute it
 

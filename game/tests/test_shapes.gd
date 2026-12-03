@@ -296,5 +296,5 @@ func test_drawn_doors_over_sim_door_column(runner) -> bool:
 		var offset: Vector3 = door_part.prims[0].offset
 		var drawn := Vector2(origin) + Vector2(size) / 2.0 + Vector2(offset.x, offset.y)
 		var door: Vector2i = Production.door_cell(kind, origin)
-		runner.check(int(floor(drawn.x)) == door.x and drawn.y > door.y - 1, "SH28 " + kind + " drawn door centre over sim door column")
+		runner.check(int(floor(drawn.x)) == door.x and int(floor(drawn.y)) == door.y - 1, "SH28 " + kind + " drawn door centre in the door column, in the row inside the front face")
 	return true

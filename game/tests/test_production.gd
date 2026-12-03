@@ -9,7 +9,7 @@ const Simulation = preload("res://scripts/simulation/simulation.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 
 func cases() -> Array[Callable]:
-	return [test_producer_and_free_collector,test_fifo_payment_and_cancel,test_blocked_exit,test_production_power_and_removal,test_default_rally_mirrored,test_production_never_stalls,test_set_rally_applies_to_next_spawn,test_rally_blocked_cell_falls_back,test_set_rally_same_tick_cases,test_supply_center_spawns_ground_truck,test_quantity_trains_two,test_quantity_rally_on_free_exit,test_supply_cache_spawns_laborer,test_heavy_comes_from_its_own_building,test_every_faction_gates_its_heavy,test_unit_appears_on_the_door,test_door_taken_uses_nearest_cell,test_quantity_takes_door_then_neighbour,test_every_producer_spawns_on_its_door]
+	return [test_producer_and_free_collector,test_fifo_payment_and_cancel,test_blocked_exit,test_production_power_and_removal,test_default_rally_mirrored,test_production_never_stalls,test_set_rally_applies_to_next_spawn,test_rally_blocked_cell_falls_back,test_set_rally_same_tick_cases,test_supply_center_spawns_ground_truck,test_quantity_trains_two,test_quantity_rally_on_free_exit,test_supply_cache_spawns_laborer,test_heavy_comes_from_its_own_building,test_every_faction_gates_its_heavy,test_unit_appears_on_the_door,test_door_taken_uses_nearest_cell,test_quantity_takes_door_then_neighbour,test_equal_distance_exit_follows_perimeter_order,test_every_producer_spawns_on_its_door]
 
 func ready(runner) -> Dictionary:
 	var sim = Fixture.make_world(50000)
@@ -431,8 +431,21 @@ func test_quantity_takes_door_then_neighbour(runner) -> bool:
 	var sim = world.sim
 	var first: int = Production.spawn_unit(sim,sim._buildings[world.barracks],"china_rifle_infantry",null)
 	var positions: Array = militia(sim).map(func(unit: Dictionary) -> Array: return unit.position)
-	positions.sort()
-	runner.check(first != -1 and positions == [[12.5,14.5],[13.5,14.5]],"P28 two militia take the door and its nearest neighbour, got " + str(positions))
+	runner.check(first != -1 and positions == [[12.5,14.5],[13.5,14.5]],"P28 two militia take the door, then its nearest neighbour, in spawn order, got " + str(positions))
+	return true
+
+func test_equal_distance_exit_follows_perimeter_order(runner) -> bool:
+	var sim = Fixture.make_world()
+	var origin := Vector2i(12,12)
+	var building := {"kind":"usa_command_center","origin":[origin.x,origin.y],"owner":1,"rally":Production.default_rally(sim,"usa_command_center",origin)}
+	var door: Vector2i = Production.door_cell("usa_command_center",origin)
+	sim.spawn(1,Vector2(door) + Vector2(.5,.5))
+	var left := Vector2i(door.x - 1,door.y)
+	var right := Vector2i(door.x + 1,door.y)
+	var perimeter: Array[Vector2i] = Construction.perimeter("usa_command_center",origin)
+	runner.check(perimeter.find(left) < perimeter.find(right),"P28 the left of the door comes first in perimeter order")
+	var id: int = Production.spawn_unit(sim,building,"usa_builder",null)
+	runner.check(id != -1 and Fixture.object(sim,id).position == [left.x + 0.5,left.y + 0.5],"P28 taken door, equal neighbours: the earlier perimeter cell wins")
 	return true
 
 func test_every_producer_spawns_on_its_door(runner) -> bool:
