@@ -744,7 +744,7 @@ static func _attach_targets(events: Array[Dictionary], buildings: Array) -> void
 	var rows: Dictionary = {}
 	for building: Dictionary in buildings: rows[building.id] = building
 	for event: Dictionary in events:
-		if event.type == "shot" and rows.has(event.target_id): event.target_building = rows[event.target_id]
+		if (event.type == "shot" or event.type == "impact") and rows.has(event.target_id): event.target_building = rows[event.target_id]
 
 static func job_kind(decided: bool, scans: int) -> String:
 	if decided: return "decision+scan" if scans > 0 else "decision"

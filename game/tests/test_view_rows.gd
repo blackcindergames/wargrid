@@ -256,6 +256,7 @@ func test_view_state_other_keys(runner) -> bool:
 		var snap: Dictionary = sim.snapshot()
 		var allowed: Array = ["tick", "map", "players", "buildings", "sources", "match", "command_results", "units"]
 		if snap.has("crates"): allowed.append("crates")
+		if snap.has("projectiles"): allowed.append("projectiles")
 		for key: String in allowed:
 			if key != "units": runner.check(view.has(key) and view[key] == snap[key], "VR3 key " + key)
 		for key: String in view: runner.check(allowed.has(key), "VR3 no extra key " + key)

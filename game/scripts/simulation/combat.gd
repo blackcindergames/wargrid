@@ -8,6 +8,7 @@ const Simulation = preload("res://scripts/simulation/simulation.gd")
 const Containers = preload("res://scripts/simulation/containers.gd")
 const Shared = preload("res://scripts/simulation/definitions/shared.gd")
 const Salvage = preload("res://scripts/simulation/salvage.gd")
+const Projectiles = preload("res://scripts/simulation/projectiles.gd")
 const REPATH_TICKS: int = 8
 # Zero Hour fires at range - 0.1 cells measured edge to edge; EDGE_EPS absorbs float noise at the boundary.
 const RANGE_SLACK: float = 0.1
@@ -362,11 +363,13 @@ static func _building_hidden(sim: Simulation, team: int, rec: Array) -> bool:
 
 static func fire(sim: Simulation, unit_ids: Array[int], moved_ids: Array[int]) -> void:
 	var shots: Array[Dictionary] = []
+	var landed: Array[Dictionary] = []
 	var damage: Dictionary = {}
 	var moved: Dictionary = {}
 	var splash_box: Dictionary = {}
 	var lasers: Dictionary = {}
 	for unit_id in moved_ids: moved[unit_id] = true
+	_land_projectiles(sim, landed, damage, splash_box)
 	for unit_id in unit_ids:
 		if moved.has(unit_id) or not sim._entities.has(unit_id): continue
 		var unit: Dictionary = sim._entities[unit_id]
@@ -382,20 +385,23 @@ static func fire(sim: Simulation, unit_ids: Array[int], moved_ids: Array[int]) -
 			_laser_cancel(shots, sim, unit_id, target, guard)
 		elif weapon.get("suicide", false):
 			_detonate(shots, damage, sim, unit, target, weapon, splash_box)
+		elif weapon.has("speed"):
+			_launch(sim, unit_id, unit.owner, unit.position, target, weapon_name_of(unit), weapon)
 		else:
 			_hit(shots, damage, sim, unit_id, target, weapon, false)
-			if weapon.primary_radius > 0.0: _splash(shots, damage, sim, unit, target, weapon, splash_box)
 		_reload(sim, combat, weapon)
 		_ramp_after_shot(sim, combat, weapon)
 	sim._combat_events.append_array(shots)
+	var hits: Array[Dictionary] = landed.duplicate()
+	hits.append_array(shots)
 	var dead: Array = damage.keys().filter(func(id: int) -> bool: return record(sim, id).hp <= damage[id])
-	var killers: Dictionary = _killers(shots, _hp_of(sim, dead))
+	var killers: Dictionary = _killers(hits, _hp_of(sim, dead))
 	for id: Variant in killers: killers[id] = record(sim, killers[id]) # rows outlive their removal in this volley
 	for id: Variant in damage:
 		var hit: Dictionary = record(sim, id)
 		hit.hp = maxi(0, hit.hp - damage[id])
 	var zone: int = Profiler.begin()
-	_retaliate_trigger(sim, shots)
+	_retaliate_trigger(sim, hits)
 	Profiler.end(&"combat.retaliate", zone)
 	dead.sort()
 	for id: Variant in dead:
@@ -437,9 +443,10 @@ static func fire_defences(sim: Simulation) -> void:
 		var guard: Variant = _point_defence(sim, entity_ids, _centre_of(building), building.owner, target, weapon, lasers)
 		if guard != null:
 			_laser_cancel(shots, sim, id, target, guard)
+		elif weapon.has("speed"):
+			_launch(sim, id, building.owner, _centre_of(building), target, CombatDefinitions.profile(building.kind).weapon, weapon)
 		else:
 			_hit(shots, damage, sim, id, target, weapon, false)
-			if weapon.primary_radius > 0.0: _splash(shots, damage, sim, building, target, weapon, splash_box)
 		_reload(sim, combat, weapon)
 		_ramp_after_shot(sim, combat, weapon)
 	sim._combat_events.append_array(shots)
@@ -518,8 +525,11 @@ static func _defence_pick(sim: Simulation, building: Dictionary, weapon: Diction
 	return best
 
 static func weapon_of(object: Dictionary) -> Dictionary:
+	return CombatDefinitions.weapon(weapon_name_of(object))
+
+static func weapon_name_of(object: Dictionary) -> String:
 	var tiers: Array = Registry.kind(object.kind).get("weapon_tiers", [])
-	return CombatDefinitions.weapon(tiers[object.combat.tier] if not tiers.is_empty() else CombatDefinitions.profile(object.kind).weapon)
+	return tiers[object.combat.tier] if not tiers.is_empty() else CombatDefinitions.profile(object.kind).weapon
 
 static func _hp_of(sim: Simulation, ids: Array) -> Dictionary:
 	var hp: Dictionary = {}
@@ -596,18 +606,41 @@ static func _hit(shots: Array[Dictionary], damage: Dictionary, sim: Simulation, 
 	shots.append({"type": "shot", "tick": sim._tick, "attacker_id": attacker_id, "target_id": target.id, "damage": amount, "splash": splash, "impact": not weapon.affects.is_empty()})
 	damage[target.id] = damage.get(target.id, 0) + amount
 
-# Against infantry the shell lands at a seeded point (uniform angle and radius) and blasts a wider radius.
-static func _splash(shots: Array[Dictionary], damage: Dictionary, sim: Simulation, unit: Dictionary, target: Dictionary, weapon: Dictionary, box: Dictionary) -> void:
-	var impact: Vector2 = _victim_centre(target)
+# Against infantry the shell is aimed at a seeded point (uniform angle and radius), flies straight to it and blasts a wider radius.
+static func _launch(sim: Simulation, launcher_id: int, owner: int, from: Array, target: Dictionary, weapon_name: String, weapon: Dictionary) -> void:
+	var end: Array = _centre_of(target).duplicate()
 	var radius: float = weapon.primary_radius
+	var scattered: bool = false
 	if Registry.kind(target.kind).get("class", "") == "infantry":
-		if weapon.get("infantry_scatter", true): impact += _scatter(sim) * CombatDefinitions.SCATTER_VS_INFANTRY * sim.next_random() / 4294967296.0
 		radius = weapon.get("infantry_blast", CombatDefinitions.INFANTRY_BLAST)
+		scattered = weapon.get("infantry_scatter", true)
+	if scattered:
+		var offset: Vector2 = _scatter(sim) * CombatDefinitions.SCATTER_VS_INFANTRY * sim.next_random() / 4294967296.0
+		end = [end[0] + offset.x, end[1] + offset.y]
+	var length: float = sqrt((end[0] - from[0]) * (end[0] - from[0]) + (end[1] - from[1]) * (end[1] - from[1]))
+	Projectiles.add(sim, {"owner": owner, "weapon": weapon_name, "launcher_id": launcher_id, "target_id": target.id, "position": from.duplicate(), "end": end, "ticks_left": ceili(length / (weapon.speed / Projectiles.TICKS_PER_SECOND)) + 1, "radius": radius, "bends": not scattered and not weapon.get("missile", false)})
+	var amount: int = weapon.damage * CombatDefinitions.armor_percent(CombatDefinitions.profile(target.kind).armor, weapon.damage_type) / 100
+	sim._combat_events.append({"type": "shot", "tick": sim._tick, "attacker_id": launcher_id, "target_id": target.id, "damage": amount, "splash": false, "impact": not weapon.affects.is_empty()})
+
+# Projectiles land before this tick's shooters fire, so a shell fired now never moves on its launch tick.
+static func _land_projectiles(sim: Simulation, landed: Array[Dictionary], damage: Dictionary, box: Dictionary) -> void:
+	for row: Dictionary in Projectiles.advance(sim): _burst(sim, row, landed, damage, box)
+
+static func _burst(sim: Simulation, row: Dictionary, landed: Array[Dictionary], damage: Dictionary, box: Dictionary) -> void:
+	var weapon: Dictionary = CombatDefinitions.weapon(row.weapon)
+	var launcher: Dictionary = record(sim, row.launcher_id)
+	var blaster: Dictionary = launcher if not launcher.is_empty() else {"id": row.launcher_id, "owner": row.owner, "kind": ""}
+	var point := Vector2(row.end[0], row.end[1])
 	var zone: int = Profiler.begin()
-	var victims: Array[Dictionary] = splash_victims(sim, impact, radius, weapon.affects, unit, _splash_index(sim, box))
+	var victims: Array[Dictionary] = splash_victims(sim, point, row.radius, weapon.affects, blaster, _splash_index(sim, box))
 	Profiler.end(&"combat.splash", zone)
+	var struck: Array[Dictionary] = []
 	for victim in victims:
-		if victim.id != target.id: _hit(shots, damage, sim, unit.id, victim, weapon, true)
+		var amount: int = weapon.damage * CombatDefinitions.armor_percent(CombatDefinitions.profile(victim.kind).armor, weapon.damage_type) / 100
+		landed.append({"attacker_id": row.launcher_id, "target_id": victim.id, "damage": amount})
+		damage[victim.id] = damage.get(victim.id, 0) + amount
+		struck.append({"id": victim.id, "damage": amount})
+	sim._combat_events.append({"type": "impact", "tick": sim._tick, "attacker_id": row.launcher_id, "target_id": row.target_id, "point": row.end.duplicate(), "victims": struck, "target_there": not record(sim, row.target_id).is_empty()})
 
 # Zero Hour's Terrorist shot kills only itself and its death weapon blasts around its own position; here that is one shot.
 static func _detonate(shots: Array[Dictionary], damage: Dictionary, sim: Simulation, unit: Dictionary, target: Dictionary, weapon: Dictionary, box: Dictionary) -> void:

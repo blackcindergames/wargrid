@@ -7,6 +7,7 @@ const Definitions = preload("res://scripts/simulation/economy_definitions.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const CombatDefinitions = preload("res://scripts/simulation/combat_definitions.gd")
 const Combat = preload("res://scripts/simulation/combat.gd")
+const Projectiles = preload("res://scripts/simulation/projectiles.gd")
 const Containers = preload("res://scripts/simulation/containers.gd")
 const RebuildHoles = preload("res://scripts/simulation/rebuild_holes.gd")
 const Horde = preload("res://scripts/simulation/horde.gd")
@@ -54,6 +55,8 @@ var _pending: Array[Dictionary] = []
 var _path_queue: Array[int] = []
 var _last_sequences: Dictionary = {}
 var _combat_events: Array[Dictionary] = []
+var _projectiles: Array[Dictionary] = []
+var _next_projectile_id: int = 1
 var _match: Variant = null
 var _combat_work: int = 0
 var _defence_scans: int = 0
@@ -761,6 +764,9 @@ func _tick_hash() -> int:
 	for player: Dictionary in _players.values():
 		words.append(player.id)
 		words.append(player.credits)
+	for row: Dictionary in _projectiles:
+		for word: int in [row.id, row.launcher_id, row.target_id, row.ticks_left]: words.append(word)
+		for value: float in [row.position[0], row.position[1], row.end[0], row.end[1]]: floats.append(value + 0.0)
 	return (hash(words) << 32) | hash(floats.to_byte_array().to_int64_array())
 
 # Off in offline matches: the ring costs a full entity walk per tick; offline rows come every 30 ticks from tick_hash().
@@ -861,6 +867,8 @@ func view_state(team: int = -1) -> Dictionary:
 	var result: Dictionary = {"tick": _tick, "map": _view_map(team, buildings), "players": _player_snapshots(true), "buildings": buildings, "sources": _sorted_copies(_sources) if team <= 0 else _fog.pile_rows(team, _sources), "command_results": _command_results.duplicate(true), "match": _match.duplicate(true) if _match != null else null, "units": units}
 	var crates: Array = _seen_crates(team)
 	if not crates.is_empty(): result.crates = crates
+	var shots: Array[Dictionary] = Projectiles.view_rows(self, team)
+	if not shots.is_empty(): result.projectiles = shots
 	if team > 0: result.fog = _fog.mask(team)
 	Profiler.end(&"view_state", zone)
 	return result
@@ -1087,6 +1095,7 @@ func _snapshot() -> Dictionary:
 	var result: Dictionary = {"tick": _tick, "next_entity_id": _next_entity_id, "entities": entities,
 		"pending_commands": pending, "last_sequences": _sequence_rows(), "map": _navigation.snapshot(), "path_queue": _path_queue.duplicate(), "players":_player_snapshots(true),"buildings":_sorted_copies(_buildings),"sources":_sorted_copies(_sources),"terrain_cells":_terrain_snapshot(),"next_production_id":_next_production_id,"command_results":_command_results.duplicate(true),"combat_events":_combat_events.duplicate(true),"match":_match.duplicate(true) if _match != null else null,"rng":_rng,"fog":_fog.snapshot()}
 	if not _crates.is_empty(): result.crates = _crates.duplicate(true)
+	if not _projectiles.is_empty(): result.projectiles = Projectiles.snapshot(self)
 	if not _chases.is_empty(): result.chases = _chase_snapshots()
 	return result
 
