@@ -343,7 +343,7 @@ func _append_effect(effect: Dictionary) -> void:
 			_append_quad(at + Vector2(0, -6), 10.0 + 3.0 * age, _quad_colors_for(Color(HIT_COLOR, 1.0 - age / Director.BLAST_TICKS)))
 			_append_quad(at + Vector2(0, -6), maxf(12.0 - 2.0 * age, 2.0), _quad_colors_for(MUZZLE_COLOR))
 		&"fade": _append_quad(at, 9.0, _quad_colors_for(Color(FADE_COLOR, 0.6 * (1.0 - age / Director.FADE_TICKS))))
-		&"beam": _append_beam(_laser_origin(at, effect), Iso.world_to_plane(effect.to) + Vector2(0, -DASH_TO_LIFT), effect.age)
+		&"beam": _append_beam(_laser_origin(at, effect), Iso.world_to_plane(effect.to) + Vector2(0, -SHOT_LIFT), effect.age)
 		&"salvage": _append_salvage(at, age, effect.tier_up)
 		&"dash": _append_dash(at + Vector2(0, -DASH_FROM_LIFT), Iso.world_to_plane(effect.to) + Vector2(0, -DASH_TO_LIFT), _flown(age))
 		&"burst": _append_burst(at, age)

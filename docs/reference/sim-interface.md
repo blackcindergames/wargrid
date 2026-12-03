@@ -10,6 +10,7 @@ Status: describes the code at e3a4b2b plus the view rows change, task 2 (2026-11
 - `spawn(owner, position, kind, occupied) -> int`: add a unit, -1 if blocked. `simulation.gd`
 - `add_supply_source(origin, boxes, footprint, delete_when_empty) -> int`. `simulation.gd`
 - `replace_blocked_cells(cells) -> Dictionary`: terrain edit (map editor, tests). `simulation.gd`
+- `Projectiles.add(sim, row)`: put a flying shot into the world (a `projectiles` row as `snapshot()` shows it; `add` gives it the next id). Tests only, for a missile at an exact spot (P27 interception and map-edge cases); not a command, so never in a match. `projectiles.gd`
 - `remove_object(id) -> Dictionary`: delete a unit or building. Outside callers are tests and `scripts/debug/combat_workload.gd`; not a command, so never use it in a networked match. `simulation.gd`
 - `start_match(players) -> Dictionary` / `begin_setup(players)`: begin the match (`ongoing`, or `setup` until every seat has chosen a faction). Only `Skirmish.create` (and tests) calls `begin_setup`; `setup_seat(player, faction)` (`simulation.gd`) is called from `MapData.create` and the `choose_faction` command, never from outside the folder. `simulation.gd`
 

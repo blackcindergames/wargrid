@@ -129,11 +129,11 @@ func _add_shot(seen: Dictionary, died: Dictionary, event: Dictionary) -> void:
 	_add_once(seen, died, &"hit", event.target_id, 1)
 	_add_dash(seen, died, event)
 
-# A burst that missed, or reached a target already dead, marks the ground where it went off.
+# A burst that hurt nobody marks the ground where it went off.
 func _add_impact(seen: Dictionary, died: Dictionary, event: Dictionary) -> void:
 	var point := Vector2(event.point[0], event.point[1])
-	if event.target_there: _add_once(seen, died, &"hit", event.target_id, 1)
-	elif lit(_view, point): _effects.append({"type": &"burst", "anchor": point, "age": 0, "id": event.target_id})
+	for hit: Dictionary in event.victims: _add_once(seen, died, &"hit", hit.id, 1)
+	if event.victims.is_empty() and lit(_view, point): _effects.append({"type": &"burst", "anchor": point, "age": 0, "id": event.target_id})
 
 func _add_dash(seen: Dictionary, died: Dictionary, event: Dictionary) -> void:
 	var key: int = event.attacker_id * 4 + 3

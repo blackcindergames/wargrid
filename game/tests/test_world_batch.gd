@@ -390,6 +390,14 @@ func test_hit_flash_waits_for_the_impact(runner) -> bool:
 	director.update(objects)
 	var hits: Array = _of(director, &"hit")
 	runner.check(hits.size() == 1 and hits[0].anchor == Vector2(6, 2) and _of(director, &"burst").is_empty(), "W11 the hit flash lands with the impact, on the target, got %s" % [hits])
+	var splash = Director.new()
+	splash.update(objects)
+	var missed := _impact(15, 9, 2, Vector2(2.2, 2), false)
+	missed.victims = [{"id": 1, "damage": 1}]
+	splash.collect_step(15, [missed], none)
+	splash.update(objects)
+	var struck: Array = _of(splash, &"hit")
+	runner.check(struck.size() == 1 and struck[0].id == 1 and _of(splash, &"burst").is_empty(), "W11 a blast that missed its target flashes on the unit it did hurt, no ground burst, got %s" % [splash.effects()])
 	return true
 
 func test_ground_burst(runner) -> bool:
@@ -441,7 +449,7 @@ func test_laser_beam(runner) -> bool:
 	runner.check(_of(director, &"beam").is_empty(), "W8 the beam is gone after %d ticks" % Director.BEAM_TICKS)
 	runner.check(Director.BEAM_TICKS == 4, "W8 the whole effect is gone in about a tenth of a second, got %d ticks" % Director.BEAM_TICKS)
 	var laser := Iso.world_to_plane(Vector2(6, 4)) + Vector2(0, -WorldBatch.DASH_FROM_LIFT)
-	var cut := Iso.world_to_plane(Vector2(5, 2)) + Vector2(0, -WorldBatch.DASH_TO_LIFT)
+	var cut := Iso.world_to_plane(Vector2(5, 2)) + Vector2(0, -WorldBatch.SHOT_LIFT)
 	var fired := _beam_at(0)
 	var lines: int = 4 * ceili(laser.distance_to(cut) / 12.5)
 	runner.check(fired.triangle_count == lines + 14 and _nearest(fired.points.slice(0, lines * 3), cut) < 1.3, "W8 the tick the rocket vanishes the whole line reaches the kill point and the flash peaks there with four diamonds, got %d triangles" % fired.triangle_count)

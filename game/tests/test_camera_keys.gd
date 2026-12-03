@@ -354,7 +354,7 @@ func _space_after_a_kill_in_the_shot_step(runner) -> bool:
 	main._refresh()
 	_key(main, KEY_SPACE)
 	var factory_at: Vector2 = _plane(main, Vector2(15.5, 15.5))
-	runner.check(events[0].has("target_building") and camera.position.is_equal_approx(factory_at), "CK5 a building gone from both views is still placed by the row its shot carried, got %s, want %s" % [camera.position, factory_at])
+	runner.check(events[0].victims[0].has("building") and camera.position.is_equal_approx(factory_at), "CK5 a building gone from both views is still placed by the row its shot carried, got %s, want %s" % [camera.position, factory_at])
 	main.free()
 	return true
 

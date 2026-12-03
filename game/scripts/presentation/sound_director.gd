@@ -183,19 +183,21 @@ func _own_base(id: int, current: Dictionary) -> bool:
 
 # The pump copies the target's row onto the shot: a site can be placed, hit and gone between two displayed views.
 func _base_attack(event: Dictionary, current: Dictionary, teams: Dictionary) -> void:
-	var target: Dictionary = _building_record(event.target_building) if event.has("target_building") else _lookup(event.target_id, current)
+	_alert_for(_building_record(event.target_building) if event.has("target_building") else _lookup(event.target_id, current), event.tick, teams)
+
+func _alert_for(target: Dictionary, tick: int, teams: Dictionary) -> void:
 	var own: bool = _base_hit(target, teams, false)
 	if not own and not _base_hit(target, teams, true): return
-	var hit := {"tick": event.tick, "position": target.position}
+	var hit := {"tick": tick, "position": target.position}
 	if own:
-		announcer.request("base_under_attack", event.tick)
+		announcer.request("base_under_attack", tick)
 		_own_hit = hit
 	else:
-		announcer.request("allied_base_under_attack", event.tick)
+		announcer.request("allied_base_under_attack", tick)
 		_allied_hit = hit
-	if event.tick > _alert_tick or (own and event.tick == _alert_tick):
+	if tick > _alert_tick or (own and tick == _alert_tick):
 		_alert = "Base under attack" if own else "Allied base under attack"
-		_alert_tick = event.tick
+		_alert_tick = tick
 
 # Where Space jumps: the own base while its voice is still fresh, else the newest hit, any age; null before the first.
 func last_attack() -> Variant:
@@ -230,9 +232,9 @@ func _shot(event: Dictionary, current: Dictionary, teams: Dictionary, requests: 
 	var target: Dictionary = _lookup(event.target_id, current)
 	if not travels and event.get("impact", true) and not definition.affects.is_empty() and not target.is_empty(): requests.append(_world("impact", target.position))
 
-# The boom sounds wherever the shot burst, if the player sees that spot; the alert only when the building itself was in the blast.
+# The boom sounds wherever the shot burst, if the player sees that spot; every building in the blast alerts, as Zero Hour's.
 func _impact(event: Dictionary, current: Dictionary, teams: Dictionary, requests: Array[Dictionary]) -> void:
-	if event.target_there: _base_attack(event, current, teams)
+	for hit: Dictionary in event.victims: _alert_for(_building_record(hit.building) if hit.has("building") else _lookup(hit.id, current), event.tick, teams)
 	var point := Vector2(event.point[0], event.point[1])
 	if Visual.lit(_view, point): requests.append(_world("impact", point))
 

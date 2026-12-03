@@ -98,7 +98,6 @@ func test_mirror_match_script(runner) -> bool:
 	var end: Dictionary = a.snapshot()
 	runner.check(diverged == -1, "S1 two fresh worlds stay identical, first divergence " + str(diverged))
 	runner.check(terminal == TERMINAL_TICK and end.match.winner == WINNER and end.match.ended_tick == TERMINAL_TICK and end.tick == TERMINAL_TICK + 1, "S1 pinned outcome, got " + str(terminal) + " " + str(end.match))
-	# Fog: seat 2's start-spot scout pulls the scripted human's army after it at tick 2610, so seat 1 attacks before seat 2's first wave.
 	# P27: scattered rockets miss walking infantry, so seat 1's rocket push no longer wins the first fight; window widened (user, 2026-12-03).
 	runner.check(terminal >= 6000 and terminal <= TICK_LIMIT - 1, "S1 terminal inside the window")
 	runner.check([1, 2].all(func(owner: int) -> bool: return Skirmish.build_order(Skirmish.default_faction()).all(func(kind: String) -> bool: return kinds.get(owner, {}).has(kind) or Skirmish.Registry.faction(Skirmish.default_faction()).bot_after_first_wave.has(kind))) and not first.values().has(-1) and first.values().all(func(tick: int) -> bool: return tick < terminal), "S1 economy, production and combat all happened before the end, got " + str(first) + " " + str(kinds))

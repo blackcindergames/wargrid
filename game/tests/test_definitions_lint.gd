@@ -65,6 +65,11 @@ static func _check_overrides(id: String, row: Dictionary, errors: Array[String])
 		for key: String in row.weapon_overrides[weapon]:
 			if not ["speed", "fuel"].has(key): errors.append("%s: weapon_overrides.%s.%s is not speed or fuel" % [id, weapon, key])
 			elif not Shared.WEAPONS[weapon].has(key): errors.append("%s: weapon_overrides.%s.%s has no base value in the weapon row" % [id, weapon, key])
+			elif not _positive(row.weapon_overrides[weapon][key], key == "fuel"): errors.append("%s: weapon_overrides.%s.%s must be a positive %s" % [id, weapon, key, "int" if key == "fuel" else "number"])
+
+static func _positive(value: Variant, whole: bool) -> bool:
+	if whole: return value is int and value > 0
+	return (value is int or value is float) and value > 0
 
 static func _check_missile(name: String, weapon: Dictionary, errors: Array[String]) -> void:
 	if not weapon.get("missile", false): return
@@ -150,7 +155,7 @@ func test_dangling_reference_is_named(runner) -> bool:
 	return true
 
 func test_nested_and_enum_values_are_checked(runner) -> bool:
-	for case: Array in [["slot", "factroy"], ["class", "vehcile"], ["salvage", "gold"], ["hole", {"worker": "no_such_kind"}], ["hole", {}], ["hole", {"worker": "usa_barracks"}], ["contains", {"accepts": ["infantyr"]}], ["weapon_overrides", {"no_such_gun": {"speed": 1}}], ["weapon_overrides", {"cannon": {"spede": 1}}], ["weapon_overrides", {"cannon": {"fuel": 90}}], ["weapon_overrides", {"rocket": {"speed": 7}}], ["contains", {"accept": ["infantry"]}], ["point_defence", {"scan_distance": 4.8, "fire_distance": 2.5, "scan_ticks": 15, "reload_ticks": 30}], ["point_defence", {"scan_distance": 4.8, "fire_distance": 0, "scan_ticks": 15, "lost_scan_ticks": 2, "reload_ticks": 30}], ["point_defence", {"scan_distance": 4.8, "fire_distance": 2.5, "scan_ticks": 15.0, "lost_scan_ticks": 2, "reload_ticks": 30}], ["point_defence", {"scan_distance": 4.8, "fire_distance": 2.5, "scan_ticks": 15, "lost_scan_ticks": 2.5, "reload_ticks": 30}], ["point_defence", {"scan_distance": 4.8, "fire_distance": 2.5, "scan_ticks": 15, "lost_scan_ticks": 2, "reload_ticks": 30.0}], ["point_defence", {"scan_distance": 4.8, "fire_distance": 4.8, "scan_ticks": 15, "lost_scan_ticks": 2, "reload_ticks": 30}]]:
+	for case: Array in [["slot", "factroy"], ["class", "vehcile"], ["salvage", "gold"], ["hole", {"worker": "no_such_kind"}], ["hole", {}], ["hole", {"worker": "usa_barracks"}], ["contains", {"accepts": ["infantyr"]}], ["weapon_overrides", {"no_such_gun": {"speed": 1}}], ["weapon_overrides", {"cannon": {"spede": 1}}], ["weapon_overrides", {"cannon": {"fuel": 90}}], ["weapon_overrides", {"rocket": {"speed": 7}}], ["weapon_overrides", {"cannon": {"speed": 0}}], ["weapon_overrides", {"cannon": {"speed": "fast"}}], ["contains", {"accept": ["infantry"]}], ["point_defence", {"scan_distance": 4.8, "fire_distance": 2.5, "scan_ticks": 15, "reload_ticks": 30}], ["point_defence", {"scan_distance": 4.8, "fire_distance": 0, "scan_ticks": 15, "lost_scan_ticks": 2, "reload_ticks": 30}], ["point_defence", {"scan_distance": 4.8, "fire_distance": 2.5, "scan_ticks": 15.0, "lost_scan_ticks": 2, "reload_ticks": 30}], ["point_defence", {"scan_distance": 4.8, "fire_distance": 2.5, "scan_ticks": 15, "lost_scan_ticks": 2.5, "reload_ticks": 30}], ["point_defence", {"scan_distance": 4.8, "fire_distance": 2.5, "scan_ticks": 15, "lost_scan_ticks": 2, "reload_ticks": 30.0}], ["point_defence", {"scan_distance": 4.8, "fire_distance": 4.8, "scan_ticks": 15, "lost_scan_ticks": 2, "reload_ticks": 30}]]:
 		var bad: Dictionary = GOOD_ROW.duplicate(true)
 		bad.weapon = "cannon"
 		bad[case[0]] = case[1]
