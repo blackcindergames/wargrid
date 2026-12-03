@@ -2990,3 +2990,33 @@ date,commit,label,machine,metric,scenario,run,p95_ms,p99_ms,mean_ms,method,load,
 2026-12-02,5689bfec+dirty,worker-go-blockers merge rendered,dev,tick_frame,horde,1,5.948,6.443,,tick-frame,2.09,log sha256:e67709029d58
 2026-12-02,5689bfec+dirty,worker-go-blockers merge rendered,dev,frame_interval,team2v2,1,1.832,2.799,,P1,2.09,log sha256:e67709029d58
 2026-12-02,5689bfec+dirty,worker-go-blockers merge rendered,dev,tick_frame,team2v2,1,2.435,3.164,,tick-frame,2.09,log sha256:e67709029d58
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,movement_tick,open,1,0.886,1.104,,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,movement_tick,dense,1,0.872,1.592,,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,combat_tick,open,1,1.898,2.317,,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,combat_tick,dense,1,1.873,2.296,,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,combat_tick,contact,1,1.329,1.984,,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,combat_tick,skirmish3v3,1,1.467,1.643,,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,combat_tick,transports,1,1.35,1.497,,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,combat_tick,defences,1,0.888,1.194,,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,combat_tick,docks,1,0.627,0.65,,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,combat_tick,hordes300,1,3.207,3.853,,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,combat_tick,ramp,1,0.657,0.937,,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,combat_tick,frc,1,0.729,1.144,,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,lockstep_overhead,contact,1,0.017,0.087,,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,plumbing,movement_open:profile,1,,,1.4345,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,plumbing,movement_dense:profile,1,,,1.4627,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,plumbing,combat_contact:profile,1,,,0.391,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,plumbing,combat_skirmish3v3:profile,1,,,0.5748,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,plumbing,combat_open:profile,1,,,0.5932,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,plumbing,skirmish_match:profile,1,,,0.2261,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,plumbing,large_196:profile,1,,,1.8885,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,plumbing,combat_dense:profile,1,,,0.602,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,plumbing,combat_hordes300:profile,1,,,2.0927,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,plumbing,team_match:profile,1,,,1.103,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,plumbing,team_match_pump:profile,1,,,1.1047,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,plumbing,team_match_fog:profile,1,,,0.8538,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,team_tick,team_match:profile,1,2.801,,1.4808,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,P27 Shots you can see fly,dev,step,team_match:profile,1,2.4,,1.3659,P1,1.15,log sha256:8cd562a7e0df
+2026-12-03,4c5405db,Deck frame goal P27,deck-firefox,frame_cpu,team,1,30.4,34.02,,match-bench,1.31,frame-goal P27 (private)
+2026-12-03,4c5405db,Deck frame goal P27,deck-firefox,frame_cpu,team,2,30.0,34.3,,match-bench,1.08,frame-goal P27 (private)
+2026-12-03,4c5405db,Deck frame goal P27,deck-firefox,frame_cpu,team,3,30.7,34.48,,match-bench,1.26,frame-goal P27 (private)

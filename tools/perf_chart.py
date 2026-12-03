@@ -315,6 +315,7 @@ class DeckRates(NamedTuple):
 DECK_RATES = {
     "Deck frame goal main P15": DeckRates(61.72, 0.40, 250),
     "Deck frame goal worker-go-blockers": DeckRates(60.11, 0.67, 250),
+    "Deck frame goal P27": DeckRates(57.61, 0.52, 250),
 }
 
 
