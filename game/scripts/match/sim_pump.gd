@@ -739,7 +739,7 @@ func _warm_and_freeze() -> void:
 	Registry.freeze_caches()
 	Skirmish.freeze_map()
 
-# A shot's building target may be gone by the next displayed view; its row travels with the shot.
+# A shot's building target, or a building an impact hurt, may be gone by the next displayed view; its row travels with the event.
 static func _attach_targets(events: Array[Dictionary], buildings: Array) -> void:
 	var rows: Dictionary = {}
 	for building: Dictionary in buildings: rows[building.id] = building

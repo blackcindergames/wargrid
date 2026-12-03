@@ -232,9 +232,12 @@ func _shot(event: Dictionary, current: Dictionary, teams: Dictionary, requests: 
 	var target: Dictionary = _lookup(event.target_id, current)
 	if not travels and event.get("impact", true) and not definition.affects.is_empty() and not target.is_empty(): requests.append(_world("impact", target.position))
 
-# The boom sounds wherever the shot burst, if the player sees that spot; every building in the blast alerts, as Zero Hour's.
+# The boom sounds wherever the shot burst, if the player sees that spot; every building in the blast alerts unless its owner fired (Zero Hour Object.cpp:1970).
 func _impact(event: Dictionary, current: Dictionary, teams: Dictionary, requests: Array[Dictionary]) -> void:
-	for hit: Dictionary in event.victims: _alert_for(_building_record(hit.building) if hit.has("building") else _lookup(hit.id, current), event.tick, teams)
+	var shooter: int = _lookup(event.attacker_id, current).get("owner", -1)
+	for hit: Dictionary in event.victims:
+		var struck: Dictionary = _building_record(hit.building) if hit.has("building") else _lookup(hit.id, current)
+		if struck.get("owner", shooter) != shooter: _alert_for(struck, event.tick, teams)
 	var point := Vector2(event.point[0], event.point[1])
 	if Visual.lit(_view, point): requests.append(_world("impact", point))
 

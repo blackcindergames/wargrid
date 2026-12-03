@@ -539,8 +539,11 @@ static func _centre_of(target: Dictionary) -> Array:
 	var size: Vector2i = Definitions.building(target.kind).footprint
 	return [target.origin[0] + size.x * 0.5, target.origin[1] + size.y * 0.5]
 
+static func _amount(weapon: Dictionary, kind: String) -> int:
+	return weapon.damage * CombatDefinitions.armor_percent(CombatDefinitions.profile(kind).armor, weapon.damage_type) / 100
+
 static func _hit(shots: Array[Dictionary], damage: Dictionary, sim: Simulation, attacker_id: int, target: Dictionary, weapon: Dictionary, splash: bool) -> void:
-	var amount: int = weapon.damage * CombatDefinitions.armor_percent(CombatDefinitions.profile(target.kind).armor, weapon.damage_type) / 100
+	var amount: int = _amount(weapon, target.kind)
 	shots.append({"type": "shot", "tick": sim._tick, "attacker_id": attacker_id, "target_id": target.id, "damage": amount, "splash": splash, "impact": not weapon.affects.is_empty()})
 	damage[target.id] = damage.get(target.id, 0) + amount
 
@@ -559,7 +562,7 @@ static func _launch(sim: Simulation, launcher_id: int, owner: int, from: Array, 
 	var row: Dictionary = {"owner": owner, "weapon": weapon_name, "launcher_id": launcher_id, "target_id": target.id, "position": from.duplicate(), "end": end, "radius": radius, "bends": not scattered}
 	row.merge(Projectiles.flight(shot, from, end))
 	Projectiles.add(sim, row)
-	var amount: int = shot.damage * CombatDefinitions.armor_percent(CombatDefinitions.profile(target.kind).armor, shot.damage_type) / 100
+	var amount: int = _amount(shot, target.kind)
 	sim._combat_events.append({"type": "shot", "tick": sim._tick, "attacker_id": launcher_id, "target_id": target.id, "damage": amount, "splash": false, "impact": not shot.affects.is_empty()})
 
 # A kind may fly a shared weapon row with its own speed or fuel (Zero Hour sets both per weapon object).
@@ -581,7 +584,7 @@ static func _burst(sim: Simulation, row: Dictionary, landed: Array[Dictionary], 
 	Profiler.end(&"combat.splash", zone)
 	var struck: Array[Dictionary] = []
 	for victim in victims:
-		var amount: int = weapon.damage * CombatDefinitions.armor_percent(CombatDefinitions.profile(victim.kind).armor, weapon.damage_type) / 100
+		var amount: int = _amount(weapon, victim.kind)
 		landed.append({"attacker_id": row.launcher_id, "target_id": victim.id, "damage": amount})
 		damage[victim.id] = damage.get(victim.id, 0) + amount
 		struck.append({"id": victim.id, "damage": amount})
