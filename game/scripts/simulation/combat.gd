@@ -362,7 +362,7 @@ static func _nearest(sim: Simulation, unit: Dictionary, grid: Dictionary, radius
 static func _building_hidden(sim: Simulation, team: int, rec: Array) -> bool:
 	return not sim._fog.building_lit(team, [int(rec[6]), int(rec[7])], sim._buildings[rec[0]].kind)
 
-static func fire(sim: Simulation, unit_ids: Array[int], moved_ids: Array[int]) -> void:
+static func fire(sim: Simulation, unit_ids: Array[int], moved_ids: Array[int], laser_ids: Array[int]) -> void:
 	var shots: Array[Dictionary] = []
 	var landed: Array[Dictionary] = []
 	var damage: Dictionary = {}
@@ -370,7 +370,7 @@ static func fire(sim: Simulation, unit_ids: Array[int], moved_ids: Array[int]) -
 	var splash_box: Dictionary = {}
 	for unit_id in moved_ids: moved[unit_id] = true
 	# Lasers see the missiles where the last tick left them, before any lands, so a missile shot down this tick never bursts.
-	PointDefence.step(sim, unit_ids)
+	PointDefence.step(sim, laser_ids)
 	_land_projectiles(sim, landed, damage, splash_box)
 	for unit_id in unit_ids:
 		if moved.has(unit_id) or not sim._entities.has(unit_id): continue

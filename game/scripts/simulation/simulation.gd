@@ -669,8 +669,12 @@ func step() -> void:
 	ids.assign(_entities.keys())
 	ids.sort()
 	var armed: Array[int] = []
+	var lasers: Array[int] = []
 	for id in ids:
-		if _entities[id].combat != null: armed.append(id)
+		var combat: Variant = _entities[id].combat
+		if combat == null: continue
+		armed.append(id)
+		if combat.has("laser_scan_tick"): lasers.append(id)
 	Profiler.end(&"step.ids", zone)
 	zone = Profiler.begin()
 	Combat.plan(self,armed)
@@ -718,7 +722,7 @@ func step() -> void:
 		if _entities[id].position != before[id] and not _entities[id].has("container_id"): moved.append(id)
 	Profiler.end(&"step.advance", zone)
 	zone = Profiler.begin()
-	Combat.fire(self,armed,moved)
+	Combat.fire(self,armed,moved,lasers)
 	Combat.fire_defences(self)
 	Profiler.end(&"step.combat_fire", zone)
 	zone = Profiler.begin()

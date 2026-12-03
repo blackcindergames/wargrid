@@ -5,10 +5,10 @@ const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Simulation = preload("res://scripts/simulation/simulation.gd")
 
 # Zero Hour PointDefenseLaserUpdate: scan every 15 ticks, shoot the tracked missile within the fire distance once the reload is over.
-static func step(sim: Simulation, unit_ids: Array) -> void:
-	for id: int in unit_ids:
-		var laser: Dictionary = sim._entities.get(id, {})
-		if laser.is_empty() or laser.combat == null or not laser.combat.has("laser_scan_tick") or laser.has("container_id"): continue
+static func step(sim: Simulation, laser_ids: Array[int]) -> void:
+	for id: int in laser_ids:
+		var laser: Variant = sim._entities.get(id)
+		if laser == null or laser.has("container_id"): continue
 		_work(sim, laser, Registry.kind(laser.kind).point_defence)
 
 static func _work(sim: Simulation, laser: Dictionary, rule: Dictionary) -> void:
