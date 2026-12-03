@@ -12,7 +12,7 @@ const INFANTRY_RADIUS := 0.28
 const EPSILON := 1e-9
 
 func cases() -> Array[Callable]:
-	return [test_open_ground_diagonal, test_corner_segments_keep_radius, test_tank_keeps_grid_in_corridor, test_infantry_straightens_beside_wall, test_unchanged_results, test_charge_is_astar_count, test_terrain_reroute_straightens, test_matches_plain_capsule_scan]
+	return [test_open_ground_diagonal, test_corner_segments_keep_radius, test_tank_keeps_grid_in_corridor, test_infantry_straightens_beside_wall, test_unchanged_results, test_charge_is_astar_count, test_terrain_reroute_straightens, test_tank_leaves_wall_for_clear_goal, test_matches_plain_capsule_scan]
 
 func _building() -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
@@ -202,6 +202,19 @@ func test_terrain_reroute_straightens(runner) -> bool:
 	runner.check(unit.status == "moving" and result.straightened > 0 and result.worst >= TANK_RADIUS - EPSILON, "SR7 the re-route around a new wall is straightened and keeps the radius: %s %s" % [result, unit.route])
 	return true
 
+func test_tank_leaves_wall_for_clear_goal(runner) -> bool:
+	var blocked: Array[Vector2i] = []
+	for y in range(2, 10):
+		blocked.append(Vector2i(10, y))
+	var from := Vector2(2.5, 5.5)
+	var to := Vector2(13.5, 14.5)
+	var grid: Array = _grid_route(blocked, from, to)
+	var tank: Dictionary = _unit(_ordered(blocked, TANK, from, to))
+	var result: Dictionary = _clearance(blocked, tank.position, tank.route)
+	runner.check(grid.has([9.5, 7.5]), "SR9 the grid route runs along the wall (precondition): %s" % [grid])
+	runner.check(tank.route == [[to.x, to.y]] and result.worst >= TANK_RADIUS - EPSILON, "SR9 a tank whose grid route runs along a wall drives one segment to a goal with a clear direct line: %s" % [tank.route])
+	return true
+
 # The straightener's area filter and end-point check are shortcuts; this reference scans every cell near the segment.
 func test_matches_plain_capsule_scan(runner) -> bool:
 	var rng := RandomNumberGenerator.new()
@@ -230,6 +243,9 @@ func _plain_straighten(nav, ax: float, ay: float, route: Array, radius: float) -
 	var kept: Array = []
 	var next: int = 0
 	while next < route.size():
+		if next < route.size() - 1 and _plain_clear(nav, ax, ay, route[route.size() - 1], radius):
+			kept.append(route[route.size() - 1])
+			break
 		var passed: int = next
 		var step: int = 1
 		var failed: int = route.size()
