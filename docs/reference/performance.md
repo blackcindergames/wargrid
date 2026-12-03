@@ -7,41 +7,41 @@ Current numbers and rules on one page. Old measurements and the dated History ro
 
 | Area | Status | Budget used | vs last run | As of |
 | --- | --- | --- | --- | --- |
-| **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 230% | ➖ same | 2026-12-03 |
+| **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 231% | ➖ same (busy host) | 2026-12-03 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 184% | 🔺 1% worse | 2026-12-03 |
-| **Combat, huge battles** | 🔴 Over | ██████████▶ 176% | 🔺 1% worse | 2026-12-03 |
-| **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 161% | ➖ same | 2026-12-03 |
-| **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 154% | 🔺 1% worse | 2026-12-03 |
-| **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 132% | 🔺 2% worse | 2026-12-03 |
-| **3v3 match, background upkeep (real 3v3)** | 🔴 Over | ██████████▶ 121% | 🔺 2% worse | 2026-12-03 |
+| **Combat, huge battles** | 🔴 Over | ██████████▶ 176% | ➖ same (busy host) | 2026-12-03 |
+| **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 160% | ➖ same (busy host) | 2026-12-03 |
+| **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 155% | 🔺 1% worse (busy host) | 2026-12-03 |
+| **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 133% | 🔺 1% worse (busy host) | 2026-12-03 |
+| **3v3 match, background upkeep (real 3v3)** | 🔴 Over | ██████████▶ 123% | 🔺 2% worse (busy host) | 2026-12-03 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 104% | ➖ same | 2026-12-03 |
 | Drawing the screen, big map (Ashfall) | 🟡 Close | █████████░ 91% | 🔺 4% worse | 2026-12-02 |
 | Drawing the screen | 🟡 Close | ████████░░ 89% | 🔻 2% better | 2026-12-02 |
-| Combat, normal fights | 🟢 OK | ████████░░ 80% | 🔺 3% worse | 2026-12-03 |
-| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 54% | 🔺 19% worse | 2026-12-03 |
-| Unit movement | 🟢 OK | ████░░░░░░ 48% | 🔺 4% worse | 2026-12-03 |
-| Unit movement, slowest moments | 🟢 OK | ████░░░░░░ 43% | 🔺 1% worse | 2026-12-03 |
-| Online play overhead | 🟢 OK | █░░░░░░░░░ 14% | 🔺 28% worse | 2026-12-03 |
+| Combat, normal fights | 🟢 OK | ███████░░░ 79% | 🔻 1% better (busy host) | 2026-12-03 |
+| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 52% | 🔻 3% better (busy host) | 2026-12-03 |
+| Unit movement | 🟢 OK | ████░░░░░░ 47% | 🔻 2% better (busy host) | 2026-12-03 |
+| Unit movement, slowest moments | 🟢 OK | ████░░░░░░ 42% | 🔻 3% better (busy host) | 2026-12-03 |
+| Online play overhead | 🟢 OK | █░░░░░░░░░ 14% | 🔻 1% better (busy host) | 2026-12-03 |
 
 Percent of the limit for a low-end device, estimated from this Mac, except the Steam Deck rows, which are measured on the Deck (see the ledger for how). 🔺 = used more of the limit than last run. Small changes can be run-to-run noise. As of = when that area was last measured; areas drawn from rendered runs update only at milestone gates.
 
 Details:
 
-- movement p95: 48% of budget (P27 Shots you can see fly, 2026-12-03), 4% slower than worker-go-blockers merge (worst vs worst); run-to-run spread up to 50%
-- movement p99: 43% of budget (P27 Shots you can see fly, 2026-12-03), 1% slower than worker-go-blockers merge (worst vs worst); run-to-run spread up to 50%
-- combat gated p95: 80% of budget (P27 Shots you can see fly, 2026-12-03), 3% slower than worker-go-blockers merge (worst vs worst); run-to-run spread up to 58%
-- combat gated p99: 54% of budget (P27 Shots you can see fly, 2026-12-03), 19% slower than worker-go-blockers merge (worst vs worst); run-to-run spread up to 58%
-- combat stress p95: 176% of budget, exceeded (P27 Shots you can see fly, 2026-12-03), 1% slower than worker-go-blockers merge (worst vs worst); run-to-run spread up to 41%
-- plumbing, movement layouts: 161% of budget, exceeded (P27 Shots you can see fly, 2026-12-03), unchanged vs worker-go-blockers merge (worst vs worst); run-to-run spread not measured
-- plumbing, horde: 230% of budget, exceeded (P27 Shots you can see fly, 2026-12-03), unchanged vs worker-go-blockers merge (worst vs worst); run-to-run spread not measured
+- movement p95: 47% of budget (P27 merge, 2026-12-03), 2% faster than P27 Shots you can see fly (worst vs worst); run-to-run spread up to 50%, busy host (load 3.8)
+- movement p99: 42% of budget (P27 merge, 2026-12-03), 3% faster than P27 Shots you can see fly (worst vs worst); run-to-run spread up to 50%, busy host (load 3.8)
+- combat gated p95: 79% of budget (P27 merge, 2026-12-03), 1% faster than P27 Shots you can see fly (worst vs worst); run-to-run spread up to 58%, busy host (load 3.8)
+- combat gated p99: 52% of budget (P27 merge, 2026-12-03), 3% faster than P27 Shots you can see fly (worst vs worst); run-to-run spread up to 58%, busy host (load 3.8)
+- combat stress p95: 176% of budget, exceeded (P27 merge, 2026-12-03), unchanged vs P27 Shots you can see fly (worst vs worst); run-to-run spread up to 41%, busy host (load 3.8)
+- plumbing, movement layouts: 160% of budget, exceeded (P27 merge, 2026-12-03), unchanged vs P27 Shots you can see fly (worst vs worst); run-to-run spread not measured, busy host (load 3.8)
+- plumbing, horde: 231% of budget, exceeded (P27 merge, 2026-12-03), unchanged vs P27 Shots you can see fly (worst vs worst); run-to-run spread not measured, busy host (load 3.8)
 - rendered tick-frame p95: 89% of budget (worker-go-blockers merge rendered, 2026-12-02), 2% faster than SB6 merge (worst vs worst); run-to-run spread not measured
 - Ashfall tick-frame p95: 91% of budget (worker-go-blockers merge rendered, 2026-12-02), 4% slower than SB6 merge (worst vs worst); run-to-run spread not measured
-- lockstep p99: 14% of budget (P27 Shots you can see fly, 2026-12-03), 28% slower than worker-go-blockers merge (worst vs worst); run-to-run spread not measured
+- lockstep p99: 14% of budget (P27 merge, 2026-12-03), 1% faster than P27 Shots you can see fly (worst vs worst); run-to-run spread not measured, busy host (load 3.8)
 - deck frame p95: 184% of budget, exceeded (Deck frame goal P27, 2026-12-03), 1% slower than Deck frame goal worker-go-blockers (worst vs worst); run-to-run spread not measured
 - deck frame p99: 104% of budget, exceeded (Deck frame goal P27, 2026-12-03), unchanged vs Deck frame goal worker-go-blockers (worst vs worst); run-to-run spread not measured
-- 3v3 upkeep: 121% of budget, exceeded (P27 Shots you can see fly, 2026-12-03), 2% slower than worker-go-blockers merge (worst vs worst); run-to-run spread not measured
-- 3v3 sim p95: 132% of budget, exceeded (P27 Shots you can see fly, 2026-12-03), 2% slower than worker-go-blockers merge (worst vs worst); run-to-run spread not measured
-- 3v3 bots + sim p95: 154% of budget, exceeded (P27 Shots you can see fly, 2026-12-03), 1% slower than worker-go-blockers merge (worst vs worst); run-to-run spread not measured
+- 3v3 upkeep: 123% of budget, exceeded (P27 merge, 2026-12-03), 2% slower than P27 Shots you can see fly (worst vs worst); run-to-run spread not measured, busy host (load 3.8)
+- 3v3 sim p95: 133% of budget, exceeded (P27 merge, 2026-12-03), 1% slower than P27 Shots you can see fly (worst vs worst); run-to-run spread not measured, busy host (load 3.8)
+- 3v3 bots + sim p95: 155% of budget, exceeded (P27 merge, 2026-12-03), 1% slower than P27 Shots you can see fly (worst vs worst); run-to-run spread not measured, busy host (load 3.8)
 <!-- perf-charts:end -->
 
 ## Target device (measured 2026-11-06)
