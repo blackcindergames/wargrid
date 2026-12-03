@@ -764,9 +764,10 @@ func _tick_hash() -> int:
 	for player: Dictionary in _players.values():
 		words.append(player.id)
 		words.append(player.credits)
+	var weapons: Array = CombatDefinitions.weapon_names() if not _projectiles.is_empty() else []
 	for row: Dictionary in _projectiles:
-		for word: int in [row.id, row.launcher_id, row.target_id, row.ticks_left]: words.append(word)
-		for value: float in [row.position[0], row.position[1], row.end[0], row.end[1]]: floats.append(value + 0.0)
+		for word: int in [row.id, row.owner, row.launcher_id, row.target_id, row.ticks_left, weapons.find(row.weapon), 1 if row.bends else 0]: words.append(word)
+		for value: float in [row.position[0], row.position[1], row.end[0], row.end[1], row.radius, row.get("speed", 0.0)]: floats.append(value + 0.0)
 	return (hash(words) << 32) | hash(floats.to_byte_array().to_int64_array())
 
 # Off in offline matches: the ring costs a full entity walk per tick; offline rows come every 30 ticks from tick_hash().
@@ -1093,7 +1094,7 @@ func _snapshot() -> Dictionary:
 	var pending: Array = _pending.duplicate(true)
 	pending.sort_custom(_command_before)
 	var result: Dictionary = {"tick": _tick, "next_entity_id": _next_entity_id, "entities": entities,
-		"pending_commands": pending, "last_sequences": _sequence_rows(), "map": _navigation.snapshot(), "path_queue": _path_queue.duplicate(), "players":_player_snapshots(true),"buildings":_sorted_copies(_buildings),"sources":_sorted_copies(_sources),"terrain_cells":_terrain_snapshot(),"next_production_id":_next_production_id,"command_results":_command_results.duplicate(true),"combat_events":_combat_events.duplicate(true),"match":_match.duplicate(true) if _match != null else null,"rng":_rng,"fog":_fog.snapshot()}
+		"pending_commands": pending, "last_sequences": _sequence_rows(), "map": _navigation.snapshot(), "path_queue": _path_queue.duplicate(), "players":_player_snapshots(true),"buildings":_sorted_copies(_buildings),"sources":_sorted_copies(_sources),"terrain_cells":_terrain_snapshot(),"next_production_id":_next_production_id,"next_projectile_id":_next_projectile_id,"command_results":_command_results.duplicate(true),"combat_events":_combat_events.duplicate(true),"match":_match.duplicate(true) if _match != null else null,"rng":_rng,"fog":_fog.snapshot()}
 	if not _crates.is_empty(): result.crates = _crates.duplicate(true)
 	if not _projectiles.is_empty(): result.projectiles = Projectiles.snapshot(self)
 	if not _chases.is_empty(): result.chases = _chase_snapshots()

@@ -5,7 +5,7 @@ const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Shared = preload("res://scripts/simulation/definitions/shared.gd")
 const CombatDefinitions = preload("res://scripts/simulation/combat_definitions.gd")
 
-const KNOWN_KEYS := ["display_name", "class", "cost", "ticks", "speed", "accel", "brake", "locomotor", "turn_cos", "turn_sin", "max_hp", "armor", "weapon", "radius", "builds", "min_turn_speed", "collects", "vision", "sight", "horde", "quantity", "salvage", "weapon_tiers", "contains", "power", "footprint", "prerequisite", "produces", "receives_supply", "counts_for_victory", "icon", "slot", "spawns_on_complete", "powered", "supply_clearance", "rebuild_hole", "hole", "point_defence"]
+const KNOWN_KEYS := ["display_name", "class", "cost", "ticks", "speed", "accel", "brake", "locomotor", "turn_cos", "turn_sin", "max_hp", "armor", "weapon", "radius", "builds", "min_turn_speed", "collects", "vision", "sight", "horde", "quantity", "salvage", "weapon_tiers", "contains", "power", "footprint", "prerequisite", "produces", "receives_supply", "counts_for_victory", "icon", "slot", "spawns_on_complete", "powered", "supply_clearance", "rebuild_hole", "hole", "point_defence", "weapon_overrides"]
 const LOCOMOTORS := ["air", "legs", "treads", "wheels"]
 const CLASSES := ["air", "infantry", "vehicle"]
 const SALVAGE := ["money", "weapon"]
@@ -52,6 +52,13 @@ static func _check_nested(id: String, row: Dictionary, units: Dictionary, errors
 	if row.has("hole"): _expect(errors, id, "hole.worker", row.hole.get("worker", ""), units, false)
 	if row.has("contains"): _check_accepts(id, row.contains, errors)
 	if row.has("point_defence"): _check_point_defence(id, row.point_defence, errors)
+	if row.has("weapon_overrides"): _check_overrides(id, row.weapon_overrides, errors)
+
+static func _check_overrides(id: String, rule: Dictionary, errors: Array[String]) -> void:
+	for weapon: String in rule:
+		if not Shared.WEAPONS.has(weapon): errors.append("%s: weapon_overrides names %s, which is no weapon" % [id, weapon])
+		for key: String in rule[weapon]:
+			if not ["speed", "fuel"].has(key): errors.append("%s: weapon_overrides.%s.%s is not speed or fuel" % [id, weapon, key])
 
 static func _check_point_defence(id: String, rule: Dictionary, errors: Array[String]) -> void:
 	for key: String in ["range", "scan", "reload_ticks"]:
@@ -126,7 +133,7 @@ func test_dangling_reference_is_named(runner) -> bool:
 	return true
 
 func test_nested_and_enum_values_are_checked(runner) -> bool:
-	for case: Array in [["slot", "factroy"], ["class", "vehcile"], ["salvage", "gold"], ["hole", {"worker": "no_such_kind"}], ["hole", {}], ["hole", {"worker": "usa_barracks"}], ["contains", {"accepts": ["infantyr"]}], ["contains", {"accept": ["infantry"]}], ["point_defence", {"range": 2.6, "scan": 4.8}], ["point_defence", {"range": 0, "scan": 4.8, "reload_ticks": 30}]]:
+	for case: Array in [["slot", "factroy"], ["class", "vehcile"], ["salvage", "gold"], ["hole", {"worker": "no_such_kind"}], ["hole", {}], ["hole", {"worker": "usa_barracks"}], ["contains", {"accepts": ["infantyr"]}], ["weapon_overrides", {"no_such_gun": {"speed": 1}}], ["weapon_overrides", {"cannon": {"spede": 1}}], ["contains", {"accept": ["infantry"]}], ["point_defence", {"range": 2.6, "scan": 4.8}], ["point_defence", {"range": 0, "scan": 4.8, "reload_ticks": 30}]]:
 		var bad: Dictionary = GOOD_ROW.duplicate(true)
 		bad[case[0]] = case[1]
 		var found: Array[String] = _lint_test_kind(bad)
@@ -135,6 +142,7 @@ func test_nested_and_enum_values_are_checked(runner) -> bool:
 	good.hole = {"worker": "usa_builder"}
 	good.contains = {"accepts": ["infantry", "vehicle"]}
 	good.point_defence = {"range": 2.6, "scan": 4.8, "reload_ticks": 30}
+	good.weapon_overrides = {"cannon": {"speed": 12}, "rocket": {"fuel": 90}}
 	runner.check(_lint_test_kind(good).is_empty(), "DL4 a valid hole worker, container accepts and point defence pass")
 	return true
 

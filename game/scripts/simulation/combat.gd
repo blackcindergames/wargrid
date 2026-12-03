@@ -606,21 +606,28 @@ static func _hit(shots: Array[Dictionary], damage: Dictionary, sim: Simulation, 
 	shots.append({"type": "shot", "tick": sim._tick, "attacker_id": attacker_id, "target_id": target.id, "damage": amount, "splash": splash, "impact": not weapon.affects.is_empty()})
 	damage[target.id] = damage.get(target.id, 0) + amount
 
-# Against infantry the shell is aimed at a seeded point (uniform angle and radius), flies straight to it and blasts a wider radius.
+# Against infantry the shot is aimed at a seeded point (uniform angle and radius), flies there without homing and blasts a wider radius.
 static func _launch(sim: Simulation, launcher_id: int, owner: int, from: Array, target: Dictionary, weapon_name: String, weapon: Dictionary) -> void:
+	var shot: Dictionary = _overridden(weapon, Registry.kind(record(sim, launcher_id).kind), weapon_name)
 	var end: Array = _centre_of(target).duplicate()
-	var radius: float = weapon.primary_radius
+	var radius: float = shot.primary_radius
 	var scattered: bool = false
 	if Registry.kind(target.kind).get("class", "") == "infantry":
-		radius = weapon.get("infantry_blast", CombatDefinitions.INFANTRY_BLAST)
-		scattered = weapon.get("infantry_scatter", true)
+		radius = shot.get("infantry_blast", CombatDefinitions.INFANTRY_BLAST)
+		scattered = shot.get("infantry_scatter", true)
 	if scattered:
 		var offset: Vector2 = _scatter(sim) * CombatDefinitions.SCATTER_VS_INFANTRY * sim.next_random() / 4294967296.0
 		end = [end[0] + offset.x, end[1] + offset.y]
-	var length: float = sqrt((end[0] - from[0]) * (end[0] - from[0]) + (end[1] - from[1]) * (end[1] - from[1]))
-	Projectiles.add(sim, {"owner": owner, "weapon": weapon_name, "launcher_id": launcher_id, "target_id": target.id, "position": from.duplicate(), "end": end, "ticks_left": ceili(length / (weapon.speed / Projectiles.TICKS_PER_SECOND)) + 1, "radius": radius, "bends": not scattered and not weapon.get("missile", false)})
-	var amount: int = weapon.damage * CombatDefinitions.armor_percent(CombatDefinitions.profile(target.kind).armor, weapon.damage_type) / 100
-	sim._combat_events.append({"type": "shot", "tick": sim._tick, "attacker_id": launcher_id, "target_id": target.id, "damage": amount, "splash": false, "impact": not weapon.affects.is_empty()})
+	var row: Dictionary = {"owner": owner, "weapon": weapon_name, "launcher_id": launcher_id, "target_id": target.id, "position": from.duplicate(), "end": end, "radius": radius, "bends": not scattered}
+	row.merge(Projectiles.flight(shot, from, end))
+	Projectiles.add(sim, row)
+	var amount: int = shot.damage * CombatDefinitions.armor_percent(CombatDefinitions.profile(target.kind).armor, shot.damage_type) / 100
+	sim._combat_events.append({"type": "shot", "tick": sim._tick, "attacker_id": launcher_id, "target_id": target.id, "damage": amount, "splash": false, "impact": not shot.affects.is_empty()})
+
+# A kind may fly a shared weapon row with its own speed or fuel (Zero Hour sets both per weapon object).
+static func _overridden(weapon: Dictionary, kind: Dictionary, weapon_name: String) -> Dictionary:
+	var changes: Dictionary = kind.get("weapon_overrides", {}).get(weapon_name, {})
+	return weapon.merged(changes, true) if not changes.is_empty() else weapon
 
 # Projectiles land before this tick's shooters fire, so a shell fired now never moves on its launch tick.
 static func _land_projectiles(sim: Simulation, landed: Array[Dictionary], damage: Dictionary, box: Dictionary) -> void:
@@ -640,7 +647,7 @@ static func _burst(sim: Simulation, row: Dictionary, landed: Array[Dictionary], 
 		landed.append({"attacker_id": row.launcher_id, "target_id": victim.id, "damage": amount})
 		damage[victim.id] = damage.get(victim.id, 0) + amount
 		struck.append({"id": victim.id, "damage": amount})
-	sim._combat_events.append({"type": "impact", "tick": sim._tick, "attacker_id": row.launcher_id, "target_id": row.target_id, "point": row.end.duplicate(), "victims": struck, "target_there": not record(sim, row.target_id).is_empty()})
+	sim._combat_events.append({"type": "impact", "tick": sim._tick, "attacker_id": row.launcher_id, "target_id": row.target_id, "point": row.end.duplicate(), "victims": struck, "target_there": struck.any(func(hit: Dictionary) -> bool: return hit.id == row.target_id)})
 
 # Zero Hour's Terrorist shot kills only itself and its death weapon blasts around its own position; here that is one shot.
 static func _detonate(shots: Array[Dictionary], damage: Dictionary, sim: Simulation, unit: Dictionary, target: Dictionary, weapon: Dictionary, box: Dictionary) -> void:

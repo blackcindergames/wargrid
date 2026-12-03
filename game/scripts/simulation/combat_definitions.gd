@@ -13,6 +13,9 @@ static func profile(kind: String) -> Dictionary:
 static func weapon(kind: String) -> Dictionary:
 	return Shared.WEAPONS.get(kind, {})
 
+static func weapon_names() -> Array:
+	return Shared.WEAPONS.keys()
+
 static func radius(kind: String) -> float:
 	if Registry.radius_cache.has(kind): return Registry.radius_cache[kind]
 	var row: Dictionary = Registry.kind(kind)

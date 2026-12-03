@@ -3,6 +3,8 @@ extends RefCounted
 
 const Fixture = preload("res://tests/combat_fixture.gd")
 const EconomyFixture = preload("res://tests/economy_fixture.gd")
+const Simulation = preload("res://scripts/simulation/simulation.gd")
+const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Shared = preload("res://scripts/simulation/definitions/shared.gd")
 const StateHash = preload("res://scripts/simulation/state_hash.gd")
 
@@ -10,7 +12,7 @@ const TICKS_PER_SECOND: float = 30.0
 const BEND_PER_TICK: float = 4.0 / 30.0
 
 func cases() -> Array[Callable]:
-	return [test_weapon_speed_rows, test_shell_launches_then_lands, test_instant_weapons_stay_instant, test_shell_bends_after_a_walker, test_shell_at_infantry_flies_straight, test_blast_hits_whatever_is_in_it, test_lost_target_bursts_at_last_point, test_retaliation_waits_for_impact, test_kill_credit_and_crate_wait_for_impact, test_shooter_dies_the_tick_it_fires, test_projectiles_change_the_hash, test_defence_missile_travels, test_missile_flies_straight]
+	return [test_weapon_speed_rows, test_shell_launches_then_lands, test_instant_weapons_stay_instant, test_shell_bends_after_a_walker, test_shell_at_infantry_flies_straight, test_blast_hits_whatever_is_in_it, test_lost_target_bursts_at_last_point, test_retaliation_waits_for_impact, test_kill_credit_and_crate_wait_for_impact, test_shooter_dies_the_tick_it_fires, test_projectiles_change_the_hash, test_defence_missile_travels, test_missile_homes_on_a_moving_target, test_missile_accelerates_to_its_cap, test_battery_missile_accelerates_slowly_to_16, test_scattered_missile_flies_straight_and_bursts_on_arrival, test_missile_out_of_fuel_bursts_where_it_is, test_missile_with_a_lost_target_flies_on_and_bursts_there, test_heavy_tank_shell_flies_at_12, test_rocket_trooper_rocket_has_90_ticks_of_fuel, test_missile_rows, test_shells_off_the_map_stay_out_of_the_view, test_next_projectile_id_is_in_the_snapshot, test_owner_and_weapon_change_the_hash, test_target_there_means_the_target_is_a_victim, test_view_rows_follow_the_fog_and_trim_other_teams, test_landed_damage_is_credited_before_instant_damage]
 
 func _world() -> RefCounted:
 	var sim = Fixture.world()
@@ -55,7 +57,7 @@ func _steps_until_impact(sim, limit: int = 200) -> void:
 		steps += 1
 
 func test_weapon_speed_rows(runner) -> bool:
-	var speeds := {"cannon": 16, "light_tank_gun": 16, "light_tank_gun_plus": 16, "twin_gun": 12, "pickup_cannon": 12, "scrap_gun": 12, "scrap_gun_1": 16, "scrap_gun_2": 20, "rocket": 6, "pickup_rocket": 6, "battery": 6}
+	var speeds := {"cannon": 16, "light_tank_gun": 16, "light_tank_gun_plus": 16, "twin_gun": 12, "pickup_cannon": 12, "scrap_gun": 12, "scrap_gun_1": 16, "scrap_gun_2": 20, "rocket": 6, "pickup_rocket": 6, "battery": 2}
 	for weapon: String in speeds:
 		runner.check(Shared.WEAPONS[weapon].get("speed", -1) == speeds[weapon], "PJ1 %s flies at %d cells/s" % [weapon, speeds[weapon]])
 	for weapon in ["rifle", "militia_gun", "rotary_gun", "rotary_tower_gun", "scout_gun", "pickup_gun", "tunnel_gun", "sapper_charge"]:
@@ -252,26 +254,268 @@ func test_defence_missile_travels(runner) -> bool:
 	var target: int = sim.spawn(2, Vector2(16.5, 10.5), "usa_builder")
 	sim.step()
 	var row: Dictionary = _rows(sim)[0] if not _rows(sim).is_empty() else {}
-	runner.check(row.get("launcher_id") == defence and row.get("weapon") == "battery" and row.get("ticks_left") == _flight("battery", row), "PJ12 a battery missile is a projectile of the building, got %s" % [row])
+	runner.check(row.get("launcher_id") == defence and row.get("weapon") == "battery" and row.get("ticks_left") == 300 and row.get("speed") == 2.0, "PJ12 a battery missile is a projectile of the building with 300 ticks of fuel, got %s" % [row])
 	runner.check(_hp(sim, target) == 250000 and _events(sim, "shot").size() == 1, "PJ12 the launch alone does no damage")
 	var first_impact: int = -1
 	for step in 80:
 		sim.step()
 		if first_impact == -1 and not _events(sim, "impact").is_empty(): first_impact = sim.tick() - 1
-	runner.check(first_impact == row.get("ticks_left", -1) and _hp(sim, target) < 250000, "PJ12 the first missile lands after its flight, tick %d" % first_impact)
+	runner.check(first_impact > 10 and _hp(sim, target) < 250000, "PJ12 the first missile lands after a flight, tick %d" % first_impact)
 	return true
 
-func test_missile_flies_straight(runner) -> bool:
+func test_missile_homes_on_a_moving_target(runner) -> bool:
 	var sim = _world()
 	var target: int = sim.spawn(2, Vector2(10.5, 16.0), "usa_tank")
 	_attack(sim, 1, "usa_rocket_infantry", Vector2(10.5, 10.5), target)
 	Fixture.send(sim, {"type": "move", "entity_ids": [target], "target": [16.5, 16.0], "player": 2})
 	sim.step()
 	var row: Dictionary = _rows(sim)[0]
-	runner.check(row.weapon == "rocket" and row.ticks_left == _flight("rocket", row) and row.ticks_left > 20, "PJ13 a rocket crosses at 6 cells/s, got %s" % [row])
+	var first_end: Array = row.end
+	runner.check(row.weapon == "rocket" and row.ticks_left == 90 and row.speed == 6.0, "PJ13 a Rocket Trooper's rocket starts at 6 cells/s with its 90 ticks of fuel, got %s" % [row])
+	var worst_miss: float = 0.0
+	var rows: Array = _rows(sim)
+	while not rows.is_empty():
+		sim.step()
+		rows = _rows(sim)
+		if not rows.is_empty(): worst_miss = maxf(worst_miss, _gap(rows[0].end, _at(sim, target)))
+	var landed: Array = _events(sim, "impact")
+	runner.check(_at(sim, target)[0] > first_end[0] + 0.5 and worst_miss < 1e-9, "PJ13 the aim point follows the tank's centre every tick, off by %f" % worst_miss)
+	runner.check(landed.size() == 1 and _gap(landed[0].point, _at(sim, target)) < 1e-9 and _hp(sim, target) == 480000 - 40000, "PJ13 the missile bursts on the tank and hurts it, got %s" % [landed])
+	return true
+
+func test_missile_accelerates_to_its_cap(runner) -> bool:
+	var sim = _world()
+	var target: int = sim.spawn(2, Vector2(10.5, 17.2), "usa_builder")
+	_attack(sim, 1, "usa_rocket_infantry", Vector2(10.5, 10.5), target)
+	var rows: Array = []
+	var speeds: Array = []
+	var moved: Array = []
+	var last: Array = []
+	for step in 60:
+		sim.step()
+		rows = _rows(sim)
+		if rows.is_empty(): break
+		speeds.append(rows[0].speed)
+		if not last.is_empty(): moved.append(_gap(last, rows[0].position))
+		last = rows[0].position
+	runner.check(speeds.size() > 6 and absf(speeds[0] - 6.0) < 1e-9 and absf(speeds[1] - 6.9) < 1e-9 and absf(speeds[3] - 8.7) < 1e-9, "PJ20 the rocket gains 27 cells/s per second from 6, got %s" % [speeds])
+	runner.check(speeds.max() == 9.0 and speeds[speeds.size() - 1] == 9.0, "PJ20 and stops at 9 cells/s")
+	var steady: bool = true
+	for index in moved.size(): steady = steady and absf(moved[index] - speeds[index] / TICKS_PER_SECOND) < 1e-5
+	runner.check(steady, "PJ20 each tick it flies its current speed / 30, moves %s" % [moved])
+	return true
+
+func test_battery_missile_accelerates_slowly_to_16(runner) -> bool:
+	var sim = _world()
+	sim.add_player(3, 0)
+	EconomyFixture.add_completed(sim, 1, "usa_power_plant", Vector2i(1, 1))
+	EconomyFixture.add_completed(sim, 1, "usa_defence", Vector2i(10, 10))
+	sim.spawn(2, Vector2(19.0, 10.5), "usa_builder")
+	var speeds: Array = []
+	for step in 90:
+		sim.step()
+		if not _rows(sim).is_empty(): speeds.append(_rows(sim)[0].speed)
+		if not _rows(sim).is_empty() and speeds.size() > 40: break
+	runner.check(speeds.size() > 25 and absf(speeds[0] - 2.0) < 1e-9 and absf(speeds[1] - 2.6) < 1e-9, "PJ21 a battery missile leaves at 2 cells/s and gains 18 per second, got %s" % [speeds.slice(0, 4)])
+	runner.check(speeds.max() == 16.0, "PJ21 up to 16 cells/s")
+	return true
+
+func test_scattered_missile_flies_straight_and_bursts_on_arrival(runner) -> bool:
+	var sim = _world()
+	var target: int = sim.spawn(2, Vector2(10.5, 17.0), "usa_rifle_infantry")
+	_attack(sim, 1, "usa_rocket_infantry", Vector2(10.5, 10.5), target)
+	Fixture.send(sim, {"type": "move", "entity_ids": [target], "target": [18.5, 17.0], "player": 2})
+	sim.step()
+	var end: Array = _rows(sim)[0].end
+	var rng: int = sim.snapshot().rng
+	var steady: bool = true
+	var drawn: bool = false
+	var start: Array = _at(sim, target)
+	while not _rows(sim).is_empty():
+		sim.step()
+		if _rows(sim).is_empty(): break
+		steady = steady and _rows(sim)[0].end == end
+		drawn = drawn or sim.snapshot().rng != rng
+	var landed: Array = _events(sim, "impact")
+	runner.check(steady and _gap(start, _at(sim, target)) > 0.3 and not drawn, "PJ22 a scattered rocket keeps its aim point while the infantry walks off, with no draw in flight")
+	runner.check(landed.size() == 1 and landed[0].point == end, "PJ22 and it bursts there on arrival, got %s" % [landed])
+	return true
+
+func _fuel_kind(fuel: int) -> String:
+	var row: Dictionary = Registry.kind("frc_rocket_infantry").duplicate(true)
+	row.weapon_overrides = {"rocket": {"fuel": fuel}}
+	Registry.add_test_kind("fuel_%d" % fuel, row)
+	return "fuel_%d" % fuel
+
+func _chase(kind: String) -> Dictionary:
+	var sim = _world()
+	var target: int = sim.spawn(2, Vector2(10.5, 17.0), "frc_light_vehicle")
+	var shooter: int = _attack(sim, 1, kind, Vector2(10.5, 10.5), target)
+	Fixture.send(sim, {"type": "move", "entity_ids": [target], "target": [10.5, 30.5], "player": 2})
+	sim.step()
+	var launched: int = sim.tick() - 1
+	_steps_until_impact(sim)
+	return {"sim": sim, "target": target, "shooter": shooter, "launched": launched, "impact": _events(sim, "impact")}
+
+func test_missile_out_of_fuel_bursts_where_it_is(runner) -> bool:
+	var dry: Dictionary = _chase(_fuel_kind(20))
+	var landed: Array = dry.impact
+	var gone: bool = landed.size() == 1 and landed[0].tick == dry.launched + 20
+	runner.check(gone and landed[0].victims.is_empty() and not landed[0].target_there, "PJ23 a missile with 20 ticks of fuel bursts empty at the 20th tick behind a fleeing pickup, got %s" % [landed])
+	var travelled: float = _gap(landed[0].point, [10.5, 10.5]) if not landed.is_empty() else 0.0
+	runner.check(travelled > 5.0 and travelled < 6.5 and _hp(dry.sim, dry.target) == 180000, "PJ23 it burst %f cells out (20 ticks of 6 to 9 cells/s) and the pickup is whole" % travelled)
+	var fed: Dictionary = _chase("frc_rocket_infantry")
+	runner.check(fed.impact.size() == 1 and _hp(fed.sim, fed.target) < 180000, "PJ23 control: with the stock 38 ticks the same chase hits")
+	Registry.clear_test_kinds()
+	return true
+
+func test_missile_with_a_lost_target_flies_on_and_bursts_there(runner) -> bool:
+	var sim = _world()
+	var target: int = sim.spawn(2, Vector2(10.5, 17.0), "usa_builder")
+	var bystander: int = sim.spawn(2, Vector2(10.5, 20.0), "usa_builder")
+	_attack(sim, 1, "usa_rocket_infantry", Vector2(10.5, 10.5), target)
+	for step in 3: sim.step()
+	var end: Array = _rows(sim)[0].end
+	sim.remove_object(target)
 	var steady: bool = true
 	while not _rows(sim).is_empty():
 		sim.step()
-		if not _rows(sim).is_empty(): steady = steady and _rows(sim)[0].end == row.end
-	runner.check(steady, "PJ13 for now a rocket does not bend")
+		if not _rows(sim).is_empty(): steady = steady and _rows(sim)[0].end == end
+	var landed: Array = _events(sim, "impact")
+	runner.check(steady and landed.size() == 1 and landed[0].point == end, "PJ24 the missile keeps flying to the last known centre and bursts there, got %s" % [landed])
+	runner.check(landed.size() == 1 and landed[0].victims.is_empty() and not landed[0].target_there and _hp(sim, bystander) == 250000, "PJ24 with no victim and no target")
+	return true
+
+func test_heavy_tank_shell_flies_at_12(runner) -> bool:
+	var ticks: Dictionary = {}
+	for kind in ["usa_heavy_tank", "usa_tank"]:
+		var sim = _world()
+		var target: int = sim.spawn(2, Vector2(10.5, 16.5), "usa_builder")
+		_attack(sim, 1, kind, Vector2(10.5, 10.5), target)
+		sim.step()
+		ticks[kind] = _rows(sim)[0].ticks_left
+	var length: float = 6.0
+	runner.check(ticks.usa_heavy_tank == ceili(length / (12.0 / TICKS_PER_SECOND)) + 1 and ticks.usa_tank == ceili(length / (16.0 / TICKS_PER_SECOND)) + 1, "PJ25 the Heavy Tank's cannon shell flies at 12 cells/s, the Battle Tank's at 16, got %s" % [ticks])
+	return true
+
+func test_rocket_trooper_rocket_has_90_ticks_of_fuel(runner) -> bool:
+	var fuel: Dictionary = {}
+	for kind in ["usa_rocket_infantry", "frc_rocket_infantry", "china_rocket_infantry"]:
+		if Registry.kind(kind).is_empty(): continue
+		var sim = _world()
+		var target: int = sim.spawn(2, Vector2(10.5, 16.5), "usa_builder")
+		_attack(sim, 1, kind, Vector2(10.5, 10.5), target)
+		sim.step()
+		fuel[kind] = _rows(sim)[0].ticks_left
+	runner.check(fuel.get("usa_rocket_infantry") == 90 and fuel.get("frc_rocket_infantry") == 38 and fuel.get("china_rocket_infantry") == 38, "PJ26 the Rocket Trooper's rocket has 90 ticks of fuel, the stock rocket 38, got %s" % [fuel])
+	return true
+
+func test_missile_rows(runner) -> bool:
+	var rows := {"rocket": [6, 27, 9, 38], "pickup_rocket": [6, 27, 9, 30], "battery": [2, 18, 16, 300]}
+	for weapon: String in rows:
+		var row: Dictionary = Shared.WEAPONS[weapon]
+		runner.check([row.speed, row.accel, row.top_speed, row.fuel] == rows[weapon], "PJ27 %s: launch speed, acceleration, top speed, fuel" % weapon)
+	return true
+
+func _fogged() -> RefCounted:
+	var sim = Simulation.new([], Vector2i(32, 32))
+	for player in [1, 2, 3]: sim.add_player(player, 0)
+	return sim
+
+func _in_map(point: Array) -> bool:
+	return point[0] >= 0.0 and point[1] >= 0.0 and point[0] < 32.0 and point[1] < 32.0
+
+func test_shells_off_the_map_stay_out_of_the_view(runner) -> bool:
+	var off_map: int = 0
+	var shown: int = 0
+	for x in [3.5, 6.5, 9.5]:
+		var sim = _fogged()
+		var target: int = sim.spawn(2, Vector2(x + 4.0, 31.72), "frc_builder")
+		_attack(sim, 1, "usa_tank", Vector2(x, 31.4), target)
+		for tick in 1500:
+			sim.step()
+			if _rows(sim).is_empty() and Fixture.object(sim, target).is_empty(): break
+			for row in _rows(sim): off_map += 0 if _in_map(row.position) else 1
+			for row in sim.view_state(2).get("projectiles", []): shown += 0 if _in_map(row.position) else 1
+	runner.check(off_map > 0, "PJ14 fixture: a scattered shell ends outside the map")
+	runner.check(shown == 0, "PJ14 the view shows no shell outside the map, got %d" % shown)
+	return true
+
+func test_next_projectile_id_is_in_the_snapshot(runner) -> bool:
+	var sim = _world()
+	var target: int = sim.spawn(2, Vector2(10.5, 16.0), "usa_builder")
+	runner.check(sim.snapshot().get("next_projectile_id") == 1, "PJ15 a fresh world starts ids at 1")
+	_attack(sim, 1, "usa_tank", Vector2(10.5, 10.5), target)
+	sim.step()
+	_steps_until_gone(sim)
+	runner.check(sim.snapshot().get("next_projectile_id") == 2 and not sim.snapshot().has("projectiles"), "PJ15 the counter outlives the shell, got %s" % [sim.snapshot().get("next_projectile_id")])
+	return true
+
+func _orphan_shell(owner: int, kind: String) -> RefCounted:
+	var sim = _world()
+	sim.add_player(3, 0)
+	var target: int = sim.spawn(2, Vector2(10.5, 16.0), "usa_builder")
+	var shooter: int = _attack(sim, owner, kind, Vector2(10.5, 10.5), target)
+	sim.step()
+	sim.remove_object(shooter)
+	return sim
+
+func test_owner_and_weapon_change_the_hash(runner) -> bool:
+	var base = _orphan_shell(1, "usa_tank")
+	runner.check(_rows(base).size() == 1 and base.tick_hash() == _orphan_shell(1, "usa_tank").tick_hash(), "PJ16 fixture: one shell, repeatable hash")
+	runner.check(base.tick_hash() != _orphan_shell(3, "usa_tank").tick_hash(), "PJ16 the shell's owner is hashed")
+	runner.check(base.tick_hash() != _orphan_shell(1, "frc_tank").tick_hash(), "PJ16 the shell's weapon is hashed")
+	return true
+
+func test_target_there_means_the_target_is_a_victim(runner) -> bool:
+	var sim = _world()
+	var target: int = sim.spawn(2, Vector2(10.5, 16.0), "usa_rifle_infantry")
+	EconomyFixture.set_hp(sim, target, 100000000)
+	for index in 4: _attack(sim, 1, "usa_tank", Vector2(8.5 + index, 10.5), target)
+	var consistent: bool = true
+	var missed: bool = false
+	var struck: bool = false
+	for step in 400:
+		sim.step()
+		for impact: Dictionary in _events(sim, "impact"):
+			var among: bool = impact.victims.any(func(v: Dictionary) -> bool: return v.id == target)
+			consistent = consistent and impact.target_there == among
+			missed = missed or not among
+			struck = struck or among
+	runner.check(missed and struck, "PJ17 fixture: scattered shells both miss and strike a living target")
+	runner.check(consistent, "PJ17 target_there is true exactly when the target is among the victims")
+	return true
+
+func test_view_rows_follow_the_fog_and_trim_other_teams(runner) -> bool:
+	for near in [true, false]:
+		var sim = _fogged()
+		var target: int = sim.spawn(3, Vector2(10.5, 16.0), "usa_builder")
+		_attack(sim, 2, "usa_tank", Vector2(10.5, 10.5), target)
+		sim.spawn(1, Vector2(14.5, 13.0) if near else Vector2(30.5, 30.5), "usa_builder")
+		sim.step()
+		sim.step()
+		var own: Array = sim.view_state(2).get("projectiles", [])
+		var seen: Array = sim.view_state(1).get("projectiles", [])
+		runner.check(own.size() == 1 and own[0].has("launcher_id") and own[0].has("end") and own[0].has("ticks_left"), "PJ18 the owner's team gets the full row, got %s" % [own])
+		var keys: Array = seen[0].keys() if not seen.is_empty() else []
+		keys.sort()
+		runner.check(seen.size() == (1 if near else 0), "PJ18 another team sees a shell only over a lit cell (watcher near %s), got %d" % [near, seen.size()])
+		runner.check(not near or keys == ["id", "owner", "position", "weapon"], "PJ18 and only its id, owner, weapon and position, got %s" % [keys])
+	return true
+
+func _crates_after_double_hit(shell_kind: String, rifle_kind: String) -> int:
+	var sim = _world()
+	var victim: int = sim.spawn(2, Vector2(10.5, 16.5), "usa_builder")
+	_attack(sim, 1, shell_kind, Vector2(10.5, 10.5), victim)
+	sim.step()
+	while _rows(sim)[0].ticks_left > 1: sim.step()
+	var rifle: int = _attack(sim, 1, rifle_kind, Vector2(10.5, 14.5), victim)
+	EconomyFixture.set_hp(sim, victim, 1000)
+	sim.step()
+	var rifle_shots: int = _events(sim, "shot").filter(func(e: Dictionary) -> bool: return e.attacker_id == rifle).size()
+	return _crates(sim).size() if rifle_shots == 1 and _events(sim, "impact").size() == 1 and Fixture.object(sim, victim).is_empty() else -1
+
+func test_landed_damage_is_credited_before_instant_damage(runner) -> bool:
+	runner.check(_crates_after_double_hit("frc_heavy_tank", "usa_rifle_infantry") == 1, "PJ19 a salvager's shell and a rifle kill the tank together: the shell is credited, the crate drops")
+	runner.check(_crates_after_double_hit("usa_tank", "frc_rifle_infantry") == 0, "PJ19 a plain shell and a salvager's rifle: the shell is credited first, no crate")
 	return true
