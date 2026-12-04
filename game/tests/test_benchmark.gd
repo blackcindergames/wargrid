@@ -77,7 +77,9 @@ func _test_progression(runner) -> bool:
 	Workload.issue_leg(sim, 1)
 	var state: Dictionary = sim.snapshot()
 	runner.check(state.pending_commands.size() == 1 and state.pending_commands[0].sequence == 1 and state.pending_commands[0].target == [11.5, 9.5], "BM3 alternating next leg")
-	sim.replace_blocked_cells([Vector2i(11, 9)])
+	var wall: Array[Vector2i] = []
+	for y in range(64): wall.append(Vector2i(30, y))
+	sim.replace_blocked_cells(wall)
 	sim.step()
 	runner.check(sim.snapshot().entities[0].status == "blocked" and not Workload.settled(sim), "BM3 blocked is failure")
 	return true

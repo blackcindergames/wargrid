@@ -173,6 +173,18 @@ func is_walkable(point: Vector2) -> bool:
 		return false
 	return not _grid.is_point_solid(Vector2i(point.floor()))
 
+# Nearest open cell by squared cell distance within radius, ties in row-then-column order; null when none (the cell itself counts).
+func nearest_open_cell(cell: Vector2i, radius: int) -> Variant:
+	var best: Variant = null
+	var best_gap: int = radius * radius + 1
+	for dy in range(-radius,radius + 1):
+		for dx in range(-radius,radius + 1):
+			var gap: int = dx * dx + dy * dy
+			if gap < best_gap and is_cell_open(cell.x + dx,cell.y + dy):
+				best = Vector2i(cell.x + dx,cell.y + dy)
+				best_gap = gap
+	return best
+
 func is_cell_open(x: int, y: int) -> bool:
 	return x >= 0 and y >= 0 and x < _map_size.x and y < _map_size.y and not _grid.is_point_solid(Vector2i(x, y))
 

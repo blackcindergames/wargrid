@@ -23,7 +23,7 @@ func _world(runner):
 	for entry in [[0, 0, [14.1, 10.2]], [110, 1, [11.3, 3.7]]]:
 		runner.check(sim.issue_command({"tick": entry[0], "player": 2, "sequence": entry[1], "type": "move", "entity_ids": [9, 10, 11, 12], "target": entry[2]}).ok, "R1 right command")
 	var before: Dictionary = sim.snapshot()
-	runner.check(not sim.issue_command({"tick": 0, "player": 1, "sequence": 5, "type": "move", "entity_ids": [1], "target": [8.2, 6.2]}).ok, "R1 invalid target")
+	runner.check(not sim.issue_command({"tick": 0, "player": 1, "sequence": 5, "type": "move", "entity_ids": [1], "target": [20.2, 6.2]}).ok, "R1 invalid target")
 	runner.check(sim.snapshot() == before, "R1 invalid unchanged")
 	return sim
 

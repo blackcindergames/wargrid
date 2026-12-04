@@ -81,9 +81,9 @@ func test_validation_and_future(runner) -> bool:
 	var helper = Groups.new()
 	runner.check(sim.issue_command(helper.command(sim, [1], [3.5, 1.5], 0, 1, 5)).ok, "RP3 future target initially valid")
 	runner.check(sim.replace_blocked_cells([Vector2i(3, 1)]).ok, "RP3 future target later blocked")
-	for i in range(6):
+	for i in range(100):
 		sim.step()
-	runner.check(sim.snapshot().entities[0].status == "blocked" and sim.snapshot().entities[0].destination == null, "RP3 target invalid on application blocks")
+	runner.check(sim.snapshot().entities[0].status == "arrived" and sim.snapshot().entities[0].position == [3.5, 0.5], "RP3 target blocked before application snaps to the nearest free cell")
 	return true
 
 func _replay(batch: int, reads: bool):

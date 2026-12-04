@@ -188,7 +188,7 @@ func test_air_and_mixed_move(runner) -> bool:
 	runner.check(sim.snapshot().entities[0].status == "arrived","E8 exact fifteen ticks")
 	var ground: int = sim.spawn(1,Vector2(1.5,2.5))
 	var before: Dictionary = sim.snapshot()
-	runner.check(not Fixture.send(sim,{"type":"move","entity_ids":[air,ground],"target":[3.5,2.5]}).ok and sim.snapshot() == before,"E8 mixed solid atomic")
+	runner.check(not Fixture.send(sim,{"type":"move","entity_ids":[air,ground],"target":[20.5,2.5]}).ok and sim.snapshot() == before,"E8 mixed off-map atomic")
 	runner.check(Fixture.send(sim,{"type":"move","entity_ids":[air],"target":[3.5,2.5]}).ok,"E8 all air solid")
 	runner.check(Fixture.send(sim,{"type":"move","entity_ids":[air,ground],"target":[2.5,2.5]}).ok,"E8 mixed accepted")
 	sim.step()

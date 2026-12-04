@@ -29,6 +29,8 @@ const FOG_PERSIST_TICKS: int = 150
 # Online a click on the last picture showing a unit runs input delay + 2 ticks after the sighting, plus one tick of slack.
 const FOG_ORDER_GRACE_TICKS: int = 7
 const NOT_VISIBLE: String = "Target not visible"
+# OpenRA Mobile.cs NearestMoveableCell searches 1 to 10 cells out.
+const BLOCKED_TARGET_RADIUS: int = 10
 var _navigation: RefCounted
 var _fog: Fog
 # Tests only: the full rebuild each tick costs a scan of every cell.
@@ -368,10 +370,17 @@ func _validate_target(command: Dictionary, due: bool) -> String:
 		if not is_finite(float(coordinate)): return "Target coordinates must be finite"
 	var target := Vector2(command.target[0],command.target[1])
 	if not _in_bounds(target): return "Target outside map"
-	if not due and command.has("entity_ids"):
-		for id: Variant in command.entity_ids:
-			if _entities.has(id) and not Registry.air_kinds.has(_entities[id].kind) and not _navigation.is_walkable(target): return "Target must be walkable and within map"
+	if not due and command.has("entity_ids") and not _navigation.is_walkable(target) and _has_ground_unit(command.entity_ids) and _navigation.nearest_open_cell(_cell(command.target),BLOCKED_TARGET_RADIUS) == null:
+		return "Target must be walkable and within map"
 	return ""
+
+func _has_ground_unit(ids: Array) -> bool:
+	return ids.any(func(id: Variant) -> bool: return _entities.has(id) and not Registry.air_kinds.has(_entities[id].kind))
+
+func _snap_target(command: Dictionary) -> void:
+	if _navigation.is_walkable(Vector2(command.target[0],command.target[1])) or not _has_ground_unit(command.entity_ids): return
+	var cell: Variant = _navigation.nearest_open_cell(_cell(command.target),BLOCKED_TARGET_RADIUS)
+	if cell != null: command.target = [cell.x + 0.5,cell.y + 0.5]
 
 func _live_ids(player: int, ids: Array) -> Variant:
 	var live: Array = []
@@ -470,6 +479,7 @@ func _apply_orders() -> void:
 			if command.type == "attack":
 				command.entity_ids = _armed(command.entity_ids)
 				_ghost_to_move(command)
+			if command.type in ["move","attack_move"]: _snap_target(command)
 		if command.type in ["build","resume_build"]:
 			command.entity_ids = [command.builder_id]
 		if not command.has("entity_ids"): continue

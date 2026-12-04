@@ -37,6 +37,7 @@ Status: describes the code at e3a4b2b plus the view rows change, task 2 (2026-11
 | ping | target |
 
 - `move`, `attack` and `attack_move` take an optional `group_speed` (bool, `false` is the same as absent; a non-bool value, or the key on any other command, is refused with "Invalid group_speed"). When true, every unit the order commands at its tick gets the entity key `group_speed`, the lowest kind `speed` among them, and moves no faster while its intent is still that order's; any later order to the unit removes the key (P7 BR8, 2026-11-22).
+- A `move` or `attack_move` whose target cell is blocked is accepted when a ground unit in it has a free cell within 10 cells (squared cell distance, ties row then column) and goes to that cell's centre, snapped once when the order runs; with none it is refused with "Target must be walkable and within map". Air units skip the check and keep the exact target (P25, user, 2026-12-04).
 - `ping` is a teammate map ping: its `target` is checked as a move's is (`_validate_target`: two finite numbers inside the map; walkability is not checked, so a building's cell is fine), and an accepted ping changes nothing but `last_sequences` and its `command_results` row. No snapshot key: the presentation reads accepted pings from the result rows and their targets from the lockstep's `command_log()`.
 - After setup a command is the only way to change the game. Same-tick order is `tick`, `player`, `sequence` (`_command_before`, `simulation.gd`).
 
