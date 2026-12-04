@@ -14,6 +14,7 @@ const START_CREDITS: int = 10000
 const DECISION_TICKS: int = 30
 const TICKS_PER_SECOND: int = 30
 const DEFENCE_RADIUS: float = 10.0
+const RELEASE_RADIUS: float = 16.0
 const FIRST_WAVE_TICK: int = 5400
 const WAVE_GAPS: Array[int] = [2700, 2700, 1800]
 const WAVE_WAIT: int = 1800
@@ -33,6 +34,7 @@ const FLEE_STEP: float = 0.5
 const HOLD_LAPSE: int = 1800
 const SEEN_TICKS: int = 5400
 const ANTI_TURNS: int = 3
+const SAPPER_TURNS: int = 3
 const SHIFT_FLOOR_UNITS: int = 4
 const BOT_META := &"skirmish_bot"
 const BOT_TEAM_META := &"skirmish_bot_team"
@@ -326,11 +328,13 @@ static func _unit_pick(ctx: Dictionary, building: Dictionary, buildings: Array, 
 	return _least_owned(_turn_kinds(ctx, building, bot), owned)
 
 # Two turns in three go to the producer's anti-infantry kinds while the seen army is mostly infantry; a producer with none (or only those) keeps all its kinds.
-# A Sapper's turn is skipped until an enemy vehicle is remembered, so the next kind in turn is bought.
+# A Sapper may take every third buy of a building and only while an enemy vehicle is remembered; a skipped turn is not paid back.
 static func _turn_kinds(ctx: Dictionary, building: Dictionary, bot: Dictionary) -> Array:
-	var units: Array = Registry.faction(ctx.faction).units_for.get(building.kind, []).filter(func(kind: String) -> bool: return ctx.vehicle_seen or not _is_sapper(kind))
+	var bought: int = bot.get("buys", {}).get(building.id, 0)
+	var sapper_turn: bool = ctx.vehicle_seen and bought % SAPPER_TURNS == SAPPER_TURNS - 1
+	var units: Array = Registry.faction(ctx.faction).units_for.get(building.kind, []).filter(func(kind: String) -> bool: return sapper_turn or not _is_sapper(kind))
 	if not ctx.infantry_army: return units
-	var anti_turn: bool = bot.get("buys", {}).get(building.id, 0) % ANTI_TURNS != ANTI_TURNS - 1
+	var anti_turn: bool = bought % ANTI_TURNS != ANTI_TURNS - 1
 	var turn: Array = units.filter(func(kind: String) -> bool: return anti_infantry(kind) == anti_turn)
 	return turn if not turn.is_empty() else units
 
@@ -909,9 +913,9 @@ static func _hostile(ctx: Dictionary, owner: int) -> bool:
 static func _idle(unit: Dictionary) -> bool:
 	return unit.combat != null and unit.combat.mode == "guard" and unit.combat.target_id == null
 
-static func _in_defence_radius(unit: Dictionary, buildings: Array) -> bool:
+static func _within(unit: Dictionary, buildings: Array, radius: float) -> bool:
 	var at := Vector2(unit.position[0], unit.position[1])
-	return buildings.any(func(building: Dictionary) -> bool: return Combat.distance_squared(at, building) <= DEFENCE_RADIUS * DEFENCE_RADIUS)
+	return buildings.any(func(building: Dictionary) -> bool: return Combat.distance_squared(at, building) <= radius * radius)
 
 static func _defend(ctx: Dictionary, state: Dictionary, buildings: Array) -> Dictionary:
 	_recall(ctx, state, buildings)
@@ -920,7 +924,7 @@ static func _defend(ctx: Dictionary, state: Dictionary, buildings: Array) -> Dic
 	var intruders: Array = state.entities.filter(func(unit: Dictionary) -> bool:
 		if not _hostile(ctx, unit.owner) or Registry.air_kinds.has(unit.kind) or unit.has("container_id"): return false
 		if recalled.has(unit.id) and ctx.tick - recalled[unit.id] < LET_GO_TICKS: return false
-		return _in_defence_radius(unit, buildings))
+		return _within(unit, buildings, DEFENCE_RADIUS))
 	var sent := {}
 	if intruders.is_empty(): return sent
 	var groups := {}
@@ -1002,12 +1006,12 @@ static func _blast_row(field: Dictionary, row: Dictionary, weight: float) -> voi
 	field.r.append(CombatDefinitions.radius(row.kind))
 	field.value.append(weight * unit_cost(row.kind) * minf(1.0, dealt / maxf(float(row.hp), 1.0)))
 
-# Ties go to the lower id; a target another Sapper holds, and a soldier whatever it pays, is passed over. -1 when nothing pays at least twice the Sapper's cost.
+# Ties go to the lower id; a target another Sapper holds, a rebuild hole and a soldier whatever they pay are passed over. -1 when nothing pays at least twice the Sapper's cost.
 static func _blast_pick(sapper: Dictionary, seen: Array, area: Array[int], field: Dictionary, claimed: Dictionary) -> int:
 	var best: int = -1
 	var best_pay: float = 0.0
 	for index: int in area:
-		if claimed.has(seen[index].id) or not (_is_building(seen[index]) or _is_vehicle(seen[index].kind)): continue
+		if claimed.has(seen[index].id) or seen[index].has("rebuild") or not (_is_building(seen[index]) or _is_vehicle(seen[index].kind)): continue
 		var pay: float = _blast_pay(sapper, index, field)
 		if pay < 2.0 * unit_cost(sapper.kind): continue
 		if best < 0 or pay > best_pay or (pay == best_pay and seen[index].id < seen[best].id):
@@ -1046,7 +1050,7 @@ static func _blast_near(field: Dictionary, target: int, around: float) -> Packed
 	field.near[target] = found
 	return found
 
-# A chaser comes home when its target is let go or has left DEFENCE_RADIUS of every building. A let-go intruder is left alone for LET_GO_TICKS, or the unit would be sent again the moment it is home.
+# A chaser comes home when its target is let go, unseen, or has left RELEASE_RADIUS of every building. A let-go intruder is left alone for LET_GO_TICKS, or the unit would be sent again the moment it is home.
 static func _recall(ctx: Dictionary, state: Dictionary, buildings: Array) -> void:
 	var bot: Dictionary = _bot(ctx.sim, ctx.player)
 	var mine: Dictionary = _own_units(ctx, state)
@@ -1059,11 +1063,11 @@ static func _recall(ctx: Dictionary, state: Dictionary, buildings: Array) -> voi
 	var targets := {}
 	for id: int in chasing: targets[mine[id].combat.target_id] = true
 	bot.chase = _positions(targets.keys(), enemies)
-	var home: Array = []
+	var home: Array = chasing.filter(func(id: int) -> bool: return not enemies.any(func(enemy: Dictionary) -> bool: return enemy.id == mine[id].combat.target_id))
 	for target: Dictionary in enemies.filter(func(enemy: Dictionary) -> bool: return targets.has(enemy.id)):
 		var dropped: Array = _dropped(chasing, target, mine, enemies, was.get(target.id), ctx.teams)
 		if not dropped.is_empty(): bot.recalled[target.id] = ctx.tick
-		var leashed: Array = [] if not target.has("position") or _in_defence_radius(target, buildings) else chasing.filter(func(id: int) -> bool: return mine[id].combat.target_id == target.id)
+		var leashed: Array = [] if not target.has("position") or _within(target, buildings, RELEASE_RADIUS) else chasing.filter(func(id: int) -> bool: return mine[id].combat.target_id == target.id)
 		for id: int in dropped + leashed:
 			if not home.has(id): home.append(id)
 	var rally: Vector2 = _rally(ctx.sim, ctx.player)

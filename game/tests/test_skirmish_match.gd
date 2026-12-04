@@ -105,7 +105,7 @@ func test_mirror_match_script(runner) -> bool:
 	return true
 
 const CHINA_TICK_CAP: int = 45000
-const CHINA_TERMINAL_TICK: int = 25863
+const CHINA_TERMINAL_TICK: int = 24160
 const CHINA_WINNER: int = 1
 
 func test_china_skirmish_match(runner) -> bool:
@@ -143,7 +143,7 @@ func test_china_skirmish_match(runner) -> bool:
 
 # No end-game income yet: supply runs out and bots grind (blueprint M8 "End-game income").
 const FRC_TICK_CAP: int = 50000
-const FRC_TERMINAL_TICK: int = 30732
+const FRC_TERMINAL_TICK: int = 25707
 const FRC_WINNER: int = 2
 
 func test_frc_skirmish_match(runner) -> bool:
