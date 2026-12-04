@@ -388,7 +388,7 @@ func test_defence_skips_busy_units(runner) -> bool:
 	var sim = world[0]
 	var y: float = Skirmish.origin("usa_power_plant", 1).y + 0.5
 	var intruder: int = sim.spawn(2, Vector2(world[1] + 9.0, y), "usa_rifle_infantry")
-	var far: int = sim.spawn(2, Vector2(46.5, 28.5), "usa_rifle_infantry")
+	var far: int = sim.spawn(2, Vector2(5.5, 11.5), "usa_rifle_infantry")
 	var attacker: int = sim.spawn(1, Vector2(30.5, 28.5), "usa_tank")
 	var walker: int = sim.spawn(1, Vector2(30.5, 26.5), "usa_tank")
 	var idle: int = sim.spawn(1, Vector2(30.5, 24.5), "usa_tank")
