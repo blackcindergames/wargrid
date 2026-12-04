@@ -85,5 +85,7 @@ Step 4 review answer (user, 2026-12-04): a Sapper's pay counts damage dealt, eac
 
 Owner match 1 answer (user, 2026-12-04; infantry-only match, Sappers shot down on the way in): a bot Sapper's target is a vehicle or a building that pays twice its cost; infantry in the blast still adds to the pay, but infantry is never the target itself, as Zero Hour's bot keeps the Terrorist (120 hp, cost 200, `glainfantry.ini:1340`, `:1364`) in its anti-tank team.
 
+Sapper buys (user, 2026-12-04, after a director, a player-experience and a web-research pass, all for vehicles and buildings): the frc Barracks skips its Sapper turn until the bot remembers a seen enemy vehicle (step 3's memory), as Zero Hour builds its anti-tank team under the tank build condition.
+
 
 [P25 bot answers](../../reference/design-answers-2026-11-08.md#p25-bot-answers-user-2026-12-01) (user, 2026-12-01): P25 changes the bot's own orders only; a hurt wave retargets who hit it, defences included, at most about once per 10 s; the PurpleWave let-go rule; two of three anti-infantry picks with the heavy factory's turn kept.
