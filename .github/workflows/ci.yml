@@ -425,6 +425,7 @@ jobs:
       - run: sh tools/run_python_checks.sh
       - run: sh tools/run_lint.sh
       - run: sh tools/run_shell_checks.sh
+      - run: .github/ai-review/route_test.sh
   workflows-lint:
     name: Workflows / Lint
     runs-on: ubuntu-latest
