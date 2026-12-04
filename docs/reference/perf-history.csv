@@ -3134,3 +3134,9 @@ date,commit,label,machine,metric,scenario,run,p95_ms,p99_ms,mean_ms,method,load,
 2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,plumbing,team_match_fog:profile,1,,,0.6334,P1,1.26,log sha256:3d7eb02239e7
 2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,team_tick,team_match:profile,1,2.625,,1.1075,P1,1.26,log sha256:3d7eb02239e7
 2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,step,team_match:profile,1,2.276,,1.0182,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,Deck frame goal P26,deck-firefox,frame_cpu,team,1,31.48,34.58,,match-bench,0.87,frame-goal P26 (private)
+2026-12-04,fbde7686,Deck frame goal P26,deck-firefox,frame_cpu,team,2,31.48,34.28,,match-bench,0.98,frame-goal P26 (private)
+2026-12-04,fbde7686,Deck frame goal P26,deck-firefox,frame_cpu,team,3,31.44,34.4,,match-bench,0.99,frame-goal P26 (private)
+2026-12-04,fbde7686,Deck frame goal P26,deck-firefox,frame_cpu,team,4,32,34.8,,match-bench,0.97,frame-goal P26 (private)
+2026-12-04,fbde7686,Deck frame goal P26,deck-firefox,frame_cpu,team,5,31.34,34.8,,match-bench,0.93,frame-goal P26 (private)
+2026-12-04,fbde7686,Deck frame goal P26,deck-firefox,frame_cpu,team,6,32,34.96,,match-bench,0.96,frame-goal P26 (private)

@@ -1,28 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 290" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;Noto Sans&quot;, Helvetica, Arial, sans-serif" role="img">
-<title>Steam Deck OLED · Firefox · 3v3 match with six bots, about 250 units. Frame rate 57 FPS, goal ≥ 57: not met. Stutters (over 33 ms) 0.5/s, goal ≤ 1 per second: met. CPU, slowest frames 30.6 ms, limit 16.7 ms: not met.</title>
+<title>Steam Deck OLED · Firefox · 3v3 match with six bots, about 250 units. Frame rate 55 FPS, goal ≥ 57: not met. Stutters (over 33 ms) 0.4/s, goal ≤ 1 per second: met. CPU, slowest frames 31.5 ms, limit 16.7 ms: not met.</title>
 <rect x="0.5" y="0.5" width="719" height="289" rx="10" fill="#151b23" stroke="#3d444d"/>
 <text x="28" y="40" font-size="17" font-weight="600" fill="#f0f6fc">Steam Deck OLED · Firefox · 3v3 match with six bots</text>
 <text x="28" y="60" font-size="13" fill="#9198a1">Web build · Ashfall map, mid-fight, about 250 units</text>
 <text x="28" y="104" font-size="14" fill="#f0f6fc">Frame rate</text>
 <text x="28" y="121" font-size="11" fill="#9198a1">higher is better</text>
 <rect x="220" y="92" width="400" height="22" rx="3" fill="#262c36"/>
-<rect x="220" y="92" width="252.6" height="22" rx="3" fill="#f85149"/>
+<rect x="220" y="92" width="243.6" height="22" rx="3" fill="#f85149"/>
 <line x1="473.3" y1="84" x2="473.3" y2="122" stroke="#f0f6fc" stroke-width="2" stroke-dasharray="4 3"/>
 <text x="473.3" y="136" font-size="11" fill="#9198a1" text-anchor="middle">goal ≥ 57</text>
-<text x="632" y="108" font-size="15" font-weight="600" fill="#f0f6fc">57 FPS ✗</text>
+<text x="632" y="108" font-size="15" font-weight="600" fill="#f0f6fc">55 FPS ✗</text>
 <text x="28" y="168" font-size="14" fill="#f0f6fc">Stutters (over 33 ms)</text>
 <text x="28" y="185" font-size="11" fill="#9198a1">lower is better</text>
 <rect x="220" y="156" width="400" height="22" rx="3" fill="#262c36"/>
-<rect x="220" y="156" width="92.0" height="22" rx="3" fill="#3fb950"/>
+<rect x="220" y="156" width="86.0" height="22" rx="3" fill="#3fb950"/>
 <line x1="420.0" y1="148" x2="420.0" y2="186" stroke="#f0f6fc" stroke-width="2" stroke-dasharray="4 3"/>
 <text x="420.0" y="200" font-size="11" fill="#9198a1" text-anchor="middle">goal ≤ 1 per second</text>
-<text x="632" y="172" font-size="15" font-weight="600" fill="#f0f6fc">0.5/s ✓</text>
+<text x="632" y="172" font-size="15" font-weight="600" fill="#f0f6fc">0.4/s ✓</text>
 <text x="28" y="232" font-size="14" fill="#f0f6fc">CPU, slowest frames</text>
 <text x="28" y="249" font-size="11" fill="#9198a1">slowest 1 in 20, lower is better</text>
 <rect x="220" y="220" width="400" height="22" rx="3" fill="#262c36"/>
-<rect x="220" y="220" width="306.1" height="22" rx="3" fill="#f85149"/>
+<rect x="220" y="220" width="314.8" height="22" rx="3" fill="#f85149"/>
 <line x1="387.0" y1="212" x2="387.0" y2="250" stroke="#f0f6fc" stroke-width="2" stroke-dasharray="4 3"/>
 <text x="387.0" y="264" font-size="11" fill="#9198a1" text-anchor="middle">limit 16.7 ms</text>
-<text x="632" y="236" font-size="15" font-weight="600" fill="#f0f6fc">30.6 ms ✗</text>
-<text x="28" y="282" font-size="12" fill="#9198a1">Measured 2026-12-03 · build 4104b35b · median of 6 runs</text>
+<text x="632" y="236" font-size="15" font-weight="600" fill="#f0f6fc">31.5 ms ✗</text>
+<text x="28" y="282" font-size="12" fill="#9198a1">Measured 2026-12-04 · build fbde7686 · median of 6 runs</text>
 </svg>
