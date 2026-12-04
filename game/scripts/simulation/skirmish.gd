@@ -8,6 +8,7 @@ const Salvage = preload("res://scripts/simulation/salvage.gd")
 const Profiler = preload("res://scripts/debug/profiler.gd")
 const MapData = preload("res://scripts/simulation/map_data.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
+const CombatDefinitions = preload("res://scripts/simulation/combat_definitions.gd")
 
 const START_CREDITS: int = 10000
 const DECISION_TICKS: int = 30
@@ -29,6 +30,8 @@ const DETOUR_CALM: int = 90
 const LET_GO_TICKS: int = 300
 const SWITCH_CAP: int = 300
 const HOLD_LAPSE: int = 1800
+const SEEN_TICKS: int = 5400
+const ANTI_TURNS: int = 3
 const BOT_META := &"skirmish_bot"
 const BOT_TEAM_META := &"skirmish_bot_team"
 const MAP_PATH := "res://data/maps/skirmish.json"
@@ -59,8 +62,15 @@ static func default_faction() -> String:
 static func build_order(faction: String) -> Array:
 	return Registry.faction(faction).build_order
 
+# Full damage to human armour and less to tank armour, read off the weapon.
+static func anti_infantry(kind: String) -> bool:
+	var damage_type: String = CombatDefinitions.weapon(CombatDefinitions.profile(kind).get("weapon", "")).get("damage_type", "")
+	return CombatDefinitions.armor_percent("human", damage_type) == 100 and CombatDefinitions.armor_percent("tank", damage_type) < 100
+
 static func unit_for(faction: String, producer: String, owned: Array = []) -> String:
-	var units: Array = Registry.faction(faction).units_for.get(producer, [])
+	return _least_owned(Registry.faction(faction).units_for.get(producer, []), owned)
+
+static func _least_owned(units: Array, owned: Array) -> String:
 	var pick: String = ""
 	for kind: String in units:
 		if pick.is_empty() or owned.count(kind) < owned.count(pick): pick = kind
@@ -142,6 +152,7 @@ static func _decide(sim: RefCounted, player: int, attack_tick: int, state: Dicti
 	_bot(sim, player)
 	var wave_clock: Dictionary = _team_entry(sim, ctx.teams.get(player, player), attack_tick)
 	_observe(ctx, state, wave_clock)
+	_remember(ctx, state, _bot(sim, player))
 	var buildings: Array = state.buildings.filter(func(building: Dictionary) -> bool: return building.owner == player)
 	var faction: String = _faction(state, player)
 	ctx.faction = faction
@@ -223,7 +234,7 @@ static func _produce(ctx: Dictionary, state: Dictionary, buildings: Array, facti
 	for building: Variant in buildings:
 		if not building.completed or not building.queue.is_empty(): continue
 		var row: Dictionary = Registry.kind(building.kind)
-		var kind: String = _unit_pick(faction, building.kind, buildings, owned, _bot(ctx.sim, ctx.player))
+		var kind: String = _unit_pick(ctx, building, buildings, owned)
 		var collector: String = _collector_kind(row)
 		if row.produces.has(start_unit) and replace_builder: kind = start_unit
 		elif not collector.is_empty() and owned.count(collector) + queued.count(collector) < per_depot * depots: kind = collector
@@ -242,6 +253,8 @@ static func _buy(ctx: Dictionary, building: Dictionary, kind: String, owned: Arr
 	owned.append(kind)
 	var faction: Dictionary = Registry.faction(ctx.faction)
 	var bot: Dictionary = _bot(ctx.sim, ctx.player)
+	var buys: Dictionary = bot.get_or_add("buys", {})
+	buys[building.id] = buys.get(building.id, 0) + 1
 	if faction.bot_after_first_wave.has(building.kind): bot.line_before_heavy = faction.bot_line_per_heavy
 	elif _is_factory(ctx.faction, building.kind): bot.line_before_heavy = bot.get("line_before_heavy", 0) - 1
 	return true
@@ -264,7 +277,7 @@ static func _spend_rest(ctx: Dictionary, rest: Array, buildings: Array, faction:
 	for building: Dictionary in rest:
 		if held or vehicles * 100 >= share * army: break
 		if not _is_factory(faction, building.kind): continue
-		var pick: String = _unit_pick(faction, building.kind, buildings, owned, _bot(ctx.sim, ctx.player))
+		var pick: String = _unit_pick(ctx, building, buildings, owned)
 		if pick.is_empty(): continue
 		if not _buy(ctx, building, pick, owned):
 			if ctx.credits >= Definitions.unit(pick).cost: continue
@@ -278,7 +291,7 @@ static func _spend_rest(ctx: Dictionary, rest: Array, buildings: Array, faction:
 	bot.erase("hold_credits")
 	for building: Dictionary in rest:
 		if bought.has(building.id): continue
-		var kind: String = _unit_pick(faction, building.kind, buildings, owned, _bot(ctx.sim, ctx.player))
+		var kind: String = _unit_pick(ctx, building, buildings, owned)
 		if not kind.is_empty(): _buy(ctx, building, kind, owned)
 
 # The lapse clock restarts whenever credits rose since the last held decision; stored after this decision's buys, so a buy never hides income.
@@ -297,11 +310,36 @@ static func _is_factory(faction: String, kind: String) -> bool:
 	return Registry.faction(faction).units_for.get(kind, []).any(_is_vehicle)
 
 # Decision 15-3: once the heavy building stands, every bot_line_per_heavy line vehicles are followed by a heavy, and the factory not due waits.
-static func _unit_pick(faction: String, producer: String, buildings: Array, owned: Array, bot: Dictionary) -> String:
+static func _unit_pick(ctx: Dictionary, building: Dictionary, buildings: Array, owned: Array) -> String:
+	var faction: String = ctx.faction
+	var producer: String = building.kind
+	var bot: Dictionary = _bot(ctx.sim, ctx.player)
 	var late: Array = Registry.faction(faction).bot_after_first_wave
 	var heavy_up: bool = buildings.any(func(building: Dictionary) -> bool: return late.has(building.kind) and building.completed and not building.has("hole_id") and _is_factory(faction, building.kind))
 	if heavy_up and _is_factory(faction, producer) and late.has(producer) != (bot.get("line_before_heavy", 0) <= 0): return ""
-	return unit_for(faction, producer, owned)
+	return _least_owned(_turn_kinds(ctx, building, bot), owned)
+
+# Two turns in three go to the producer's anti-infantry kinds while the seen army is mostly infantry; a producer with none (or only those) keeps all its kinds.
+static func _turn_kinds(ctx: Dictionary, building: Dictionary, bot: Dictionary) -> Array:
+	var units: Array = Registry.faction(ctx.faction).units_for.get(building.kind, [])
+	if not ctx.infantry_army: return units
+	var anti_turn: bool = bot.get("buys", {}).get(building.id, 0) % ANTI_TURNS != ANTI_TURNS - 1
+	var turn: Array = units.filter(func(kind: String) -> bool: return anti_infantry(kind) == anti_turn)
+	return turn if not turn.is_empty() else units
+
+# Enemy army units the bot has had in sight, by id, each worth SEEN_TICKS after its last sighting.
+static func _remember(ctx: Dictionary, state: Dictionary, bot: Dictionary) -> void:
+	var seen: Dictionary = bot.get_or_add("seen_army", {})
+	for unit: Dictionary in state.entities:
+		if _hostile(ctx, unit.owner) and _is_army(unit.kind): seen[unit.id] = {"kind": unit.kind, "tick": ctx.tick}
+	for id: int in seen.keys():
+		if ctx.tick - seen[id].tick >= SEEN_TICKS: seen.erase(id)
+	var infantry: int = 0
+	var total: int = 0
+	for row: Dictionary in seen.values():
+		total += unit_cost(row.kind)
+		if Registry.kind(row.kind).get("class", "") == "infantry": infantry += unit_cost(row.kind)
+	ctx.infantry_army = infantry * 2 > total
 
 static func _collector_kind(row: Dictionary) -> String:
 	if not row.receives_supply: return ""
@@ -534,7 +572,7 @@ static func _form(ctx: Dictionary, state: Dictionary, bot: Dictionary, mine: Dic
 	var share: int = maxi(target / live.size(), target - _cost_sum(mates))
 	@warning_ignore("integer_division")
 	var limit: int = maxi(WAVE0_UNITS / live.size(), WAVE0_UNITS - mates.size()) if clock.wave == 0 else ready.size()
-	var take: Array = _take(ready, mine, share, limit)
+	var take: Array = _take(ready, mine, share, limit, ctx.infantry_army)
 	if not take.is_empty():
 		var order: Dictionary = _search_order(take, search) if search != null else {"type": "attack", "entity_ids": take, "target_id": objective, "group_speed": true}
 		if not _send(ctx, order): return
@@ -672,7 +710,7 @@ static func _add_to_wave(ctx: Dictionary, state: Dictionary, bot: Dictionary, mi
 	var share: int = maxi(clock.left_cost / remaining, clock.left_cost - _cost_sum(after))
 	@warning_ignore("integer_division")
 	var limit: int = ready.size() if clock.left_units < 0 else maxi(clock.left_units / remaining, clock.left_units - after.size())
-	var take: Array = _take(ready, mine, share, limit)
+	var take: Array = _take(ready, mine, share, limit, ctx.infantry_army)
 	if take.is_empty(): return
 	var objective: Variant = _follow(clock, _centre(take, mine), enemies, state.has("fog"))
 	var search: Variant = _search_goal(ctx, state, clock, _mean_rally(ctx, live)) if objective == null else null
@@ -802,10 +840,10 @@ static func _cost_sum(kinds: Array) -> int:
 	for kind: String in kinds: sum += unit_cost(kind)
 	return sum
 
-# Vehicles and infantry in turn, each most expensive first (ties lowest id), until the cost share is reached.
-static func _take(ready: Array, mine: Dictionary, share: int, limit: int) -> Array:
-	var vehicles: Array = _by_cost(ready.filter(func(id: int) -> bool: return _is_vehicle(mine[id].kind)), mine)
-	var others: Array = _by_cost(ready.filter(func(id: int) -> bool: return not _is_vehicle(mine[id].kind)), mine)
+# Vehicles and infantry in turn, each most expensive first (ties lowest id; anti-infantry first when `counter`), until the cost share is reached.
+static func _take(ready: Array, mine: Dictionary, share: int, limit: int, counter: bool) -> Array:
+	var vehicles: Array = _by_cost(ready.filter(func(id: int) -> bool: return _is_vehicle(mine[id].kind)), mine, counter)
+	var others: Array = _by_cost(ready.filter(func(id: int) -> bool: return not _is_vehicle(mine[id].kind)), mine, counter)
 	var taken: Array = []
 	var sum: int = 0
 	var vehicle_turn: bool = true
@@ -817,9 +855,10 @@ static func _take(ready: Array, mine: Dictionary, share: int, limit: int) -> Arr
 	taken.sort()
 	return taken
 
-static func _by_cost(ids: Array, mine: Dictionary) -> Array:
+static func _by_cost(ids: Array, mine: Dictionary, counter: bool) -> Array:
 	var order: Array = ids.duplicate()
 	order.sort_custom(func(a: int, b: int) -> bool:
+		if counter and anti_infantry(mine[a].kind) != anti_infantry(mine[b].kind): return anti_infantry(mine[a].kind)
 		var cost_a: int = unit_cost(mine[a].kind)
 		var cost_b: int = unit_cost(mine[b].kind)
 		return cost_a > cost_b or (cost_a == cost_b and a < b))
