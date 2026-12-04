@@ -353,6 +353,9 @@ static func _drive_waves(ctx: Dictionary, state: Dictionary, bot: Dictionary, mi
 		if wave.ids.is_empty(): continue
 		var centre: Vector2 = _centre(wave.ids, mine)
 		if hurt != null: wave.hit_at = ctx.tick
+		if _let_go(ctx, wave, mine, enemies, skip):
+			live.append(wave)
+			continue
 		_end_detour(wave, mine, enemies, ctx.tick)
 		if hurt != null: _repick(wave, centre, hurt, mine, enemies, ctx.tick)
 		var hits: Array = enemies.filter(func(enemy: Dictionary) -> bool: return enemy.id == wave.target)
@@ -398,6 +401,29 @@ static func _end_detour(wave: Dictionary, mine: Dictionary, enemies: Array, tick
 		wave.detour = null
 	elif tick - wave.hit_at >= DETOUR_CALM:
 		wave.detour = null
+
+# A chaser that cannot hit the detour target stops where it stands; the wave marks the target and goes back to its objective at the next decision.
+static func _let_go(ctx: Dictionary, wave: Dictionary, mine: Dictionary, enemies: Array, skip: Dictionary) -> bool:
+	var found: Array = enemies.filter(func(enemy: Dictionary) -> bool: return enemy.id == wave.detour)
+	if found.is_empty(): return false
+	var dropped: Array = _dropped(wave.ids.filter(func(id: int) -> bool: return not skip.has(id)), found[0], mine, enemies)
+	if dropped.is_empty() or not _send(ctx, {"type": "stop", "entity_ids": dropped}): return false
+	wave.let_go[wave.detour] = ctx.tick
+	wave.detour = null
+	return true
+
+# The units of `ids` that chase `target` from beyond their reach while a visible armed enemy that shoots none of `ids` covers it.
+static func _dropped(ids: Array, target: Dictionary, mine: Dictionary, enemies: Array) -> Array:
+	var chasers: Array = ids.filter(func(id: int) -> bool: return mine[id].combat != null and mine[id].combat.mode == "attack" and mine[id].combat.target_id == target.id)
+	if chasers.is_empty() or not enemies.any(func(enemy: Dictionary) -> bool: return _covers(enemy, target, ids)): return []
+	return chasers.filter(func(id: int) -> bool: return Combat.edge_gap(mine[id], target) > Combat.reach_of(mine[id].kind))
+
+static func _covers(enemy: Dictionary, target: Dictionary, ids: Array) -> bool:
+	if enemy.id == target.id or enemy.has("ghost") or Registry.kind(enemy.kind).get("weapon", "").is_empty(): return false
+	if enemy.get("combat") != null and ids.has(enemy.combat.target_id): return false
+	var at: Dictionary = target
+	if target.has("origin"): at = {"position": [target.origin[0] + Definitions.building(target.kind).footprint.x * 0.5, target.origin[1] + Definitions.building(target.kind).footprint.y * 0.5], "kind": target.kind}
+	return Combat.edge_gap(at, enemy) <= Combat.reach_of(enemy.kind)
 
 static func _repick(wave: Dictionary, centre: Vector2, hurt: Array, mine: Dictionary, enemies: Array, tick: int) -> void:
 	if tick - wave.switched_at < SWITCH_CAP: return
@@ -811,6 +837,7 @@ static func _idle(unit: Dictionary) -> bool:
 	return unit.combat != null and unit.combat.mode == "guard" and unit.combat.target_id == null
 
 static func _defend(ctx: Dictionary, state: Dictionary, buildings: Array) -> Dictionary:
+	_recall(ctx, state)
 	var intruders: Array = state.entities.filter(func(unit: Dictionary) -> bool:
 		if not _hostile(ctx, unit.owner) or Registry.air_kinds.has(unit.kind) or unit.has("container_id"): return false
 		var at := Vector2(unit.position[0], unit.position[1])
@@ -829,6 +856,21 @@ static func _defend(ctx: Dictionary, state: Dictionary, buildings: Array) -> Dic
 		if not _send(ctx, {"type": "attack", "entity_ids": groups[target], "target_id": target}): continue
 		for id: Variant in groups[target]: sent[id] = true
 	return sent
+
+# shortcut: no memory of a recalled intruder, so one that lingers in the defence radius is taken up again once the unit is home; upgrade if a match shows the cycle.
+static func _recall(ctx: Dictionary, state: Dictionary) -> void:
+	var mine: Dictionary = _own_units(ctx, state)
+	var waving: Dictionary = _waving(_bot(ctx.sim, ctx.player))
+	var chasing: Array = mine.keys().filter(func(id: int) -> bool: return not waving.has(id) and mine[id].combat != null and mine[id].combat.mode == "attack" and mine[id].combat.target_id != null)
+	if chasing.is_empty(): return
+	var enemies: Array = _enemies(ctx, state)
+	var targets := {}
+	for id: int in chasing: targets[mine[id].combat.target_id] = true
+	var home: Array = []
+	for target: Dictionary in enemies.filter(func(enemy: Dictionary) -> bool: return targets.has(enemy.id)):
+		home.append_array(_dropped(chasing, target, mine, enemies))
+	var rally: Vector2 = _rally(ctx.sim, ctx.player)
+	if not home.is_empty(): _send(ctx, {"type": "move", "entity_ids": home, "target": [rally.x, rally.y]})
 
 static func _pick(position: Vector2, enemies: Array) -> Variant:
 	var buildings: Array = enemies.filter(_is_building)
