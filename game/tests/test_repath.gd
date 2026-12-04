@@ -83,7 +83,17 @@ func test_validation_and_future(runner) -> bool:
 	runner.check(sim.replace_blocked_cells([Vector2i(3, 1)]).ok, "RP3 future target later blocked")
 	for i in range(100):
 		sim.step()
-	runner.check(sim.snapshot().entities[0].status == "arrived" and sim.snapshot().entities[0].position == [3.5, 0.5], "RP3 target blocked before application snaps to the nearest free cell")
+	runner.check(sim.snapshot().entities[0].status == "arrived" and sim.snapshot().entities[0].position == [2.5, 1.5], "RP3 target blocked before application snaps to the free cell nearest the unit")
+	var wall: Array[Vector2i] = []
+	for y in range(6, 27):
+		for x in range(6, 27): wall.append(Vector2i(x, y))
+	sim = Simulation.new([], Vector2i(32, 32))
+	sim.spawn(1, Vector2(1.5, 1.5))
+	runner.check(sim.issue_command(helper.command(sim, [1], [16.5, 16.5], 0, 1, 5)).ok, "RP3 far future target initially valid")
+	runner.check(sim.replace_blocked_cells(wall).ok, "RP3 far future target later sealed")
+	for i in range(100):
+		sim.step()
+	runner.check(sim.snapshot().entities[0].status == "blocked" and sim.snapshot().entities[0].destination == null, "RP3 no free cell within 10 at application ends blocked")
 	return true
 
 func _replay(batch: int, reads: bool):

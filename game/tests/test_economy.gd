@@ -194,6 +194,14 @@ func test_air_and_mixed_move(runner) -> bool:
 	sim.step()
 	var units: Array = sim.snapshot().entities
 	runner.check(units[0].destination == [2.5,2.5] and units[1].destination == [2.5,2.5],"E8 air does not reserve ground goal")
+	var slab: Array[Vector2i] = []
+	for y in range(6,27):
+		for x in range(6,27): slab.append(Vector2i(x,y))
+	var wide = Simulation.new(slab,Vector2i(32,32))
+	var wide_air: int = wide.spawn(1,Vector2(1.5,1.5),"usa_collector")
+	var wide_ground: int = wide.spawn(1,Vector2(1.5,3.5))
+	runner.check(Fixture.send(wide,{"type":"move","entity_ids":[wide_air],"target":[16.5,16.5]}).ok,"E8 all-air order onto a block is accepted")
+	runner.check(not Fixture.send(wide,{"type":"move","entity_ids":[wide_air,wide_ground],"target":[16.5,16.5]}).ok,"E8 a mixed group is validated by its ground member")
 	return true
 
 func test_air_obstacle_isolation(runner) -> bool:

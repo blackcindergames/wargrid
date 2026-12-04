@@ -173,16 +173,22 @@ func is_walkable(point: Vector2) -> bool:
 		return false
 	return not _grid.is_point_solid(Vector2i(point.floor()))
 
-# Nearest open cell by squared cell distance within radius, ties in row-then-column order; null when none (the cell itself counts).
-func nearest_open_cell(cell: Vector2i, radius: int) -> Variant:
+# Nearest open cell of the component by squared cell distance within radius; equal cells go to the one nearest the mean (anchor_sum / count), then row-then-column. Null when none.
+func nearest_open_cell(cell: Vector2i, radius: int, component: int, anchor_sum: Vector2i, count: int) -> Variant:
 	var best: Variant = null
-	var best_gap: int = radius * radius + 1
+	var best_gap: int = radius * radius
+	var best_pull: int = 0
 	for dy in range(-radius,radius + 1):
 		for dx in range(-radius,radius + 1):
 			var gap: int = dx * dx + dy * dy
-			if gap < best_gap and is_cell_open(cell.x + dx,cell.y + dy):
-				best = Vector2i(cell.x + dx,cell.y + dy)
+			var x: int = cell.x + dx
+			var y: int = cell.y + dy
+			if gap > best_gap or not is_cell_open(x,y) or _components[_index(Vector2i(x,y))] != component: continue
+			var pull: int = (x * count - anchor_sum.x) * (x * count - anchor_sum.x) + (y * count - anchor_sum.y) * (y * count - anchor_sum.y)
+			if best == null or gap < best_gap or pull < best_pull:
+				best = Vector2i(x,y)
 				best_gap = gap
+				best_pull = pull
 	return best
 
 func is_cell_open(x: int, y: int) -> bool:

@@ -370,17 +370,37 @@ func _validate_target(command: Dictionary, due: bool) -> String:
 		if not is_finite(float(coordinate)): return "Target coordinates must be finite"
 	var target := Vector2(command.target[0],command.target[1])
 	if not _in_bounds(target): return "Target outside map"
-	if not due and command.has("entity_ids") and not _navigation.is_walkable(target) and _has_ground_unit(command.entity_ids) and _navigation.nearest_open_cell(_cell(command.target),BLOCKED_TARGET_RADIUS) == null:
+	if not due and command.has("entity_ids") and not _navigation.is_walkable(target) and _has_ground_unit(command.entity_ids) and _snap_cell(command.target,command.entity_ids) == null:
 		return "Target must be walkable and within map"
 	return ""
 
 func _has_ground_unit(ids: Array) -> bool:
 	return ids.any(func(id: Variant) -> bool: return _entities.has(id) and not Registry.air_kinds.has(_entities[id].kind))
 
-func _snap_target(command: Dictionary) -> void:
-	if _navigation.is_walkable(Vector2(command.target[0],command.target[1])) or not _has_ground_unit(command.entity_ids): return
-	var cell: Variant = _navigation.nearest_open_cell(_cell(command.target),BLOCKED_TARGET_RADIUS)
+func _snap_target(command: Dictionary, members: Array[Dictionary]) -> void:
+	if _navigation.is_walkable(Vector2(command.target[0],command.target[1])): return
+	var ids: Array = members.map(func(unit: Dictionary) -> int: return unit.id)
+	var cell: Variant = _snap_cell(command.target,ids)
 	if cell != null: command.target = [cell.x + 0.5,cell.y + 0.5]
+
+# Nearest free cell the ordered ground units can walk to: the component most of them stand in, ties to the lowest unit id.
+func _snap_cell(target: Array, ids: Array) -> Variant:
+	var ground: Array = ids.filter(func(id: Variant) -> bool: return _entities.has(id) and not Registry.air_kinds.has(_entities[id].kind))
+	ground.sort()
+	var component_of: Dictionary = {}
+	var counts: Dictionary = {}
+	for id: int in ground:
+		var component: int = _navigation.component_at(Vector2(_entities[id].position[0],_entities[id].position[1]))
+		if component < 0: continue
+		component_of[id] = component
+		counts[component] = counts.get(component,0) + 1
+	if counts.is_empty(): return null
+	var most: int = counts.values().max()
+	var chosen: int = component_of.values().filter(func(component: int) -> bool: return counts[component] == most)[0]
+	var sum := Vector2i.ZERO
+	for id: int in component_of:
+		if component_of[id] == chosen: sum += _cell(_entities[id].position)
+	return _navigation.nearest_open_cell(_cell(target),BLOCKED_TARGET_RADIUS,chosen,sum,counts[chosen])
 
 func _live_ids(player: int, ids: Array) -> Variant:
 	var live: Array = []
@@ -479,7 +499,6 @@ func _apply_orders() -> void:
 			if command.type == "attack":
 				command.entity_ids = _armed(command.entity_ids)
 				_ghost_to_move(command)
-			if command.type in ["move","attack_move"]: _snap_target(command)
 		if command.type in ["build","resume_build"]:
 			command.entity_ids = [command.builder_id]
 		if not command.has("entity_ids"): continue
@@ -530,6 +549,7 @@ func _apply_orders() -> void:
 				_stop_unit(unit)
 				_set_intent(unit,"attack",command.target_id)
 			continue
+		if command.type in ["move","attack_move"]: _snap_target(command,members)
 		if command.has("group_speed"): _cap_group(members)
 		_assign_move(members, command.target)
 		var attack_move: bool = command.type == "attack_move"
