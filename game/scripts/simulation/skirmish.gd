@@ -396,7 +396,7 @@ static func _end_detour(wave: Dictionary, mine: Dictionary, enemies: Array, tick
 	var found: Array = enemies.filter(func(enemy: Dictionary) -> bool: return enemy.id == wave.detour)
 	if found.is_empty():
 		wave.detour = null
-	elif not wave.ids.any(func(id: int) -> bool: return _reach_squared(mine[id].position[0], mine[id].position[1], found[0]) <= DETOUR_REACH * DETOUR_REACH):
+	elif not _near_wave(wave, mine, found[0]):
 		wave.let_go[wave.detour] = tick
 		wave.detour = null
 	elif tick - wave.hit_at >= DETOUR_CALM:
@@ -430,7 +430,7 @@ static func _repick(wave: Dictionary, centre: Vector2, hurt: Array, mine: Dictio
 	var pick: Variant = _detour(wave, centre if hurt.is_empty() else _centre(hurt, mine), hurt, mine, enemies, tick)
 	if pick == null or pick == wave.detour: return
 	wave.detour = pick
-	wave.switched_at = tick
+	if pick != wave.target: wave.switched_at = tick
 
 # Attackers (defences first), then shooters, then any armed enemy within reach; remembered buildings are never attackers or shooters.
 static func _detour(wave: Dictionary, at: Vector2, hurt: Array, mine: Dictionary, enemies: Array, tick: int) -> Variant:
@@ -438,11 +438,14 @@ static func _detour(wave: Dictionary, at: Vector2, hurt: Array, mine: Dictionary
 		if Registry.kind(enemy.kind).get("weapon", "").is_empty(): return false
 		return not (wave.let_go.has(enemy.id) and tick - wave.let_go[enemy.id] < LET_GO_TICKS))
 	var seen: Array = armed.filter(func(enemy: Dictionary) -> bool: return not enemy.has("ghost"))
-	var attackers: Array = seen.filter(func(enemy: Dictionary) -> bool: return enemy.get("combat") != null and wave.ids.has(enemy.combat.target_id))
+	var attackers: Array = seen.filter(func(enemy: Dictionary) -> bool: return enemy.get("combat") != null and wave.ids.has(enemy.combat.target_id) and _near_wave(wave, mine, enemy))
 	var groups: Array = [attackers.filter(_is_building), attackers.filter(func(enemy: Dictionary) -> bool: return not _is_building(enemy)), seen.filter(func(enemy: Dictionary) -> bool: return _reaches_any(enemy, hurt, mine)), armed.filter(func(enemy: Dictionary) -> bool: return _reach_squared(at.x, at.y, enemy) <= DETOUR_REACH * DETOUR_REACH)]
 	for group: Array in groups:
 		if not group.is_empty(): return _best(at, group)
 	return null
+
+static func _near_wave(wave: Dictionary, mine: Dictionary, enemy: Dictionary) -> bool:
+	return wave.ids.any(func(id: int) -> bool: return _reach_squared(mine[id].position[0], mine[id].position[1], enemy) <= DETOUR_REACH * DETOUR_REACH)
 
 static func _reaches_any(enemy: Dictionary, units: Array, mine: Dictionary) -> bool:
 	return units.any(func(id: int) -> bool: return Combat.edge_gap(mine[id], enemy) <= Combat.reach_of(enemy.kind))

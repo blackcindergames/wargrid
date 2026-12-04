@@ -65,6 +65,7 @@ Source: EA `CnC_Generals_Zero_Hour` 0a05454, `GeneralsMD/Code/GameEngine/Source/
 Reversible on the owner's word.
 
 - **Who hit the wave** is read from the `combat.target_id` of enemies the bot sees (owner, 2026-12-04), reach as the fallback. This needs no new simulation state, and a shooter in fog stays unknown, as it is for a player. Seven of eight reference bots read an engine attacker record instead (PurpleWave infers it, as here); a shell in flight from a gun that has switched targets is missed.
+- **Attackers within `DETOUR_REACH`:** an attacker counts only within 10 cells of a wave unit, the distance at which a detour is let go; a farther one would be dropped at the next decision while the switch cap blocks the real shooter (step 1 review).
 - **Switch cap 300 ticks:** the owner's "about once per 10 s", which is NullBot's figure (`throttled(10000)`, `tactics.js:532-535`) and also Zero Hour's `GuardChaseUnitsDuration`.
 - **Seen-army memory:** a unit counts for 5,400 ticks (3 min) after it was last seen. *Untraced:* Wargrid's own window; Zero-K fades old sightings against its own income instead.
 - **Infantry share by cost**, army units only (no builders or collectors). The two-of-three turn is counted per producing building.
