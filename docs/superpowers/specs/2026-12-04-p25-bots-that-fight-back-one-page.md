@@ -79,5 +79,7 @@ Review answers (user, 2026-12-04, after a GPT astra and a Fable review and a ref
 
 Step 2 review answer (user, 2026-12-04): let go applies only to a fleeing target, as in PurpleWave; a target that holds still under its tower is fought.
 
+Step 3 review answers (user, 2026-12-04, after reading PurpleWave `PvTArmy.scala` and Zero-K `ai_CAI.lua`, which both damp early sightings): the mix shift turns on only once the remembered army costs at least 4 × the bot faction's mean unit cost; a remembered unit is dropped when the bot sees the spot it was last seen and it is not there (it died or left in view), as Zero-K drops a unit that died in sight.
+
 
 [P25 bot answers](../../reference/design-answers-2026-11-08.md#p25-bot-answers-user-2026-12-01) (user, 2026-12-01): P25 changes the bot's own orders only; a hurt wave retargets who hit it, defences included, at most about once per 10 s; the PurpleWave let-go rule; two of three anti-infantry picks with the heavy factory's turn kept.
