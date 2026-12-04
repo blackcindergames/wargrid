@@ -27,6 +27,7 @@ const DISTANCE_STEP: float = 4.0
 const DETOUR_REACH: float = 10.0
 const DETOUR_CALM: int = 90
 const LET_GO_TICKS: int = 300
+const SWITCH_CAP: int = 300
 const HOLD_LAPSE: int = 1800
 const BOT_META := &"skirmish_bot"
 const BOT_TEAM_META := &"skirmish_bot_team"
@@ -353,7 +354,7 @@ static func _drive_waves(ctx: Dictionary, state: Dictionary, bot: Dictionary, mi
 		var centre: Vector2 = _centre(wave.ids, mine)
 		if hurt != null: wave.hit_at = ctx.tick
 		_end_detour(wave, mine, enemies, ctx.tick)
-		if hurt != null and wave.detour == null: wave.detour = _detour(wave, centre if hurt.is_empty() else _centre(hurt, mine), enemies, ctx.tick)
+		if hurt != null: _repick(wave, centre, hurt, mine, enemies, ctx.tick)
 		var hits: Array = enemies.filter(func(enemy: Dictionary) -> bool: return enemy.id == wave.target)
 		var switched: bool = false
 		if wave.detour != null or hits.is_empty() or wave.diverted:
@@ -373,7 +374,7 @@ static func _drive_waves(ctx: Dictionary, state: Dictionary, bot: Dictionary, mi
 	bot.waves = live
 
 static func _new_wave(ids: Array, target: Variant, mine: Dictionary) -> Dictionary:
-	return {"ids": ids, "target": target, "detour": null, "diverted": false, "hit_at": -1, "let_go": {}, "hp": _hp_of(ids, mine)}
+	return {"ids": ids, "target": target, "detour": null, "diverted": false, "hit_at": -1, "switched_at": -SWITCH_CAP, "let_go": {}, "hp": _hp_of(ids, mine)}
 
 static func _hp_of(ids: Array, mine: Dictionary) -> Dictionary:
 	var hp := {}
@@ -398,11 +399,27 @@ static func _end_detour(wave: Dictionary, mine: Dictionary, enemies: Array, tick
 	elif tick - wave.hit_at >= DETOUR_CALM:
 		wave.detour = null
 
-static func _detour(wave: Dictionary, at: Vector2, enemies: Array, tick: int) -> Variant:
-	return _best(at, enemies.filter(func(enemy: Dictionary) -> bool:
+static func _repick(wave: Dictionary, centre: Vector2, hurt: Array, mine: Dictionary, enemies: Array, tick: int) -> void:
+	if tick - wave.switched_at < SWITCH_CAP: return
+	var pick: Variant = _detour(wave, centre if hurt.is_empty() else _centre(hurt, mine), hurt, mine, enemies, tick)
+	if pick == null or pick == wave.detour: return
+	wave.detour = pick
+	wave.switched_at = tick
+
+# Attackers (defences first), then shooters, then any armed enemy within reach; remembered buildings are never attackers or shooters.
+static func _detour(wave: Dictionary, at: Vector2, hurt: Array, mine: Dictionary, enemies: Array, tick: int) -> Variant:
+	var armed: Array = enemies.filter(func(enemy: Dictionary) -> bool:
 		if Registry.kind(enemy.kind).get("weapon", "").is_empty(): return false
-		if wave.let_go.has(enemy.id) and tick - wave.let_go[enemy.id] < LET_GO_TICKS: return false
-		return _reach_squared(at.x, at.y, enemy) <= DETOUR_REACH * DETOUR_REACH))
+		return not (wave.let_go.has(enemy.id) and tick - wave.let_go[enemy.id] < LET_GO_TICKS))
+	var seen: Array = armed.filter(func(enemy: Dictionary) -> bool: return not enemy.has("ghost"))
+	var attackers: Array = seen.filter(func(enemy: Dictionary) -> bool: return enemy.get("combat") != null and wave.ids.has(enemy.combat.target_id))
+	var groups: Array = [attackers.filter(_is_building), attackers.filter(func(enemy: Dictionary) -> bool: return not _is_building(enemy)), seen.filter(func(enemy: Dictionary) -> bool: return _reaches_any(enemy, hurt, mine)), armed.filter(func(enemy: Dictionary) -> bool: return _reach_squared(at.x, at.y, enemy) <= DETOUR_REACH * DETOUR_REACH)]
+	for group: Array in groups:
+		if not group.is_empty(): return _best(at, group)
+	return null
+
+static func _reaches_any(enemy: Dictionary, units: Array, mine: Dictionary) -> bool:
+	return units.any(func(id: int) -> bool: return Combat.edge_gap(mine[id], enemy) <= Combat.reach_of(enemy.kind))
 
 # Squared distance from a point to an enemy unit or to the nearest cell of an enemy building, on plain floats.
 static func _reach_squared(x: float, y: float, enemy: Dictionary) -> float:

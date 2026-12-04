@@ -18,7 +18,7 @@ const B: int = 4
 const DUE: int = 1000
 
 func cases() -> Array[Callable]:
-	return [test_bot_collector_quota_per_supply_centre, test_bot_seat_idle_unit_ignores_enemy_beyond_reach, test_no_enemy_building_attack_before_first_wave, test_wave_gaps_90_then_60, test_wave_leaves_when_ready_cost_reaches_target, test_wave_size_counts_unit_cost_not_count, test_unit_cost_is_build_list_mean, test_wave_take_alternates_vehicles_and_infantry, test_wave_take_goes_on_with_the_other_kind_when_one_runs_out, test_wave_stops_at_exact_target, test_wave_capped_by_cost_rest_guards_home, test_wave_zero_takes_at_most_16, test_wave_leaves_at_wait_cap, test_nothing_ready_at_wait_cap_leaves_with_first_ready, test_late_arrival_waits_for_next_wave, test_wave_targets_grow_then_hold_at_32, test_attack_tick_gates_gather, test_released_by_timer_size_wait_cap, test_bot_without_building_launches_no_wave, test_team_bots_leave_within_one_round, test_team_wave_takes_from_every_live_bot, test_team_target_sums_cost_of_live_bots, test_teammate_without_first_decision_not_counted, test_team_waves_share_objective, test_defeated_enemy_with_defence_is_no_victim, test_team_waves_alternate_human_target, test_three_enemies_least_recent_first, test_objective_repicked_once_for_team, test_detouring_wave_returns_to_team_objective, test_lone_bot_is_team_of_one, test_dead_teammate_does_not_hold_clock, test_last_live_joiner_takes_up_to_left, test_rally_units_sent_to_defend_skip_the_join, test_team_forms_on_either_side_of_due, test_released_by_is_first_team_decision, test_dead_teammate_decision_keeps_released_by_timer, test_stale_joiner_does_not_join_the_old_wave, test_repick_skips_a_defeated_players_defence, test_team_share_covers_what_mates_cannot, test_team_share_with_three_bots_does_not_hang_on_joiner_order, test_unhit_wave_ignores_enemy_unit_in_defence_radius, test_hit_wave_takes_best_scored_armed_enemy_within_reach, test_detour_scores_units_and_buildings_together, test_unarmed_enemy_is_never_a_detour, test_detour_is_measured_from_the_hit_units, test_unit_death_counts_as_a_hit, test_hit_without_candidate_carries_on, test_detour_ends_when_target_dies, test_detour_ends_after_calm_without_a_hit, test_detour_is_kept_while_hits_continue, test_objective_dies_during_detour, test_detour_target_dies_the_tick_it_is_chosen, test_two_waves_hit_at_once_detour_separately, test_kiter_is_let_go_then_taken_after_let_go_ticks, test_defence_near_objective_raises_target, test_defence_on_route_raises_target, test_defence_raises_target_by_def_units_times_unit_cost, test_wave_zero_not_raised_by_defence, test_softer_objective_when_target_unmet, test_no_soft_objective_goes_anyway, test_unfinished_defence_not_counted, test_defence_completing_in_the_judging_tick_counts_at_the_next_decision, test_team_waves_follow_the_softer_objective, test_detour_returns_to_the_softer_objective, test_defence_at_exactly_def_reach_counts, test_softer_takes_best_score_not_first_or_nearest, test_retarget_follows_br5_order_not_id, test_route_points_every_8_cells, test_defence_route_starts_at_team_mean_rally, test_br7_data_share_and_lapse, test_br7_hold_starts_at_wave_one, test_br7_barracks_spends_only_the_rest, test_br7_hold_ends_at_the_share, test_br7_hold_lapses_after_hold_lapse_without_income, test_br7_hold_kept_while_income_rises, test_br7_lowest_factory_id_buys, test_br7_rebuild_hold_while_builder_lives, test_br7_rebuild_hold_only_while_short_of_the_price, test_br7_factory_refused_for_another_reason_does_not_hold, test_br7_lapse_clock_sees_income_after_a_buy, test_heavy_building_waits_for_wave_zero, test_lone_bot_first_tank_as_before_heavies, test_factory_class_buys_heavy_every_third, test_factory_waits_for_heavy_pick, test_lone_bot_buys_heavies_after_its_building, test_br8_wave_marches_at_its_slowest_speed, test_br8_detour_goes_uncapped_and_the_return_is_capped, test_bot_line_shows_each_field, test_bot_line_after_launch_counts_exactly, test_bot_line_late_and_gone, test_bot_line_leaves_state_and_memory, test_bot_line_counts_ready_against_guarded_target, test_fight_back_detour_turns_on_a_shooter_after_the_switch_cap, test_fight_back_second_shooter_within_the_cap_keeps_the_target, test_fight_back_shooter_beats_a_nearer_enemy_that_cannot_reach, test_fight_back_shooter_in_fog_is_never_named]
+	return [test_bot_collector_quota_per_supply_centre, test_bot_seat_idle_unit_ignores_enemy_beyond_reach, test_no_enemy_building_attack_before_first_wave, test_wave_gaps_90_then_60, test_wave_leaves_when_ready_cost_reaches_target, test_wave_size_counts_unit_cost_not_count, test_unit_cost_is_build_list_mean, test_wave_take_alternates_vehicles_and_infantry, test_wave_take_goes_on_with_the_other_kind_when_one_runs_out, test_wave_stops_at_exact_target, test_wave_capped_by_cost_rest_guards_home, test_wave_zero_takes_at_most_16, test_wave_leaves_at_wait_cap, test_nothing_ready_at_wait_cap_leaves_with_first_ready, test_late_arrival_waits_for_next_wave, test_wave_targets_grow_then_hold_at_32, test_attack_tick_gates_gather, test_released_by_timer_size_wait_cap, test_bot_without_building_launches_no_wave, test_team_bots_leave_within_one_round, test_team_wave_takes_from_every_live_bot, test_team_target_sums_cost_of_live_bots, test_teammate_without_first_decision_not_counted, test_team_waves_share_objective, test_defeated_enemy_with_defence_is_no_victim, test_team_waves_alternate_human_target, test_three_enemies_least_recent_first, test_objective_repicked_once_for_team, test_detouring_wave_returns_to_team_objective, test_lone_bot_is_team_of_one, test_dead_teammate_does_not_hold_clock, test_last_live_joiner_takes_up_to_left, test_rally_units_sent_to_defend_skip_the_join, test_team_forms_on_either_side_of_due, test_released_by_is_first_team_decision, test_dead_teammate_decision_keeps_released_by_timer, test_stale_joiner_does_not_join_the_old_wave, test_repick_skips_a_defeated_players_defence, test_team_share_covers_what_mates_cannot, test_team_share_with_three_bots_does_not_hang_on_joiner_order, test_unhit_wave_ignores_enemy_unit_in_defence_radius, test_hit_wave_takes_best_scored_armed_enemy_within_reach, test_detour_scores_units_and_buildings_together, test_unarmed_enemy_is_never_a_detour, test_detour_is_measured_from_the_hit_units, test_unit_death_counts_as_a_hit, test_hit_without_candidate_carries_on, test_detour_ends_when_target_dies, test_detour_ends_after_calm_without_a_hit, test_detour_is_kept_while_hits_continue, test_objective_dies_during_detour, test_detour_target_dies_the_tick_it_is_chosen, test_two_waves_hit_at_once_detour_separately, test_kiter_is_let_go_then_taken_after_let_go_ticks, test_defence_near_objective_raises_target, test_defence_on_route_raises_target, test_defence_raises_target_by_def_units_times_unit_cost, test_wave_zero_not_raised_by_defence, test_softer_objective_when_target_unmet, test_no_soft_objective_goes_anyway, test_unfinished_defence_not_counted, test_defence_completing_in_the_judging_tick_counts_at_the_next_decision, test_team_waves_follow_the_softer_objective, test_detour_returns_to_the_softer_objective, test_defence_at_exactly_def_reach_counts, test_softer_takes_best_score_not_first_or_nearest, test_retarget_follows_br5_order_not_id, test_route_points_every_8_cells, test_defence_route_starts_at_team_mean_rally, test_br7_data_share_and_lapse, test_br7_hold_starts_at_wave_one, test_br7_barracks_spends_only_the_rest, test_br7_hold_ends_at_the_share, test_br7_hold_lapses_after_hold_lapse_without_income, test_br7_hold_kept_while_income_rises, test_br7_lowest_factory_id_buys, test_br7_rebuild_hold_while_builder_lives, test_br7_rebuild_hold_only_while_short_of_the_price, test_br7_factory_refused_for_another_reason_does_not_hold, test_br7_lapse_clock_sees_income_after_a_buy, test_heavy_building_waits_for_wave_zero, test_lone_bot_first_tank_as_before_heavies, test_factory_class_buys_heavy_every_third, test_factory_waits_for_heavy_pick, test_lone_bot_buys_heavies_after_its_building, test_br8_wave_marches_at_its_slowest_speed, test_br8_detour_goes_uncapped_and_the_return_is_capped, test_bot_line_shows_each_field, test_bot_line_after_launch_counts_exactly, test_bot_line_late_and_gone, test_bot_line_leaves_state_and_memory, test_bot_line_counts_ready_against_guarded_target, test_fight_back_detour_turns_on_a_shooter_after_the_switch_cap, test_fight_back_second_shooter_within_the_cap_keeps_the_target, test_fight_back_shooter_beats_a_nearer_enemy_that_cannot_reach, test_fight_back_shooter_in_fog_is_never_named, test_fight_back_attacker_beats_a_better_scored_enemy_that_is_not_targeting_the_wave, test_fight_back_defence_beats_a_unit_among_attackers, test_fight_back_remembered_hub_is_never_named, test_fight_back_at_the_cap_an_attacker_beats_a_better_scored_armed_enemy]
 
 func _world() -> RefCounted:
 	var sim = Simulation.new([], Vector2i(48, 32))
@@ -1707,7 +1707,7 @@ func test_fight_back_detour_turns_on_a_shooter_after_the_switch_cap(runner) -> b
 	var scene: Dictionary = _held_detour(sim, rec)
 	runner.check(sim.snapshot().players.all(func(row: Dictionary) -> bool: return row.controller == "human"), "P25a premise: both seats run human unit rules")
 	_on_the_tank(runner, scene, "P25a")
-	var hub: int = _hub(sim, _mean(sim, scene.ids))
+	var hub: int = _hub(sim, _mean(sim, scene.ids) + Vector2(0, -2))
 	var cap_ends: int = scene.first + SWITCH_CAP
 	var shots: int = _hold(sim, rec, cap_ends, [scene.tank, hub], [hub])
 	var order: Array = _orders_at(rec, cap_ends)
@@ -1720,17 +1720,21 @@ func test_fight_back_second_shooter_within_the_cap_keeps_the_target(runner) -> b
 	var sim = _world()
 	var rec: Dictionary = _log()
 	var scene: Dictionary = _held_detour(sim, rec)
-	var first_hub: int = _hub(sim, _mean(sim, scene.ids) + Vector2(0, -3.5))
+	var first_hub: int = _hub(sim, _mean(sim, scene.ids) + Vector2(6, -2))
 	var switch_at: int = scene.first + SWITCH_CAP
 	_hold(sim, rec, switch_at, [scene.tank, first_hub], [first_hub])
 	var switched: Array = _orders_at(rec, switch_at)
 	runner.check(switched.size() == 1 and switched[0].target == first_hub, "P25b premise: the wave switched to the first Tunnel Hub, got %s" % [switched])
-	var second: int = _hub(sim, _mean(sim, scene.ids))
 	var centre: Vector2 = _mean(sim, scene.ids)
+	var second: int = _hub(sim, centre + Vector2(0, -2))
 	runner.check(_gap(sim, centre, second) < 4.0 and _gap(sim, centre, first_hub) >= 4.0, "P25b premise: from the wave's centre the second hub is in a nearer score band (under 4 cells) than the first (4 or more), got %.2f and %.2f" % [_gap(sim, centre, second), _gap(sim, centre, first_hub)])
-	var shots: int = _hold(sim, rec, switch_at + SWITCH_CAP - Skirmish.DECISION_TICKS, [scene.tank, first_hub, second], [first_hub, second])
-	runner.check(shots > 0, "P25b premise: the Tunnel Hubs shoot the wave, got %d shots" % shots)
+	var shots: int = _hold(sim, rec, switch_at + SWITCH_CAP - Skirmish.DECISION_TICKS, [scene.tank, first_hub, second], [second])
+	runner.check(shots > 0, "P25b premise: the second Tunnel Hub shoots the wave, got %d shots" % shots)
 	runner.check(_orders_after(rec, switch_at).is_empty(), "P25b a second, better-scored shooter's hit within %d ticks of the switch leaves the order on the current target, got %s" % [SWITCH_CAP, _orders_after(rec, switch_at)])
+	var next_cap: int = switch_at + SWITCH_CAP
+	_hold(sim, rec, next_cap, [scene.tank, first_hub, second], [second])
+	var again: Array = _orders_at(rec, next_cap)
+	runner.check(again.size() == 1 and again[0].target == second and again[0].ids == scene.ids, "P25b at the next cap the wave switches to the second hub, got %s" % [again])
 	return true
 
 # A battery without power cannot fire; the bot sees only that it is armed and what its weapon reaches.
@@ -1783,4 +1787,110 @@ func test_fight_back_shooter_in_fog_is_never_named(runner) -> bool:
 	Registry.clear_test_kinds()
 	runner.check(blind.shots > 0 and not blind.hub_seen, "P25d premise: the Tunnel Hub shoots the wave and stays outside bot_state, got %s" % [blind])
 	runner.check(blind.orders.has(blind.car) and not blind.orders.has(blind.hub), "P25d a shooter outside bot_state is never named; the wave takes the scout car it sees, got %s" % [blind])
+	return true
+
+func _aims_at(sim: RefCounted, id: int, ids: Array) -> bool:
+	var state: Dictionary = sim.bot_state(SEAT)
+	for row: Dictionary in state.entities + state.buildings:
+		if row.id == id: return row.get("combat") != null and ids.has(row.combat.target_id)
+	return false
+
+func _hurt_wave(sim: RefCounted, rec: Dictionary) -> Dictionary:
+	var ids: Array = _marching(sim, rec)
+	var hurt: Vector2 = _wound(sim, [ids])[0]
+	return {"ids": ids, "hurt": hurt, "first": rec.launches[0].tick + Skirmish.DECISION_TICKS}
+
+func _strike(sim: RefCounted, id: int, target: int) -> void:
+	Economy.send(sim, {"type": "attack", "entity_ids": [id], "target_id": target})
+
+func test_fight_back_attacker_beats_a_better_scored_enemy_that_is_not_targeting_the_wave(runner) -> bool:
+	var sim = _world()
+	var rec: Dictionary = _log()
+	var scene: Dictionary = _hurt_wave(sim, rec)
+	var attacker: int = _foe(sim, "usa_tank", scene.hurt + Vector2(0, 6))
+	_strike(sim, attacker, scene.ids[0])
+	var decoy: int = _dark_battery(sim, scene.hurt + Vector2(0, -2.5))
+	_hold(sim, rec, scene.first - 1, [attacker], [])
+	var at: Vector2 = _where(sim, scene.ids[0])
+	runner.check(_aims_at(sim, attacker, scene.ids) and not _aims_at(sim, decoy, scene.ids), "P25e premise: the tank aims at the wave and the dark battery does not")
+	runner.check(_gap(sim, at, decoy) < 4.0 and _gap(sim, at, attacker) >= 4.0 and _gap(sim, at, attacker) < 8.0, "P25e premise: today's score favours the battery (29) over the tank (27), got %.2f and %.2f" % [_gap(sim, at, decoy), _gap(sim, at, attacker)])
+	_hold(sim, rec, scene.first, [attacker], [])
+	var order: Array = _orders_at(rec, scene.first)
+	runner.check(order.size() == 1 and order[0].target == attacker and order[0].ids == scene.ids, "P25e a hit wave takes the enemy that aims at it, not a better-scored enemy that does not, got %s" % [order])
+	return true
+
+func test_fight_back_defence_beats_a_unit_among_attackers(runner) -> bool:
+	var sim = _world()
+	var rec: Dictionary = _log()
+	var scene: Dictionary = _hurt_wave(sim, rec)
+	var unit: int = _foe(sim, "usa_tank", scene.hurt + Vector2(-2, 0))
+	_strike(sim, unit, scene.ids[0])
+	var hub: int = _hub(sim, scene.hurt + Vector2(0, -5.5))
+	Economy.send(sim, {"type": "defence_attack", "building_id": hub, "target_id": scene.ids[0]})
+	var shots: int = _hold(sim, rec, scene.first - 1, [unit], [hub])
+	var at: Vector2 = _where(sim, scene.ids[0])
+	runner.check(_aims_at(sim, unit, scene.ids) and _aims_at(sim, hub, scene.ids) and shots > 0, "P25f premise: the tank and the Tunnel Hub both aim at the wave, got %d hub shots" % shots)
+	runner.check(_gap(sim, at, unit) < 4.0 and _gap(sim, at, hub) >= 4.0 and _gap(sim, at, hub) < 8.0 and unit < hub, "P25f premise: today's score ties the tank (28) and the hub (29 - 1) and the tank wins on its lower id, got %.2f and %.2f" % [_gap(sim, at, unit), _gap(sim, at, hub)])
+	_hold(sim, rec, scene.first, [unit], [hub])
+	var order: Array = _orders_at(rec, scene.first)
+	runner.check(order.size() == 1 and order[0].target == hub and order[0].ids == scene.ids, "P25f among attackers a defence ranks before a unit, got %s" % [order])
+	return true
+
+# The scene of P25d with a hub the bot team saw once and lost: a ghost row that shoots a halted wave, beside a car that aims at it.
+func _ghost_hit() -> Dictionary:
+	var sim: RefCounted = Simulation.new([], Vector2i(48, 32))
+	sim.add_player(1, 10000, "human", 11)
+	sim.add_player(SEAT, 0, "human", 12)
+	sim.spawn(SEAT, Vector2(46.5, 28.5), "usa_builder")
+	sim.spawn(SEAT, Vector2(8.5, 8.5), "usa_builder")
+	Economy.add_completed(sim, SEAT, "usa_command_center", Vector2i(40, 26))
+	var objective: int = Economy.add_completed(sim, 1, "usa_command_center", Vector2i(4, 4))
+	var row: Dictionary = Registry.kind("usa_tank").duplicate(true)
+	row.sight = 2
+	row.erase("vision")
+	Registry.add_test_kind("x_blind_tank", row)
+	var rec: Dictionary = _log()
+	var ids: Array = _ready(sim, "x_blind_tank", 5)
+	while rec.launches.is_empty() and sim.tick() < 400: _run_to(sim, rec, sim.tick())
+	var halt: Vector2 = _mean(sim, ids)
+	Economy.send(sim, {"player": SEAT, "type": "move", "entity_ids": ids, "target": [halt.x, halt.y]})
+	var hub: int = _hub(sim, halt + Vector2(0, -5.5))
+	var spotter: int = sim.spawn(SEAT, Vector2(floorf(halt.x) + 0.5, halt.y - 8.5), "usa_builder")
+	for i in range(3): sim.step()
+	sim.remove_object(spotter)
+	for i in range(160): sim.step()
+	var car: int = _foe(sim, "usa_light_vehicle", halt + Vector2(0, 1.5))
+	_strike(sim, car, ids[0])
+	var next: int = sim.tick() + 5
+	while not Skirmish.decides(next, SEAT): next += 1
+	var shots: int = _hold(sim, rec, next - 1, [car], [hub])
+	var hub_row: Array = sim.bot_state(SEAT).buildings.filter(func(entry: Dictionary) -> bool: return entry.id == hub)
+	var aimed: bool = _aims_at(sim, car, ids)
+	_hold(sim, rec, next, [car], [hub])
+	Registry.clear_test_kinds()
+	var names: Array = _orders_at(rec, next).map(func(order: Dictionary) -> int: return order.target)
+	return {"hub": hub, "car": car, "objective": objective, "launched": rec.launches[0].target, "shots": shots, "ghost": hub_row.size() == 1 and hub_row[0].get("ghost", false), "aimed": aimed, "names": names, "ids": ids}
+
+func test_fight_back_remembered_hub_is_never_named(runner) -> bool:
+	var scene: Dictionary = _ghost_hit()
+	runner.check(scene.ghost and scene.aimed and scene.shots > 0 and scene.launched == scene.objective, "P25g premise: the hub is a ghost row in bot_state and shoots the wave, the car beside the wave aims at it, and the wave left for the enemy headquarters, got %s" % [scene])
+	runner.check(not scene.names.has(scene.hub) and scene.names.has(scene.car), "P25g a remembered hub is never an attacker or a shooter; the wave takes the car that aims at it, got %s" % [scene])
+	return true
+
+func test_fight_back_at_the_cap_an_attacker_beats_a_better_scored_armed_enemy(runner) -> bool:
+	var sim = _world()
+	var rec: Dictionary = _log()
+	var scene: Dictionary = _held_detour(sim, rec)
+	_on_the_tank(runner, scene, "P25h")
+	var centre: Vector2 = _mean(sim, scene.ids)
+	var hub: int = _hub(sim, centre + Vector2(5.5, 0))
+	var decoy: int = _dark_battery(sim, centre + Vector2(-2.5, 0))
+	var cap_ends: int = scene.first + SWITCH_CAP
+	var shots: int = _hold(sim, rec, cap_ends - 1, [scene.tank, hub], [hub])
+	var at: Vector2 = _mean(sim, scene.ids)
+	runner.check(shots > 0 and _aims_at(sim, hub, scene.ids) and not _aims_at(sim, decoy, scene.ids), "P25h premise: the hub shoots and aims at the wave, the dark battery does not, got %d shots" % shots)
+	runner.check(_gap(sim, at, decoy) < 4.0 and _gap(sim, at, hub) >= 4.0 and not _gone(sim, scene.tank), "P25h premise: the battery is in a nearer score band than the hub, got %.2f and %.2f" % [_gap(sim, at, decoy), _gap(sim, at, hub)])
+	_hold(sim, rec, cap_ends, [scene.tank, hub], [hub])
+	var order: Array = _orders_at(rec, cap_ends)
+	runner.check(order.size() == 1 and order[0].target == hub and order[0].ids == scene.ids, "P25h at the cap the re-pick takes the attacker, not the better-scored armed enemy that does not aim at the wave, got %s" % [order])
 	return true

@@ -124,6 +124,8 @@ Status: describes the code at e3a4b2b plus the view rows change, task 2 (2026-11
 - `preview_build(player, builder_id, kind, origin, standing = false) -> Dictionary`: placement check for the HUD. `simulation.gd`. The drivers call it (`request_preview`) for the latest requested ghost position: while a request stands, every tick job carries it, offline and online, and the last answered preview wins; the placement code never calls it. Only the pump's standing request passes `standing`, which reuses the last gap-closing grid for the same kind, origin and navigation; `check_command` and `place` never do. It changes no snapshot state (it may bump `_navigation_builds` and light new objects' fog cells, counters only); with `standing` it also writes that grid cache (`_standing_grid`, outside the snapshot, dropped when the blocked map changes).
 - `team_of(player) -> int`. `simulation.gd`
 - `occupied_cells() -> Dictionary`: called only inside the folder (`containers.gd`, `production.gd`); `spawn` uses it. `simulation.gd`
+- `Skirmish.issue_opponent(sim, player = 2, attack_tick = FIRST_WAVE_TICK)`: runs that bot seat's decision when `decides(sim.tick(), player)`; tests call it before each `step`. `skirmish.gd`
+- `Skirmish.decides(tick, player) -> bool`: true on the ticks (every `DECISION_TICKS`, offset by seat) at which a bot seat decides. `skirmish.gd`
 - `Skirmish.team_memory(sim, team) -> Dictionary`: a copy of the team's wave clock (`wave`, `due`, `prev`, `released_by`, `launched_at`, `objective`, `attacked_at`, `left_cost`, `left_units`, `joiners`); not in the snapshot, never hashed (bot memory stays out of the snapshot on purpose). `skirmish.gd`
 
 ## Not interface
