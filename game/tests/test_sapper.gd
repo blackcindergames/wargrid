@@ -9,7 +9,7 @@ const SAPPER := "frc_suicide_infantry"
 const BLAST: int = 500000
 
 func cases() -> Array[Callable]:
-	return [test_reaches_a_standing_rifleman_one_cell_away, test_blast_ring_spares_allied_sappers_only, test_blast_reaches_a_building_target, test_human_only_on_the_barracks, test_pack_spends_only_what_the_target_needs]
+	return [test_reaches_a_standing_rifleman_one_cell_away, test_blast_ring_spares_allied_sappers_only, test_blast_reaches_a_building_target, test_only_the_frc_bot_trains_it_from_the_barracks, test_pack_spends_only_what_the_target_needs]
 
 func _world() -> RefCounted:
 	var sim = Fixture.world()
@@ -67,13 +67,13 @@ func test_blast_reaches_a_building_target(runner) -> bool:
 	runner.check(Fixture.object(sim, sapper).is_empty() and Fixture.object(sim, barracks).hp == Registry.kind("usa_barracks").max_hp - BLAST, "SP4 a Sapper sent at a Barracks reaches it and the blast takes 500 (explosion, full against structures)")
 	return true
 
-func test_human_only_on_the_barracks(runner) -> bool:
+func test_only_the_frc_bot_trains_it_from_the_barracks(runner) -> bool:
 	runner.check(Registry.kind("frc_barracks").produces.has(SAPPER), "SP5 the FRC Barracks trains the Sapper")
-	var in_bot_lists: bool = false
+	var in_bot_lists: Array = []
 	for faction: String in ["usa", "china", "frc"]:
 		for producer: String in Registry.faction(faction).units_for:
-			if Registry.faction(faction).units_for[producer].has(SAPPER): in_bot_lists = true
-	runner.check(not in_bot_lists, "SP5 bots never train the Sapper (15-9): it is in no units_for list")
+			if Registry.faction(faction).units_for[producer].has(SAPPER): in_bot_lists.append(producer)
+	runner.check(in_bot_lists == ["frc_barracks"], "SP5 only the frc bot trains the Sapper (P25 step 4): it is in the frc barracks' units_for list and no other, got %s" % [in_bot_lists])
 	return true
 
 func test_pack_spends_only_what_the_target_needs(runner) -> bool:
