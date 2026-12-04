@@ -33,6 +33,7 @@ const FLEE_STEP: float = 0.5
 const HOLD_LAPSE: int = 1800
 const SEEN_TICKS: int = 5400
 const ANTI_TURNS: int = 3
+const SHIFT_FLOOR_UNITS: int = 4
 const BOT_META := &"skirmish_bot"
 const BOT_TEAM_META := &"skirmish_bot_team"
 const MAP_PATH := "res://data/maps/skirmish.json"
@@ -328,19 +329,25 @@ static func _turn_kinds(ctx: Dictionary, building: Dictionary, bot: Dictionary) 
 	var turn: Array = units.filter(func(kind: String) -> bool: return anti_infantry(kind) == anti_turn)
 	return turn if not turn.is_empty() else units
 
-# Enemy army units the bot has had in sight, by id, each worth SEEN_TICKS after its last sighting.
+# Enemy army units the bot has had in sight, by id: each counts for SEEN_TICKS after its last sighting, and is dropped sooner once the bot sees its last spot without it.
 static func _remember(ctx: Dictionary, state: Dictionary, bot: Dictionary) -> void:
 	var seen: Dictionary = bot.get_or_add("seen_army", {})
+	var in_sight := {}
 	for unit: Dictionary in state.entities:
-		if _hostile(ctx, unit.owner) and _is_army(unit.kind): seen[unit.id] = {"kind": unit.kind, "tick": ctx.tick}
+		if not _hostile(ctx, unit.owner) or not _is_army(unit.kind) or unit.has("container_id"): continue
+		in_sight[unit.id] = true
+		seen[unit.id] = {"kind": unit.kind, "tick": ctx.tick, "cell": Vector2i(floori(unit.position[0]), floori(unit.position[1]))}
 	for id: int in seen.keys():
-		if ctx.tick - seen[id].tick >= SEEN_TICKS: seen.erase(id)
+		if ctx.tick - seen[id].tick >= SEEN_TICKS or (not in_sight.has(id) and _cell_lit(ctx, state, seen[id].cell)): seen.erase(id)
 	var infantry: int = 0
 	var total: int = 0
 	for row: Dictionary in seen.values():
 		total += unit_cost(row.kind)
 		if Registry.kind(row.kind).get("class", "") == "infantry": infantry += unit_cost(row.kind)
-	ctx.infantry_army = infantry * 2 > total
+	ctx.infantry_army = infantry * 2 > total and total >= SHIFT_FLOOR_UNITS * faction_unit_cost(_faction(state, ctx.player))
+
+static func _cell_lit(ctx: Dictionary, state: Dictionary, cell: Vector2i) -> bool:
+	return not state.has("fog") or state.fog[cell.y * int(_map_of(ctx.sim).size[0]) + cell.x] == 1
 
 static func _collector_kind(row: Dictionary) -> String:
 	if not row.receives_supply: return ""
@@ -590,7 +597,7 @@ static func _form(ctx: Dictionary, state: Dictionary, bot: Dictionary, mine: Dic
 	var share: int = maxi(target / live.size(), target - _cost_sum(mates))
 	@warning_ignore("integer_division")
 	var limit: int = maxi(WAVE0_UNITS / live.size(), WAVE0_UNITS - mates.size()) if clock.wave == 0 else ready.size()
-	var take: Array = _take(ready, mine, share, limit, ctx.infantry_army)
+	var take: Array = _take(ready, mine, share, limit, ctx.infantry_army and clock.wave > 0)
 	if not take.is_empty():
 		var order: Dictionary = _search_order(take, search) if search != null else {"type": "attack", "entity_ids": take, "target_id": objective, "group_speed": true}
 		if not _send(ctx, order): return
@@ -728,7 +735,7 @@ static func _add_to_wave(ctx: Dictionary, state: Dictionary, bot: Dictionary, mi
 	var share: int = maxi(clock.left_cost / remaining, clock.left_cost - _cost_sum(after))
 	@warning_ignore("integer_division")
 	var limit: int = ready.size() if clock.left_units < 0 else maxi(clock.left_units / remaining, clock.left_units - after.size())
-	var take: Array = _take(ready, mine, share, limit, ctx.infantry_army)
+	var take: Array = _take(ready, mine, share, limit, ctx.infantry_army and clock.left_units < 0)
 	if take.is_empty(): return
 	var objective: Variant = _follow(clock, _centre(take, mine), enemies, state.has("fog"))
 	var search: Variant = _search_goal(ctx, state, clock, _mean_rally(ctx, live)) if objective == null else null

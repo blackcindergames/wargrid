@@ -18,7 +18,7 @@ const B: int = 4
 const DUE: int = 1000
 
 func cases() -> Array[Callable]:
-	return [test_bot_collector_quota_per_supply_centre, test_bot_seat_idle_unit_ignores_enemy_beyond_reach, test_no_enemy_building_attack_before_first_wave, test_wave_gaps_90_then_60, test_wave_leaves_when_ready_cost_reaches_target, test_wave_size_counts_unit_cost_not_count, test_unit_cost_is_build_list_mean, test_wave_take_alternates_vehicles_and_infantry, test_wave_take_goes_on_with_the_other_kind_when_one_runs_out, test_wave_stops_at_exact_target, test_wave_capped_by_cost_rest_guards_home, test_wave_zero_takes_at_most_16, test_wave_leaves_at_wait_cap, test_nothing_ready_at_wait_cap_leaves_with_first_ready, test_late_arrival_waits_for_next_wave, test_wave_targets_grow_then_hold_at_32, test_attack_tick_gates_gather, test_released_by_timer_size_wait_cap, test_bot_without_building_launches_no_wave, test_team_bots_leave_within_one_round, test_team_wave_takes_from_every_live_bot, test_team_target_sums_cost_of_live_bots, test_teammate_without_first_decision_not_counted, test_team_waves_share_objective, test_defeated_enemy_with_defence_is_no_victim, test_team_waves_alternate_human_target, test_three_enemies_least_recent_first, test_objective_repicked_once_for_team, test_detouring_wave_returns_to_team_objective, test_lone_bot_is_team_of_one, test_dead_teammate_does_not_hold_clock, test_last_live_joiner_takes_up_to_left, test_rally_units_sent_to_defend_skip_the_join, test_team_forms_on_either_side_of_due, test_released_by_is_first_team_decision, test_dead_teammate_decision_keeps_released_by_timer, test_stale_joiner_does_not_join_the_old_wave, test_repick_skips_a_defeated_players_defence, test_team_share_covers_what_mates_cannot, test_team_share_with_three_bots_does_not_hang_on_joiner_order, test_unhit_wave_ignores_enemy_unit_in_defence_radius, test_hit_wave_takes_best_scored_armed_enemy_within_reach, test_detour_scores_units_and_buildings_together, test_unarmed_enemy_is_never_a_detour, test_detour_is_measured_from_the_hit_units, test_unit_death_counts_as_a_hit, test_hit_without_candidate_carries_on, test_detour_ends_when_target_dies, test_detour_ends_after_calm_without_a_hit, test_detour_is_kept_while_hits_continue, test_objective_dies_during_detour, test_detour_target_dies_the_tick_it_is_chosen, test_two_waves_hit_at_once_detour_separately, test_kiter_is_let_go_then_taken_after_let_go_ticks, test_defence_near_objective_raises_target, test_defence_on_route_raises_target, test_defence_raises_target_by_def_units_times_unit_cost, test_wave_zero_not_raised_by_defence, test_softer_objective_when_target_unmet, test_no_soft_objective_goes_anyway, test_unfinished_defence_not_counted, test_defence_completing_in_the_judging_tick_counts_at_the_next_decision, test_team_waves_follow_the_softer_objective, test_detour_returns_to_the_softer_objective, test_defence_at_exactly_def_reach_counts, test_softer_takes_best_score_not_first_or_nearest, test_retarget_follows_br5_order_not_id, test_route_points_every_8_cells, test_defence_route_starts_at_team_mean_rally, test_br7_data_share_and_lapse, test_br7_hold_starts_at_wave_one, test_br7_barracks_spends_only_the_rest, test_br7_hold_ends_at_the_share, test_br7_hold_lapses_after_hold_lapse_without_income, test_br7_hold_kept_while_income_rises, test_br7_lowest_factory_id_buys, test_br7_rebuild_hold_while_builder_lives, test_br7_rebuild_hold_only_while_short_of_the_price, test_br7_factory_refused_for_another_reason_does_not_hold, test_br7_lapse_clock_sees_income_after_a_buy, test_heavy_building_waits_for_wave_zero, test_lone_bot_first_tank_as_before_heavies, test_factory_class_buys_heavy_every_third, test_factory_waits_for_heavy_pick, test_lone_bot_buys_heavies_after_its_building, test_br8_wave_marches_at_its_slowest_speed, test_br8_detour_goes_uncapped_and_the_return_is_capped, test_bot_line_shows_each_field, test_bot_line_after_launch_counts_exactly, test_bot_line_late_and_gone, test_bot_line_leaves_state_and_memory, test_bot_line_counts_ready_against_guarded_target, test_fight_back_detour_turns_on_a_shooter_after_the_switch_cap, test_fight_back_second_shooter_within_the_cap_keeps_the_target, test_fight_back_shooter_beats_a_nearer_enemy_that_cannot_reach, test_fight_back_shooter_in_fog_is_never_named, test_fight_back_attacker_beats_a_better_scored_enemy_that_is_not_targeting_the_wave, test_fight_back_defence_beats_a_unit_among_attackers, test_fight_back_remembered_hub_is_never_named, test_fight_back_at_the_cap_an_attacker_beats_a_better_scored_armed_enemy, test_fight_back_an_attacker_beyond_detour_reach_is_never_named, test_fight_back_picking_the_objective_again_is_not_a_switch, test_fight_back_the_cap_holds_after_a_calm_detour_ended, test_let_go_chaser_out_of_reach_stops_while_a_longer_range_unit_keeps_firing, test_let_go_without_a_gun_over_the_target_the_chase_goes_on, test_let_go_a_gun_over_the_target_that_shoots_the_chasers_does_not_count, test_let_go_defender_stops_where_the_intruder_walks_past_a_tunnel_hub, test_let_go_a_target_that_holds_still_under_its_hub_is_fought, test_let_go_an_unfinished_hub_covers_nothing, test_let_go_a_third_players_hub_covers_nothing, test_let_go_the_decision_after_returns_the_whole_wave_to_its_objective, test_let_go_target_is_not_taken_again_inside_the_let_go_window, test_let_go_recalled_defenders_do_not_hold_back_the_wave, test_let_go_defender_follows_an_intruder_that_walks_past_nothing, test_let_go_a_remembered_hub_does_not_cover_the_intruder, test_mix_anti_infantry_kinds_come_from_the_weapon_data, test_mix_wave_takes_anti_infantry_first_while_infantry_is_over_half, test_mix_memory_lasts_5400_ticks_after_the_last_sighting, test_mix_unseen_infantry_is_not_counted, test_mix_infantry_share_is_by_cost_and_must_pass_half, test_mix_builders_and_collectors_are_no_army, test_mix_two_of_three_buys_are_anti_infantry_and_the_heavy_keeps_its_turn, test_mix_turns_are_counted_per_building]
+	return [test_bot_collector_quota_per_supply_centre, test_bot_seat_idle_unit_ignores_enemy_beyond_reach, test_no_enemy_building_attack_before_first_wave, test_wave_gaps_90_then_60, test_wave_leaves_when_ready_cost_reaches_target, test_wave_size_counts_unit_cost_not_count, test_unit_cost_is_build_list_mean, test_wave_take_alternates_vehicles_and_infantry, test_wave_take_goes_on_with_the_other_kind_when_one_runs_out, test_wave_stops_at_exact_target, test_wave_capped_by_cost_rest_guards_home, test_wave_zero_takes_at_most_16, test_wave_leaves_at_wait_cap, test_nothing_ready_at_wait_cap_leaves_with_first_ready, test_late_arrival_waits_for_next_wave, test_wave_targets_grow_then_hold_at_32, test_attack_tick_gates_gather, test_released_by_timer_size_wait_cap, test_bot_without_building_launches_no_wave, test_team_bots_leave_within_one_round, test_team_wave_takes_from_every_live_bot, test_team_target_sums_cost_of_live_bots, test_teammate_without_first_decision_not_counted, test_team_waves_share_objective, test_defeated_enemy_with_defence_is_no_victim, test_team_waves_alternate_human_target, test_three_enemies_least_recent_first, test_objective_repicked_once_for_team, test_detouring_wave_returns_to_team_objective, test_lone_bot_is_team_of_one, test_dead_teammate_does_not_hold_clock, test_last_live_joiner_takes_up_to_left, test_rally_units_sent_to_defend_skip_the_join, test_team_forms_on_either_side_of_due, test_released_by_is_first_team_decision, test_dead_teammate_decision_keeps_released_by_timer, test_stale_joiner_does_not_join_the_old_wave, test_repick_skips_a_defeated_players_defence, test_team_share_covers_what_mates_cannot, test_team_share_with_three_bots_does_not_hang_on_joiner_order, test_unhit_wave_ignores_enemy_unit_in_defence_radius, test_hit_wave_takes_best_scored_armed_enemy_within_reach, test_detour_scores_units_and_buildings_together, test_unarmed_enemy_is_never_a_detour, test_detour_is_measured_from_the_hit_units, test_unit_death_counts_as_a_hit, test_hit_without_candidate_carries_on, test_detour_ends_when_target_dies, test_detour_ends_after_calm_without_a_hit, test_detour_is_kept_while_hits_continue, test_objective_dies_during_detour, test_detour_target_dies_the_tick_it_is_chosen, test_two_waves_hit_at_once_detour_separately, test_kiter_is_let_go_then_taken_after_let_go_ticks, test_defence_near_objective_raises_target, test_defence_on_route_raises_target, test_defence_raises_target_by_def_units_times_unit_cost, test_wave_zero_not_raised_by_defence, test_softer_objective_when_target_unmet, test_no_soft_objective_goes_anyway, test_unfinished_defence_not_counted, test_defence_completing_in_the_judging_tick_counts_at_the_next_decision, test_team_waves_follow_the_softer_objective, test_detour_returns_to_the_softer_objective, test_defence_at_exactly_def_reach_counts, test_softer_takes_best_score_not_first_or_nearest, test_retarget_follows_br5_order_not_id, test_route_points_every_8_cells, test_defence_route_starts_at_team_mean_rally, test_br7_data_share_and_lapse, test_br7_hold_starts_at_wave_one, test_br7_barracks_spends_only_the_rest, test_br7_hold_ends_at_the_share, test_br7_hold_lapses_after_hold_lapse_without_income, test_br7_hold_kept_while_income_rises, test_br7_lowest_factory_id_buys, test_br7_rebuild_hold_while_builder_lives, test_br7_rebuild_hold_only_while_short_of_the_price, test_br7_factory_refused_for_another_reason_does_not_hold, test_br7_lapse_clock_sees_income_after_a_buy, test_heavy_building_waits_for_wave_zero, test_lone_bot_first_tank_as_before_heavies, test_factory_class_buys_heavy_every_third, test_factory_waits_for_heavy_pick, test_lone_bot_buys_heavies_after_its_building, test_br8_wave_marches_at_its_slowest_speed, test_br8_detour_goes_uncapped_and_the_return_is_capped, test_bot_line_shows_each_field, test_bot_line_after_launch_counts_exactly, test_bot_line_late_and_gone, test_bot_line_leaves_state_and_memory, test_bot_line_counts_ready_against_guarded_target, test_fight_back_detour_turns_on_a_shooter_after_the_switch_cap, test_fight_back_second_shooter_within_the_cap_keeps_the_target, test_fight_back_shooter_beats_a_nearer_enemy_that_cannot_reach, test_fight_back_shooter_in_fog_is_never_named, test_fight_back_attacker_beats_a_better_scored_enemy_that_is_not_targeting_the_wave, test_fight_back_defence_beats_a_unit_among_attackers, test_fight_back_remembered_hub_is_never_named, test_fight_back_at_the_cap_an_attacker_beats_a_better_scored_armed_enemy, test_fight_back_an_attacker_beyond_detour_reach_is_never_named, test_fight_back_picking_the_objective_again_is_not_a_switch, test_fight_back_the_cap_holds_after_a_calm_detour_ended, test_let_go_chaser_out_of_reach_stops_while_a_longer_range_unit_keeps_firing, test_let_go_without_a_gun_over_the_target_the_chase_goes_on, test_let_go_a_gun_over_the_target_that_shoots_the_chasers_does_not_count, test_let_go_defender_stops_where_the_intruder_walks_past_a_tunnel_hub, test_let_go_a_target_that_holds_still_under_its_hub_is_fought, test_let_go_an_unfinished_hub_covers_nothing, test_let_go_a_third_players_hub_covers_nothing, test_let_go_the_decision_after_returns_the_whole_wave_to_its_objective, test_let_go_target_is_not_taken_again_inside_the_let_go_window, test_let_go_recalled_defenders_do_not_hold_back_the_wave, test_let_go_defender_follows_an_intruder_that_walks_past_nothing, test_let_go_a_remembered_hub_does_not_cover_the_intruder, test_mix_anti_infantry_kinds_come_from_the_weapon_data, test_mix_wave_takes_anti_infantry_first_while_infantry_is_over_half, test_mix_memory_lasts_5400_ticks_after_the_last_sighting, test_mix_foes_that_walk_into_fog_keep_counting, test_mix_foes_that_are_gone_from_a_spot_in_view_are_dropped_at_the_next_decision, test_mix_waits_for_an_army_worth_four_mean_units, test_mix_unseen_infantry_is_not_counted, test_mix_infantry_share_is_by_cost_and_must_pass_half, test_mix_builders_and_collectors_are_no_army, test_mix_two_of_three_buys_are_anti_infantry_and_the_heavy_keeps_its_turn, test_mix_turns_are_counted_per_building, test_mix_wave_zero_keeps_cost_order_and_later_waves_go_anti_infantry_first, test_mix_a_joiner_takes_anti_infantry_first_after_wave_zero, test_mix_a_buy_that_fails_for_credits_does_not_advance_the_turn, test_mix_enemy_passengers_are_no_army]
 
 func _world() -> RefCounted:
 	var sim = Simulation.new([], Vector2i(48, 32))
@@ -2220,7 +2220,7 @@ func test_let_go_a_remembered_hub_does_not_cover_the_intruder(runner) -> bool:
 # P25 step 3, mix shift: the bot counts the army it has seen and, while infantry is over half of it by cost, buys and sends anti-infantry units first.
 const MIX_ANTI: Array[String] = ["china_rifle_infantry", "china_tank", "frc_light_vehicle", "frc_rifle_infantry", "usa_light_vehicle", "usa_rifle_infantry"]
 const MIX_STOCK: Array[String] = ["usa_rifle_infantry", "usa_rocket_infantry", "usa_tank", "usa_light_vehicle"]
-const MIX_FIRST_SIGHT: int = 2
+const MIX_FOES := Vector2(9.5, 8.5)
 
 func _mix_count_anti(kinds: Array) -> int:
 	return kinds.filter(func(kind: String) -> bool: return MIX_ANTI.has(kind)).size()
@@ -2246,67 +2246,145 @@ func test_mix_anti_infantry_kinds_come_from_the_weapon_data(runner) -> bool:
 	runner.check(verdicts == [true, false, false], "P25 mix the verdict follows the weapon, not the kind's name or class, and a blast that hurts tanks as much as men is no anti-infantry weapon, got %s" % [verdicts])
 	return true
 
-# One bot seat with 24 ready units at its rally and the foes' kinds and counts standing at `foe_at`; the foes vanish at tick `vanish`. Returns the launched wave's kinds.
-func _mix_roster(foes: Array, due: int = 0, vanish: int = -1, revealed: bool = true, foe_at: Vector2 = Vector2(12.5, 8.5)) -> Array:
+# One bot seat with ready units at its rally and the foes' kinds and counts standing at `foe_at`. In fog a second builder is the only eye on them.
+func _mix_sim(foes: Array, revealed: bool, foe_at: Vector2, stock_of: Dictionary) -> Dictionary:
 	var sim: RefCounted = Simulation.new([], Vector2i(48, 32))
 	sim.add_player(1, 10000, "human", 11)
 	sim.add_player(SEAT, 0, "human", 12)
 	sim.spawn(SEAT, Vector2(46.5, 28.5), "usa_builder")
 	Economy.add_completed(sim, SEAT, "usa_command_center", Vector2i(40, 26))
 	Economy.add_completed(sim, 1, "usa_command_center", Vector2i(4, 4))
+	var viewer: int = -1
 	if revealed: Economy.reveal(sim)
-	else: sim.spawn(SEAT, Vector2(8.5, 8.5), "usa_builder")
+	else: viewer = sim.spawn(SEAT, MIX_FOES, "usa_builder")
 	var kind_of := {}
-	for kind: String in MIX_STOCK:
-		for id: int in _ready(sim, kind, 6): kind_of[id] = kind
+	for kind: String in stock_of:
+		for id: int in _ready(sim, kind, stock_of[kind]): kind_of[id] = kind
 	var foe_ids: Array = []
 	for foe: Array in foes:
 		foe_ids.append_array(_around(sim, 1, foe_at, foe[0], foe[1]))
+	return {"sim": sim, "kind_of": kind_of, "foe_ids": foe_ids, "viewer": viewer}
+
+func _mix_stock(count: int = 8) -> Dictionary:
+	var stock_of := {}
+	for kind: String in MIX_STOCK: stock_of[kind] = count
+	return stock_of
+
+# Wave 0 leaves at once and what stays behind is removed; the same stock is put back at tick `due` and the second wave's kinds are returned (it leaves at tick 2702 or `due`, whichever is later). The foes vanish in view at tick `vanish`; in fog the bot's only viewer is lost at tick `blind`, which leaves the foes standing unseen.
+func _mix_roster(foes: Array, due: int = 0, vanish: int = -1, revealed: bool = true, foe_at: Vector2 = MIX_FOES, blind: int = -1, stock_of: Dictionary = {}, prep: Callable = Callable()) -> Array:
+	var counts: Dictionary = _mix_stock() if stock_of.is_empty() else stock_of
+	var world: Dictionary = _mix_sim(foes, revealed, foe_at, counts)
+	var sim: RefCounted = world.sim
 	var rec: Dictionary = _log()
-	while rec.launches.is_empty() and sim.tick() < due + 120:
+	var restocked: bool = false
+	var leftovers_gone: bool = false
+	if prep.is_valid(): prep.call(world)
+	var stop: int = maxi(due, sim.tick() + 2702) + 120
+	while rec.launches.size() < 2 and sim.tick() < stop:
 		if sim.tick() == vanish:
-			for id: int in foe_ids: sim.remove_object(id)
-		_play(sim, rec, sim.tick() + 1, due)
-	return [] if rec.launches.is_empty() else rec.launches[0].ids.map(func(id: int) -> String: return kind_of[id])
+			for id: int in world.foe_ids: sim.remove_object(id)
+		if sim.tick() == blind: sim.remove_object(world.viewer)
+		if not rec.launches.is_empty() and not leftovers_gone:
+			leftovers_gone = true
+			for id: int in world.kind_of:
+				if not rec.seen.has(id): sim.remove_object(id)
+		if not restocked and not rec.launches.is_empty() and sim.tick() >= due:
+			restocked = true
+			for kind: String in counts:
+				for id: int in _ready(sim, kind, counts[kind]): world.kind_of[id] = kind
+		_play(sim, rec, sim.tick() + 1, 0)
+	return [] if rec.launches.size() < 2 else rec.launches[1].ids.map(func(id: int) -> String: return world.kind_of[id])
+
+# Ten Riflemen that cannot shoot, so the viewer that watches them lives; the caller clears the test kinds.
+func _mix_unarmed_foes() -> Array:
+	var row: Dictionary = Registry.kind("usa_rifle_infantry").duplicate(true)
+	row.weapon = ""
+	Registry.add_test_kind("x_mix_foe", row)
+	return [["x_mix_foe", 10]]
+
+# The last decision tick at which the seat still saw a foe once its viewer was lost at `blind`.
+func _mix_last_sight(foes: Array, blind: int) -> int:
+	var world: Dictionary = _mix_sim(foes, false, MIX_FOES, _mix_stock())
+	var sim: RefCounted = world.sim
+	var last: int = -1
+	while sim.tick() < blind + 600:
+		if sim.tick() == blind: sim.remove_object(world.viewer)
+		if Skirmish.decides(sim.tick(), SEAT) and sim.bot_state(SEAT).entities.any(func(unit: Dictionary) -> bool: return world.foe_ids.has(unit.id)): last = sim.tick()
+		sim.step()
+	return last
 
 func test_mix_wave_takes_anti_infantry_first_while_infantry_is_over_half(runner) -> bool:
 	var control: Array = _mix_roster([])
-	runner.check(control.size() == 7 and _mix_count_anti(control) == 0 and control.count("usa_tank") == 4, "P25 mix premise: with no foe seen the wave takes the dearest first, 4 tanks and 3 Rocket Troopers, got %s" % [control])
-	var shifted: Array = _mix_roster([["usa_rifle_infantry", 6]])
-	runner.check(shifted.count("usa_light_vehicle") == 5 and shifted.count("usa_rifle_infantry") == 4 and shifted.size() == 9, "P25 mix seen infantry: the wave takes anti-infantry first, still alternating vehicle and infantry (5 Scout Cars, 4 Riflemen reach 4,248), got %s" % [shifted])
+	runner.check(control.size() == 11 and _mix_count_anti(control) == 0 and control.count("usa_tank") == 6, "P25 mix premise: with no foe seen wave 1 takes the dearest first, 6 tanks and 5 Rocket Troopers, got %s" % [control])
+	var shifted: Array = _mix_roster([["usa_rifle_infantry", 10]])
+	runner.check(shifted.count("usa_light_vehicle") == 7 and shifted.count("usa_rifle_infantry") == 7 and shifted.size() == 14, "P25 mix seen infantry: wave 1 takes anti-infantry first, still alternating vehicle and infantry (7 Scout Cars, 7 Riflemen reach 6,475), got %s" % [shifted])
 	return true
 
 func test_mix_memory_lasts_5400_ticks_after_the_last_sighting(runner) -> bool:
-	var first: int = MIX_FIRST_SIGHT
-	var held: Array = _mix_roster([["usa_rifle_infantry", 6]], first + Skirmish.SEEN_TICKS - Skirmish.DECISION_TICKS, first + 1)
-	var lapsed: Array = _mix_roster([["usa_rifle_infantry", 6]], first + Skirmish.SEEN_TICKS, first + 1)
-	runner.check(_mix_count_anti(held) == held.size() and not held.is_empty(), "P25 mix a unit seen at tick %d still counts at the decision 5,370 ticks later, got %s" % [first, held])
-	runner.check(_mix_count_anti(lapsed) == 0 and not lapsed.is_empty(), "P25 mix and no longer 5,400 ticks after it was last seen, got %s" % [lapsed])
-	var last: int = 2972
-	var again: Array = _mix_roster([["usa_rifle_infantry", 6]], last + Skirmish.SEEN_TICKS - Skirmish.DECISION_TICKS, last + 30)
-	var again_lapsed: Array = _mix_roster([["usa_rifle_infantry", 6]], last + Skirmish.SEEN_TICKS, last + 30)
-	runner.check(_mix_count_anti(again) == again.size() and not again.is_empty() and _mix_count_anti(again_lapsed) == 0 and not again_lapsed.is_empty(), "P25 mix the clock restarts at every sighting: foes in view until tick %d count 5,370 ticks later and not 5,400, got %s and %s" % [last, again, again_lapsed])
+	runner.check(Skirmish.SEEN_TICKS == 5400, "P25 mix a seen unit counts for 5,400 ticks (3 minutes), got %d" % [Skirmish.SEEN_TICKS])
+	var foes: Array = _mix_unarmed_foes()
+	for blind: int in [3, 2972]:
+		var last: int = _mix_last_sight(foes, blind)
+		var held: Array = _mix_roster(foes, last + 5370, -1, false, MIX_FOES, blind)
+		var lapsed: Array = _mix_roster(foes, last + 5400, -1, false, MIX_FOES, blind)
+		runner.check(last >= blind and _mix_count_anti(held) == held.size() and not held.is_empty(), "P25 mix foes last seen at tick %d (the viewer lost at %d) still count at the decision 5,370 ticks later, got %s" % [last, blind, held])
+		runner.check(_mix_count_anti(lapsed) == 0 and not lapsed.is_empty(), "P25 mix and no longer 5,400 ticks after they were last seen, got %s" % [lapsed])
+	Registry.clear_test_kinds()
+	return true
+
+func test_mix_foes_that_walk_into_fog_keep_counting(runner) -> bool:
+	var foes: Array = _mix_unarmed_foes()
+	var last: int = _mix_last_sight(foes, 100)
+	var gone: Array = _mix_roster(foes, 0, -1, false, MIX_FOES, 100)
+	Registry.clear_test_kinds()
+	runner.check(last >= 100 and last < 400 and not gone.is_empty() and _mix_count_anti(gone) == gone.size(), "P25 mix foes the bot lost to fog (last seen at tick %d) still count at the decision at tick 2702, got %s" % [last, gone])
+	return true
+
+func test_mix_foes_that_are_gone_from_a_spot_in_view_are_dropped_at_the_next_decision(runner) -> bool:
+	for revealed: bool in [true, false]:
+		var foes: Array = _mix_unarmed_foes()
+		var kept: Array = _mix_roster(foes, 0, -1, revealed)
+		var dropped: Array = _mix_roster(foes, 0, 2700, revealed)
+		Registry.clear_test_kinds()
+		runner.check(not kept.is_empty() and _mix_count_anti(kept) == kept.size(), "P25 mix control (revealed %s): foes still standing in view keep the shift on, got %s" % [revealed, kept])
+		runner.check(not dropped.is_empty() and _mix_count_anti(dropped) == 0, "P25 mix (revealed %s) foes killed in view at tick 2700 are dropped at the decision at tick 2702, got %s" % [revealed, dropped])
+	return true
+
+func test_mix_waits_for_an_army_worth_four_mean_units(runner) -> bool:
+	var floor_cost: int = 4 * Skirmish.faction_unit_cost("usa")
+	for entry: Array in [["x_floor_under", floor_cost - 1], ["x_floor_at", floor_cost]]:
+		var row: Dictionary = Registry.kind("usa_rifle_infantry").duplicate(true)
+		row.cost = entry[1]
+		Registry.add_test_kind(entry[0], row)
+	var under: Array = _mix_roster([["x_floor_under", 1]])
+	var at: Array = _mix_roster([["x_floor_at", 1]])
+	Registry.clear_test_kinds()
+	runner.check(not under.is_empty() and _mix_count_anti(under) == 0, "P25 mix one foe just under 4 x 531 = 2,124 does not turn the shift on, got %s" % [under])
+	runner.check(not at.is_empty() and _mix_count_anti(at) == at.size(), "P25 mix one foe worth exactly 2,124 does, got %s" % [at])
+	var nine: Array = _mix_roster([["usa_rifle_infantry", 9]])
+	var ten: Array = _mix_roster([["usa_rifle_infantry", 10]])
+	runner.check(_mix_count_anti(nine) == 0 and _mix_count_anti(ten) == ten.size() and not nine.is_empty() and not ten.is_empty(), "P25 mix nine Riflemen (2,025) stay under the floor, ten (2,250) are over it, got %s and %s" % [nine, ten])
 	return true
 
 func test_mix_unseen_infantry_is_not_counted(runner) -> bool:
-	var seen: Array = _mix_roster([["usa_rifle_infantry", 6]], 0, -1, false)
+	var seen: Array = _mix_roster([["usa_rifle_infantry", 10]], 0, -1, false)
 	runner.check(_mix_count_anti(seen) == seen.size() and not seen.is_empty(), "P25 mix control: infantry in the bot's sight counts under fog, got %s" % [seen])
-	var hidden: Array = _mix_roster([["usa_rifle_infantry", 6]], 0, -1, false, Vector2(4.5, 26.5))
+	var hidden: Array = _mix_roster([["usa_rifle_infantry", 10]], 0, -1, false, Vector2(4.5, 26.5))
 	runner.check(not hidden.is_empty() and _mix_count_anti(hidden) == 0, "P25 mix infantry the bot never saw does not count, got %s" % [hidden])
 	return true
 
 func test_mix_infantry_share_is_by_cost_and_must_pass_half(runner) -> bool:
-	var half: Array = _mix_roster([["usa_rifle_infantry", 4], ["usa_tank", 1]])
-	var over: Array = _mix_roster([["usa_rifle_infantry", 5], ["usa_tank", 1]])
-	runner.check(not half.is_empty() and _mix_count_anti(half) == 0, "P25 mix infantry exactly half of the seen cost (900 of 1,800) is not more than half, got %s" % [half])
-	runner.check(not over.is_empty() and _mix_count_anti(over) == over.size(), "P25 mix infantry just over half (1,125 of 2,025) turns the shift on, got %s" % [over])
-	var many: Array = _mix_roster([["usa_rifle_infantry", 6], ["usa_tank", 2]])
-	runner.check(not many.is_empty() and _mix_count_anti(many) == 0, "P25 mix the share is cost, not head count: 6 of 8 units but 1,350 of 3,150, got %s" % [many])
+	var half: Array = _mix_roster([["usa_rifle_infantry", 8], ["usa_tank", 2]])
+	var over: Array = _mix_roster([["usa_rifle_infantry", 9], ["usa_tank", 2]])
+	runner.check(not half.is_empty() and _mix_count_anti(half) == 0, "P25 mix infantry exactly half of the seen cost (1,800 of 3,600) is not more than half, got %s" % [half])
+	runner.check(not over.is_empty() and _mix_count_anti(over) == over.size(), "P25 mix infantry just over half (2,025 of 3,825) turns the shift on, got %s" % [over])
+	var many: Array = _mix_roster([["usa_rifle_infantry", 12], ["usa_tank", 4]])
+	runner.check(not many.is_empty() and _mix_count_anti(many) == 0, "P25 mix the share is cost, not head count: 12 of 16 units but 2,700 of 6,300, got %s" % [many])
 	return true
 
 func test_mix_builders_and_collectors_are_no_army(runner) -> bool:
-	var roster: Array = _mix_roster([["usa_rifle_infantry", 1], ["usa_builder", 1], ["usa_collector", 2]])
-	runner.check(not roster.is_empty() and _mix_count_anti(roster) == roster.size(), "P25 mix a Bulldozer and two Supply Helicopters do not dilute the seen army: one Rifleman is all infantry, got %s" % [roster])
+	var roster: Array = _mix_roster([["usa_rifle_infantry", 10], ["usa_builder", 2], ["usa_collector", 2]])
+	runner.check(not roster.is_empty() and _mix_count_anti(roster) == roster.size(), "P25 mix two Bulldozers and two Supply Helicopters (4,400) do not dilute the seen army: ten Riflemen are all of it, got %s" % [roster])
 	return true
 
 # Everything the seat bought, per building id, over `ticks` decisions' worth of game time; seat 1 stands `foes` of `kind`.
@@ -2330,7 +2408,7 @@ func _mix_row(run: Dictionary, building: String, count: int = 6) -> Array:
 
 func test_mix_two_of_three_buys_are_anti_infantry_and_the_heavy_keeps_its_turn(runner) -> bool:
 	var control: Dictionary = _mix_buys(HEAVY_BASE, [], 4000)
-	var shifted: Dictionary = _mix_buys(HEAVY_BASE, [["usa_rifle_infantry", 6]], 4000)
+	var shifted: Dictionary = _mix_buys(HEAVY_BASE, [["usa_rifle_infantry", 10]], 4000)
 	runner.check(_mix_row(control, "usa_barracks") == ["usa_rifle_infantry", "usa_rocket_infantry", "usa_rifle_infantry", "usa_rocket_infantry", "usa_rifle_infantry", "usa_rocket_infantry"], "P25 mix control: with no infantry seen the barracks buys its least-owned kind in turn, got %s" % [_mix_row(control, "usa_barracks")])
 	runner.check(_mix_row(shifted, "usa_barracks") == ["usa_rifle_infantry", "usa_rifle_infantry", "usa_rocket_infantry", "usa_rifle_infantry", "usa_rifle_infantry", "usa_rocket_infantry"], "P25 mix while infantry is over half, two barracks buys in three are anti-infantry, got %s" % [_mix_row(shifted, "usa_barracks")])
 	runner.check(_mix_row(shifted, "usa_factory", 4) == ["usa_light_vehicle", "usa_light_vehicle", "usa_tank", "usa_light_vehicle"], "P25 mix the line factory follows the same two in three, got %s" % [_mix_row(shifted, "usa_factory", 4)])
@@ -2341,7 +2419,7 @@ func test_mix_turns_are_counted_per_building(runner) -> bool:
 	var base := ["usa_power_plant", "usa_supply_center", "usa_barracks"]
 	var sim: RefCounted = _br7(20000, base, 0, true)
 	stock(sim, SEAT, "usa_collector", 3)
-	stock(sim, 1, "usa_rifle_infantry", 6)
+	stock(sim, 1, "usa_rifle_infantry", 10)
 	var first: int = sim.snapshot().buildings.filter(func(building: Dictionary) -> bool: return building.owner == SEAT and building.kind == "usa_barracks")[0].id
 	var second: int = Economy.add_completed(sim, SEAT, "usa_barracks", MapData.slot(sim.map_data(), SEAT, "usa_barracks") + Vector2i(-4, 0))
 	var rally: Vector2 = Vector2(MapData.start_cell(sim.map_data(), SEAT)) + Vector2(0.5, 3.5)
@@ -2354,4 +2432,99 @@ func test_mix_turns_are_counted_per_building(runner) -> bool:
 		sim.step()
 	var expected: Array = ["usa_rifle_infantry", "usa_rifle_infantry", "usa_rocket_infantry"]
 	runner.check(bought.get(first, []).slice(0, 3) == expected and bought.get(second, []).slice(0, 3) == expected, "P25 mix each barracks counts its own buys: both go anti, anti, other, got %s" % [bought])
+	return true
+
+func _mix_stock_in(sim: RefCounted, seat: int, counts: Dictionary, kind_of: Dictionary) -> void:
+	for kind: String in counts:
+		for id: int in stock(sim, seat, kind, counts[kind]): kind_of[id] = kind
+
+func _mix_kinds(row: Dictionary, kind_of: Dictionary) -> Array:
+	return row.ids.map(func(id: int) -> String: return kind_of[id])
+
+# Seat A of a two-seat team against ten Riflemen (or none): wave 0 and wave 1 from the same stock, B holds nothing.
+func _mix_cap_run(foes: bool) -> Array:
+	var sim: RefCounted = _crown()
+	if foes: stock(sim, 1, "usa_rifle_infantry", 10)
+	var kind_of := {}
+	var rec: Dictionary = _log()
+	var counts := {"usa_tank": 6, "usa_light_vehicle": 6, "usa_rocket_infantry": 6, "usa_rifle_infantry": 20}
+	_mix_stock_in(sim, A, counts, kind_of)
+	_both(sim, rec, DUE + 2 * Skirmish.DECISION_TICKS)
+	if _of(rec, A).is_empty(): return []
+	var first: int = _of(rec, A)[0].tick
+	_mix_stock_in(sim, A, counts, kind_of)
+	_both(sim, rec, first + 2700 + 2 * Skirmish.DECISION_TICKS)
+	return [] if _of(rec, A).size() < 2 else [_mix_kinds(_of(rec, A)[0], kind_of), _mix_kinds(_of(rec, A)[1], kind_of)]
+
+func test_mix_wave_zero_keeps_cost_order_and_later_waves_go_anti_infantry_first(runner) -> bool:
+	var control: Array = _mix_cap_run(false)
+	var shifted: Array = _mix_cap_run(true)
+	runner.check(control.size() == 2 and shifted.size() == 2, "P25 mix premise: both runs launch two waves, got %s and %s" % [control.size(), shifted.size()])
+	if control.size() < 2 or shifted.size() < 2: return true
+	var target: int = Skirmish.WAVE_SIZES[0] * 2 * Skirmish.faction_unit_cost("usa")
+	var cost: int = control[0].map(Skirmish.unit_cost).reduce(func(sum: int, value: int) -> int: return sum + value, 0)
+	runner.check(control[0].size() <= 16 and cost >= target, "P25 mix premise: within the 16-unit cap the cost order reaches the team target %d, got %d over %d units" % [target, cost, control[0].size()])
+	runner.check(shifted[0] == control[0], "P25 mix wave 0 keeps the cost order whatever the bot has seen (anti-infantry first would stop at the cap short of the target), got %s" % [shifted[0]])
+	runner.check(_mix_count_anti(shifted[1]) > _mix_count_anti(control[1]) and shifted[1].count("usa_light_vehicle") > control[1].count("usa_light_vehicle"), "P25 mix wave 1 takes anti-infantry first, got %s against %s without foes" % [shifted[1], control[1]])
+	return true
+
+# B joins A's wave 0 and then wave 1; returns the kinds B sends in each.
+func _mix_joiner_run(foes: bool) -> Array:
+	var sim: RefCounted = _crown()
+	if foes: stock(sim, 1, "usa_rifle_infantry", 10)
+	var kind_of := {}
+	var rec: Dictionary = _log()
+	var mixed := {"usa_light_vehicle": 4, "usa_tank": 4, "usa_rifle_infantry": 4, "usa_rocket_infantry": 4}
+	_mix_stock_in(sim, A, {"usa_tank": 10}, kind_of)
+	_mix_stock_in(sim, B, mixed, kind_of)
+	_both(sim, rec, DUE + 3 * Skirmish.DECISION_TICKS)
+	if _of(rec, A).is_empty() or _of(rec, B).is_empty(): return []
+	for id: int in kind_of:
+		if not rec.seen.has(id): sim.remove_object(id)
+	_mix_stock_in(sim, A, {"usa_tank": 20}, kind_of)
+	_mix_stock_in(sim, B, mixed, kind_of)
+	_both(sim, rec, _of(rec, A)[0].tick + 2700 + 3 * Skirmish.DECISION_TICKS)
+	return [] if _of(rec, B).size() < 2 else [_mix_kinds(_of(rec, B)[0], kind_of), _mix_kinds(_of(rec, B)[1], kind_of)]
+
+func test_mix_a_joiner_takes_anti_infantry_first_after_wave_zero(runner) -> bool:
+	var control: Array = _mix_joiner_run(false)
+	var shifted: Array = _mix_joiner_run(true)
+	runner.check(control.size() == 2 and shifted.size() == 2, "P25 mix premise: B joins A's wave 0 and wave 1 in both runs, got %s and %s" % [control, shifted])
+	if control.size() < 2 or shifted.size() < 2: return true
+	runner.check(shifted[0] == control[0] and _mix_count_anti(control[0]) < control[0].size(), "P25 mix a joiner of wave 0 keeps the cost order, got %s" % [shifted[0]])
+	runner.check(shifted[1].count("usa_light_vehicle") == 4 and shifted[1].count("usa_rifle_infantry") == 4 and control[1].count("usa_light_vehicle") < 4, "P25 mix a joiner of wave 1 sends all its Scout Cars and Riflemen before its tanks and Rocket Troopers, got %s against %s" % [shifted[1], control[1]])
+	return true
+
+func test_mix_a_buy_that_fails_for_credits_does_not_advance_the_turn(runner) -> bool:
+	var sim: RefCounted = _br7(1400, ["usa_power_plant", "usa_supply_center", "usa_barracks"], 0, true)
+	stock(sim, SEAT, "usa_collector", 2)
+	stock(sim, 1, "usa_rifle_infantry", 10)
+	var first: int = Skirmish.next_decision(-1, SEAT)
+	while sim.tick() < first: sim.step()
+	var bought: Array = _decide_br7(sim)
+	var barracks_tries: int = 1
+	while sim.tick() < first + Skirmish.DECISION_TICKS:
+		sim.step()
+		if Skirmish.decides(sim.tick(), SEAT):
+			bought.append_array(_decide_br7(sim))
+			barracks_tries += 1
+	var order: Dictionary = _queue_head(sim, "usa_supply_center")
+	stock(sim, SEAT, "usa_collector", 1)
+	var cancel: Dictionary = sim.issue_command({"type": "cancel_production", "building_id": order.get("building_id", -1), "production_id": order.get("production_id", -1), "tick": sim.tick(), "player": SEAT, "sequence": sim.last_sequence(SEAT) + 1})
+	runner.check(bought == ["usa_collector"] and barracks_tries == 2 and cancel.ok, "P25 mix premise: the collector eats the credits so the barracks fails two decisions in a row, then the refund pays, got %s, %d, %s" % [bought, barracks_tries, cancel])
+	var next: Array = []
+	while next.is_empty() and sim.tick() < first + 6 * Skirmish.DECISION_TICKS:
+		sim.step()
+		if Skirmish.decides(sim.tick(), SEAT): next = _decide_br7(sim)
+	runner.check(next == ["usa_rifle_infantry"], "P25 mix failed buys do not count: the first paid barracks buy is turn zero, an anti-infantry Rifleman, got %s" % [next])
+	return true
+
+func test_mix_enemy_passengers_are_no_army(runner) -> bool:
+	var seen := {"premise": false}
+	var load_up: Callable = func(world: Dictionary) -> void:
+		for i in range(10): Economy.load_unit(runner, world.sim, world.foe_ids[2 + i], world.foe_ids[floori(i / 5.0)])
+		seen.premise = world.sim.bot_state(SEAT).entities.filter(func(unit: Dictionary) -> bool: return unit.has("container_id")).size() == 10
+	var roster: Array = _mix_roster([["usa_light_vehicle", 2], ["usa_rifle_infantry", 10]], 0, -1, true, MIX_FOES, -1, {}, load_up)
+	runner.check(seen.premise, "P25 mix premise: with the fog off the seat's state lists the ten loaded Riflemen as rows with a container")
+	runner.check(not roster.is_empty() and _mix_count_anti(roster) == 0, "P25 mix Riflemen riding in two enemy Scout Cars are no seen army (the cars alone are 1,400, under the floor), got %s" % [roster])
 	return true

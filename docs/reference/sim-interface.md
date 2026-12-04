@@ -126,6 +126,10 @@ Status: describes the code at e3a4b2b plus the view rows change, task 2 (2026-11
 - `occupied_cells() -> Dictionary`: called only inside the folder (`containers.gd`, `production.gd`); `spawn` uses it. `simulation.gd`
 - `Skirmish.issue_opponent(sim, player = 2, attack_tick = FIRST_WAVE_TICK)`: runs that bot seat's decision when `decides(sim.tick(), player)`; tests call it before each `step`. `skirmish.gd`
 - `Skirmish.decides(tick, player) -> bool`: true on the ticks (every `DECISION_TICKS`, offset by seat) at which a bot seat decides. `skirmish.gd`
+- `Skirmish.anti_infantry(kind) -> bool`: true when the kind's weapon does full damage to `human` armour and less to `tank` armour (the bot's counter to a seen infantry army). `skirmish.gd`
+- `Skirmish.SEEN_TICKS` (5400): how long the bot counts an enemy army unit after it last saw it. `skirmish.gd`
+- `Skirmish.unit_cost(kind) -> int`, `Skirmish.faction_unit_cost(faction) -> int`: price of one unit (a quantity order divided out) and the mean over what a faction's bot builds before wave 0; the mix shift turns on at four times the latter. `skirmish.gd`
+- `Skirmish.WAVE_SIZES`: wave target in mean units per bot, by wave number. `skirmish.gd`
 - `Skirmish.team_memory(sim, team) -> Dictionary`: a copy of the team's wave clock (`wave`, `due`, `prev`, `released_by`, `launched_at`, `objective`, `attacked_at`, `left_cost`, `left_units`, `joiners`); not in the snapshot, never hashed (bot memory stays out of the snapshot on purpose). `skirmish.gd`
 
 ## Not interface
