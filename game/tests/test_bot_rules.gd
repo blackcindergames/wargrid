@@ -2,6 +2,7 @@
 extends RefCounted
 
 const Skirmish = preload("res://scripts/simulation/skirmish.gd")
+const Combat = preload("res://scripts/simulation/combat.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Simulation = preload("res://scripts/simulation/simulation.gd")
 const Economy = preload("res://tests/economy_fixture.gd")
@@ -1683,9 +1684,9 @@ func _spread(sim: RefCounted, ids: Array, building: int) -> Vector2:
 	var gaps: Array = ids.map(func(id: int) -> float: return _where(sim, id).distance_to(at))
 	return Vector2(gaps.min(), gaps.max())
 
-# The detour pick by score alone, before any shooter rule.
-func _scored(sim: RefCounted, at: Vector2, ids: Array) -> Variant:
-	return Skirmish._best(at, ids.map(func(id: int) -> Dictionary: return Economy.object(sim, id)))
+# Distance the detour score counts: to a unit, or to the nearest cell of a building.
+func _gap(sim: RefCounted, at: Vector2, id: int) -> float:
+	return sqrt(Combat.distance_squared(at, Economy.object(sim, id)))
 
 # A hurt wave detouring onto an enemy tank that stands 8 cells off and is kept alive.
 func _held_detour(sim: RefCounted, rec: Dictionary) -> Dictionary:
@@ -1725,7 +1726,8 @@ func test_fight_back_second_shooter_within_the_cap_keeps_the_target(runner) -> b
 	var switched: Array = _orders_at(rec, switch_at)
 	runner.check(switched.size() == 1 and switched[0].target == first_hub, "P25b premise: the wave switched to the first Tunnel Hub, got %s" % [switched])
 	var second: int = _hub(sim, _mean(sim, scene.ids))
-	runner.check(_scored(sim, _mean(sim, scene.ids), [first_hub, second]) == second, "P25b premise: the second hub outscores the first from the wave's centre (it has the higher id, so a tie cannot pick it)")
+	var centre: Vector2 = _mean(sim, scene.ids)
+	runner.check(_gap(sim, centre, second) < 4.0 and _gap(sim, centre, first_hub) >= 4.0, "P25b premise: from the wave's centre the second hub is in a nearer score band (under 4 cells) than the first (4 or more), got %.2f and %.2f" % [_gap(sim, centre, second), _gap(sim, centre, first_hub)])
 	var shots: int = _hold(sim, rec, switch_at + SWITCH_CAP - Skirmish.DECISION_TICKS, [scene.tank, first_hub, second], [first_hub, second])
 	runner.check(shots > 0, "P25b premise: the Tunnel Hubs shoot the wave, got %d shots" % shots)
 	runner.check(_orders_after(rec, switch_at).is_empty(), "P25b a second, better-scored shooter's hit within %d ticks of the switch leaves the order on the current target, got %s" % [SWITCH_CAP, _orders_after(rec, switch_at)])
@@ -1739,13 +1741,14 @@ func test_fight_back_shooter_beats_a_nearer_enemy_that_cannot_reach(runner) -> b
 	var launch: Dictionary = rec.launches[0]
 	var hurt: Vector2 = _wound(sim, [ids])[0]
 	var near: int = _foe(sim, "usa_light_vehicle", hurt + Vector2(0, -7.6))
-	var shooter: int = Economy.add_completed(sim, 1, "usa_defence", Vector2i(floori(hurt.x), floori(hurt.y + 9.4)))
+	var shooter: int = Economy.add_completed(sim, 1, "usa_defence", Vector2i(floori(hurt.x), floori(hurt.y + 10.4)))
 	var first: int = launch.tick + Skirmish.DECISION_TICKS
 	_run_to(sim, rec, first)
 	var from_near: float = _where(sim, ids[0]).distance_to(_where(sim, near))
 	var from_shooter: float = _spread(sim, [ids[0]], shooter).x
-	runner.check(near >= 0 and shooter >= 0 and from_near > 7.3 and from_near < 8.2 and from_shooter > 8.8 and from_shooter < 10.0, "P25c premise: the scout car stands 7.3 to 8.2 cells off the hurt tank (its weapon reaches 6), the battery 8.8 to 10 (its weapon reaches 9), got %.2f and %.2f" % [from_near, from_shooter])
-	runner.check(_scored(sim, _where(sim, ids[0]), [shooter, near]) == near, "P25c premise: today's score picks the scout car, so the test is red for the rule and not the geometry")
+	runner.check(near >= 0 and shooter >= 0 and from_near > 7.3 and from_near < 8.2 and from_shooter > 9.7 and from_shooter < 10.3, "P25c premise: the scout car stands 7.3 to 8.2 cells off the hurt tank (its weapon reaches 6), the battery 9.7 to 10.3 (in reach only edge to edge), got %.2f and %.2f" % [from_near, from_shooter])
+	var at: Vector2 = _where(sim, ids[0])
+	runner.check(_gap(sim, at, near) >= 4.0 and _gap(sim, at, near) < 8.0 and _gap(sim, at, shooter) >= 8.0 and _gap(sim, at, shooter) < 12.0 and near < shooter, "P25c premise: today's score ties car (28 - 1) and battery (29 - 2) at 27 and the car wins on its lower id, so the test is red for the rule, got %.2f and %.2f" % [_gap(sim, at, near), _gap(sim, at, shooter)])
 	var order: Array = _orders_at(rec, first)
 	runner.check(order.size() == 1 and order[0].target == shooter and order[0].ids == ids, "P25c a hit wave takes the armed enemy whose weapon reaches the hurt unit, not the nearer scout car whose weapon reaches none, got %s" % [order])
 	return true
