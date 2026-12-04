@@ -932,52 +932,114 @@ static func _defend(ctx: Dictionary, state: Dictionary, buildings: Array) -> Dic
 		bot.chase.merge(_positions([target], intruders))
 	return sent
 
-# An idle Sapper is sent at the seen enemy whose blast pays most, when that is at least twice its cost; it stays out of waves and of _defend.
+# An idle Sapper goes at the seen enemy whose blast pays most, at most one Sapper per target; one whose target left the strike area, and one with nothing to do, walks back to the rally.
+# Sappers stay out of waves and of _defend. shortcut: one Sapper kind exists, so the first one's weapon and size stand for all, upgrade when a second kind is added.
 static func _sap(ctx: Dictionary, state: Dictionary, buildings: Array) -> void:
-	var sappers: Array = state.entities.filter(func(unit: Dictionary) -> bool: return unit.owner == ctx.player and _is_sapper(unit.kind) and _idle(unit))
+	var sappers: Array = state.entities.filter(func(unit: Dictionary) -> bool: return unit.owner == ctx.player and _is_sapper(unit.kind) and unit.combat != null)
 	if sappers.is_empty(): return
 	var mine: Dictionary = _own_units(ctx, state)
 	var waving: Dictionary = _waving(_bot(ctx.sim, ctx.player))
 	var wave_units: Array = waving.keys().filter(func(id: int) -> bool: return mine.has(id)).map(func(id: int) -> Dictionary: return mine[id])
 	var seen: Array = _enemies(ctx, state).filter(func(enemy: Dictionary) -> bool: return not enemy.has("ghost"))
-	var targets: Array = seen.filter(func(enemy: Dictionary) -> bool: return _in_sap_area(enemy, wave_units, buildings))
+	var area: Array[int] = []
+	for index: int in seen.size():
+		if _in_sap_area(seen[index], wave_units, buildings): area.append(index)
+	var claimed := {}
+	var idle: Array = []
+	var walk: Array = []
 	for sapper: Dictionary in sappers:
-		var pick: Variant = _blast_pick(sapper, targets, seen)
-		if pick != null: _send(ctx, {"type": "attack", "entity_ids": [sapper.id], "target_id": pick})
+		if _idle(sapper): idle.append(sapper)
+		elif sapper.combat.mode == "attack" and sapper.combat.target_id != null:
+			if area.any(func(index: int) -> bool: return seen[index].id == sapper.combat.target_id): claimed[sapper.combat.target_id] = true
+			else: walk.append(sapper.id)
+	var rally: Vector2 = _rally(ctx.sim, ctx.player)
+	if not idle.is_empty():
+		var field: Dictionary = _blast_field(ctx, state, seen, idle[0].kind)
+		for sapper: Dictionary in idle:
+			var pick: int = _blast_pick(sapper, seen, area, field, claimed)
+			if pick >= 0 and _send(ctx, {"type": "attack", "entity_ids": [sapper.id], "target_id": seen[pick].id}): claimed[seen[pick].id] = true
+			elif not _at_rally(sapper.position, rally): walk.append(sapper.id)
+	if not walk.is_empty(): _send(ctx, {"type": "move", "entity_ids": walk, "target": [rally.x, rally.y]})
 
 static func _in_sap_area(enemy: Dictionary, wave_units: Array, buildings: Array) -> bool:
 	if wave_units.any(func(unit: Dictionary) -> bool: return _reach_squared(unit.position[0], unit.position[1], enemy) <= DETOUR_REACH * DETOUR_REACH): return true
-	var at: Vector2 = _anchor(enemy)
-	return buildings.any(func(building: Dictionary) -> bool: return Combat.distance_squared(at, building) <= DEFENCE_RADIUS * DEFENCE_RADIUS)
+	var box: Array = _box(enemy)
+	return buildings.any(func(building: Dictionary) -> bool: return _box_gap_squared(box, _box(building)) <= DEFENCE_RADIUS * DEFENCE_RADIUS)
 
-static func _blast_pick(sapper: Dictionary, targets: Array, seen: Array) -> Variant:
-	var best: Variant = null
-	var best_pay: int = 2 * unit_cost(sapper.kind) - 1
-	for target: Dictionary in targets:
-		var pay: int = _blast_pay(sapper, target, seen)
-		if pay > best_pay or (pay == best_pay and best != null and target.id < best):
-			best = target.id
+# [x0, y0, x1, y1]: a unit is a point, a building its footprint.
+static func _box(row: Dictionary) -> Array:
+	if not row.has("origin"): return [row.position[0], row.position[1], row.position[0], row.position[1]]
+	var size: Vector2i = Definitions.building(row.kind).footprint
+	return [row.origin[0], row.origin[1], row.origin[0] + size.x, row.origin[1] + size.y]
+
+static func _box_gap_squared(a: Array, b: Array) -> float:
+	var dx: float = maxf(maxf(a[0] - b[2], b[0] - a[2]), 0.0)
+	var dy: float = maxf(maxf(a[1] - b[3], b[1] - a[3]), 0.0)
+	return dx * dx + dy * dy
+
+# The blast's reach as plain columns: the seen enemies first, so a column index is an index into `seen`, then the bot's own and allied non-Sappers
+# (the charge hits allies too); `value` is what the blast takes off each, cost x min(1, damage / hit points), negative for the own side.
+static func _blast_field(ctx: Dictionary, state: Dictionary, seen: Array, sapper_kind: String) -> Dictionary:
+	var weapon: Dictionary = CombatDefinitions.weapon(CombatDefinitions.profile(sapper_kind).weapon)
+	var field := {"x": PackedFloat64Array(), "y": PackedFloat64Array(), "r": PackedFloat64Array(), "value": PackedFloat64Array(), "weapon": weapon, "kind": sapper_kind, "near": {}}
+	for enemy: Dictionary in seen: _blast_row(field, enemy, 1.0)
+	for unit: Dictionary in state.entities:
+		if not _hostile(ctx, unit.owner) and not _is_sapper(unit.kind) and not Registry.air_kinds.has(unit.kind) and not unit.has("container_id"): _blast_row(field, unit, -1.0)
+	for building: Dictionary in state.buildings:
+		if not _hostile(ctx, building.owner) and not building.has("ghost") and not Combat.masked(building): _blast_row(field, building, -1.0)
+	return field
+
+static func _blast_row(field: Dictionary, row: Dictionary, weight: float) -> void:
+	var box: Array = _box(row)
+	var dealt: float = float(field.weapon.damage) * CombatDefinitions.armor_percent(CombatDefinitions.profile(row.kind).get("armor", ""), field.weapon.damage_type) / 100.0
+	field.x.append((box[0] + box[2]) * 0.5)
+	field.y.append((box[1] + box[3]) * 0.5)
+	field.r.append(CombatDefinitions.radius(row.kind))
+	field.value.append(weight * unit_cost(row.kind) * minf(1.0, dealt / maxf(float(row.hp), 1.0)))
+
+# Ties go to the lower id; a target another Sapper holds is passed over. -1 when nothing pays at least twice the Sapper's cost.
+static func _blast_pick(sapper: Dictionary, seen: Array, area: Array[int], field: Dictionary, claimed: Dictionary) -> int:
+	var best: int = -1
+	var best_pay: float = 0.0
+	for index: int in area:
+		if claimed.has(seen[index].id): continue
+		var pay: float = _blast_pay(sapper, index, field)
+		if pay < 2.0 * unit_cost(sapper.kind): continue
+		if best < 0 or pay > best_pay or (pay == best_pay and seen[index].id < seen[best].id):
+			best = index
 			best_pay = pay
 	return best
 
-# The target and every enemy whose edge the blast ring reaches, as Combat._detonate centres it on the Sapper where it stops to fire.
-static func _blast_pay(sapper: Dictionary, target: Dictionary, seen: Array) -> int:
-	var point: Vector2 = _firing_point(sapper, target)
-	var ring: float = CombatDefinitions.weapon(CombatDefinitions.profile(sapper.kind).weapon).primary_radius + Combat.EDGE_EPS
-	var pay: int = unit_cost(target.kind)
-	for other: Dictionary in seen:
-		if other.id != target.id and _anchor(other).distance_to(point) - CombatDefinitions.radius(other.kind) <= ring: pay += unit_cost(other.kind)
+# The target and everything whose edge the blast ring reaches, as Combat._detonate centres it on the Sapper where it stops to fire.
+static func _blast_pay(sapper: Dictionary, target: int, field: Dictionary) -> float:
+	var ring: float = field.weapon.primary_radius + Combat.EDGE_EPS
+	var cx: float = field.x[target]
+	var cy: float = field.y[target]
+	var stop: float = Combat.reach_of(field.kind) + CombatDefinitions.radius(field.kind) + field.r[target]
+	var dx: float = sapper.position[0] - cx
+	var dy: float = sapper.position[1] - cy
+	var length: float = sqrt(dx * dx + dy * dy)
+	var px: float = sapper.position[0] if length <= stop else cx + dx / length * stop
+	var py: float = sapper.position[1] if length <= stop else cy + dy / length * stop
+	var pay: float = field.value[target]
+	for other: int in _blast_near(field, target, stop + ring):
+		var ox: float = field.x[other] - px
+		var oy: float = field.y[other] - py
+		var reach: float = ring + field.r[other]
+		if ox * ox + oy * oy <= reach * reach: pay += field.value[other]
 	return pay
 
-static func _firing_point(sapper: Dictionary, target: Dictionary) -> Vector2:
-	var from := Vector2(sapper.position[0], sapper.position[1])
-	var centre: Vector2 = _anchor(target)
-	var stop: float = Combat.reach_of(sapper.kind) + CombatDefinitions.radius(sapper.kind) + CombatDefinitions.radius(target.kind)
-	return from if from.distance_to(centre) <= stop else centre + (from - centre).normalized() * stop
-
-static func _anchor(enemy: Dictionary) -> Vector2:
-	if enemy.has("origin"): return Vector2(enemy.origin[0], enemy.origin[1]) + Vector2(Definitions.building(enemy.kind).footprint) * 0.5
-	return Vector2(enemy.position[0], enemy.position[1])
+# Rows whose circle can touch a blast ring centred within `around` of the target, found once per target for every Sapper.
+static func _blast_near(field: Dictionary, target: int, around: float) -> PackedInt32Array:
+	if field.near.has(target): return field.near[target]
+	var found := PackedInt32Array()
+	for other: int in field.x.size():
+		var ox: float = field.x[other] - field.x[target]
+		var oy: float = field.y[other] - field.y[target]
+		var reach: float = around + field.r[other]
+		if other != target and ox * ox + oy * oy <= reach * reach: found.append(other)
+	field.near[target] = found
+	return found
 
 # An intruder let go is left alone for LET_GO_TICKS, or the unit would be sent again the moment it is home.
 static func _recall(ctx: Dictionary, state: Dictionary) -> void:

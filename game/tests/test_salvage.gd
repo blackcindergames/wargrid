@@ -889,19 +889,18 @@ func test_blocked_chase_does_not_fail_the_crate(runner) -> bool:
 	var scene: Array = _ai_fetcher(_room(), [10, 12])
 	var sim = scene[0]
 	var tank: int = scene[1]
+	_run_until(sim, 200, func() -> bool: return _goal(sim, tank) != null)
+	runner.check(_goal(sim, tank) != null, "Sv29 premise: the pickup is out fetching")
 	var foe: int = sim.spawn(2, Vector2(3.0, 11.5), "usa_rifle_infantry")
 	_quiet(sim, foe)
 	var gap: float = Combat.edge_gap(sim._entities[tank], sim._entities[foe])
 	runner.check(gap > Combat.reach_of("frc_light_vehicle") and gap < Combat.scan_radius(sim, sim._entities[tank]), "Sv29 premise: the foe outside the room is inside the scan but outside the pickup's reach, gap %f" % gap)
-	_run_until(sim, 200, func() -> bool: return _goal(sim, tank) != null)
-	runner.check(_goal(sim, tank) != null, "Sv29 premise: the pickup is out fetching")
-	sim._entities[tank].combat.repath_tick = sim.tick()
-	var blocked: int = 0
+	var scans: int = 0
 	for tick in range(400):
 		sim.step()
-		blocked += sim._scan_chases
+		scans += sim.scan_chases()
 		if _crates(sim).is_empty(): break
-	runner.check(blocked > 0, "Sv29 premise: a scan sent the pickup after the foe during the trip and the chase was dropped as blocked")
+	runner.check(scans > 0, "Sv29 premise: a scan sent the pickup after the foe during the trip, which the room blocks")
 	runner.check(sim._entities[tank].combat.failed.is_empty(), "Sv29 the blocked chase does not mark the crate failed, got %s" % [sim._entities[tank].combat.failed])
 	runner.check(_tier(sim, tank) == 1, "Sv29 the pickup keeps its trip and takes the crate")
 	var walls: Array[Vector2i] = []
