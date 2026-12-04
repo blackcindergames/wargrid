@@ -3107,3 +3107,36 @@ date,commit,label,machine,metric,scenario,run,p95_ms,p99_ms,mean_ms,method,load,
 2026-12-04,3b62131e,auto 43956b54,dev,plumbing,team_match_fog:profile,1,,,0.6544,P1,1.2,log sha256:c21ccbc935e8
 2026-12-04,3b62131e,auto 43956b54,dev,team_tick,team_match:profile,1,2.468,,1.1557,P1,1.2,log sha256:c21ccbc935e8
 2026-12-04,3b62131e,auto 43956b54,dev,step,team_match:profile,1,2.171,,1.0621,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,movement_tick,open,1,0.849,1.023,,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,movement_tick,dense,1,0.854,1.772,,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,combat_tick,open,1,1.889,2.301,,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,combat_tick,dense,1,1.834,2.268,,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,combat_tick,contact,1,1.346,1.963,,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,combat_tick,skirmish3v3,1,1.466,1.642,,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,combat_tick,transports,1,1.345,1.505,,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,combat_tick,defences,1,0.903,1.203,,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,combat_tick,docks,1,0.63,0.65,,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,combat_tick,hordes300,1,3.225,3.851,,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,combat_tick,ramp,1,0.659,0.945,,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,combat_tick,frc,1,0.737,1.145,,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,lockstep_overhead,contact,1,0.016,0.087,,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,plumbing,movement_open:profile,1,,,1.44,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,plumbing,movement_dense:profile,1,,,1.4672,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,plumbing,combat_contact:profile,1,,,0.3929,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,plumbing,combat_skirmish3v3:profile,1,,,0.577,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,plumbing,combat_open:profile,1,,,0.5961,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,plumbing,skirmish_match:profile,1,,,0.2215,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,plumbing,large_196:profile,1,,,1.8965,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,plumbing,combat_dense:profile,1,,,0.6119,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,plumbing,combat_hordes300:profile,1,,,2.1107,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,plumbing,team_match:profile,1,,,0.8574,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,plumbing,team_match_pump:profile,1,,,0.8511,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,plumbing,team_match_fog:profile,1,,,0.6334,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,team_tick,team_match:profile,1,2.625,,1.1075,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,P26 Tanks that leave the cliff,dev,step,team_match:profile,1,2.276,,1.0182,P1,1.26,log sha256:3d7eb02239e7
+2026-12-04,fbde7686,Deck frame goal P26,deck-firefox,frame_cpu,team,1,31.48,34.58,,match-bench,0.87,frame-goal P26 (private)
+2026-12-04,fbde7686,Deck frame goal P26,deck-firefox,frame_cpu,team,2,31.48,34.28,,match-bench,0.98,frame-goal P26 (private)
+2026-12-04,fbde7686,Deck frame goal P26,deck-firefox,frame_cpu,team,3,31.44,34.4,,match-bench,0.99,frame-goal P26 (private)
+2026-12-04,fbde7686,Deck frame goal P26,deck-firefox,frame_cpu,team,4,32,34.8,,match-bench,0.97,frame-goal P26 (private)
+2026-12-04,fbde7686,Deck frame goal P26,deck-firefox,frame_cpu,team,5,31.34,34.8,,match-bench,0.93,frame-goal P26 (private)
+2026-12-04,fbde7686,Deck frame goal P26,deck-firefox,frame_cpu,team,6,32,34.96,,match-bench,0.96,frame-goal P26 (private)

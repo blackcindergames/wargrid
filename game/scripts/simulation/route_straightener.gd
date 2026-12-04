@@ -17,10 +17,13 @@ static func straighten(navigation: Navigation, from_x: float, from_y: float, rou
 		next = last + 1
 	return kept
 
-# The next waypoint is accepted untested; later ones are probed at doubling steps, then bisected, so a long straight stretch costs a few tests, not one per waypoint.
+# The goal is tried first. Otherwise the next waypoint is accepted untested and later ones are probed at doubling steps, then bisected, so a long straight stretch costs a few tests, not one per waypoint.
 static func _farthest(navigation: Navigation, ax: float, ay: float, route: Array, next: int, radius: float) -> int:
 	if _pinned(navigation, ax, ay, radius):
 		return next
+	var goal: int = route.size() - 1
+	if goal > next and _clear(navigation, ax, ay, route[goal], radius):
+		return goal
 	var passed: int = next
 	var step: int = 1
 	var failed: int = route.size()
