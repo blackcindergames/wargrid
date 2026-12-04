@@ -73,6 +73,9 @@ static func set_hp(sim: RefCounted, id: int, hp: int) -> void:
 	var row: Dictionary = sim._entities[id] if sim._entities.has(id) else sim._buildings[id]
 	row.hp = hp
 
+static func unfinish(sim: RefCounted, id: int) -> void:
+	sim._buildings[id].completed = false
+
 static func object(sim: RefCounted, id: int) -> Dictionary:
 	var state: Dictionary = sim.snapshot()
 	for key in ["entities","buildings","sources"]:

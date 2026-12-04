@@ -29,6 +29,7 @@ const DETOUR_REACH: float = 10.0
 const DETOUR_CALM: int = 90
 const LET_GO_TICKS: int = 300
 const SWITCH_CAP: int = 300
+const FLEE_STEP: float = 0.5
 const HOLD_LAPSE: int = 1800
 const SEEN_TICKS: int = 5400
 const ANTI_TURNS: int = 3
@@ -377,7 +378,7 @@ static func _memory(seat_or_sim: RefCounted, key: StringName) -> Dictionary:
 
 # Creating the entry is what makes a seat a live bot, so it happens before any gate.
 static func _bot(seat_or_sim: RefCounted, player: int) -> Dictionary:
-	return _memory(seat_or_sim, BOT_META).get_or_add(player, {"waves": []})
+	return _memory(seat_or_sim, BOT_META).get_or_add(player, {"waves": [], "chase": {}, "recalled": {}})
 
 # left_units is -1 after wave 0: only the first wave has a unit cap.
 static func _team_entry(seat_or_sim: RefCounted, team: int, first_due: int) -> Dictionary:
@@ -391,11 +392,14 @@ static func _drive_waves(ctx: Dictionary, state: Dictionary, bot: Dictionary, mi
 		if wave.ids.is_empty(): continue
 		var centre: Vector2 = _centre(wave.ids, mine)
 		if hurt != null: wave.hit_at = ctx.tick
-		if _let_go(ctx, wave, mine, enemies, skip):
+		if _let_go(ctx, wave, mine, enemies, skip, clock):
 			live.append(wave)
 			continue
+		var regroup: bool = wave.regroup
+		wave.regroup = false
 		_end_detour(wave, mine, enemies, ctx.tick)
 		if hurt != null: _repick(wave, centre, hurt, mine, enemies, ctx.tick)
+		wave.chase = _positions([wave.detour], enemies)
 		var hits: Array = enemies.filter(func(enemy: Dictionary) -> bool: return enemy.id == wave.target)
 		var switched: bool = false
 		if wave.detour != null or hits.is_empty() or wave.diverted:
@@ -407,7 +411,7 @@ static func _drive_waves(ctx: Dictionary, state: Dictionary, bot: Dictionary, mi
 			switched = (not hits.is_empty() or wave.target == null) and target != wave.target
 			wave.target = target
 		live.append(wave)
-		var pool: Array = wave.ids.filter(func(id: int) -> bool: return not skip.has(id) and (switched or _idle(mine[id])))
+		var pool: Array = wave.ids.filter(func(id: int) -> bool: return not skip.has(id) and (switched or regroup or _idle(mine[id])))
 		# BR8: marches at the slowest unit's speed; a detour fights at full speed.
 		var order := {"type": "attack", "entity_ids": pool, "target_id": wave.target}
 		if wave.detour == null: order.group_speed = true
@@ -415,7 +419,7 @@ static func _drive_waves(ctx: Dictionary, state: Dictionary, bot: Dictionary, mi
 	bot.waves = live
 
 static func _new_wave(ids: Array, target: Variant, mine: Dictionary) -> Dictionary:
-	return {"ids": ids, "target": target, "detour": null, "diverted": false, "hit_at": -1, "switched_at": -SWITCH_CAP, "let_go": {}, "hp": _hp_of(ids, mine)}
+	return {"ids": ids, "target": target, "detour": null, "diverted": false, "hit_at": -1, "switched_at": -SWITCH_CAP, "let_go": {}, "chase": {}, "regroup": false, "hp": _hp_of(ids, mine)}
 
 static func _hp_of(ids: Array, mine: Dictionary) -> Dictionary:
 	var hp := {}
@@ -440,28 +444,42 @@ static func _end_detour(wave: Dictionary, mine: Dictionary, enemies: Array, tick
 	elif tick - wave.hit_at >= DETOUR_CALM:
 		wave.detour = null
 
-# A chaser that cannot hit the detour target stops where it stands; the wave marks the target and goes back to its objective at the next decision.
-static func _let_go(ctx: Dictionary, wave: Dictionary, mine: Dictionary, enemies: Array, skip: Dictionary) -> bool:
+# A chaser that cannot hit a fleeing detour target stops where it stands; the wave marks the target and, at the next decision, sends every unit back to its objective.
+static func _let_go(ctx: Dictionary, wave: Dictionary, mine: Dictionary, enemies: Array, skip: Dictionary, clock: Dictionary) -> bool:
+	if wave.detour == null or wave.detour == clock.objective: return false
 	var found: Array = enemies.filter(func(enemy: Dictionary) -> bool: return enemy.id == wave.detour)
 	if found.is_empty(): return false
-	var dropped: Array = _dropped(wave.ids.filter(func(id: int) -> bool: return not skip.has(id)), found[0], mine, enemies)
+	var dropped: Array = _dropped(wave.ids.filter(func(id: int) -> bool: return not skip.has(id)), found[0], mine, enemies, wave.chase.get(wave.detour), ctx.teams)
 	if dropped.is_empty() or not _send(ctx, {"type": "stop", "entity_ids": dropped}): return false
 	wave.let_go[wave.detour] = ctx.tick
 	wave.detour = null
+	wave.regroup = true
+	wave.chase = {}
 	return true
 
-# The units of `ids` that chase `target` from beyond their reach while a visible armed enemy that shoots none of `ids` covers it.
-static func _dropped(ids: Array, target: Dictionary, mine: Dictionary, enemies: Array) -> Array:
-	var chasers: Array = ids.filter(func(id: int) -> bool: return mine[id].combat != null and mine[id].combat.mode == "attack" and mine[id].combat.target_id == target.id)
-	if chasers.is_empty() or not enemies.any(func(enemy: Dictionary) -> bool: return _covers(enemy, target, ids)): return []
+# Positions of the enemy units among `ids`, to tell at the next decision whether one is walking away.
+static func _positions(ids: Array, enemies: Array) -> Dictionary:
+	var at := {}
+	for enemy: Dictionary in enemies:
+		if ids.has(enemy.id) and enemy.has("position"): at[enemy.id] = enemy.position
+	return at
+
+# The units of `ids` that chase `target` from beyond their reach while it flees under the guns of a visible finished enemy of its team that shoots none of `ids`.
+static func _dropped(ids: Array, target: Dictionary, mine: Dictionary, enemies: Array, was: Variant, teams: Dictionary) -> Array:
+	var chasers: Array = ids.filter(func(id: int) -> bool: return mine[id].combat != null and mine[id].combat.mode == "attack" and mine[id].combat.target_id == target.id and _flees(mine[id], target, was))
+	if chasers.is_empty() or not enemies.any(func(enemy: Dictionary) -> bool: return _covers(enemy, target, ids, teams)): return []
 	return chasers.filter(func(id: int) -> bool: return Combat.edge_gap(mine[id], target) > Combat.reach_of(mine[id].kind))
 
-static func _covers(enemy: Dictionary, target: Dictionary, ids: Array) -> bool:
-	if enemy.id == target.id or enemy.has("ghost") or Registry.kind(enemy.kind).get("weapon", "").is_empty(): return false
+static func _flees(unit: Dictionary, target: Dictionary, was: Variant) -> bool:
+	if was == null or not target.has("position"): return false
+	var from := Vector2(unit.position[0], unit.position[1])
+	return from.distance_to(Vector2(target.position[0], target.position[1])) > from.distance_to(Vector2(was[0], was[1])) + FLEE_STEP
+
+static func _covers(enemy: Dictionary, target: Dictionary, ids: Array, teams: Dictionary) -> bool:
+	if enemy.id == target.id or enemy.has("ghost") or not enemy.get("completed", true) or Registry.kind(enemy.kind).get("weapon", "").is_empty(): return false
+	if teams.get(enemy.owner, 0) != teams.get(target.owner, -1): return false
 	if enemy.get("combat") != null and ids.has(enemy.combat.target_id): return false
-	var at: Dictionary = target
-	if target.has("origin"): at = {"position": [target.origin[0] + Definitions.building(target.kind).footprint.x * 0.5, target.origin[1] + Definitions.building(target.kind).footprint.y * 0.5], "kind": target.kind}
-	return Combat.edge_gap(at, enemy) <= Combat.reach_of(enemy.kind)
+	return Combat.edge_gap(target, enemy) <= Combat.reach_of(enemy.kind)
 
 static func _repick(wave: Dictionary, centre: Vector2, hurt: Array, mine: Dictionary, enemies: Array, tick: int) -> void:
 	if tick - wave.switched_at < SWITCH_CAP: return
@@ -880,8 +898,11 @@ static func _idle(unit: Dictionary) -> bool:
 
 static func _defend(ctx: Dictionary, state: Dictionary, buildings: Array) -> Dictionary:
 	_recall(ctx, state)
+	var bot: Dictionary = _bot(ctx.sim, ctx.player)
+	var recalled: Dictionary = bot.recalled
 	var intruders: Array = state.entities.filter(func(unit: Dictionary) -> bool:
 		if not _hostile(ctx, unit.owner) or Registry.air_kinds.has(unit.kind) or unit.has("container_id"): return false
+		if recalled.has(unit.id) and ctx.tick - recalled[unit.id] < LET_GO_TICKS: return false
 		var at := Vector2(unit.position[0], unit.position[1])
 		return buildings.any(func(building: Dictionary) -> bool: return Combat.distance_squared(at, building) <= DEFENCE_RADIUS * DEFENCE_RADIUS))
 	var sent := {}
@@ -897,20 +918,27 @@ static func _defend(ctx: Dictionary, state: Dictionary, buildings: Array) -> Dic
 	for target: Variant in targets:
 		if not _send(ctx, {"type": "attack", "entity_ids": groups[target], "target_id": target}): continue
 		for id: Variant in groups[target]: sent[id] = true
+		bot.chase.merge(_positions([target], intruders))
 	return sent
 
-# shortcut: no memory of a recalled intruder, so one that lingers in the defence radius is taken up again once the unit is home; upgrade if a match shows the cycle.
+# An intruder let go is left alone for LET_GO_TICKS, or the unit would be sent again the moment it is home.
 static func _recall(ctx: Dictionary, state: Dictionary) -> void:
+	var bot: Dictionary = _bot(ctx.sim, ctx.player)
 	var mine: Dictionary = _own_units(ctx, state)
-	var waving: Dictionary = _waving(_bot(ctx.sim, ctx.player))
+	var waving: Dictionary = _waving(bot)
 	var chasing: Array = mine.keys().filter(func(id: int) -> bool: return not waving.has(id) and mine[id].combat != null and mine[id].combat.mode == "attack" and mine[id].combat.target_id != null)
+	var was: Dictionary = bot.chase
+	bot.chase = {}
 	if chasing.is_empty(): return
 	var enemies: Array = _enemies(ctx, state)
 	var targets := {}
 	for id: int in chasing: targets[mine[id].combat.target_id] = true
+	bot.chase = _positions(targets.keys(), enemies)
 	var home: Array = []
 	for target: Dictionary in enemies.filter(func(enemy: Dictionary) -> bool: return targets.has(enemy.id)):
-		home.append_array(_dropped(chasing, target, mine, enemies))
+		var dropped: Array = _dropped(chasing, target, mine, enemies, was.get(target.id), ctx.teams)
+		if not dropped.is_empty(): bot.recalled[target.id] = ctx.tick
+		home.append_array(dropped)
 	var rally: Vector2 = _rally(ctx.sim, ctx.player)
 	if not home.is_empty(): _send(ctx, {"type": "move", "entity_ids": home, "target": [rally.x, rally.y]})
 
