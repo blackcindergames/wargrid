@@ -3080,3 +3080,30 @@ date,commit,label,machine,metric,scenario,run,p95_ms,p99_ms,mean_ms,method,load,
 2026-12-03,4104b35b,Deck frame goal P28,deck-firefox,frame_cpu,team,4,30.78,34.66,,match-bench,0.85,frame-goal P28 (private)
 2026-12-03,4104b35b,Deck frame goal P28,deck-firefox,frame_cpu,team,5,30.52,34.08,,match-bench,1.01,frame-goal P28 (private)
 2026-12-03,4104b35b,Deck frame goal P28,deck-firefox,frame_cpu,team,6,30.64,34.26,,match-bench,1.11,frame-goal P28 (private)
+2026-12-04,3b62131e,auto 43956b54,dev,movement_tick,open,1,0.87,1.088,,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,movement_tick,dense,1,0.866,1.579,,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,combat_tick,open,1,1.878,2.305,,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,combat_tick,dense,1,1.859,2.26,,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,combat_tick,contact,1,1.328,1.94,,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,combat_tick,skirmish3v3,1,1.455,1.645,,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,combat_tick,transports,1,1.337,1.493,,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,combat_tick,defences,1,0.892,1.196,,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,combat_tick,docks,1,0.626,0.651,,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,combat_tick,hordes300,1,3.214,3.878,,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,combat_tick,ramp,1,0.657,0.939,,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,combat_tick,frc,1,0.721,1.148,,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,lockstep_overhead,contact,1,0.016,0.088,,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,plumbing,movement_open:profile,1,,,1.4253,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,plumbing,movement_dense:profile,1,,,1.4541,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,plumbing,combat_contact:profile,1,,,0.3888,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,plumbing,combat_skirmish3v3:profile,1,,,0.571,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,plumbing,combat_open:profile,1,,,0.5899,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,plumbing,skirmish_match:profile,1,,,0.257,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,plumbing,large_196:profile,1,,,1.8743,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,plumbing,combat_dense:profile,1,,,0.6011,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,plumbing,combat_hordes300:profile,1,,,2.0858,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,plumbing,team_match:profile,1,,,0.9141,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,plumbing,team_match_pump:profile,1,,,0.9154,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,plumbing,team_match_fog:profile,1,,,0.6544,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,team_tick,team_match:profile,1,2.468,,1.1557,P1,1.2,log sha256:c21ccbc935e8
+2026-12-04,3b62131e,auto 43956b54,dev,step,team_match:profile,1,2.171,,1.0621,P1,1.2,log sha256:c21ccbc935e8
