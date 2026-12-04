@@ -1,6 +1,6 @@
 # P25 Bots that fight back: one page
 
-Prepared at night, unapproved.
+Prepared at night; approved by the owner as planned, 2026-12-04.
 
 Package row: [packages](../../packages.md#day-lane) P25. Placed right after P15 by the owner's P15 match 2 (user, 2026-11-30): a bot Twin-Gun chased retreating units past the owner's defence tower and ignored it, and infantry-only armies beat today's bot.
 
