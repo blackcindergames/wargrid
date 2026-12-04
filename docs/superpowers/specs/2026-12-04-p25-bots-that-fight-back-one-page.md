@@ -83,5 +83,7 @@ Step 3 review answers (user, 2026-12-04, after reading PurpleWave `PvTArmy.scala
 
 Step 4 review answer (user, 2026-12-04): a Sapper's pay counts damage dealt, each enemy in the blast at cost × min(1, blast damage / its hit points), so it goes for what it kills; this replaces "every standing building passes" in step 4.
 
+Owner match 1 answer (user, 2026-12-04; infantry-only match, Sappers shot down on the way in): a bot Sapper's target is a vehicle or a building that pays twice its cost; infantry in the blast still adds to the pay, but infantry is never the target itself, as Zero Hour's bot keeps the Terrorist (120 hp, cost 200, `glainfantry.ini:1340`, `:1364`) in its anti-tank team.
+
 
 [P25 bot answers](../../reference/design-answers-2026-11-08.md#p25-bot-answers-user-2026-12-01) (user, 2026-12-01): P25 changes the bot's own orders only; a hurt wave retargets who hit it, defences included, at most about once per 10 s; the PurpleWave let-go rule; two of three anti-infantry picks with the heavy factory's turn kept.
