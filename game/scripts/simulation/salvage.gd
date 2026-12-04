@@ -172,6 +172,11 @@ static func _halt(sim: Simulation, unit: Dictionary) -> void:
 	unit.combat.crate = null
 	if not sim._chases.has(unit.id): sim._stop_unit(unit)
 
+# A chase that cannot be walked says nothing about the crate, so the trip goes on until its time is up.
+static func resume_trip(sim: Simulation, unit: Dictionary) -> void:
+	var crate: Variant = unit.combat.get("crate")
+	if crate != null and sim._tick < unit.combat.fetch_until: _head(sim, unit, [crate[0] + 0.5, crate[1] + 0.5])
+
 static func _plan_trip(sim: Simulation, unit: Dictionary) -> void:
 	var combat: Dictionary = unit.combat
 	var moving: bool = unit.status == "moving" or unit.status == "path_pending"
