@@ -1,11 +1,21 @@
 name: ai-review
 
-# Advisory review on the owner's label; .github/ai-review/route.sh picks Opus or Fable or skips
-# docs/assets-only PRs. Label `ai-review` to review, `ai-review-deep` to force Fable.
+# Advisory review on demand; .github/ai-review/route.sh picks Opus or Fable or skips docs/assets-only PRs.
+# PR: label `ai-review`, or `ai-review-deep` to force Fable. Branch: `gh workflow run ai-review -f branch=X`.
 on:
   pull_request:
     # Only the owner's label starts a review: one paid run per PR.
     types: [labeled]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to review against its merge base with main
+        required: true
+        type: string
+      deep:
+        description: Review with Fable
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -13,12 +23,13 @@ jobs:
   review:
     # Same-repo PRs only: fork PRs never see the API key. Dependabot runs get no Actions secrets.
     if: >-
-      (github.event.label.name == 'ai-review' || github.event.label.name == 'ai-review-deep') &&
+      github.event_name == 'workflow_dispatch' ||
+      ((github.event.label.name == 'ai-review' || github.event.label.name == 'ai-review-deep') &&
       github.actor != 'dependabot[bot]' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event.pull_request.head.repo.full_name == github.repository)
     # Job-level, so unrelated label events don't cancel a running review.
     concurrency:
-      group: ai-review-${{ github.event.pull_request.number }}
+      group: ai-review-${{ github.event.pull_request.number || inputs.branch }}
       cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -29,12 +40,23 @@ jobs:
       final_message: ${{ steps.claude.outputs.structured_output }}
       model: ${{ steps.route.outputs.model }}
       reason: ${{ steps.route.outputs.reason }}
+      sha: ${{ steps.squash.outputs.sha }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: refs/pull/${{ github.event.pull_request.number }}/merge
-          fetch-depth: 2
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.branch || format('refs/pull/{0}/merge', github.event.pull_request.number) }}
+          fetch-depth: ${{ github.event_name == 'workflow_dispatch' && 0 || 2 }}
           persist-credentials: false
+
+      # One commit on the merge base, so a branch review sees the same HEAD^1..HEAD shape as a PR's merge ref.
+      - name: Squash the branch onto its merge base
+        id: squash
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git reset -q --soft "$(git merge-base origin/main HEAD)"
+          git -c user.name=ai-review -c user.email=ai-review@localhost commit -q --no-verify --allow-empty -m "branch under review"
 
       # Base copies, so a PR can't weaken its own review; the PR's copies only bootstrap the first merge.
       # shortcut: under pull_request the workflow file itself comes from the PR, so a same-repo pusher controls
@@ -63,19 +85,18 @@ jobs:
       - name: Pick model
         id: route
         env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          EXPECTED: ${{ github.event.pull_request.changed_files }}
           REQUEST: >-
-            ${{ contains(github.event.pull_request.labels.*.name, 'ai-review-deep') && 'deep'
-            || contains(github.event.pull_request.labels.*.name, 'ai-review') && 'label' || 'auto' }}
+            ${{ (inputs.deep || contains(github.event.pull_request.labels.*.name, 'ai-review-deep')) && 'deep'
+            || 'label' }}
         # Explicit bash adds pipefail, so a failing route.sh fails the job instead of reviewing with no model.
         shell: bash
         run: |
           git diff --no-renames HEAD^1 HEAD -- 'game/scripts/simulation/*.gd' > "$RUNNER_TEMP/sim.diff"
-          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" \
-            --jq '.[] | [.additions + .deletions, .filename, (.previous_filename // "")] | @tsv' \
-            | "$RUNNER_TEMP/ai-review/route.sh" "$REQUEST" "$EXPECTED" "$RUNNER_TEMP/sim.diff" | tee -a "$GITHUB_OUTPUT"
+          # Without rename detection a move lists both paths; binary files count 0 lines.
+          git diff --no-renames --numstat HEAD^1 HEAD \
+            | awk -F'\t' '{ print ($1 == "-" ? 0 : $1 + $2) "\t" $3 "\t" }' > "$RUNNER_TEMP/files.tsv"
+          "$RUNNER_TEMP/ai-review/route.sh" "$REQUEST" "$(wc -l < "$RUNNER_TEMP/files.tsv")" "$RUNNER_TEMP/sim.diff" \
+            < "$RUNNER_TEMP/files.tsv" | tee -a "$GITHUB_OUTPUT"
 
       - name: Review
         id: claude
@@ -106,17 +127,21 @@ jobs:
           RESULT: ${{ needs.review.outputs.final_message }}
           MODEL: ${{ needs.review.outputs.model }}
           REASON: ${{ needs.review.outputs.reason }}
-          SHA: ${{ github.event.pull_request.head.sha }}
+          SHA: ${{ github.event.pull_request.head.sha || needs.review.outputs.sha }}
+          BRANCH: ${{ inputs.branch }}
         with:
           script: |
             const { owner, repo } = context.repo;
-            const issue_number = context.payload.pull_request.number;
-            const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: issue_number });
-            if (pr.head.sha !== process.env.SHA || pr.base.ref !== context.payload.pull_request.base.ref) {
-              // Pushes don't trigger a review, so say so instead of dropping the result silently.
-              await github.rest.issues.createComment({ owner, repo, issue_number,
-                body: `AI review of ${process.env.SHA.slice(0, 7)} discarded: the PR's head or base changed during review. Remove and re-add the \`ai-review\` label to review the new head.` });
-              return;
+            const sha = process.env.SHA;
+            const pr = context.payload.pull_request;
+            if (pr) {
+              const { data: live } = await github.rest.pulls.get({ owner, repo, pull_number: pr.number });
+              if (live.head.sha !== sha || live.base.ref !== pr.base.ref) {
+                // Pushes don't trigger a review, so say so instead of dropping the result silently.
+                await github.rest.issues.createComment({ owner, repo, issue_number: pr.number,
+                  body: `AI review of ${sha.slice(0, 7)} discarded: the PR's head or base changed during review. Remove and re-add the \`ai-review\` label to review the new head.` });
+                return;
+              }
             }
             let review;
             try {
@@ -134,12 +159,18 @@ jobs:
               .map(f => `- [ ] **${f.severity} · ${f.category}** \`${clean(f.path, 200)}:${f.line}\` — ${clean(f.title, 200)}\n` +
                 `  ${clean(f.problem, 1500)}\n  **Fix:** ${clean(f.fix, 1500)}`);
             const body = [
-              `<!-- ai-review sha=${pr.head.sha} -->`,
-              `### AI review (advisory) · \`${process.env.MODEL}\` · ${pr.head.sha.slice(0, 7)}`,
+              `<!-- ai-review sha=${sha} -->`,
+              `### AI review (advisory) · \`${process.env.MODEL}\` · ${pr ? '' : clean(process.env.BRANCH, 100) + ' '}${sha.slice(0, 7)}`,
               `Routing: ${clean(process.env.REASON, 300)}`,
               '',
               clean(review.summary, 1000),
               '',
               items.length ? items.join('\n') : 'No findings.',
             ].join('\n');
-            await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            if (pr) {
+              await github.rest.issues.createComment({ owner, repo, issue_number: pr.number, body });
+            } else {
+              await core.summary.addRaw(body).write();
+              // The prefix lets wargrid-review (owner's fish function) print the review from the log.
+              for (const line of body.split('\n')) core.info(`AI-REVIEW| ${line}`);
+            }
