@@ -87,5 +87,7 @@ Owner match 1 answer (user, 2026-12-04; infantry-only match, Sappers shot down o
 
 Sapper buys (user, 2026-12-04, after a director, a player-experience and a web-research pass, all for vehicles and buildings): the frc Barracks skips its Sapper turn until the bot remembers a seen enemy vehicle (step 3's memory), as Zero Hour builds its anti-tank team under the tank build condition.
 
+Defend leash (user, 2026-12-04, owner match 1: twice the bot's whole home army chased one Rifleman about 20 cells out for 23 to 26 s and the due wave left with 1 to 3 units; the one page had deferred a leash "only if the match still shows long chases"): a unit sent by `_defend` walks home once its target is more than `DEFENCE_RADIUS` from every bot building, as OpenRA (`ProtectionStates.cs:38-56`) and 0 A.D. (`defenseManager.js:296-299`) release defenders.
+
 
 [P25 bot answers](../../reference/design-answers-2026-11-08.md#p25-bot-answers-user-2026-12-01) (user, 2026-12-01): P25 changes the bot's own orders only; a hurt wave retargets who hit it, defences included, at most about once per 10 s; the PurpleWave let-go rule; two of three anti-infantry picks with the heavy factory's turn kept.
