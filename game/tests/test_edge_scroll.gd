@@ -189,10 +189,15 @@ func test_arrows_pan_under_a_drag_box(runner) -> bool:
 	SkirmishTests._push_move(port, Vector2(500, 350))
 	var before: Vector2 = camera.position
 	var box_before: Vector2 = main._selection_box.position
+	var entering: int = main.driver.pump.live().spawn(1, SkirmishTests._world_at(main, Vector2(525, 325)), "usa_tank")
+	BaseScene.publish(main)
+	main.orders.refresh_drag()
+	runner.check(entering != -1 and not main.get_node("WorldView").drag_preview().has(entering), "ES6b fixture: a tank waits just right of the box, got %s" % [main.get_node("WorldView").drag_preview()])
 	Input.action_press("ui_right")
 	main._process(0.1)
 	Input.action_release("ui_right")
 	camera.force_update_scroll()
+	runner.check(main.get_node("WorldView").drag_preview().has(entering), "ES6b the preview follows the pan onto the tank the box now covers, got %s" % [main.get_node("WorldView").drag_preview()])
 	runner.check(main.orders.is_selecting() and camera.position.x > before.x, "ES6b the right arrow pans under an open drag box, got %s from %s" % [camera.position, before])
 	runner.check(main._selection_box.position.x < box_before.x and is_equal_approx(main._selection_box.position.x + main._selection_box.size.x, 500.0), "ES6b the box start stays on the ground and its end on the pointer, got %s from %s" % [main._selection_box.get_rect(), box_before])
 	runner.check(_step(main) == Vector2.ZERO, "ES6b edge scroll under the box stays off")
