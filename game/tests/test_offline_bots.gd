@@ -229,4 +229,11 @@ func test_out_line_while_an_ally_plays_on(runner) -> bool:
 	_play(driver, 2)
 	runner.check(driver.notice() == OfflineDriver.OUT_LINE_ALLIES, "AY5 with two allies the line says they play on, got '%s'" % driver.notice())
 	driver.stop()
+	driver = _ally_driver([1, 1, 1, 2] as Array[int])
+	_play(driver, 2)
+	SeatFixture.defeat(driver.pump.live(), 2)
+	SeatFixture.defeat(driver.pump.live(), 1)
+	_play(driver, 2)
+	runner.check(driver.notice() == OfflineDriver.OUT_LINE, "AY5 a defeated ally is not counted: one ally plays on, got '%s'" % driver.notice())
+	driver.stop()
 	return true

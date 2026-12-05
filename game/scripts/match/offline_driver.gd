@@ -218,7 +218,7 @@ func notice() -> String:
 	if not _failure.is_empty(): return FREEZE_NOTICE
 	var players: Array = current().view.players
 	if players.size() <= 2: return ""
-	if not _last.over and not _last.survivors.has(_player): return OUT_LINE if allies().size() == 1 else OUT_LINE_ALLIES
+	if not _last.over and not _last.survivors.has(_player): return OUT_LINE if _allies_in() == 1 else OUT_LINE_ALLIES
 	return start_line(players) if current().tick < first_note.tick + START_LINE_TICKS else ""
 
 func start_line(players: Array) -> String:
@@ -234,6 +234,9 @@ static func _side(mates: PackedStringArray) -> String:
 	if mates.is_empty(): return "You"
 	if mates.size() == 1: return "You and " + mates[0]
 	return "You, %s and %s" % [", ".join(mates.slice(0, -1)), mates[-1]]
+
+func _allies_in() -> int:
+	return allies().filter(func(seat: int) -> bool: return _last.survivors.has(seat)).size()
 
 func allies() -> Array[int]:
 	var own: Array[int] = teams()
