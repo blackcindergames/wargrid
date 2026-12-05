@@ -10,7 +10,7 @@ const Definitions = preload("res://scripts/simulation/economy_definitions.gd")
 const SkirmishScene = preload("res://scenes/skirmish.tscn")
 
 func cases() -> Array[Callable]:
-	return [test_second_base_attack_within_30s_is_silent, test_building_lost_cooldown_30s, test_low_power_cooldown_120s, test_insufficient_funds_cooldown_30s, test_ready_lines_cooldown_5s, test_line_expires_after_5s, test_one_line_at_a_time_by_priority, test_waiting_line_not_queued_twice, test_triggers_from_snapshots, test_unit_ready_not_fired_by_spawns, test_rubble_is_not_base, test_unit_attack_is_not_base_attack, test_frc_never_low_power, test_announcer_follows_local_seat, test_match_end_lines, test_online_start_says_nothing, test_restart_starts_silent, test_restart_resets_tick_guard, test_match_end_drops_queued_lines, test_funds_line_from_results_and_rejections, test_submit_without_funds_announces, test_blocked_presses_click_each_voice_once, test_allied_base_hit_has_its_own_line, test_allied_line_cooldown, test_defences_count_holes_do_not, test_own_and_allied_hit_in_one_tick, test_last_attack_for_space, test_alert_text, test_alert_text_follows_the_newest_tick, test_hit_on_a_site_gone_from_both_views, test_ping_tone_through_announcer_cooldown]
+	return [test_second_base_attack_within_30s_is_silent, test_building_lost_cooldown_30s, test_low_power_cooldown_120s, test_insufficient_funds_cooldown_30s, test_ready_lines_cooldown_5s, test_line_expires_after_5s, test_one_line_at_a_time_by_priority, test_waiting_line_not_queued_twice, test_triggers_from_snapshots, test_unit_ready_not_fired_by_spawns, test_rubble_is_not_base, test_unit_attack_is_not_base_attack, test_frc_never_low_power, test_announcer_follows_local_seat, test_match_end_lines, test_online_start_says_nothing, test_restart_starts_silent, test_restart_resets_tick_guard, test_match_end_drops_queued_lines, test_funds_line_from_results_and_rejections, test_submit_without_funds_announces, test_blocked_presses_click_each_voice_once, test_allied_base_hit_has_its_own_line, test_allied_line_cooldown, test_defences_count_holes_do_not, test_own_and_allied_hit_in_one_tick, test_last_attack_for_space, test_alert_text, test_alert_text_follows_priority, test_captions_carry_the_spoken_words, test_every_line_raises_its_caption, test_caption_gives_way_only_upward, test_hit_on_a_site_gone_from_both_views, test_ping_tone_through_announcer_cooldown]
 
 func _starts(announcer, line: String, tick: int) -> bool:
 	announcer.request(line, tick)
@@ -403,32 +403,32 @@ func test_alert_text(runner) -> bool:
 	var director = _director(_allied_state(1, _own_and_ally()))
 	runner.check(director.take_alert().is_empty(), "AL6 no alert before a hit")
 	_hit_line(director, 2, 8)
-	runner.check(director.take_alert() == "Allied base under attack" and director.take_alert().is_empty(), "AL6 an allied hit alerts once")
+	runner.check(director.take_alert().get("text", "") == "Allied base under attack" and director.take_alert().is_empty(), "AL6 an allied hit alerts once")
 	_step(director, 3, [_hit(3, 9, 8), _hit(3, 9, 7)])
 	director.update(_allied_state(3, _own_and_ally()))
-	runner.check(director.take_alert() == "Base under attack", "AL6 own and allied in one tick show the own words")
+	runner.check(director.take_alert().get("text", "") == "Base under attack", "AL6 own and allied in one tick show the own words")
 	_step(director, 4, [_hit(4, 9, 7), _hit(4, 9, 8)])
 	director.update(_allied_state(4, _own_and_ally()))
-	runner.check(director.take_alert() == "Base under attack", "AL6 own then allied in one tick still show the own words")
+	runner.check(director.take_alert().get("text", "") == "Base under attack", "AL6 own then allied in one tick still show the own words")
 	_hit_line(director, 5, 6)
 	runner.check(director.take_alert().is_empty(), "AL6 an enemy building alerts nothing")
 	return true
 
-func test_alert_text_follows_the_newest_tick(runner) -> bool:
+func test_alert_text_follows_priority(runner) -> bool:
 	var together = _director(_allied_state(1, _own_and_ally()))
 	_step(together, 2, [_hit(2, 9, 7)])
 	_step(together, 3, [_hit(3, 9, 8)])
 	together.update(_allied_state(3, _own_and_ally()))
-	runner.check(together.take_alert() == "Allied base under attack", "AL7 own at 2, allied at 3, one refresh: the newer allied words")
+	runner.check(together.take_alert().get("text", "") == "Base under attack", "AL7 own at 2, allied at 3, one refresh: the allied line (6) does not replace the own one (7)")
 	var apart = _director(_allied_state(1, _own_and_ally()))
-	runner.check(_hit_line(apart, 2, 7) == ["base_under_attack"] and apart.take_alert() == "Base under attack", "AL7 own at 2 alone: own words")
+	runner.check(_hit_line(apart, 2, 7) == ["base_under_attack"] and apart.take_alert().get("text", "") == "Base under attack", "AL7 own at 2 alone: own words")
 	_hit_line(apart, 3, 8)
-	runner.check(apart.take_alert() == "Allied base under attack", "AL7 allied at 3 in the next refresh: allied words")
+	runner.check(apart.take_alert().get("text", "") == "Allied base under attack", "AL7 allied at 3 in the next refresh: allied words")
 	var reversed = _director(_allied_state(1, _own_and_ally()))
 	_step(reversed, 2, [_hit(2, 9, 8)])
 	_step(reversed, 3, [_hit(3, 9, 7)])
 	reversed.update(_allied_state(3, _own_and_ally()))
-	runner.check(reversed.take_alert() == "Base under attack", "AL7 allied at 2, own at 3, one refresh: the newer own words")
+	runner.check(reversed.take_alert().get("text", "") == "Base under attack", "AL7 allied at 2, own at 3, one refresh: the newer own words")
 	return true
 
 # The pump copies the target's row onto the shot, so a site gone from both displayed views still counts.
@@ -439,7 +439,7 @@ func test_hit_on_a_site_gone_from_both_views(runner) -> bool:
 	shot.victims[0].building = site
 	_step(director, 2, [shot])
 	director.update(_allied_state(3, []))
-	runner.check(_lines(director, 3) == ["base_under_attack"] and director.take_alert() == "Base under attack", "AL8 an own site hit and gone: voice and alert")
+	runner.check(_lines(director, 3) == ["base_under_attack"] and director.take_alert().get("text", "") == "Base under attack", "AL8 an own site hit and gone: voice and alert")
 	runner.check(director.last_attack() == Vector2(11.0, 11.0), "AL8 Space goes to the site's centre, got %s" % [director.last_attack()])
 	var ally := _building(13, "usa_barracks", 3, {"origin": [20.0, 20.0], "completed": false, "hole_id": 5})
 	var other = _director(_allied_state(1, []))
@@ -469,4 +469,68 @@ func test_ping_tone_through_announcer_cooldown(runner) -> bool:
 	var order: Array = [both.next(0, false), both.next(1, false), both.next(2, false)]
 	runner.check(order == ["base_under_attack", "allied_base_under_attack", "ping"], "PT1 the tone waits below both base alarms, got %s" % [order])
 	runner.check(ResourceLoader.exists(Announcer.path("ping")), "PT1 the tone's wav ships at %s" % Announcer.path("ping"))
+	return true
+
+# The voice script: sound spike design spec section 4, Text column; the allied line in sound-spike.md (P2.3b).
+const SPOKEN := {"base_under_attack": "Base under attack", "allied_base_under_attack": "Allied base under attack", "building_lost": "Structure lost", "unit_ready": "Unit ready", "construction_complete": "Construction complete", "insufficient_funds": "Not enough credits", "low_power": "Power low", "victory": "Victory", "defeat": "Defeat"}
+
+func test_captions_carry_the_spoken_words(runner) -> bool:
+	var voiced: Array = Array(DirAccess.get_files_at("res://audio/voice")).filter(func(file: String) -> bool: return file.ends_with(".wav")).map(func(file: String) -> String: return file.get_basename())
+	voiced.sort()
+	var scripted: Array = SPOKEN.keys()
+	scripted.sort()
+	runner.check(voiced == scripted, "AC1 every voice file has a scripted line, got %s want %s" % [voiced, scripted])
+	for line: String in SPOKEN:
+		if line in ["victory", "defeat"]: runner.check(not Announcer.CAPTIONS.has(line), "AC1 %s has no caption: the result card shows the word" % line)
+		else: runner.check(Announcer.CAPTIONS.get(line) == SPOKEN[line], "AC1 the %s caption says what the voice says, '%s', got '%s'" % [line, SPOKEN[line], Announcer.CAPTIONS.get(line)])
+	runner.check(Announcer.CAPTIONS.get("ping") == "Teammate ping", "AC1 the ping tone reads Teammate ping")
+	for line: String in Announcer.PRIORITY: runner.check(Announcer.CAPTIONS.has(line) or line in ["victory", "defeat"], "AC1 %s has a caption" % line)
+	return true
+
+static func _centre(kind: String, origin: Vector2) -> Vector2:
+	return origin + Vector2(Registry.kind(kind).get("footprint", Vector2i.ONE)) / 2.0
+
+func _caption_of(director) -> Array:
+	var caption: Dictionary = director.take_alert()
+	return [caption.get("text", ""), caption.get("spot")]
+
+func test_every_line_raises_its_caption(runner) -> bool:
+	var director = _director(_state(1, [], [_building(7, "usa_barracks", 1, {"completed": false})]))
+	director.update(_state(2, [], [_building(7, "usa_barracks", 1)]))
+	runner.check(_caption_of(director) == ["Construction complete · Barracks", _centre("usa_barracks", Vector2(3, 3))], "AC2 a finished building names itself and gives Space its centre")
+	director = _director(_state(1, [], [_building(8, "usa_barracks", 1, {"queue": [{"id": 1, "kind": "usa_rifle_infantry", "work": 0}]})]))
+	director.update(_state(2, [_unit(30, "usa_rifle_infantry", 1)], [_building(8, "usa_barracks", 1)]))
+	runner.check(_caption_of(director) == ["Unit ready · Rifleman", null], "AC2 a finished unit names itself, no Space spot")
+	director = _director(_state(1, [], []))
+	director.update(_state(2, [], [], {"players": [_player(1, 1, 1, 3), _player(2, 2)]}))
+	runner.check(_caption_of(director) == ["Power low", null], "AC2 low power, no Space spot")
+	director = _director(_state(1, [], [_building(7, "usa_power_plant", 1)]))
+	_step(director, 2, [{"type": "death", "tick": 2, "object_id": 7}])
+	director.update(_state(2, [], []))
+	runner.check(_caption_of(director) == ["Structure lost · Power Plant", _centre("usa_power_plant", Vector2(3, 3))], "AC2 a lost building names itself and keeps where it fell")
+	director = _director(_state(1, [], []))
+	_step(director, 2, [], [{"tick": 2, "player": 1, "sequence": 0, "ok": false, "error": Director.FUNDS_ERROR}])
+	director.update(_state(2, [], []))
+	runner.check(_caption_of(director) == ["Not enough credits", null], "AC2 a funds refusal, no Space spot")
+	director = _director(_state(1, [], []))
+	director.ping(Vector2(12, 14), 3)
+	runner.check(_lines(director, 3) == ["ping"] and _caption_of(director) == ["Teammate ping", Vector2(12, 14)], "AC2 a teammate ping sounds and gives Space the spot")
+	director = _director(_state(1, [], []))
+	director.update(_state(2, [], [], {"match": {"status": "won", "winner": 1}}))
+	runner.check(_lines(director, 2) == ["victory"] and director.take_alert().is_empty(), "AC2 victory speaks with no caption")
+	return true
+
+func test_caption_gives_way_only_upward(runner) -> bool:
+	var director = _director(_allied_state(1, _own_and_ally()))
+	_step(director, 2, [_hit(2, 9, 7), {"type": "death", "tick": 2, "object_id": 7}])
+	director.update(_allied_state(2, _own_and_ally().slice(1)))
+	runner.check(_caption_of(director)[0] == "Structure lost · Barracks", "AC3 a loss (8) replaces the attack (7) in the same refresh")
+	_step(director, 3, [_hit(3, 9, 8)])
+	director.update(_allied_state(3, _own_and_ally()))
+	director.ping(Vector2(1, 1), 3)
+	runner.check(_caption_of(director)[0] == "Allied base under attack", "AC3 an allied attack (6) holds against a ping (5) raised after it")
+	var sites := [_building(7, "usa_barracks", 1, {"completed": false}), _building(5, "usa_power_plant", 1, {"completed": false, "origin": [8.0, 3.0]})]
+	director = _director(_state(1, [], sites))
+	director.update(_state(2, [], [_building(7, "usa_barracks", 1), _building(5, "usa_power_plant", 1, {"origin": [8.0, 3.0]})]))
+	runner.check(_caption_of(director)[0] == "Construction complete · Power Plant", "AC3 two equal lines in one refresh: the later one stands")
 	return true

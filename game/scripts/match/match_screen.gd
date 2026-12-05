@@ -297,7 +297,7 @@ func _take_pings() -> void:
 		# The pinger knows where it clicked, and its tone's cooldown would mute the teammate's answer.
 		if ping.player == local_player: continue
 		_ensure_sound()
-		_sound.director.announcer.request("ping", ping.tick)
+		_sound.director.ping(ping.target, ping.tick)
 
 # Pings go to a human teammate, so the chip and the input exist only with one (Q7).
 func can_ping() -> bool:
@@ -486,8 +486,9 @@ func _auto_sample(frame_ms: float) -> void:
 	GraphicsSettings.save_quality(quality)
 	_view.set_quality(quality)
 
+# Keys pan under a drag box too, whose start stays on the ground (P3 rider, user 2026-11-16).
 func pan_camera(direction: Vector2, delta: float) -> void:
-	if orders.is_selecting() or direction == Vector2.ZERO:
+	if direction == Vector2.ZERO:
 		return
 	_pan_by(direction.normalized() * 400.0 * delta)
 
@@ -507,7 +508,7 @@ func edge_scroll(delta: float) -> void:
 
 # A pointer in a stretch-cap bar is off the picture and never pans; HUD panels are no exception (3-26).
 func edge_direction() -> Vector2:
-	if not _focused or _typing() or menu_open() or input_over() or hud.minimap.dragging(): return Vector2.ZERO
+	if not _focused or _typing() or menu_open() or input_over() or hud.minimap.dragging() or orders.is_selecting(): return Vector2.ZERO
 	if not _pointer_in: return Vector2.ZERO if _playtest.web else outside_probe.call()
 	var view: Rect2 = get_viewport().get_visible_rect()
 	return Vector2(_edge_sign(_pointer.x, view.position.x, view.end.x), _edge_sign(_pointer.y, view.position.y, view.end.y))
@@ -721,7 +722,7 @@ func _show(state: Dictionary, fresh: bool = true) -> void:
 	else: _show_result(state)
 	if fresh:
 		_sound.update(state)
-		var alert: String = _sound.director.take_alert()
+		var alert: Dictionary = _sound.director.take_alert()
 		if not alert.is_empty(): hud.alert(alert)
 	Profiler.end(&"refresh.hud", zone)
 	if fresh: stepped_results.clear()

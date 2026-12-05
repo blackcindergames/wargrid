@@ -289,7 +289,7 @@ func test_drag_rules(runner) -> bool:
 	main.pan_camera(Vector2.RIGHT, 0.5)
 	main.change_zoom(1)
 	main.ease_zoom(1.0)
-	runner.check(camera.position == before and camera.zoom.x > zoom.x, "S7 the drag holds the pan but not the zoom")
+	runner.check(camera.position.x > before.x and camera.zoom.x > zoom.x, "S7 the arrows pan and the wheel zooms under a drag (P3), got %s from %s" % [camera.position, before])
 	main.change_zoom(-1)
 	main.ease_zoom(1.0)
 	await _mouse(runner, main, point, MOUSE_BUTTON_RIGHT, true)

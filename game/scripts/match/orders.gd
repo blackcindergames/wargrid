@@ -221,11 +221,18 @@ func _camera_key(event: InputEvent) -> bool:
 		var size := Vector2(Registry.kind(home.kind).get("footprint", Vector2i.ONE))
 		if _screen.jump_home(origin + size / 2.0): _screen._view.show_arrival(origin, size, _screen._view.ARRIVAL_HOME, _screen.glide_seconds_left())
 		return true
-	var attack: Variant = _screen._sound.director.last_attack()
-	if attack == null: return true
-	_screen.centre_camera(attack)
-	_screen._view.show_arrival(attack - SPOT_CELLS / 2.0, SPOT_CELLS, _screen._view.ARRIVAL_ATTACK, _screen.glide_seconds_left())
+	var spot: Variant = _space_spot()
+	if spot == null: return true
+	_screen.centre_camera(spot)
+	_screen._view.show_arrival(spot - SPOT_CELLS / 2.0, SPOT_CELLS, _screen._view.ARRIVAL_ATTACK, _screen.glide_seconds_left())
 	return true
+
+# The latest shown alert with a spot, kept after its line hides; attacks keep their own pick between own and allied (user, 2026-11-21).
+func _space_spot() -> Variant:
+	var alert: Dictionary = _screen.hud.space_alert
+	if alert.is_empty(): return null
+	if alert.line in ["base_under_attack", "allied_base_under_attack"]: return _screen._sound.director.last_attack()
+	return alert.spot
 
 # Units only; a building or an inspected enemy leaves the group be, nothing selected empties it.
 func _save_group(slot: int) -> void:

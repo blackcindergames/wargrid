@@ -63,6 +63,7 @@ const UnitGlyphs = preload("res://scripts/presentation/unit_glyphs.gd")
 const DashedPanel = preload("res://scripts/presentation/dashed_panel.gd")
 const ProductionStrip = preload("res://scripts/match/production_strip.gd")
 const Minimap = preload("res://scripts/presentation/minimap.gd")
+const SoundDirector = preload("res://scripts/presentation/sound_director.gd")
 # hud-v5-layout "Selection panel": 8 right of the minimap.
 const PANEL_LEFT: float = Minimap.SLOT + 8.0
 const PANEL_WIDTH: float = 408.0
@@ -71,6 +72,8 @@ const LINE_CENTRE: float = -12.0
 const LINE_HEIGHT: float = 28.0
 
 var refusal: String = ""
+# The newest shown caption with a spot, kept after its line hides: where Space goes.
+var space_alert: Dictionary = {}
 var now_msec: Callable = Time.get_ticks_msec
 var rebuilds: int = 0
 var _economy: VBoxContainer
@@ -99,6 +102,8 @@ var _grouped_at: int = 0
 var _note_msec: int = 2000
 var _alert_line: PanelContainer
 var _alert_text: Label
+var _alert_key: Label
+var _alert_priority: int = 0
 var _alerted_at: int = 0
 var _esc: Label
 var _ping: Button
@@ -393,8 +398,12 @@ func _build_group_line() -> void:
 func _build_alert_line() -> void:
 	_alert_line = _slab("AlertLine", Vector2(8, 48))
 	_flat(_alert_line, 28)
-	_alert_text = _label(_alert_line, "Text", &"HudRow")
+	var row: BoxContainer = _box(_alert_line, "Row", HBoxContainer.new(), 8)
+	_alert_text = _label(row, "Text", &"HudRow")
 	_alert_text.add_theme_color_override("font_color", get_theme_color("warn", &"Tokens"))
+	_alert_key = _label(row, "Key", &"HudKey", HudModel.key_label(KEY_SPACE))
+	_alert_key.custom_minimum_size.y = 18
+	_alert_key.size_flags_vertical = SIZE_SHRINK_CENTER
 	_alert_line.visible = false
 
 # Mock-up: docs/images/p7 `match-armed`.
@@ -429,10 +438,15 @@ func show_ping(shown: bool, armed: bool) -> void:
 	_ping.offset_top = bottom - _ping.custom_minimum_size.y
 	_ping.offset_bottom = bottom
 
-func alert(text: String) -> void:
+# A shown caption gives way only to an equal or higher `Announcer.PRIORITY`; the Space chip only with a spot.
+func alert(caption: Dictionary) -> void:
+	if _alert_line.visible and caption.priority < _alert_priority: return
 	_alerted_at = now_msec.call()
-	_alert_text.text = text
+	_alert_priority = caption.priority
+	_alert_text.text = caption.text
+	_alert_key.visible = caption.spot != null
 	_alert_line.visible = true
+	if caption.spot != null: space_alert = caption
 
 func group_saved(slot: int, count: int) -> void:
 	show_note("Group %d · %d unit%s" % [slot, count, "" if count == 1 else "s"])
@@ -446,7 +460,8 @@ func show_note(text: String, duration_msec: int = 2000) -> void:
 func refuse(raw_error: String) -> void:
 	refusal = raw_error
 	_refused_at = now_msec.call()
-	_refusal_text.text = raw_error
+	# The announcer's words, so the line and the voice agree; the simulation keeps its own.
+	_refusal_text.text = SoundDirector.Announcer.CAPTIONS.insufficient_funds if raw_error == SoundDirector.FUNDS_ERROR else raw_error
 	_refusal_line.visible = true
 
 func clear_refusal() -> void:
@@ -500,6 +515,7 @@ func reset() -> void:
 	clear_refusal()
 	_group_line.visible = false
 	_alert_line.visible = false
+	space_alert = {}
 	minimap.reset()
 	_tier_ups = {}
 	_tier_row = {}
@@ -674,6 +690,7 @@ static func _cell_label(cell: Button, label_name: String, variation: StringName,
 func read_keys() -> void:
 	for cell: Node in _card.get_children(): (cell.get_node("Chip") as Label).text = HudModel.key_label(HudModel.GRID_KEYS[cell.get_index()])
 	(_ping.get_node("Row/Key") as Label).text = HudModel.key_label(HudModel.PING_KEY)
+	_alert_key.text = HudModel.key_label(KEY_SPACE)
 
 func _grid(grid_name: String, columns: int) -> GridContainer:
 	var grid := GridContainer.new()

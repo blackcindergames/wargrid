@@ -432,10 +432,10 @@ func test_pan_guard_and_preview(runner) -> bool:
 	camera.position = Vector2(0, 256)
 	main.orders._selecting = true
 	main.pan_camera(Vector2.RIGHT, 0.1)
-	runner.check(camera.position == Vector2(0, 256), "CG13 a drag box holds the camera, got %s" % camera.position)
+	runner.check(camera.position == Vector2(40, 256), "CG13 the arrows pan under a drag box (P3), got %s" % camera.position)
 	main.orders._selecting = false
 	main.pan_camera(Vector2.RIGHT, 0.1)
-	runner.check(camera.position == Vector2(40, 256), "CG13 an idle pan moves it, got %s" % camera.position)
+	runner.check(camera.position == Vector2(80, 256), "CG13 an idle pan moves it, got %s" % camera.position)
 	var base := BaseScene.new()
 	base.build_key(main, "usa_power_plant")
 	runner.check(main.orders._placement_kind == "usa_power_plant", "CG13 fixture: placement armed")
@@ -445,7 +445,7 @@ func test_pan_guard_and_preview(runner) -> bool:
 	main.change_zoom(1)
 	main.ease_zoom(1.0)
 	var expected := Vector2i(Iso.plane_to_world(main.get_node("WorldView").get_local_mouse_position()).floor())
-	runner.check(camera.position == Vector2(-120, 256) and camera.zoom.x > zoom.x, "CG13 the camera pans and zooms during placement, got %s zoom %s" % [camera.position, camera.zoom])
+	runner.check(camera.position == Vector2(-80, 256) and camera.zoom.x > zoom.x, "CG13 the camera pans and zooms during placement, got %s zoom %s" % [camera.position, camera.zoom])
 	runner.check(main.orders._preview_origin == expected and expected != before, "CG13 the ghost follows the pointer after the pan, wanted %s (was %s), got %s" % [expected, before, main.orders._preview_origin])
 	main.snap_zoom(0)
 	main.centre_camera(Iso.plane_to_world(Vector2(-60, 200)))

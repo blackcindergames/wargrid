@@ -59,7 +59,7 @@ func shots() -> Array[Dictionary]:
 		_shot("collector-depot", _collector.bind("usa"), "WAITING AT SUPPLY DEPOT"),
 		_shot("collector-cache", _collector.bind("frc"), "WAITING AT SUPPLY CACHE"),
 		_shot("collector-no-depot", _no_depot, "NO SUPPLY DEPOT"),
-		_shot("refusal", _refusal, "Insufficient credits"),
+		_shot("refusal", _refusal, "Not enough credits"),
 		_shot("refusal-longest", _refusal_longest, LONGEST),
 		_shot("strip", _strip.bind(8), "4800"),
 		_shot("low-power", _strip.bind(12), "LOW POWER · DEFENCES OFF"),
