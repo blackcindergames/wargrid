@@ -15,7 +15,7 @@ const PATH: String = "HUD/Hud/Minimap"
 const RIFLE: String = "usa_rifle_infantry"
 
 func cases() -> Array[Callable]:
-	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons]
+	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_fogged_ground_keeps_the_map, test_offline_reasons, test_out_seat_follows_the_team]
 
 func _match(runner, size: Array = BaseScene.HUD_SIZES[0]) -> Array:
 	var overlays = OverlayTests.new()
@@ -55,6 +55,12 @@ static func _show_camera(main) -> void:
 static func _far_point(main) -> Vector2:
 	return main.map_size * Vector2(0.5, 0.4)
 
+# The Barracks keeps the seat in the match, so the radar is off for the Headquarters alone.
+static func _lose_headquarters(main, hq: Dictionary) -> void:
+	Fixture.add_completed(main.driver.pump.live(), main.local_player, "usa_barracks", Vector2i(hq.origin[0], hq.origin[1] + 4))
+	main.driver.pump.live().remove_object(hq.id)
+	BaseScene.publish(main)
+
 func test_minimap_layout_per_state(runner) -> bool:
 	for size: Array in BaseScene.HUD_SIZES:
 		var scene: Array = await _match(runner, size)
@@ -71,8 +77,7 @@ func test_minimap_layout_per_state(runner) -> bool:
 				Fixture.add_completed(main.driver.pump.live(), main.local_player, "usa_defence", Vector2i(hq.origin[0] + 4, hq.origin[1]))
 				BaseScene.publish(main)
 			elif state[0] == "no Headquarters":
-				main.driver.pump.live().remove_object(hq.id)
-				BaseScene.publish(main)
+				_lose_headquarters(main, hq)
 			BaseScene.select_own_unit(main)
 			main._refresh()
 			await HudTests._frames(runner)
@@ -335,8 +340,7 @@ func test_offline_swallows_the_mouse(runner) -> bool:
 	var scene: Array = await _match(runner)
 	var port: SubViewport = scene[0]
 	var main = scene[1]
-	main.driver.pump.live().remove_object(_own(main, "command_center").id)
-	BaseScene.publish(main)
+	_lose_headquarters(main, _own(main, "command_center"))
 	var unit: int = _own_unit(main)
 	main.orders.selected_ids.assign([unit])
 	main._refresh()
@@ -399,4 +403,39 @@ func test_offline_reasons(runner) -> bool:
 	var frc: Array = [{"id": 1, "team": 1, "power_supply": 0, "power_demand": 0}]
 	runner.check(Minimap.offline_reason(_view([], [_building(1, 1, "frc_command_center", Vector2i(2, 2))], frc), 1) == "", "MM13 FRC has no power, so only the Headquarters counts")
 	runner.check(Minimap.offline_reason(_view([], [_building(1, 1, "china_command_center", Vector2i(2, 2))], fine), 1) == "", "MM13 China's Headquarters counts")
+	return true
+
+func test_fogged_ground_keeps_the_map(runner) -> bool:
+	var minimap: Minimap = _standalone(runner)
+	var fog = minimap.get_node("Fog")
+	runner.check(is_equal_approx(fog.brightness, Minimap.FOG_BRIGHTNESS), "MM14 the minimap fog uses its own brightness, got %.2f" % fog.brightness)
+	var fogged: Color = Minimap.fogged_ground()
+	var mockup := Color("252a24")
+	runner.check(absi(fogged.r8 - mockup.r8) <= 2 and absi(fogged.g8 - mockup.g8) <= 2 and absi(fogged.b8 - mockup.b8) <= 2, "MM14 fogged ground near the HUD v5 mock-up's #252a24, got #%s" % fogged.to_html(false))
+	runner.check(Minimap.contrast(Minimap.GROUND, fogged) >= 1.1, "MM14 seen and fogged ground stay apart, got %.2f" % Minimap.contrast(Minimap.GROUND, fogged))
+	for bright: bool in [false, true]:
+		for owner_id in range(1, 9):
+			var shown: Color = Minimap.legible(Palette.owner_colors(owner_id, bright)[0])
+			runner.check(Minimap.contrast(shown, fogged) >= 3.0, "MM14 %s reads at 3:1 on fogged ground, got %.2f" % [shown.to_html(false), Minimap.contrast(shown, fogged)])
+	minimap.free()
+	return true
+
+func test_out_seat_follows_the_team(runner) -> bool:
+	var players: Array = [{"id": 1, "team": 1, "power_supply": 0, "power_demand": 0}, {"id": 2, "team": 1}, {"id": 3, "team": 2}]
+	var ally_hq := _building(2, 2, "usa_command_center", Vector2i(2, 2))
+	var enemy_hq := _building(3, 3, "usa_command_center", Vector2i(30, 30))
+	var ongoing: Dictionary = _view([_unit(10, 2, Vector2(5, 5))], [ally_hq, enemy_hq], players).merged({"match": {"status": "ongoing"}})
+	runner.check(Minimap.offline_reason(ongoing, 1) == "", "MM15 an out seat whose ally plays on sees the team's radar")
+	var won: Dictionary = ongoing.merged({"match": {"status": "won"}}, true)
+	runner.check(Minimap.offline_reason(won, 1) == Minimap.HQ_LOST, "MM15 after the match the out seat's radar stays off")
+	var alive: Dictionary = _view([], [ally_hq, enemy_hq, _building(4, 1, "usa_barracks", Vector2i(10, 10))], players).merged({"match": {"status": "ongoing"}})
+	runner.check(Minimap.offline_reason(alive, 1) == Minimap.HQ_LOST, "MM15 a seat still alive without its Headquarters: Headquarters lost")
+	var defence_only: Dictionary = _view([], [ally_hq, enemy_hq, _building(5, 1, "usa_defence", Vector2i(10, 10))], players).merged({"match": {"status": "ongoing"}})
+	runner.check(Minimap.offline_reason(defence_only, 1) == "", "MM15 a defence does not keep a seat in the match")
+	var minimap: Minimap = _standalone(runner)
+	minimap.show_view(ongoing, 1, false)
+	await runner.process_frame
+	runner.check(minimap.reason == "" and minimap.get_node("Dots").visible and not minimap.get_node("Offline").visible, "MM15 the minimap shows the team's dots, got reason '%s'" % minimap.reason)
+	runner.check(Array(minimap.drawn_ids).has(10), "MM15 the ally's unit has a dot")
+	minimap.free()
 	return true
