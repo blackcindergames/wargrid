@@ -491,6 +491,10 @@ func _update_drag(point: Vector2) -> void:
 	if _dragged: preview = _screen._view.pick_entities(Rect2(_start, _screen._view.make_canvas_position_local(point) - _start), _screen.hud.blocking_rects())
 	_screen._view.set_drag_preview(preview)
 
+# Units move under a still pointer, so the preview follows every frame, not only mouse motion.
+func refresh_drag() -> void:
+	if _selecting: _update_drag(_pointer)
+
 func end_drag_box() -> void:
 	_screen._selection_box.hide()
 	var none: Array[int] = []
@@ -619,7 +623,7 @@ func _enter_placement(kind: String) -> void:
 
 # The camera moved under a standing pointer, so the ghost goes where the pointer now is; over a panel it stays, as it does for motion.
 func camera_moved() -> void:
-	if _selecting: _update_drag(_pointer)
+	refresh_drag()
 	if _placement_kind.is_empty() or _screen.hud.blocks(_screen.get_viewport().get_mouse_position()): return
 	_update_preview(_screen._view.get_local_mouse_position())
 

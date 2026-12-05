@@ -12,7 +12,7 @@ const Scene = preload("res://scenes/skirmish.tscn")
 const SelectionBox = preload("res://scripts/match/selection_box.gd")
 
 func cases() -> Array[Callable]:
-	return [test_unit_selection_is_white_diamond, test_inspected_and_selected_footprints, test_hover_ticks_on_any_object, test_drag_preview_ticks, test_attack_reticle, test_placement_cells, test_rally_pole_and_flag, test_dashed_target_line, test_resume_footprint_dashed, test_dashes_keep_screen_length, test_map_edge_faces, test_canvas_colour_follows_the_match, test_selection_box_is_white]
+	return [test_unit_selection_is_white_diamond, test_inspected_and_selected_footprints, test_hover_ticks_on_any_object, test_hover_leaves_a_boarded_unit, test_drag_preview_ticks, test_attack_reticle, test_placement_cells, test_rally_pole_and_flag, test_dashed_target_line, test_resume_footprint_dashed, test_dashes_keep_screen_length, test_line_widths_keep_screen_size, test_order_ring_closes_on_its_own, test_map_edge_faces, test_canvas_colour_follows_the_match, test_selection_box_is_white]
 
 func _world() -> Array:
 	var sim = Simulation.new([], Vector2i(32, 32))
@@ -82,6 +82,20 @@ func test_hover_ticks_on_any_object(runner) -> bool:
 	runner.check(is_equal_approx(ticks[0].distance_to(ticks[1]), edge * MapMarks.TICK_SHARE) and ticks[1] == diamond[0], "MM3 a tick runs 0.32 of the edge from its corner")
 	view.set_hovered(-1)
 	runner.check(_all_empty(_marks(view)), "MM3 nothing hovered, no ticks")
+	view.free()
+	return true
+
+func test_hover_leaves_a_boarded_unit(runner) -> bool:
+	var sim = Fixture.make_world(10000, Vector2i(48, 48))
+	var car: int = sim.spawn(1, Vector2(10.5, 10.5), "usa_light_vehicle")
+	var rider: int = sim.spawn(1, Vector2(12.5, 10.5), "usa_rifle_infantry")
+	var view = View.new()
+	view.set_state(sim.snapshot(), [])
+	view.set_hovered(rider)
+	runner.check(_count(_marks(view), MapMarks.TICK_LINE) == 8, "MM3 fixture: the rider outside is ticked")
+	Fixture.load_unit(runner, sim, rider, car)
+	view.set_state(sim.snapshot(), [])
+	runner.check(_count(_marks(view), MapMarks.TICK_LINE) == 0, "MM3 a hovered unit that boards loses its ticks with its body")
 	view.free()
 	return true
 
@@ -207,6 +221,34 @@ func test_dashes_keep_screen_length(runner) -> bool:
 	runner.check(is_equal_approx(near[1].x - near[0].x, 3.0) and is_equal_approx(near[2].x - near[1].x, 2.0), "MM10 at zoom 2 a dash is 3 world px, 6 on screen")
 	var far: PackedVector2Array = MapMarks.dashed(Vector2.ZERO, Vector2(100, 0), 0.5)
 	runner.check(is_equal_approx(far[1].x - far[0].x, 12.0) and far[far.size() - 1].x <= 100.0, "MM10 at zoom 0.5 a dash is 12 world px, the last one stops at the end")
+	return true
+
+func test_line_widths_keep_screen_size(runner) -> bool:
+	var marks := MapMarks.new()
+	for zoom: float in [0.5, 1.0, 2.0]:
+		marks.add(PackedVector2Array([Vector2.ZERO, Vector2(10, 0)]), MapMarks.UNIT_LINE)
+		marks.fill(MapMarks.flag(Vector2.ZERO))
+		var passes: Array = marks.passes(zoom)
+		var widths: Array = passes.map(func(line: Array) -> float: return line[2] * zoom)
+		var colors: Array = passes.map(func(line: Array) -> Color: return line[1])
+		runner.check(widths == [MapMarks.UNIT_LINE + MapMarks.UNDER_EXTRA, MapMarks.FLAG_EDGE, 0.0, MapMarks.UNIT_LINE], "MM14 at zoom %.1f the under, flag edge and white widths stay the same on screen, got %s" % [zoom, widths])
+		runner.check(colors == [MapMarks.UNDER, MapMarks.UNDER, Color.WHITE, Color.WHITE], "MM14 at zoom %.1f every dark pass comes before any white, got %s" % [zoom, colors])
+		marks.clear()
+	return true
+
+func test_order_ring_closes_on_its_own(runner) -> bool:
+	var world: Array = _world()
+	var view = View.new()
+	runner.root.add_child(view)
+	view.set_state(world[0].snapshot(), [])
+	view.add_hint(Vector2(5, 5), Time.get_ticks_usec() + 10000000)
+	await runner.process_frame
+	runner.check(view.hints().size() == 1, "MM15 fixture: a ring not yet started stays")
+	view._hints[0].started = Time.get_ticks_usec() - 1000000
+	view.advance_frame()
+	await runner.process_frame
+	runner.check(view.hints().is_empty(), "MM15 a closed ring leaves on the next frame without any other redraw")
+	view.free()
 	return true
 
 func test_map_edge_faces(runner) -> bool:

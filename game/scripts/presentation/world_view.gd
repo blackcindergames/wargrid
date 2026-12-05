@@ -616,11 +616,14 @@ func _ink_hover() -> void:
 	if _hovered_id != -1: _ink.add(MapMarks.corner_ticks(_hover_shape(_hovered_id)), MapMarks.TICK_LINE)
 	for id in _drag_preview:
 		var i: int = _rows.index_of(id)
-		if i != -1: _ink.add(MapMarks.corner_ticks(_diamond_corners(_kind_of(i), _drawn_position(i))), MapMarks.TICK_LINE)
+		if i != -1 and _row_shown(i): _ink.add(MapMarks.corner_ticks(_diamond_corners(_kind_of(i), _drawn_position(i))), MapMarks.TICK_LINE)
+
+func _row_shown(i: int) -> bool:
+	return (_rows.flags[i] & (ViewRows.HOLE | ViewRows.CONTAINED)) == 0
 
 func _hover_shape(id: int) -> PackedVector2Array:
 	var i: int = _rows.index_of(id)
-	if i != -1: return _diamond_corners(_kind_of(i), _drawn_position(i))
+	if i != -1: return _diamond_corners(_kind_of(i), _drawn_position(i)) if _row_shown(i) else PackedVector2Array()
 	for object: Dictionary in _state.get("buildings", []) + _state.get("sources", []):
 		if object.id == id: return _footprint(object)
 	return PackedVector2Array()

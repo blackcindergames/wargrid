@@ -462,6 +462,7 @@ func _process(delta: float) -> void:
 	var view: Rect2 = get_viewport().get_visible_rect()
 	_pings.advance(view, _view.get_global_transform_with_canvas(), minf(view.end.y - DOCK_HEIGHT, hud.dock_top()))
 	_view.advance_frame()
+	orders.refresh_drag()
 	if not _auto_pending: return
 	_auto_sample((_auto_tick_usec + _view.draw_usec) / 1000.0)
 	_auto_tick_usec = 0

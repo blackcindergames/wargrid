@@ -57,13 +57,21 @@ func clear() -> void:
 	_strokes.clear()
 	_fills.clear()
 
-# Every under-stroke before any white, so one mark's dark edge never cuts another's line.
 func draw(canvas: CanvasItem, zoom: float) -> void:
-	for width: float in _strokes: canvas.draw_multiline(_strokes[width], UNDER, (width + UNDER_EXTRA) / zoom, true)
-	for polygon in _fills: canvas.draw_multiline(outline(polygon), UNDER, FLAG_EDGE / zoom, true)
-	for polygon in _fills: canvas.draw_colored_polygon(polygon, Color.WHITE)
-	for width: float in _strokes: canvas.draw_multiline(_strokes[width], Color.WHITE, width / zoom, true)
+	for line: Array in passes(zoom):
+		if line[2] == 0.0: canvas.draw_colored_polygon(line[0], line[1])
+		else: canvas.draw_multiline(line[0], line[1], line[2], true)
 	clear()
+
+# [points, colour, world width] in draw order, width 0 for a filled polygon. Every under-stroke comes before any white,
+# so one mark's dark edge never cuts another's line.
+func passes(zoom: float) -> Array:
+	var lines: Array = []
+	for width: float in _strokes: lines.append([_strokes[width], UNDER, (width + UNDER_EXTRA) / zoom])
+	for polygon in _fills: lines.append([outline(polygon), UNDER, FLAG_EDGE / zoom])
+	for polygon in _fills: lines.append([polygon, Color.WHITE, 0.0])
+	for width: float in _strokes: lines.append([_strokes[width], Color.WHITE, width / zoom])
+	return lines
 
 static func outline(polygon: PackedVector2Array) -> PackedVector2Array:
 	var segments := PackedVector2Array()
