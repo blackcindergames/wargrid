@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../step.schema.json
 kind: pictures
 question: Which body makes the USA artillery unit?
-look: In the group at zoom 1, find the two launchers among the tanks, then try zoom 0.5. Which reads as artillery fastest?
+look: Find the two launchers in the group at zoom 1, then 0.5. Height over the tanks' 3.0 is part of this pick.
 why: >-
   Zero Hour's Tomahawk is a truck with the Crusader's box (15 x 10, 10 tall: `americavehicle.ini:477-481`
   against `:1583-1586`) and a turret that raises the missile to 70 degrees to fire
@@ -12,9 +12,12 @@ why: >-
 rec: A
 recWhy: >-
   The stood-up missile is the one shape that reads as artillery from every heading and at zoom 0.5: a
-  tall spike with a cream nose. Against it: it shows only 21 % owner colour (the tanks' floor is 28 %,
-  as its tall sides are slate) and it is the tallest unit in the game at 5.9. C reads well side on but
-  shrinks to a bump when it faces you; B reads as a supply truck.
+  tall spike with a cream nose. Against it: it stands 5.9, taller than any unit today, and it takes
+  the shape of Zero Hour's Scud Launcher, which fires straight up (`glavehicle.ini:4319`) and is kept
+  for FRC later (blueprint roster cuts, user, 2026-11-29), so the FRC Scud would need another cue or
+  the two long-range missiles look alike. C is the Tomahawk-true option (it fires at 70 degrees,
+  `americavehicle.ini:387`); it reads well side on but shrinks to a bump when it faces you. B reads as a
+  supply truck. A's cradle is in owner colour, so its slate missile still carries 34 % owner colour.
 neutral: None of these
 ref:
   label: 'Today: USA vehicles, picked map-art look'

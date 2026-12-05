@@ -17,7 +17,8 @@
   const usa = {
     A: unit('usa_artillery_A', 'Missile stood up', 'usa', [
       usaBody(), usaCab(),
-      hull('cradle', [B(-0.2, 0, 1.3, 0.38, 0.22, 0.3, 4)]),
+      // Owner colour on the cradle, not the missile: a band on the slate missile reads as a soldier at zoom 0.5.
+      hull('cradle', [B(-0.2, 0, 1.3, 0.38, 0.22, 0.3, 6)]),
       hull('missile', [B(-0.24, 0, 1.6, 0.14, 0.14, 3.7, 0), B(-0.24, 0, 5.3, 0.1, 0.1, 0.6, 7)]),
     ]),
     B: unit('usa_artillery_B', 'Box launcher', 'usa', [
@@ -49,27 +50,35 @@
       turret('turret', [-0.04, 0], [B(-0.06, 0, 2, 0.48, 0.44, 0.4, 0), B(-0.06, 0, 2.4, 0.3, 0.3, 0.3, 1)]),
       turret('tube', [-0.04, 0], [...raised(-0.02, 0, 2.7, 3, 0.1, 0.22, 1.0, 0.8, 4), B(0.18, 0, 5.3, 0.08, 0.16, 0.05, 5)]),
     ]),
+    // Near upright so the height shows when the gun faces the camera, where a sloped barrel shrinks to a nub.
+    D: unit('china_artillery_D', 'Tall gun, nearly upright', 'china', [
+      chinaBody(),
+      turret('turret', [-0.06, 0], [B(-0.06, 0, 2, 0.48, 0.44, 0.6, 0), B(-0.06, 0, 2.6, 0.32, 0.3, 0.6, 1)]),
+      turret('tube', [-0.06, 0], raised(-0.1, 0, 3.2, 4, 0.04, 0.24, 0.8, 0.8, 4)),
+    ]),
   };
 
   // FRC: a low, short buggy, below the tanks as Zero Hour's Rocket Buggy (13 x 9, 7.5 tall), with the load pushed off-centre.
   // The driver's block stands in front of the bed, not on it, so the turret part can paint after the whole body.
   const frcBody = () => hull('body', [B(-0.06, 0, 0.3, 0.48, 0.3, 0.7, 1), B(0.24, 0, 0.3, 0.12, 0.2, 1.3, 0), ...wheels(0.56, 0.19, 0.07, 0.7)]);
   const FRC_PIVOT = [-0.14, 0.06];
+  // The launcher sits to one side of the turret, FRC's lopsided turret; the wide pod breaks the paint order past 0.1.
+  const SIDE_Y = 0.13, POD_Y = 0.1;
   const noses = (x, z0, rows, ys) => rows.flatMap((z) => ys.map((y) => B(x, y, z0 + z, 0.06, 0.07, 0.25, 7)));
   const frc = {
     A: unit('frc_artillery_A', 'Rocket pod on the back', 'frc', [
       frcBody(),
-      turret('pod', FRC_PIVOT, [B(0, 0, 1.0, 0.36, 0.3, 1.0, 0), ...noses(0.21, 1.15, [0, 0.45], [-0.08, 0.08])]),
+      turret('pod', FRC_PIVOT, [B(0, POD_Y, 1.0, 0.36, 0.3, 1.0, 0), ...noses(0.21, 1.15, [0, 0.45], [POD_Y - 0.08, POD_Y + 0.08])]),
     ]),
     B: unit('frc_artillery_B', 'Rocket rack on a post', 'frc', [
       frcBody(),
-      turret('post', FRC_PIVOT, [B(0, 0, 1.0, 0.1, 0.1, 2.2, 4)]),
-      turret('rack', FRC_PIVOT, [B(-0.09, 0, 3.0, 0.2, 0.32, 0.9, 0), B(0.11, 0, 3.4, 0.2, 0.32, 0.9, 0), ...noses(0.235, 3.7, [0], [-0.08, 0.08])]),
+      turret('post', FRC_PIVOT, [B(0, SIDE_Y, 1.0, 0.1, 0.1, 2.2, 4)]),
+      turret('rack', FRC_PIVOT, [B(-0.09, SIDE_Y, 3.0, 0.2, 0.32, 0.9, 0), B(0.11, SIDE_Y, 3.4, 0.2, 0.32, 0.9, 0), ...noses(0.235, 3.7, [0], [SIDE_Y - 0.08, SIDE_Y + 0.08])]),
     ]),
-    C: unit('frc_artillery_C', 'Rack raised at an angle', 'frc', [
+    C: unit('frc_artillery_C', 'Rack raised steeply', 'frc', [
       frcBody(),
-      turret('cradle', FRC_PIVOT, [B(-0.08, 0, 1.0, 0.3, 0.26, 0.25, 4)]),
-      turret('rack', FRC_PIVOT, [...raised(-0.18, 0, 1.25, 4, 0.1, 0.28, 0.8, 0.55, 0), B(0.245, 0, 2.9, 0.05, 0.24, 0.6, 7)]),
+      turret('cradle', FRC_PIVOT, [B(-0.08, SIDE_Y, 1.0, 0.3, 0.26, 0.25, 4)]),
+      turret('rack', FRC_PIVOT, [...raised(-0.12, SIDE_Y, 1.25, 4, 0.06, 0.28, 1.0, 0.9, 0), B(0.12, SIDE_Y, 4.85, 0.06, 0.28, 0.6, 7)]),
     ]),
   };
 

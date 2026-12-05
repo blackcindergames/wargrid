@@ -1,20 +1,22 @@
 # yaml-language-server: $schema=../step.schema.json
 kind: pictures
 question: Which body makes the China artillery unit?
-look: In the group at zoom 1, find the two guns among the tanks, then try zoom 0.5. Which reads as artillery fastest?
+look: Find the two guns in the group at zoom 1, then 0.5. Height over the tanks' 3.0 is part of this pick.
 why: >-
   Zero Hour's Inferno Cannon has the Crusader's footprint but half again a tank's height (15 x 10, 15
   tall, `chinavehicle.ini:1393-1397`; Battlemaster 13 x 9, 10 tall, `:182-184`), on tracks, with a
   turret that raises the gun to 45 degrees (`chinavehicle.ini:1336-1339`). All three keep the hull both
   China tanks share, so the gun carries the role: A an open gun steeply raised between two shields, B a
-  long gun raised from a stepped turret, C a short thick mortar tube, steepest of the three. None is a
-  copy of the Inferno Cannon's model.
-rec: B
+  long gun raised from a stepped turret, C a short thick mortar tube, D a tall gun standing nearly
+  upright on a two-step turret, steeper than the Inferno Cannon's 45 degrees so its height shows at
+  every heading. None is a copy of the Inferno Cannon's model.
+rec: D
 recWhy: >-
-  The long raised gun reaches past the hull and climbs above every tank, so it reads as artillery side on
-  and in the group; it is China's stepped turret with a different gun, which keeps the family look. A is
-  the most unusual shape but its shields and gun are small at zoom 1. C is distinct only at zoom 2; at 1
-  its short tube looks like a turret top. All three lose their slope when the gun points at you.
+  A, B and C lose their slope when the gun points at you. D's gun barely leans, so a tall stepped
+  tower stands out from the tanks at every heading, at zoom 1 and 0.5. Against it: at 6.4 it is taller
+  than any unit today, and its gun is steeper than Zero Hour's. B reads side on; the unit facing you
+  looks like the Medium Tank. A is the most unusual shape but its shields and gun are small at zoom 1. C
+  is distinct only at zoom 2; at 1 its short tube looks like a turret top.
 neutral: None of these
 ref:
   label: 'Today: China vehicles, picked map-art look'
@@ -32,3 +34,7 @@ options:
     name: Short thick mortar, steep
     notes: A thick short tube rising steeply from a stepped base, dark bore on top; 5.35 tall.
     render: {state: china-c}
+  D:
+    name: Tall gun, nearly upright
+    notes: A two-step turret with a tall gun standing nearly upright; 6.4 tall.
+    render: {state: china-d}

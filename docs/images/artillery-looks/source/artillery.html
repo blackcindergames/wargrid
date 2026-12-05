@@ -101,7 +101,7 @@ function lineupRow(top, h) {
 function group(top) {
   const z = groupZoom, ox = 640 - 32 * z * 0.5, oy = top + 18 + (720 - top) / 2 - 16 * z * 9.5;
   ground(top, 720, z, ox, oy);
-  label('In a group at zoom ' + z + (ART ? ' · two artillery units, one at the back left, one at the back right' : ' · today, no artillery'), 12, top + 8);
+  label('In a group at zoom ' + z + (ART ? ' · two artillery units' : ' · today, no artillery'), 12, top + 8);
   const items = [];
   const at = (shape, cx, cy, h, t) => items.push({ shape, cx, cy, h, t: t == null ? h : t });
   if (ART) [[1.6, 2.2, 0.6, 0.6], [7.2, 0.8, SIDE, SIDE]].forEach(([cx, cy, h, t]) => at(ART, cx, cy, h, t));
