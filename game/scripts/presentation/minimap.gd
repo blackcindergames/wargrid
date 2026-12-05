@@ -1,0 +1,379 @@
+extends Control
+
+signal camera_requested(world: Vector2, glide: bool)
+
+const Palette = preload("res://scripts/presentation/palette.gd")
+const FogLayer = preload("res://scripts/presentation/fog_layer.gd")
+const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
+
+const SLOT: float = 168.0
+const PAD: float = 8.0
+const GROUND := Color("2f352e")
+const CLIFF := Color("1f231e")
+const OFFLINE_FILL := Color("0c141a")
+# hud-v5-layout `ally`; the theme has no token for it yet.
+const ALLY_FLASH := Color("69ceaa")
+const OFFLINE: String = "RADAR OFFLINE"
+const LOW_POWER: String = "Low power"
+const HQ_LOST: String = "Headquarters lost"
+const UNIT_SQUARE: float = 5.0
+const UNIT_DIAMOND: float = 7.0
+const UNIT_DISC: float = 3.5
+const BUILDING_SQUARE: float = 8.0
+const BUILDING_DIAMOND: float = 11.0
+const BUILDING_DISC: float = 5.5
+const SOURCE_SQUARE: float = 4.0
+const MIN_CONTRAST: float = 3.0
+# Zero Hour Radar.cpp:1302-1303 (CnC_Generals_Zero_Hour @ 0a05454): one event per 250 units per 10 s; 25 units per cell.
+const FLASH_TICKS: int = 300
+const BUCKET_CELLS: int = 10
+const FLASH_MSEC: int = 3000
+# The Deck check decides between 1 and Zero Hour's 6 (W3DRadar.cpp:64).
+const DOT_EVERY: int = 1
+const OWN: int = 0
+const ALLY: int = 1
+const ENEMY: int = 2
+
+var now_msec: Callable = Time.get_ticks_msec
+var dot_draws: int = 0
+var overlay_draws: int = 0
+var drawn_ids := PackedInt32Array()
+var reason: String = ""
+var flashes: Array[Dictionary] = []
+var _map_size := Vector2i.ZERO
+var _to_map := Transform2D.IDENTITY
+var _ground: ImageTexture
+var _fog: FogLayer
+var _dots: Control
+var _overlay: Control
+var _offline: VBoxContainer
+var _cause: Label
+var _view: Dictionary = {}
+var _seat: int = 1
+var _bright: bool = false
+var _shows: int = 0
+var _camera := Rect2()
+var _flashed: Dictionary = {}
+var _dragging: bool = false
+var _colours: Dictionary = {}
+var _colour_key: Array = []
+static var _disc: ImageTexture
+
+func _init() -> void:
+	name = "Minimap"
+	set_anchors_preset(PRESET_BOTTOM_LEFT)
+	offset_top = -SLOT
+	offset_right = SLOT
+	custom_minimum_size = Vector2(SLOT, SLOT)
+	_fog = FogLayer.new()
+	_fog.show_behind_parent = false
+	_fog.visible = false
+	add_child(_fog)
+	_dots = _layer("Dots", _draw_dots)
+	_overlay = _layer("Overlay", _draw_overlay)
+	_build_offline()
+
+func _layer(layer_name: String, painter: Callable) -> Control:
+	var layer := Control.new()
+	layer.name = layer_name
+	layer.mouse_filter = MOUSE_FILTER_IGNORE
+	layer.set_anchors_preset(PRESET_FULL_RECT)
+	layer.draw.connect(painter)
+	add_child(layer)
+	return layer
+
+func _build_offline() -> void:
+	_offline = VBoxContainer.new()
+	_offline.name = "Offline"
+	_offline.mouse_filter = MOUSE_FILTER_IGNORE
+	_offline.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, int(PAD))
+	_offline.alignment = BoxContainer.ALIGNMENT_CENTER
+	for part: Array in [["Title", &"HudLabel", OFFLINE, "muted"], ["Cause", &"HudRow", "", "warn"]]:
+		var label := Label.new()
+		label.name = part[0]
+		label.theme_type_variation = part[1]
+		label.text = part[2]
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.mouse_filter = MOUSE_FILTER_IGNORE
+		label.add_theme_color_override("font_color", get_theme_color(part[3], &"Tokens"))
+		_offline.add_child(label)
+	_cause = _offline.get_node("Cause")
+	_offline.visible = false
+	add_child(_offline)
+
+# cells: the map's rows as in the map file; empty draws every cell as open ground.
+func set_map(cells_size: Vector2i, cells: Array = []) -> void:
+	_map_size = cells_size
+	var span: float = float(cells_size.x + cells_size.y)
+	var scale_by: float = (SLOT - 2.0 * PAD) / span
+	var top: float = PAD + (SLOT - 2.0 * PAD - span / 2.0 * scale_by) / 2.0
+	_to_map = Transform2D(Vector2(1.0, 0.5) * scale_by, Vector2(-1.0, 0.5) * scale_by, Vector2(PAD + cells_size.y * scale_by, top))
+	# The fog layer draws in the world's plane, 32 px per cell along each half-diagonal.
+	_fog.position = _to_map.origin
+	_fog.scale = Vector2.ONE * scale_by / 32.0
+	_ground = _bake(cells_size, cells)
+	queue_redraw()
+
+static func _bake(cells_size: Vector2i, cells: Array) -> ImageTexture:
+	var bytes := PackedByteArray()
+	bytes.resize(cells_size.x * cells_size.y * 3)
+	for y in cells_size.y:
+		var row: String = cells[y] if y < cells.size() else ""
+		for x in cells_size.x:
+			var colour: Color = GROUND if x >= row.length() or row[x] == "." else CLIFF
+			var at: int = (y * cells_size.x + x) * 3
+			bytes[at] = colour.r8
+			bytes[at + 1] = colour.g8
+			bytes[at + 2] = colour.b8
+	return ImageTexture.create_from_image(Image.create_from_data(cells_size.x, cells_size.y, false, Image.FORMAT_RGB8, bytes))
+
+func map_point(world: Vector2) -> Vector2:
+	return _to_map * world
+
+func world_at(point: Vector2) -> Vector2:
+	return _to_map.affine_inverse() * point
+
+func map_area() -> Rect2:
+	return Rect2(PAD, PAD, SLOT - 2.0 * PAD, SLOT - 2.0 * PAD)
+
+func dragging() -> bool:
+	return _dragging
+
+func show_view(view: Dictionary, seat: int, bright: bool) -> void:
+	_view = view
+	_seat = seat
+	_bright = bright
+	var cells_size := Vector2i(view.map.size[0], view.map.size[1])
+	if cells_size != _map_size: set_map(cells_size)
+	_set_reason(offline_reason(view, seat))
+	var fog: Variant = view.get("fog")
+	_fog.set_mask(fog if fog is PackedByteArray else PackedByteArray(), _map_size)
+	_fog.visible = reason.is_empty() and fog is PackedByteArray
+	_shows += 1
+	if _shows % DOT_EVERY == 0: _dots.queue_redraw()
+
+func _set_reason(cause: String) -> void:
+	if cause == reason: return
+	reason = cause
+	_cause.text = cause
+	_offline.visible = not cause.is_empty()
+	_dots.visible = cause.is_empty()
+	_overlay.visible = cause.is_empty()
+	if not cause.is_empty():
+		_dragging = false
+		flashes.clear()
+	queue_redraw()
+
+# A lost Headquarters wins over low power: power alone cannot bring the radar back. FRC has no power, so never low.
+static func offline_reason(view: Dictionary, seat: int) -> String:
+	if not has_headquarters(view, seat): return HQ_LOST
+	for row: Dictionary in view.players:
+		if row.id == seat and row.get("power_demand", 0) > row.get("power_supply", 0): return LOW_POWER
+	return ""
+
+static func has_headquarters(view: Dictionary, seat: int) -> bool:
+	for row: Dictionary in view.buildings:
+		if row.owner == seat and row.get("completed", true) and not row.has("rebuild") and not row.has("ghost") and Registry.kind(row.kind).get("slot", "") == "command_center": return true
+	return false
+
+static func side(owner_id: int, seat: int, teams: Dictionary) -> int:
+	if owner_id == seat: return OWN
+	var team: int = teams.get(seat, 0)
+	return ALLY if team != 0 and teams.get(owner_id, -1) == team else ENEMY
+
+static func teams_of(view: Dictionary) -> Dictionary:
+	var teams: Dictionary = {}
+	for row: Dictionary in view.players: teams[row.id] = row.team
+	return teams
+
+# The world's owner colour, lifted toward white in 5 % steps only until it reads at 3:1 on the ground (hud-v5-layout "Owner colour").
+static func legible(colour: Color) -> Color:
+	var lifted: Color = colour
+	var step: int = 0
+	while contrast(lifted, GROUND) < MIN_CONTRAST and step < 20:
+		step += 1
+		lifted = colour.lerp(Color.WHITE, step * 0.05)
+	return lifted
+
+static func contrast(a: Color, b: Color) -> float:
+	var la: float = _luminance(a)
+	var lb: float = _luminance(b)
+	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
+
+static func _luminance(c: Color) -> float:
+	return 0.2126 * _linear(c.r) + 0.7152 * _linear(c.g) + 0.0722 * _linear(c.b)
+
+static func _linear(v: float) -> float:
+	return v / 12.92 if v <= 0.04045 else pow((v + 0.055) / 1.055, 2.4)
+
+func owner_colour(owner_id: int) -> Color:
+	var key: Array = [_bright, Palette.colour_version]
+	if key != _colour_key:
+		_colour_key = key
+		_colours = {}
+	if not _colours.has(owner_id): _colours[owner_id] = legible(Palette.owner_colors(owner_id, _bright)[0])
+	return _colours[owner_id]
+
+# The screen area above the dock, in the world view's plane.
+func show_camera(plane: Rect2) -> void:
+	var corner_a: Vector2 = map_point(_plane_to_world(plane.position))
+	var corner_b: Vector2 = map_point(_plane_to_world(plane.end))
+	var shown := Rect2(corner_a, Vector2.ZERO).expand(corner_b)
+	if shown == _camera: return
+	_camera = shown
+	_overlay.queue_redraw()
+
+func camera_rect() -> Rect2:
+	return _camera
+
+static func _plane_to_world(plane: Vector2) -> Vector2:
+	return Vector2(plane.x / 64.0 + plane.y / 32.0, plane.y / 32.0 - plane.x / 64.0)
+
+func reset() -> void:
+	flashes.clear()
+	_flashed = {}
+	_dragging = false
+	_overlay.queue_redraw()
+
+# Own and allied victims off screen, one flash per bucket per FLASH_TICKS; an ally's own fire never flashes.
+func collect(events: Array[Dictionary], view: Dictionary, seat: int) -> void:
+	if events.is_empty() or not reason.is_empty(): return
+	var teams: Dictionary = teams_of(view)
+	for event: Dictionary in events:
+		if event.type == "shot": _hit(event.tick, event.target_id, event.get("target_building", {}), event.attacker_id, view, seat, teams)
+		elif event.type == "impact":
+			for victim: Dictionary in event.victims: _hit(event.tick, victim.id, victim.get("building", {}), event.attacker_id, view, seat, teams)
+
+func _hit(tick: int, id: int, building: Dictionary, attacker: int, view: Dictionary, seat: int, teams: Dictionary) -> void:
+	var victim: Array = _locate(id, building, view)
+	if victim.is_empty() or side(victim[0], seat, teams) == ENEMY: return
+	var shooter: Array = _locate(attacker, {}, view)
+	if not shooter.is_empty() and side(shooter[0], seat, teams) != ENEMY: return
+	var at: Vector2 = victim[1]
+	if _camera.has_point(map_point(at)): return
+	var bucket := Vector2i((at / BUCKET_CELLS).floor())
+	var key: int = (bucket.x << 16) | (bucket.y & 0xffff)
+	if tick - _flashed.get(key, -FLASH_TICKS) < FLASH_TICKS: return
+	_flashed[key] = tick
+	flashes.append({"at": at, "ally": victim[0] != seat, "born": now_msec.call()})
+	_overlay.queue_redraw()
+
+# [owner, position] of a unit or building in the view, empty when the view does not hold it.
+static func _locate(id: int, building: Dictionary, view: Dictionary) -> Array:
+	if not building.is_empty(): return [building.owner, _centre(building)]
+	var units: RefCounted = view.units
+	var i: int = units.index_of(id)
+	if i != -1: return [units.owner[i], Vector2(units.x[i], units.y[i])]
+	for row: Dictionary in view.buildings:
+		if row.id == id: return [row.owner, _centre(row)]
+	return []
+
+static func _centre(row: Dictionary) -> Vector2:
+	return Vector2(row.origin[0], row.origin[1]) + Vector2(Registry.kind(row.kind).get("footprint", Vector2i.ONE)) / 2.0
+
+func _process(_delta: float) -> void:
+	if flashes.is_empty(): return
+	var now: int = now_msec.call()
+	flashes = flashes.filter(func(flash: Dictionary) -> bool: return now - flash.born < FLASH_MSEC)
+	_overlay.queue_redraw()
+
+func _gui_input(event: InputEvent) -> void:
+	var press := event as InputEventMouseButton
+	if press != null:
+		accept_event()
+		if press.button_index != MOUSE_BUTTON_LEFT: return
+		_dragging = press.pressed and reason.is_empty()
+		if _dragging: camera_requested.emit(world_at(press.position), true)
+		return
+	var motion := event as InputEventMouseMotion
+	if motion != null and _dragging: camera_requested.emit(world_at(motion.position), false)
+
+func _draw() -> void:
+	var area := Rect2(Vector2.ZERO, size)
+	var line: Color = get_theme_color("line", &"Tokens")
+	draw_rect(area, get_theme_color("bg", &"Tokens"))
+	draw_rect(Rect2(0, 0, area.size.x, 1), line)
+	draw_rect(Rect2(area.size.x - 1, 0, 1, area.size.y), line)
+	# The plain rects first, so they share one batch before the ground's texture.
+	if not reason.is_empty(): draw_rect(map_area(), OFFLINE_FILL)
+	elif _ground != null:
+		draw_set_transform_matrix(_to_map)
+		draw_texture_rect(_ground, Rect2(Vector2.ZERO, Vector2(_map_size)), false)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+
+# Ground, supply, remembered buildings, then ally, own and enemy on top; buildings under units.
+func _draw_dots() -> void:
+	dot_draws += 1
+	drawn_ids.clear()
+	if _view.is_empty(): return
+	var teams: Dictionary = teams_of(_view)
+	var muted: Color = get_theme_color("muted", &"Tokens")
+	for source: Dictionary in _view.get("sources", []):
+		_square(map_point(_source_centre(source)), SOURCE_SQUARE, muted)
+	var sides: Array = [[], [], []]
+	for row: Dictionary in _view.buildings:
+		if row.has("ghost"): _remembered(row)
+		else: sides[side(row.owner, _seat, teams)].append(row)
+	var units: RefCounted = _view.units
+	var by_side: Array = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	for i: int in units.size():
+		if units.container[i] == -1: by_side[side(units.owner[i], _seat, teams)].append(i)
+	for who: int in [ALLY, OWN, ENEMY]:
+		for row: Dictionary in sides[who]:
+			drawn_ids.append(row.id)
+			_mark(who, map_point(_centre(row)), owner_colour(row.owner), true)
+		for i: int in by_side[who]:
+			drawn_ids.append(units.id[i])
+			_mark(who, map_point(Vector2(units.x[i], units.y[i])), owner_colour(units.owner[i]), false)
+
+static func _source_centre(source: Dictionary) -> Vector2:
+	var footprint: Vector2 = Vector2(source.footprint[0], source.footprint[1]) if source.has("footprint") else Vector2(Registry.SOURCE_FOOTPRINT)
+	return Vector2(source.origin[0], source.origin[1]) + footprint / 2.0
+
+func _remembered(row: Dictionary) -> void:
+	drawn_ids.append(row.id)
+	var at: Vector2 = map_point(_centre(row))
+	_diamond(at, BUILDING_DIAMOND, owner_colour(row.owner).lerp(GROUND, 0.4))
+	_diamond(at, BUILDING_DIAMOND - 4.0, GROUND)
+
+func _mark(who: int, at: Vector2, colour: Color, building: bool) -> void:
+	match who:
+		OWN: _square(at, BUILDING_SQUARE if building else UNIT_SQUARE, colour)
+		ALLY: _disc_at(at, BUILDING_DISC if building else UNIT_DISC, colour)
+		_: _diamond(at, BUILDING_DIAMOND if building else UNIT_DIAMOND, colour)
+
+func _square(at: Vector2, side_px: float, colour: Color) -> void:
+	_dots.draw_rect(Rect2(at - Vector2.ONE * side_px / 2.0, Vector2.ONE * side_px), colour)
+
+func _diamond(at: Vector2, width: float, colour: Color) -> void:
+	var half: float = width / 2.0
+	_dots.draw_primitive(PackedVector2Array([at + Vector2(0, -half), at + Vector2(half, 0), at + Vector2(0, half), at + Vector2(-half, 0)]), PackedColorArray([colour, colour, colour, colour]), PackedVector2Array())
+
+# A textured rect, so every disc joins one batch, where a circle polygon would cost a draw call each.
+func _disc_at(at: Vector2, radius: float, colour: Color) -> void:
+	_dots.draw_texture_rect(disc_texture(), Rect2(at - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, colour)
+
+static func disc_texture() -> ImageTexture:
+	if _disc != null: return _disc
+	var side_px: int = 32
+	var image := Image.create(side_px, side_px, false, Image.FORMAT_RGBA8)
+	var centre := Vector2.ONE * side_px / 2.0
+	for y in side_px:
+		for x in side_px:
+			var alpha: float = clampf(side_px / 2.0 - Vector2(x + 0.5, y + 0.5).distance_to(centre), 0.0, 1.0)
+			image.set_pixel(x, y, Color(1, 1, 1, alpha))
+	_disc = ImageTexture.create_from_image(image)
+	return _disc
+
+func _draw_overlay() -> void:
+	overlay_draws += 1
+	var area: Rect2 = map_area()
+	var shown: Rect2 = _camera.intersection(area)
+	if shown.has_area():
+		for edge: Rect2 in [Rect2(shown.position, Vector2(shown.size.x, 1)), Rect2(shown.position.x, shown.end.y - 1, shown.size.x, 1), Rect2(shown.position, Vector2(1, shown.size.y)), Rect2(shown.end.x - 1, shown.position.y, 1, shown.size.y)]:
+			_overlay.draw_rect(edge, Color.WHITE)
+	var now: int = now_msec.call()
+	for flash: Dictionary in flashes:
+		var age: float = float(now - flash.born) / FLASH_MSEC
+		var radius: float = 4.0 + 6.0 * (1.0 - fmod(age * 3.0, 1.0))
+		_overlay.draw_arc(map_point(flash.at), radius, 0.0, TAU, 24, ALLY_FLASH if flash.ally else get_theme_color("amber", &"Tokens"), 2.0)

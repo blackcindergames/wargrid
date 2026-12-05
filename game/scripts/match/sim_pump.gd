@@ -62,6 +62,8 @@ class Note:
 	var bot_lines: PackedStringArray = PackedStringArray()
 	var preview: Dictionary = {}
 	var starts: Dictionary = {}
+	# The map file's rows, job zero only: the minimap's ground.
+	var cells: Array = []
 	var stats: Array[Dictionary] = []
 
 class Slot:
@@ -168,6 +170,7 @@ func start(with_digest: bool = false) -> Note:
 	var map: Dictionary = _sim.map_data()
 	if not map.is_empty():
 		for player: Dictionary in _current.view.players: note.starts[player.id] = MapData.start_cell(map, player.id)
+		note.cells = map.cells.duplicate()
 	if _mode == "worker": _spawn()
 	return note
 

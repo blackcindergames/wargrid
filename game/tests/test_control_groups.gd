@@ -392,7 +392,8 @@ func test_save_line_layout(runner) -> bool:
 		for path: String in panels:
 			if path != LINE: runner.check(not line.intersects(panels[path]), "CG11 the line clears %s%s" % [path, at])
 		runner.check(line.size.y == 28.0, "CG11 the line is 28 high like the refusal line%s, got %s" % [at, line.size.y])
-		runner.check(size.y - line.end.y <= 48.0, "CG11 the line sits at the bottom, its lower edge within 48 of the view's%s, got %s" % [at, line])
+		var refusal: Rect2 = HudTests._rect(main, "HUD/Hud/RefusalLine")
+		runner.check(absf(line.end.y - minf(refusal.position.y - 4.0, HudTests._line_floor(main, line))) <= 0.5 and absf(refusal.end.y - HudTests._line_floor(main, refusal)) <= 0.5, "CG11 the line stacks 4 above the refusal line, both 8 above any bottom panel they overlap or at H - 8%s, got %s over %s" % [at, line, refusal])
 		port.free()
 	return true
 

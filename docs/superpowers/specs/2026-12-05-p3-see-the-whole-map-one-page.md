@@ -27,27 +27,27 @@ After the slice: a caption in the top-left alert feed for every announcer line, 
   | Power below demand (usa, china) | RADAR OFFLINE | Low power |
   | No Headquarters | RADAR OFFLINE | Headquarters lost |
 
-  Both at once shows `Headquarters lost`, the one power cannot fix. FRC has no power, so only the second row applies to it. The wording gets a player-experience pass before the build.
+  Both at once shows `Headquarters lost`, the one power cannot fix. FRC has no power, so only the second row applies to it. `Headquarters` is the display name in all three factions, and `Low power` matches the top strip and the panel; the player-experience pass kept both rows as written.
 - Input rules: a right-click on the slab is consumed and never orders the ground under it; a left-click while placement or attack-move is armed moves the camera and keeps the mode; edge scroll keeps working over the minimap as over every panel ([design answers](../../reference/design-answers-2026-11-08.md) line 113, test ES1) and pauses only while a minimap drag is held; an offline minimap moves nothing but still swallows the mouse, so no click falls through to the ground (Zero Hour `ControlBarCallback.cpp:74-75`); the view rectangle and the flash redraw every frame whatever the dot cadence.
 
 ## After the slice is green (same lane)
 
-- A caption for every announcer line in the top-left alert feed. A caption replaces another only at equal or higher `Announcer.PRIORITY`; the Space chip shows only on captions with a position. The word table gets the player-experience pass before the build:
+- A caption for every announcer line in the top-left alert feed. A caption replaces another only at equal or higher `Announcer.PRIORITY`; the Space chip shows only on captions with a position. A caption carries the spoken line (user, 2026-11-15), so the words follow the voice script ([sound spike design](2026-11-08-sound-spike-design.md), the Text column), checked by one table test that pins caption to spoken text for every voiced line; a named caption adds the kind's display name after the house separator ` · `:
 
   | Line (`announcer.gd`) | `PRIORITY` | Caption | Space chip: where Space goes |
   |---|---|---|---|
-  | `victory` | 9 | Victory | none |
-  | `defeat` | 9 | Defeat | none |
-  | `building_lost` | 8 | Building lost | where it fell |
+  | `victory` | 9 | none: the result card's title shows the word in the same refresh | none |
+  | `defeat` | 9 | none, as `victory` | none |
+  | `building_lost` | 8 | Structure lost · *name* | where it fell |
   | `base_under_attack` | 7 | Base under attack | the hit building (`last_attack`) |
   | `allied_base_under_attack` | 6 | Allied base under attack | the hit building |
   | `ping` | 5 | Teammate ping | the pinged spot |
   | `insufficient_funds` | 3 | Not enough credits | none |
-  | `low_power` | 2 | Low power | none |
-  | `construction_complete` | 1 | Building ready | the new building |
-  | `unit_ready` | 1 | Unit ready | none |
+  | `low_power` | 2 | Power low | none |
+  | `construction_complete` | 1 | Construction complete · *name* | the new building |
+  | `unit_ready` | 1 | Unit ready · *name* | none |
 
-  The two attack captions keep their shipped words and their refresh on every hit. Positions follow Zero Hour's radar events (CnC_Generals_Zero_Hour @ 0a05454: attack `Radar.cpp:1334`, construction `DozerAIUpdate.cpp:644`, beacon `BeaconClientUpdate.cpp:180`); it has none for a finished unit, and a busy factory would keep stealing Space from a base fight. `building_lost` gets one although Zero Hour has none, because it outranks and so replaces the attack caption that had the chip.
+  *name* is the kind's `display_name`, as in `X ready in Y`; a layout test at 1280x720 with the longest building name checks the alert line does not clip. `low_power` says "Power low" because the voice line says it; re-rendering it as "Low power" is not in this lane. The two attack captions keep their shipped words and their refresh on every hit. The refusal line shows the simulation's `Insufficient credits` as "Not enough credits", the caption's and the voice's words, in presentation only (`hud_capture.gd` changes with it). With Space going to every positioned alert, the pause menu's Controls row reads "Jump to the latest alert". Positions follow Zero Hour's radar events (CnC_Generals_Zero_Hour @ 0a05454: attack `Radar.cpp:1334`, construction `DozerAIUpdate.cpp:644`, beacon `BeaconClientUpdate.cpp:180`); it has none for a finished unit, and a busy factory would keep stealing Space from a base fight. `building_lost` gets one although Zero Hour has none, because it outranks and so replaces the attack caption that had the chip.
 - Arrow-key pan during a box drag: today `pan_camera` returns while selecting (`match_screen.gd:486-488`); only the arrow path changes, edge scroll during a box drag stays off.
 - Space falls back to the last known position.
 
@@ -62,6 +62,8 @@ Layout test per state at 1280x720, 1280x800 and 1920x1080 (`test_hud.gd` pattern
 - The `hud_select` benchmark row caps draw calls at 30 against a baseline of 20 (`movement_benchmark.gd:19`): the minimap's calls are counted there, with one triangle array as the fallback if it goes over.
 - Dot colours are the world's player colours (owned by the ally-bots lane; the minimap defines none), lifted toward white in 5 % steps only where a colour is under 3:1 on the minimap ground, as the layout reference does for panel edges (line 50); today's red and purple are 2.37 and 2.35 on `#2f352e`.
 - The look joins the day's advisory War Room round, with the question how often a teammate's flash fires in 3v3.
+- As built: the bottom-centre lines keep gate B's centre (`W / 2 - 12`) and lift over the moved panel, rather than re-centring between it and the slab, where a wide line would lift over the slab and meet the cell card. Ally discs are one textured rect each, so they batch; the flash ring is amber for own victims and the `ally` token for a teammate's, only for hits outside the view rectangle; unit dots 5 / 7 / 7 px as the mock-up, buildings 8 / 11 / 11 px, supply 4 px in `muted`.
+- `hud_select` draw calls, counted from the draw code, not measured: that row's world has no Headquarters, so the minimap draws offline: one rect batch (fill, frame, offline fill) and one per label font, about 3 over the baseline of 20. Online in a match: about 9 (frame, ground texture, fog, supply, remembered, ally, own, enemy, view rectangle) plus one per live flash.
 
 ## Out
 

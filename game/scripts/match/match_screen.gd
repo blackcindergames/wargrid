@@ -138,6 +138,7 @@ func _ready() -> void:
 	hud.row_clicked.connect(_select_kind)
 	hud.producer_pressed.connect(orders.select_producer)
 	hud.ping_pressed.connect(orders.arm_ping)
+	hud.minimap.camera_requested.connect(_minimap_camera)
 	# Made here, not at declaration: a scene freed before it enters the tree would orphan the node.
 	_pings = PingMarks.new()
 	_pings.hud = hud
@@ -238,6 +239,7 @@ func _reset_camera() -> void:
 	zoom_changes = []
 	snap_zoom(default_stop)
 	_camera.position = clamp_camera(Iso.world_to_plane(focus))
+	hud.minimap.set_map(Vector2i(size[0], size[1]), driver.first_note.cells)
 
 func _create_world() -> void:
 	driver.create(map_path, starts, factions, match_seed)
@@ -459,6 +461,7 @@ func _process(delta: float) -> void:
 	glide_camera(delta)
 	var view: Rect2 = get_viewport().get_visible_rect()
 	_pings.advance(view, _view.get_global_transform_with_canvas(), minf(view.end.y - DOCK_HEIGHT, hud.dock_top()))
+	hud.minimap.show_camera(visible_plane())
 	_view.advance_frame()
 	if not _auto_pending: return
 	_auto_sample((_auto_tick_usec + _view.draw_usec) / 1000.0)
@@ -504,7 +507,7 @@ func edge_scroll(delta: float) -> void:
 
 # A pointer in a stretch-cap bar is off the picture and never pans; HUD panels are no exception (3-26).
 func edge_direction() -> Vector2:
-	if not _focused or _typing() or menu_open() or input_over(): return Vector2.ZERO
+	if not _focused or _typing() or menu_open() or input_over() or hud.minimap.dragging(): return Vector2.ZERO
 	if not _pointer_in: return Vector2.ZERO if _playtest.web else outside_probe.call()
 	var view: Rect2 = get_viewport().get_visible_rect()
 	return Vector2(_edge_sign(_pointer.x, view.position.x, view.end.x), _edge_sign(_pointer.y, view.position.y, view.end.y))
@@ -541,6 +544,22 @@ func centre_camera(world: Vector2) -> void:
 	_glide_seconds = lerpf(GLIDE_MIN_SECONDS, GLIDE_MAX_SECONDS, minf(screen_px / GLIDE_FAR_PX, 1.0))
 	_glide_left = _glide_seconds
 	if screen_px <= GLIDE_SNAP_PX: glide_camera(_glide_seconds)
+
+# A minimap click glides; a drag follows the pointer at once, since every centre_camera call restarts the glide.
+func _minimap_camera(world: Vector2, glide: bool) -> void:
+	if menu_open() or input_over(): return
+	if glide:
+		centre_camera(world)
+		return
+	_glide_left = 0.0
+	_jump_back = null
+	_move_camera(_landing(world))
+
+# The picture above the dock in the world view's plane, the area _landing centres on.
+func visible_plane() -> Rect2:
+	var to_plane: Transform2D = _view.get_global_transform_with_canvas().affine_inverse()
+	var view: Rect2 = get_viewport().get_visible_rect()
+	return Rect2(to_plane * view.position, Vector2.ZERO).expand(to_plane * Vector2(view.end.x, view.end.y - DOCK_HEIGHT))
 
 func _below() -> Vector2:
 	return Vector2(0.0, DOCK_HEIGHT / 2.0) / _camera.zoom.x
@@ -829,6 +848,7 @@ func _collect_note(note: SimPump.Note) -> void:
 	_ensure_sound()
 	_sound.collect_step(note.tick, note.events, note.results)
 	_visuals.collect_step(note.tick, note.events, note.results)
+	hud.minimap.collect(note.events, driver.current().view, view_player)
 	hud.salvaged(note.events)
 
 func _play_again() -> void:

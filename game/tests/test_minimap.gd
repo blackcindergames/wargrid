@@ -1,0 +1,374 @@
+@warning_ignore_start("untyped_declaration")
+extends RefCounted
+
+const BaseScene = preload("res://tests/test_base_scene.gd")
+const HudTests = preload("res://tests/test_hud.gd")
+const SkirmishTests = preload("res://tests/test_skirmish_scene.gd")
+const OverlayTests = preload("res://tests/test_playtest_overlay.gd")
+const Fixture = preload("res://tests/economy_fixture.gd")
+const Skirmish = preload("res://scenes/skirmish.tscn")
+const Minimap = preload("res://scripts/presentation/minimap.gd")
+const Palette = preload("res://scripts/presentation/palette.gd")
+const ViewRows = preload("res://scripts/simulation/view_rows.gd")
+const Iso = preload("res://scripts/presentation/isometric.gd")
+const PATH: String = "HUD/Hud/Minimap"
+
+func cases() -> Array[Callable]:
+	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons]
+
+func _match(runner, size: Array = BaseScene.HUD_SIZES[0]) -> Array:
+	var overlays = OverlayTests.new()
+	var saved: String = overlays._begin()
+	var port: SubViewport = BaseScene.sized_port(runner, size[0], size[1])
+	port.notification(Viewport.NOTIFICATION_VP_MOUSE_ENTER)
+	var main = await overlays._scene(runner, Skirmish, port)
+	main.get_node("HUD/Playtest/Checklist").hide()
+	await HudTests._frames(runner)
+	return [port, main, overlays, saved]
+
+func _end(scene: Array) -> void:
+	scene[0].free()
+	scene[2]._end(scene[3])
+
+static func _minimap(main) -> Minimap:
+	return main.get_node(PATH)
+
+static func _own(main, suffix: String) -> Dictionary:
+	for row: Dictionary in main.driver.current().view.buildings:
+		if row.owner == main.local_player and row.kind.ends_with(suffix): return row
+	return {}
+
+static func _own_unit(main) -> int:
+	var units = main.driver.current().view.units
+	for i in units.size():
+		if units.owner[i] == main.local_player and units.container[i] == -1: return units.id[i]
+	return -1
+
+static func _camera(main) -> Vector2:
+	return main.get_node("Camera2D").position
+
+static func _show_camera(main) -> void:
+	_minimap(main).show_camera(main.visible_plane())
+
+# A point well inside the map, away from the camera's start.
+static func _far_point(main) -> Vector2:
+	return main.map_size * Vector2(0.5, 0.4)
+
+func test_minimap_layout_per_state(runner) -> bool:
+	for size: Array in BaseScene.HUD_SIZES:
+		var scene: Array = await _match(runner, size)
+		var main = scene[1]
+		var view: Rect2 = main.get_viewport().get_visible_rect()
+		var minimap: Minimap = _minimap(main)
+		var hq: Dictionary = _own(main, "command_center")
+		runner.check(not hq.is_empty(), "MM1 fixture: the start has an own Headquarters at %s" % size[1])
+		var states: Array = [["online", ""]]
+		states.append(["low power", Minimap.LOW_POWER])
+		states.append(["no Headquarters", Minimap.HQ_LOST])
+		for state: Array in states:
+			if state[0] == "low power":
+				Fixture.add_completed(main.driver.pump.live(), main.local_player, "usa_defence", Vector2i(hq.origin[0] + 4, hq.origin[1]))
+				BaseScene.publish(main)
+			elif state[0] == "no Headquarters":
+				main.driver.pump.live().remove_object(hq.id)
+				BaseScene.publish(main)
+			BaseScene.select_own_unit(main)
+			main._refresh()
+			await HudTests._frames(runner)
+			var at: String = "%s at %s" % [state[0], size[1]]
+			var rect: Rect2 = minimap.get_global_rect()
+			runner.check(rect == Rect2(0, view.end.y - 168.0, 168, 168), "MM1 %s: bottom left, 168 x 168, got %s" % [at, rect])
+			runner.check(minimap.map_area() == Rect2(8, 8, 152, 152), "MM1 %s: a 152 map inside padding 8" % at)
+			runner.check(minimap.reason == state[1], "MM1 %s: reason '%s', got '%s'" % [at, state[1], minimap.reason])
+			var panel: Rect2 = HudTests._rect(main, "HUD/Hud/SelectionPanel")
+			runner.check(absf(panel.position.x - 176.0) <= 0.5 and not panel.intersects(rect), "MM1 %s: the selection panel 8 right of the minimap, got %s" % [at, panel])
+			var panels: Dictionary = BaseScene.hud_panels(main)
+			runner.check(panels.has(PATH), "MM1 %s: the minimap is in the no-overlap list" % at)
+			for path: String in panels:
+				if path != PATH: runner.check(not rect.intersects(panels[path]), "MM1 %s: clear of %s %s" % [at, path, panels[path]])
+			var offline: Control = minimap.get_node("Offline")
+			runner.check(offline.is_visible_in_tree() != state[1].is_empty() and minimap.get_node("Dots").is_visible_in_tree() == state[1].is_empty(), "MM1 %s: the offline lines only when offline" % at)
+			if state[1].is_empty(): continue
+			var title: Label = offline.get_node("Title")
+			var cause: Label = offline.get_node("Cause")
+			runner.check(title.text == "RADAR OFFLINE" and cause.text == state[1] and HudTests._colour(cause) == HudTests._token("warn") and HudTests._colour(title) == HudTests._token("muted"), "MM1 %s: RADAR OFFLINE in muted over '%s' in warn, got '%s' '%s'" % [at, state[1], title.text, cause.text])
+			var area := Rect2(rect.position + Vector2(8, 8), Vector2(152, 152))
+			for label: Label in [title, cause]:
+				var text_width: float = label.get_theme_font(&"font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size(&"font_size")).x
+				var box: Rect2 = label.get_global_rect()
+				runner.check(area.encloses(box) and text_width <= 152.0, "MM1 %s: '%s' fits the map area, got %s, %.0f wide" % [at, label.text, box, text_width])
+		_end(scene)
+	return true
+
+func test_dots_follow_the_fogged_view(runner) -> bool:
+	var scene: Array = await _match(runner)
+	var main = scene[1]
+	var view: Dictionary = main.driver.current().view
+	runner.check(view.has("fog"), "MM2 fixture: the match publishes a fogged view")
+	await HudTests._frames(runner)
+	var drawn: Array = Array(_minimap(main).drawn_ids)
+	var shown: Array = view.buildings.map(func(row: Dictionary) -> int: return row.id)
+	for i in view.units.size():
+		if view.units.container[i] == -1: shown.append(view.units.id[i])
+	drawn.sort()
+	shown.sort()
+	runner.check(drawn == shown, "MM2 every dot is a row of the published view and every row has one, got %s against %s" % [drawn, shown])
+	var hidden: Array = []
+	var live: Dictionary = main.driver.pump.live().snapshot()
+	for row: Dictionary in live.buildings + live.entities:
+		if main._team_of(row.owner) != main._local_team() and not shown.has(row.id): hidden.append(row.id)
+	runner.check(not hidden.is_empty(), "MM2 fixture: the fog hides some enemy objects")
+	runner.check(hidden.all(func(id: int) -> bool: return not drawn.has(id)), "MM2 no dot for an enemy the fog hides, hidden %s" % [hidden])
+	_end(scene)
+	return true
+
+static func _view(units: Array, buildings: Array, players: Array = [{"id": 1, "team": 1}, {"id": 2, "team": 1}, {"id": 3, "team": 2}]) -> Dictionary:
+	return {"tick": 1, "map": {"size": [40, 40], "blocked_cells": []}, "players": players, "buildings": buildings, "sources": [], "units": ViewRows.from_units(units)}
+
+static func _unit(id: int, owner: int, at: Vector2, container: int = -1) -> Dictionary:
+	var row: Dictionary = {"id": id, "owner": owner, "kind": "usa_tank", "position": [at.x, at.y], "combat": {"tier": 0}}
+	if container != -1: row.container_id = container
+	return row
+
+static func _building(id: int, owner: int, kind: String, origin: Vector2i, extra: Dictionary = {}) -> Dictionary:
+	return {"id": id, "owner": owner, "kind": kind, "origin": [origin.x, origin.y], "completed": true}.merged(extra)
+
+func _standalone(runner) -> Minimap:
+	var minimap := Minimap.new()
+	runner.root.add_child(minimap)
+	minimap.set_map(Vector2i(40, 40))
+	return minimap
+
+func test_draw_order_and_shapes(runner) -> bool:
+	var minimap: Minimap = _standalone(runner)
+	var units: Array = [_unit(10, 3, Vector2(5, 5)), _unit(11, 1, Vector2(6, 6)), _unit(12, 2, Vector2(7, 7)), _unit(13, 1, Vector2(8, 8), 20)]
+	var buildings: Array = [_building(20, 1, "usa_command_center", Vector2i(10, 10)), _building(21, 3, "usa_barracks", Vector2i(30, 30), {"ghost": true}), _building(22, 2, "usa_barracks", Vector2i(20, 20)), _building(23, 3, "usa_barracks", Vector2i(25, 5))]
+	minimap.show_view(_view(units, buildings), 1, false)
+	await runner.process_frame
+	runner.check(Array(minimap.drawn_ids) == [21, 22, 12, 20, 11, 23, 10], "MM3 remembered, then ally, own and enemy on top, buildings under units, a passenger not drawn, got %s" % [minimap.drawn_ids])
+	runner.check([Minimap.side(1, 1, {1: 1, 2: 1, 3: 2}), Minimap.side(2, 1, {1: 1, 2: 1, 3: 2}), Minimap.side(3, 1, {1: 1, 2: 1, 3: 2}), Minimap.side(3, 1, {1: 0, 3: 0})] == [Minimap.OWN, Minimap.ALLY, Minimap.ENEMY, Minimap.ENEMY], "MM3 own, same team, other team; team 0 has no allies")
+	runner.check(Minimap.BUILDING_SQUARE > Minimap.UNIT_SQUARE and Minimap.BUILDING_DIAMOND > Minimap.UNIT_DIAMOND and Minimap.BUILDING_DISC > Minimap.UNIT_DISC, "MM3 buildings larger than units")
+	minimap.free()
+	return true
+
+static func _shot(tick: int, attacker: int, target: int) -> Dictionary:
+	return {"type": "shot", "tick": tick, "attacker_id": attacker, "target_id": target, "splash": false}
+
+static func _events(list: Array) -> Array[Dictionary]:
+	var typed: Array[Dictionary] = []
+	typed.assign(list)
+	return typed
+
+func test_flash_dedupe(runner) -> bool:
+	var minimap: Minimap = _standalone(runner)
+	var units: Array = [_unit(1, 1, Vector2(3, 3)), _unit(2, 1, Vector2(8, 8)), _unit(3, 1, Vector2(15, 3)), _unit(4, 2, Vector2(30, 30)), _unit(5, 3, Vector2(4, 4)), _unit(6, 3, Vector2(31, 31)), _unit(7, 1, Vector2(35, 5))]
+	var view: Dictionary = _view(units, [_building(40, 1, "usa_command_center", Vector2i(36, 36))])
+	minimap.show_view(view, 1, false)
+	runner.check(minimap.reason == "", "MM4 fixture: the radar is online")
+	minimap.show_camera(Rect2(Vector2(0, 0), Vector2(1, 1)))
+	minimap.collect(_events([_shot(100, 5, 1)]), view, 1)
+	runner.check(minimap.flashes.size() == 1 and not minimap.flashes[0].ally, "MM4 an own unit hit off screen flashes amber, got %s" % [minimap.flashes])
+	minimap.collect(_events([_shot(101, 5, 2)]), view, 1)
+	runner.check(minimap.flashes.size() == 1, "MM4 a second hit in the same 10 x 10 bucket within 10 s does not flash")
+	minimap.collect(_events([_shot(102, 5, 3)]), view, 1)
+	runner.check(minimap.flashes.size() == 2, "MM4 a hit in another bucket flashes")
+	minimap.collect(_events([_shot(399, 5, 1)]), view, 1)
+	runner.check(minimap.flashes.size() == 2, "MM4 the same bucket at 299 ticks still waits")
+	minimap.collect(_events([_shot(400, 5, 1)]), view, 1)
+	runner.check(minimap.flashes.size() == 3, "MM4 the same bucket flashes again at 300 ticks (10 s)")
+	minimap.collect(_events([_shot(500, 6, 4)]), view, 1)
+	runner.check(minimap.flashes.size() == 4 and minimap.flashes[3].ally, "MM4 an ally's unit hit flashes in the ally colour")
+	minimap.collect(_events([_shot(500, 1, 5)]), view, 1)
+	runner.check(minimap.flashes.size() == 4, "MM4 an enemy hit never flashes")
+	minimap.collect(_events([_shot(500, 4, 7)]), view, 1)
+	runner.check(minimap.flashes.size() == 4, "MM4 a teammate's own fire never flashes")
+	minimap.show_camera(Rect2(Vector2(-2000, -100), Vector2(4000, 2000)))
+	minimap.collect(_events([_shot(600, 5, 7)]), view, 1)
+	runner.check(minimap.flashes.size() == 4, "MM4 a hit inside the view rectangle does not flash")
+	var building: Dictionary = _building(30, 1, "usa_barracks", Vector2i(20, 30))
+	minimap.show_camera(Rect2(Vector2(0, 0), Vector2(1, 1)))
+	minimap.collect(_events([{"type": "impact", "tick": 700, "attacker_id": 5, "point": [21.0, 31.0], "victims": [{"id": 30, "building": building}]}]), view, 1)
+	runner.check(minimap.flashes.size() == 5 and minimap.flashes[4].at == Vector2(21, 31), "MM4 a building hit by a travelling shot flashes at its centre, got %s" % [minimap.flashes.back()])
+	minimap.now_msec = func() -> int: return minimap.flashes[4].born + Minimap.FLASH_MSEC
+	minimap._process(0.0)
+	runner.check(minimap.flashes.is_empty(), "MM4 a flash fades after %d ms" % Minimap.FLASH_MSEC)
+	minimap.free()
+	return true
+
+func test_click_round_trip(runner) -> bool:
+	var minimap: Minimap = _standalone(runner)
+	for size: Vector2i in [Vector2i(40, 40), Vector2i(64, 48), Vector2i(128, 96)]:
+		minimap.set_map(size)
+		for world: Vector2 in [Vector2.ZERO, Vector2(size), Vector2(size.x, 0), Vector2(0, size.y), Vector2(size) * 0.3]:
+			var point: Vector2 = minimap.map_point(world)
+			runner.check(minimap.world_at(point).distance_to(world) < 1e-3 and minimap.map_area().grow(0.01).has_point(point), "MM5 %s: %s maps into the 152 area and back, got %s via %s" % [size, world, minimap.world_at(point), point])
+	minimap.free()
+	var scene: Array = await _match(runner)
+	var port: SubViewport = scene[0]
+	var main = scene[1]
+	var target: Vector2 = _far_point(main)
+	var at: Vector2 = _minimap(main).get_global_rect().position + _minimap(main).map_point(target)
+	SkirmishTests._push_button(port, at, MOUSE_BUTTON_LEFT, true)
+	runner.check(main.glide_seconds_left() > 0.0, "MM5 a click glides")
+	SkirmishTests._push_button(port, at, MOUSE_BUTTON_LEFT, false)
+	main.glide_camera(1.0)
+	_show_camera(main)
+	var centre: Vector2 = _minimap(main).world_at(_minimap(main).camera_rect().get_center())
+	runner.check(centre.distance_to(target) < 0.05 and _camera(main).distance_to(main._landing(target)) < 0.01, "MM5 after the glide the view rectangle centres on the clicked point, wanted %s, got %s" % [target, centre])
+	_end(scene)
+	return true
+
+func test_drag_sets_the_camera_directly(runner) -> bool:
+	var scene: Array = await _match(runner)
+	var port: SubViewport = scene[0]
+	var main = scene[1]
+	var minimap: Minimap = _minimap(main)
+	var origin: Vector2 = minimap.get_global_rect().position
+	SkirmishTests._push_button(port, origin + minimap.map_point(main.map_size * 0.5), MOUSE_BUTTON_LEFT, true)
+	var target: Vector2 = _far_point(main)
+	SkirmishTests._push_move(port, origin + minimap.map_point(target))
+	runner.check(minimap.dragging() and main.glide_seconds_left() == 0.0 and _camera(main).distance_to(main._landing(target)) < 0.01, "MM6 a drag puts the camera on the pointer at once, no glide, got %s want %s" % [_camera(main), main._landing(target)])
+	SkirmishTests._push_button(port, origin + minimap.map_point(target), MOUSE_BUTTON_LEFT, false)
+	runner.check(not minimap.dragging(), "MM6 the release ends the drag")
+	_end(scene)
+	return true
+
+func test_right_click_is_consumed(runner) -> bool:
+	var scene: Array = await _match(runner)
+	var port: SubViewport = scene[0]
+	var main = scene[1]
+	var unit: int = _own_unit(main)
+	main.orders.selected_ids.assign([unit])
+	main._refresh()
+	var gestures: int = main.orders.gestures
+	var camera: Vector2 = _camera(main)
+	var at: Vector2 = _minimap(main).get_global_rect().get_center()
+	SkirmishTests._push_button(port, at, MOUSE_BUTTON_RIGHT, true)
+	SkirmishTests._push_button(port, at, MOUSE_BUTTON_RIGHT, false)
+	runner.check(main.orders.gestures == gestures and main.orders.selected_ids == ([unit] as Array[int]) and _camera(main) == camera and main.glide_seconds_left() == 0.0, "MM7 a right-click on the minimap orders nothing and moves nothing")
+	SkirmishTests._push_button(port, Vector2(700, 300), MOUSE_BUTTON_RIGHT, true)
+	SkirmishTests._push_button(port, Vector2(700, 300), MOUSE_BUTTON_RIGHT, false)
+	runner.check(main.orders.gestures == gestures + 1, "MM7 fixture: the same right-click on the ground orders a move")
+	_end(scene)
+	return true
+
+func test_click_keeps_armed_modes(runner) -> bool:
+	var scene: Array = await _match(runner)
+	var port: SubViewport = scene[0]
+	var main = scene[1]
+	var minimap: Minimap = _minimap(main)
+	var units = main.driver.current().view.units
+	var builder: int = -1
+	for i in units.size():
+		if units.owner[i] == main.local_player and units.kinds[units.kind[i]].ends_with("_builder"): builder = units.id[i]
+	runner.check(builder != -1, "MM8 fixture: an own builder")
+	var near: Vector2 = Vector2(units.x[units.index_of(builder)], units.y[units.index_of(builder)])
+	var tank: int = main.driver.pump.live().spawn(main.local_player, near + Vector2(2, 2), "usa_tank")
+	BaseScene.publish(main)
+	main.orders.selected_ids.assign([builder])
+	main._refresh()
+	main.orders._enter_placement("usa_power_plant")
+	runner.check(main.orders._placement_kind == "usa_power_plant", "MM8 fixture: placement armed")
+	HudTests._click_in(port, minimap.get_global_rect().position + minimap.map_point(_far_point(main)))
+	runner.check(main.orders._placement_kind == "usa_power_plant" and main.glide_seconds_left() > 0.0, "MM8 a minimap click in placement moves the camera and keeps the placement")
+	main.orders._clear_placement()
+	main.glide_camera(1.0)
+	runner.check(tank != -1, "MM8 fixture: an own tank")
+	main.orders.selected_ids.assign([tank])
+	main._refresh()
+	main.orders.arm_attack_move()
+	var gestures: int = main.orders.gestures
+	HudTests._click_in(port, minimap.get_global_rect().position + minimap.map_point(main.map_size * 0.6))
+	runner.check(main.orders._attack_move_mode and main.orders.gestures == gestures and main.glide_seconds_left() > 0.0, "MM8 a minimap click with attack-move armed moves the camera, keeps the mode and sends no order")
+	_end(scene)
+	return true
+
+func test_edge_scroll_over_the_minimap(runner) -> bool:
+	var scene: Array = await _match(runner)
+	var port: SubViewport = scene[0]
+	var main = scene[1]
+	main.centre_camera(main.map_size * 0.5)
+	main.glide_camera(1.0)
+	var view: Rect2 = main.get_viewport().get_visible_rect()
+	var edge := Vector2(1, view.end.y - 84.0)
+	runner.check(main.hud.blocks(edge), "MM9 fixture: the left edge point lies on the minimap")
+	SkirmishTests._push_move(port, edge)
+	var before: Vector2 = _camera(main)
+	main.edge_scroll(0.016)
+	runner.check(_camera(main).x < before.x, "MM9 the left edge over the minimap pans left, as over every panel (ES1)")
+	SkirmishTests._push_button(port, edge, MOUSE_BUTTON_LEFT, true)
+	runner.check(_minimap(main).dragging() and main.edge_direction() == Vector2.ZERO, "MM9 a held minimap drag pauses edge scroll")
+	SkirmishTests._push_button(port, edge, MOUSE_BUTTON_LEFT, false)
+	runner.check(main.edge_direction().x < 0.0, "MM9 the release resumes it")
+	_end(scene)
+	return true
+
+func test_offline_swallows_the_mouse(runner) -> bool:
+	var scene: Array = await _match(runner)
+	var port: SubViewport = scene[0]
+	var main = scene[1]
+	main.driver.pump.live().remove_object(_own(main, "command_center").id)
+	BaseScene.publish(main)
+	var unit: int = _own_unit(main)
+	main.orders.selected_ids.assign([unit])
+	main._refresh()
+	await HudTests._frames(runner)
+	var minimap: Minimap = _minimap(main)
+	runner.check(minimap.reason == Minimap.HQ_LOST, "MM10 fixture: offline without a Headquarters")
+	var camera: Vector2 = _camera(main)
+	var gestures: int = main.orders.gestures
+	HudTests._click_in(port, minimap.get_global_rect().get_center())
+	SkirmishTests._push_button(port, minimap.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT, true)
+	SkirmishTests._push_button(port, minimap.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT, false)
+	runner.check(_camera(main) == camera and main.glide_seconds_left() == 0.0 and not minimap.dragging(), "MM10 an offline minimap moves nothing")
+	runner.check(main.orders.selected_ids == ([unit] as Array[int]) and main.orders.gestures == gestures, "MM10 no click falls through to the ground: the selection holds and no order goes out")
+	_end(scene)
+	return true
+
+func test_overlay_redraws_without_a_new_view(runner) -> bool:
+	var scene: Array = await _match(runner)
+	var main = scene[1]
+	var minimap: Minimap = _minimap(main)
+	var overlay: int = minimap.overlay_draws
+	main.grab_camera(Vector2(200, 0))
+	main._process(0.016)
+	await runner.process_frame
+	runner.check(minimap.overlay_draws > overlay, "MM11 a camera move redraws the view rectangle the next frame")
+	var dots: int = minimap.dot_draws
+	minimap.flashes.append({"at": main.map_size * 0.5, "ally": false, "born": minimap.now_msec.call()})
+	overlay = minimap.overlay_draws
+	await runner.process_frame
+	await runner.process_frame
+	runner.check(minimap.overlay_draws >= overlay + 2, "MM11 a live flash redraws every frame, got %d draws in 2 frames" % (minimap.overlay_draws - overlay))
+	runner.check(minimap.dot_draws == dots, "MM11 the dots wait for the next view, got %d against %d" % [minimap.dot_draws, dots])
+	_end(scene)
+	return true
+
+func test_dot_colours_read_on_the_ground(runner) -> bool:
+	var colours: Array[Color] = []
+	for bright: bool in [false, true]:
+		for owner_id in range(1, 9): colours.append(Palette.owner_colors(owner_id, bright)[0])
+	for pair: Array in Palette.team_colours([3, 4]).values(): colours.append_array(pair)
+	for colour: Color in colours:
+		var shown: Color = Minimap.legible(colour)
+		runner.check(Minimap.contrast(shown, Minimap.GROUND) >= 3.0, "MM12 %s reads at 3:1 or more on the ground, got %.2f" % [colour.to_html(false), Minimap.contrast(shown, Minimap.GROUND)])
+		if Minimap.contrast(colour, Minimap.GROUND) >= 3.0: runner.check(shown == colour, "MM12 %s already reads and stays as the world draws it" % colour.to_html(false))
+	runner.check(absf(Minimap.contrast(Color("d6120c"), Minimap.GROUND) - 2.37) < 0.01 and Minimap.legible(Color("d6120c")) != Color("d6120c"), "MM12 palette A red (2.37:1) is lifted")
+	for colour: Color in [Color("d6120c"), Color("7242fe")]:
+		var steps: Array = range(1, 21).filter(func(k: int) -> bool: return Minimap.legible(colour) == colour.lerp(Color.WHITE, k * 0.05))
+		runner.check(steps.size() == 1 and Minimap.contrast(colour.lerp(Color.WHITE, (steps[0] - 1) * 0.05), Minimap.GROUND) < 3.0, "MM12 %s is lifted in 5 %% steps, the first that reads, got steps %s" % [colour.to_html(false), steps])
+	return true
+
+func test_offline_reasons(runner) -> bool:
+	var hq := _building(1, 1, "usa_command_center", Vector2i(2, 2))
+	var low: Array = [{"id": 1, "team": 1, "power_supply": 0, "power_demand": 3}]
+	var fine: Array = [{"id": 1, "team": 1, "power_supply": 5, "power_demand": 3}]
+	runner.check(Minimap.offline_reason(_view([], [hq], fine), 1) == "", "MM13 a Headquarters with enough power: online")
+	runner.check(Minimap.offline_reason(_view([], [hq], low), 1) == Minimap.LOW_POWER, "MM13 demand over supply: Low power")
+	runner.check(Minimap.offline_reason(_view([], [], low), 1) == Minimap.HQ_LOST, "MM13 no Headquarters and low power: Headquarters lost wins")
+	runner.check(Minimap.offline_reason(_view([], [hq.merged({"completed": false}, true)], fine), 1) == Minimap.HQ_LOST, "MM13 a Headquarters still under construction does not count")
+	runner.check(Minimap.offline_reason(_view([], [_building(2, 2, "usa_command_center", Vector2i(2, 2))], fine), 1) == Minimap.HQ_LOST, "MM13 an ally's Headquarters does not count")
+	var frc: Array = [{"id": 1, "team": 1, "power_supply": 0, "power_demand": 0}]
+	runner.check(Minimap.offline_reason(_view([], [_building(1, 1, "frc_command_center", Vector2i(2, 2))], frc), 1) == "", "MM13 FRC has no power, so only the Headquarters counts")
+	runner.check(Minimap.offline_reason(_view([], [_building(1, 1, "china_command_center", Vector2i(2, 2))], fine), 1) == "", "MM13 China's Headquarters counts")
+	return true
