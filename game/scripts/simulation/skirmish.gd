@@ -343,18 +343,34 @@ static func _turn_kinds(ctx: Dictionary, building: Dictionary, bot: Dictionary) 
 static func _remember(ctx: Dictionary, state: Dictionary, bot: Dictionary) -> void:
 	var seen: Dictionary = bot.get_or_add("seen_army", {})
 	var in_sight := {}
+	var army := {}
 	for unit: Dictionary in state.entities:
-		if not _hostile(ctx, unit.owner) or not _is_army(unit.kind) or unit.has("container_id"): continue
+		if not _hostile(ctx, unit.owner) or unit.has("container_id"): continue
+		var kind: String = unit.kind
+		if not army.has(kind): army[kind] = _is_army(kind)
+		if not army[kind]: continue
 		in_sight[unit.id] = true
-		seen[unit.id] = {"kind": unit.kind, "tick": ctx.tick, "cell": Vector2i(floori(unit.position[0]), floori(unit.position[1]))}
-	for id: int in seen.keys():
-		if ctx.tick - seen[id].tick >= SEEN_TICKS or (not in_sight.has(id) and _cell_lit(ctx, state, seen[id].cell)): seen.erase(id)
+		var row: Variant = seen.get(unit.id)
+		if row == null: seen[unit.id] = {"kind": kind, "tick": ctx.tick, "cell": Vector2i(floori(unit.position[0]), floori(unit.position[1]))}
+		else:
+			row.kind = kind
+			row.tick = ctx.tick
+			row.cell = Vector2i(floori(unit.position[0]), floori(unit.position[1]))
 	var infantry: int = 0
 	var total: int = 0
-	for row: Dictionary in seen.values():
-		total += unit_cost(row.kind)
-		if Registry.kind(row.kind).get("class", "") == "infantry": infantry += unit_cost(row.kind)
-	ctx.vehicle_seen = seen.values().any(func(row: Dictionary) -> bool: return _is_vehicle(row.kind))
+	var vehicle_seen: bool = false
+	var costs := {}
+	for id: int in seen.keys():
+		var row: Dictionary = seen[id]
+		if ctx.tick - row.tick >= SEEN_TICKS or (not in_sight.has(id) and _cell_lit(ctx, state, row.cell)):
+			seen.erase(id)
+			continue
+		var kind: String = row.kind
+		if not costs.has(kind): costs[kind] = [unit_cost(kind), Registry.kind(kind).get("class", "")]
+		total += costs[kind][0]
+		if costs[kind][1] == "infantry": infantry += costs[kind][0]
+		elif costs[kind][1] == "vehicle": vehicle_seen = true
+	ctx.vehicle_seen = vehicle_seen
 	ctx.infantry_army = infantry * 2 > total and total >= SHIFT_FLOOR_UNITS * faction_unit_cost(_faction(state, ctx.player))
 
 static func _cell_lit(ctx: Dictionary, state: Dictionary, cell: Vector2i) -> bool:
@@ -963,7 +979,9 @@ static func _defend(ctx: Dictionary, state: Dictionary, buildings: Array) -> Dic
 # A Sapper riding a wave with live units follows their mean position instead of walking back, and is ordered again only once that point is over RIDER_SLACK from the last one it was sent to.
 # Sappers stay out of waves and of _defend. shortcut: one Sapper kind exists, so the first one's weapon and size stand for all, upgrade when a second kind is added.
 static func _sap(ctx: Dictionary, state: Dictionary, buildings: Array) -> void:
-	var sappers: Array = state.entities.filter(func(unit: Dictionary) -> bool: return unit.owner == ctx.player and _is_sapper(unit.kind) and unit.combat != null)
+	var sappers: Array = []
+	for unit: Dictionary in state.entities:
+		if unit.owner == ctx.player and unit.combat != null and _is_sapper(unit.kind): sappers.append(unit)
 	if sappers.is_empty(): return
 	var mine: Dictionary = _own_units(ctx, state)
 	var bot: Dictionary = _bot(ctx.sim, ctx.player)
@@ -989,9 +1007,10 @@ static func _sap(ctx: Dictionary, state: Dictionary, buildings: Array) -> void:
 		elif released.has(sapper.id): walk.append(sapper.id)
 	var rally: Vector2 = _rally(ctx.sim, ctx.player)
 	if not idle.is_empty():
-		var field: Dictionary = _blast_field(ctx, state, seen, idle[0].kind)
+		var strikes: Array = area.filter(func(index: int) -> bool: return not claimed.has(seen[index].id) and not seen[index].has("rebuild") and (_is_building(seen[index]) or _is_vehicle(seen[index].kind)))
+		var field: Dictionary = {} if strikes.is_empty() else _blast_field(ctx, state, seen, idle[0].kind)
 		for sapper: Dictionary in idle:
-			var pick: int = _blast_pick(sapper, seen, area, field, claimed)
+			var pick: int = -1 if strikes.is_empty() else _blast_pick(sapper, seen, strikes, field, claimed)
 			if pick >= 0 and _send(ctx, {"type": "attack", "entity_ids": [sapper.id], "target_id": seen[pick].id}):
 				claimed[seen[pick].id] = true
 				if rides.has(sapper.id): rides[sapper.id].wave.riders[sapper.id] = null
@@ -1059,7 +1078,7 @@ static func _blast_row(field: Dictionary, row: Dictionary, weight: float) -> voi
 	field.value.append(weight * unit_cost(row.kind) * minf(1.0, dealt / maxf(float(row.hp), 1.0)))
 
 # Ties go to the lower id; a target another Sapper holds, a rebuild hole and a soldier whatever they pay are passed over. -1 when nothing pays at least twice the Sapper's cost.
-static func _blast_pick(sapper: Dictionary, seen: Array, area: Array[int], field: Dictionary, claimed: Dictionary) -> int:
+static func _blast_pick(sapper: Dictionary, seen: Array, area: Array, field: Dictionary, claimed: Dictionary) -> int:
 	var best: int = -1
 	var best_pay: float = 0.0
 	for index: int in area:
@@ -1106,10 +1125,15 @@ static func _blast_near(field: Dictionary, target: int, around: float) -> Packed
 static func _recall(ctx: Dictionary, state: Dictionary, buildings: Array) -> void:
 	var bot: Dictionary = _bot(ctx.sim, ctx.player)
 	var mine: Dictionary = _own_units(ctx, state)
-	var waving: Dictionary = _waving(bot)
-	var chasing: Array = mine.keys().filter(func(id: int) -> bool: return not waving.has(id) and not _is_sapper(mine[id].kind) and mine[id].combat != null and mine[id].combat.mode == "attack" and mine[id].combat.target_id != null)
+	var chasing: Array = []
+	for id: int in mine:
+		var combat: Variant = mine[id].combat
+		if combat != null and combat.mode == "attack" and combat.target_id != null and not _is_sapper(mine[id].kind): chasing.append(id)
 	var was: Dictionary = bot.chase
 	bot.chase = {}
+	if chasing.is_empty(): return
+	var waving: Dictionary = _waving(bot)
+	chasing = chasing.filter(func(id: int) -> bool: return not waving.has(id))
 	if chasing.is_empty(): return
 	var enemies: Array = _enemies(ctx, state)
 	var targets := {}
