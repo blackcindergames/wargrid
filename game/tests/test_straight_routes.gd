@@ -277,7 +277,7 @@ func _plain_straighten(nav, ax: float, ay: float, route: Array, radius: float) -
 			var middle: int = (passed + failed) >> 1
 			if _plain_clear(nav, ax, ay, route[middle], radius): passed = middle
 			else: failed = middle
-		if passed + 2 < route.size() and RouteStraightener._pinned(nav, route[passed + 1][0], route[passed + 1][1], radius):
+		if passed + 2 < route.size() and RouteStraightener.pinned(nav, route[passed + 1][0], route[passed + 1][1], radius):
 			for probe in range(mini(passed + 1 + RouteStraightener.LOOKAHEAD, route.size() - 1), passed + 1, -1):
 				if _plain_clear(nav, ax, ay, route[probe], radius):
 					passed = probe
