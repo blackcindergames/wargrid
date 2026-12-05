@@ -68,6 +68,8 @@ var _shots := {}
 var _shot_moves: Array = []
 var _ink := MapMarks.new()
 var _ground_ink := MapMarks.new()
+var _ground_marks := PackedVector2Array()
+var drawn_ground_marks := PackedVector2Array()
 var _drag_preview: Array[int] = []
 const WIDE_PICK_WIDTH: float = 36.0
 const MUZZLE_LIFT: float = 20.0
@@ -96,7 +98,7 @@ func _init() -> void:
 	_arrival_layer.name = "Arrival"
 	_arrival_layer.show_behind_parent = true
 	_arrival_layer.draw.connect(_draw_arrival)
-	_arrival_layer.draw.connect(_draw_order_ring)
+	_arrival_layer.draw.connect(_draw_ground_marks)
 	add_child(_arrival_layer)
 	_bodies.name = "Bodies"
 	_bodies.show_behind_parent = true
@@ -144,6 +146,7 @@ func _settle_if_not_interpolating() -> void:
 
 func set_zoom(zoom: float) -> void:
 	_zoom = zoom
+	_refresh_ground_marks()
 	_arrival_layer.queue_redraw()
 	_rebuild_batch()
 
@@ -185,11 +188,12 @@ func selected_unit_lines() -> PackedVector2Array:
 	var lines := PackedVector2Array()
 	if _selection.is_empty(): return lines
 	for i in _order:
-		if _selection.has(_rows.id[i]): lines.append_array(_ground_diamond(_kind_of(i), _drawn_position(i)))
+		if _selection.has(_rows.id[i]): lines.append_array(_unit_mark(i))
 	return lines
 
-func _ground_diamond(kind: String, point: Vector2) -> PackedVector2Array:
-	return MapMarks.outline(_diamond_corners(kind, point))
+# Aligned to the ground diamond, not turned with the heading.
+func _unit_mark(i: int) -> PackedVector2Array:
+	return MapMarks.brackets(_diamond_corners(_kind_of(i), _drawn_position(i)), _zoom)
 
 func _diamond_corners(kind: String, point: Vector2) -> PackedVector2Array:
 	var anchor: Vector2 = Iso.world_to_plane(point)
@@ -238,6 +242,7 @@ func set_view(view: Dictionary, selected_ids: Array[int]) -> void:
 	var batch_zone: int = Profiler.begin()
 	zone = Profiler.begin()
 	_rebuild_items(WorldBatch.structure_items(_state), WorldBatch.crate_items(shown_crates(), _state.get("tick", 0)))
+	_refresh_ground_marks()
 	Profiler.end(&"view.objects", zone)
 	zone = Profiler.begin()
 	_track_poses()
@@ -374,14 +379,33 @@ func order_ring(now_usec: int) -> Dictionary:
 	if radius < 0.0: return {}
 	return {"centre": Iso.world_to_plane(_hints[0].point), "radii": Vector2(radius, radius / 2.0)}
 
-func _draw_order_ring() -> void:
+# The marks under the bodies: building and pile brackets, so a body hides its far corner, and the closing order ring.
+func collect_ground_marks(now_usec: int = -1) -> MapMarks:
+	_ground_ink.clear()
+	_ground_ink.add(_ground_marks, MapMarks.BUILDING_LINE)
+	var ring: Dictionary = order_ring(Time.get_ticks_usec() if now_usec < 0 else now_usec)
+	if not ring.is_empty(): _ground_ink.add(MapMarks.ellipse(ring.centre, ring.radii), MapMarks.ORDER_RING_LINE)
+	return _ground_ink
+
+func _draw_ground_marks() -> void:
 	var now: int = Time.get_ticks_usec()
-	var ring: Dictionary = order_ring(now)
-	if ring.is_empty():
-		if not _hints.is_empty() and now >= _hints[0].started: _hints = []
-		return
-	_ground_ink.add(MapMarks.ellipse(ring.centre, ring.radii), MapMarks.ORDER_RING_LINE)
-	_ground_ink.draw(_arrival_layer, _zoom)
+	if order_ring(now).is_empty() and not _hints.is_empty() and now >= _hints[0].started: _hints = []
+	drawn_ground_marks = _ground_marks
+	collect_ground_marks(now).draw(_arrival_layer, _zoom)
+
+# The ground layer otherwise redraws only for zoom, ring and arrival, so a selection change queues it here.
+func _refresh_ground_marks() -> void:
+	var lines: PackedVector2Array = _ground_mark_lines()
+	if lines == _ground_marks: return
+	_ground_marks = lines
+	_arrival_layer.queue_redraw()
+
+func _ground_mark_lines() -> PackedVector2Array:
+	var lines := PackedVector2Array()
+	if _selection.is_empty() and _inspected_id == -1: return lines
+	for object: Dictionary in _state.get("buildings", []) + _state.get("sources", []):
+		if object.id == _inspected_id or _selection.has(object.id): lines.append_array(MapMarks.brackets(_footprint(object), _zoom))
+	return lines
 
 func hovered_id() -> int:
 	return _hovered_id
@@ -604,20 +628,19 @@ func _ink_focus() -> void:
 
 func set_inspected(id: int) -> void:
 	_inspected_id = id
+	_refresh_ground_marks()
 	queue_redraw()
 
 # Own, allied and enemy picks share the selection mark; the red inspect boxes are gone (user, 2026-11-19).
 func _ink_marked() -> void:
 	var i: int = _rows.index_of(_inspected_id) if _inspected_id != -1 else -1
-	if i != -1: _ink.add(_ground_diamond(_kind_of(i), _drawn_position(i)), MapMarks.UNIT_LINE)
-	for object: Dictionary in _state.get("buildings", []) + _state.get("sources", []):
-		if object.id == _inspected_id or _selection.has(object.id): _ink.add(MapMarks.outline(_footprint(object)), MapMarks.BUILDING_LINE)
+	if i != -1: _ink.add(_unit_mark(i), MapMarks.UNIT_LINE)
 
 func _ink_hover() -> void:
-	if _hovered_id != -1: _ink.add(MapMarks.corner_ticks(_hover_shape(_hovered_id)), MapMarks.TICK_LINE)
+	if _hovered_id != -1: _ink.add(MapMarks.corner_ticks(_hover_shape(_hovered_id), MapMarks.TICK_SHARE), MapMarks.TICK_LINE)
 	for id in _drag_preview:
 		var i: int = _rows.index_of(id)
-		if i != -1 and _row_shown(i): _ink.add(MapMarks.corner_ticks(_diamond_corners(_kind_of(i), _drawn_position(i))), MapMarks.TICK_LINE)
+		if i != -1 and _row_shown(i): _ink.add(MapMarks.corner_ticks(_diamond_corners(_kind_of(i), _drawn_position(i)), MapMarks.TICK_SHARE), MapMarks.TICK_LINE)
 
 func _row_shown(i: int) -> bool:
 	return (_rows.flags[i] & (ViewRows.HOLE | ViewRows.CONTAINED)) == 0

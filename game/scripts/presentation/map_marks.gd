@@ -9,6 +9,10 @@ const UNIT_LINE: float = 1.25
 const BUILDING_LINE: float = 1.5
 const TICK_LINE: float = 1.5
 const TICK_SHARE: float = 0.32
+# Selection brackets (user, 2026-12-05); share, minimum and closed limit are starting values for the captures.
+const BRACKET_SHARE: float = 0.25
+const BRACKET_MIN: float = 4.0
+const BRACKET_CLOSED: float = 0.45
 # Reticle and dash sizes are agent proposals for the advisory round.
 const RETICLE_RADIUS: float = 6.0
 const RETICLE_TICK: float = 3.0
@@ -78,13 +82,21 @@ static func outline(polygon: PackedVector2Array) -> PackedVector2Array:
 	for i in polygon.size(): segments.append_array([polygon[i], polygon[(i + 1) % polygon.size()]])
 	return segments
 
-static func corner_ticks(polygon: PackedVector2Array) -> PackedVector2Array:
+static func corner_ticks(polygon: PackedVector2Array, share: float) -> PackedVector2Array:
 	var ticks := PackedVector2Array()
 	var count: int = polygon.size()
 	for i in count:
 		var corner: Vector2 = polygon[i]
-		ticks.append_array([corner.lerp(polygon[(i + count - 1) % count], TICK_SHARE), corner, corner, corner.lerp(polygon[(i + 1) % count], TICK_SHARE)])
+		ticks.append_array([corner.lerp(polygon[(i + count - 1) % count], share), corner, corner, corner.lerp(polygon[(i + 1) % count], share)])
 	return ticks
+
+# A shape too small for a BRACKET_MIN screen-px tick within BRACKET_CLOSED of its shortest edge stays closed.
+static func brackets(polygon: PackedVector2Array, zoom: float) -> PackedVector2Array:
+	if polygon.is_empty(): return polygon
+	var edge: float = INF
+	for i in polygon.size(): edge = minf(edge, polygon[i].distance_to(polygon[(i + 1) % polygon.size()]))
+	var share: float = maxf(BRACKET_SHARE, BRACKET_MIN / zoom / edge)
+	return outline(polygon) if share > BRACKET_CLOSED else corner_ticks(polygon, share)
 
 # Godot's dashed line has equal dash and gap, so the 6/4 segments are cut here, in screen px.
 static func dashed(from: Vector2, to: Vector2, zoom: float) -> PackedVector2Array:

@@ -497,7 +497,7 @@ func _diamond_width(kind: String) -> float:
 	view.set_state(sim.snapshot(), selected)
 	var lines: PackedVector2Array = view.selected_unit_lines()
 	view.free()
-	return lines[2].x - lines[6].x
+	return lines[5].x - lines[13].x
 
 func test_twin_gun_diamond_is_wider(runner) -> bool:
 	var tank: float = _diamond_width("usa_tank")
@@ -516,13 +516,13 @@ func test_selection_is_ground_diamond(runner) -> bool:
 	view.set_state(sim.snapshot(), selected)
 	var lines: PackedVector2Array = view.selected_unit_lines()
 	var anchor: Vector2 = Iso.world_to_plane(Vector2(6.5, 7.5))
-	runner.check(lines.size() == 8, "V20 a selected unit adds 4 segments, got %d points" % lines.size())
+	runner.check(lines.size() == 16, "V20 a selected unit adds 4 brackets of 2 segments, got %d points" % lines.size())
 	var center := Vector2.ZERO
 	for point in lines: center += point / lines.size()
-	runner.check(center.distance_to(anchor) < 0.01, "V20 the diamond is centred on the ground anchor")
-	var top: float = lines[0].y
-	var bottom: float = lines[4].y
-	runner.check(lines[0].x == anchor.x and lines[2].x - lines[6].x > 2.0 * (bottom - top) - 0.01, "V20 the diamond is twice as wide as high, like a cell")
+	runner.check(center.distance_to(anchor) < 0.01, "V20 the brackets are centred on the ground anchor")
+	var top: float = lines[1].y
+	var bottom: float = lines[9].y
+	runner.check(lines[1].x == anchor.x and lines[5].x - lines[13].x > 2.0 * (bottom - top) - 0.01, "V20 the brackets' diamond is twice as wide as high, like a cell")
 	view.free()
 	return true
 
@@ -817,11 +817,11 @@ func test_overlays_and_picks_follow_the_drawn_pose(runner) -> bool:
 	var new_point: Vector2 = Iso.world_to_plane(Vector2(13.5, 10.5)) + extent.get_center()
 	runner.check(view.pick_entity(old_point) == f.id and view.pick_entity(new_point) == -1, "W3 a click hits where the unit is drawn at alpha 0")
 	var lines: PackedVector2Array = view.selected_unit_lines()
-	runner.check(((lines[0] + lines[3]) / 2.0).is_equal_approx(Iso.world_to_plane(Vector2(10.5, 10.5))), "W3 the selection diamond sits on the drawn unit at alpha 0")
+	runner.check(((lines[1] + lines[9]) / 2.0).is_equal_approx(Iso.world_to_plane(Vector2(10.5, 10.5))), "W3 the selection brackets sit on the drawn unit at alpha 0")
 	view.blend(1.0)
 	runner.check(view.pick_entity(new_point) == f.id and view.pick_entity(old_point) == -1, "W3 a click hits the new pose at alpha 1")
 	lines = view.selected_unit_lines()
-	runner.check(((lines[0] + lines[3]) / 2.0).is_equal_approx(Iso.world_to_plane(Vector2(13.5, 10.5))), "W3 the selection diamond follows")
+	runner.check(((lines[1] + lines[9]) / 2.0).is_equal_approx(Iso.world_to_plane(Vector2(13.5, 10.5))), "W3 the selection brackets follow")
 	view.free()
 	return true
 
@@ -1036,7 +1036,7 @@ func test_selection_is_a_set_for_per_frame_loops(runner) -> bool:
 	view.set_state(sim.snapshot(), [])
 	runner.check(view.selected_unit_lines().is_empty() and view.focus_targets().is_empty() and view.resume_candidate() == -1, "V34 nothing selected means no overlay work")
 	view.set_state(sim.snapshot(), ids.slice(0, 150))
-	runner.check(view._selection is Dictionary and view._selection.size() == 150 and view.selected_unit_lines().size() == 8 * view.pick_entities(Rect2(-1e6, -1e6, 2e6, 2e6)).filter(func(id: int) -> bool: return view._selection.has(id)).size(), "V34 each selected unit gets one diamond, looked up in a set")
+	runner.check(view._selection is Dictionary and view._selection.size() == 150 and view.selected_unit_lines().size() == 16 * view.pick_entities(Rect2(-1e6, -1e6, 2e6, 2e6)).filter(func(id: int) -> bool: return view._selection.has(id)).size(), "V34 each selected unit gets one set of brackets, looked up in a set")
 	runner.check(view.resume_candidate() == -1, "V34 more than one selected never resumes")
 	view.free()
 	return true
