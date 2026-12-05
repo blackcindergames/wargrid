@@ -200,7 +200,10 @@ static func is_out(view: Dictionary, seat: int) -> bool:
 	return true
 
 static func fogged_ground() -> Color:
-	return Color(GROUND.r * FOG_BRIGHTNESS, GROUND.g * FOG_BRIGHTNESS, GROUND.b * FOG_BRIGHTNESS)
+	return _fogged(GROUND)
+
+static func _fogged(colour: Color) -> Color:
+	return Color(colour.r * FOG_BRIGHTNESS, colour.g * FOG_BRIGHTNESS, colour.b * FOG_BRIGHTNESS)
 
 static func side(owner_id: int, seat: int, teams: Dictionary) -> int:
 	if owner_id == seat: return OWN
@@ -212,14 +215,19 @@ static func teams_of(view: Dictionary) -> Dictionary:
 	for row: Dictionary in view.players: teams[row.id] = row.team
 	return teams
 
-# The world's owner colour, lifted toward white in 5 % steps only until it reads at 3:1 on the ground (hud-v5-layout "Owner colour").
+# The world's owner colour, lifted toward white in 5 % steps only until it reads at 3:1 on ground and water, seen and fogged (hud-v5-layout "Owner colour").
 static func legible(colour: Color) -> Color:
 	var lifted: Color = colour
 	var step: int = 0
-	while contrast(lifted, GROUND) < MIN_CONTRAST and step < 20:
+	while _worst_contrast(lifted) < MIN_CONTRAST and step < 20:
 		step += 1
 		lifted = colour.lerp(Color.WHITE, step * 0.05)
 	return lifted
+
+static func _worst_contrast(colour: Color) -> float:
+	var worst: float = INF
+	for back: Color in [GROUND, _fogged(GROUND), Palette.WATER, _fogged(Palette.WATER)]: worst = minf(worst, contrast(colour, back))
+	return worst
 
 static func contrast(a: Color, b: Color) -> float:
 	var la: float = _luminance(a)

@@ -377,6 +377,14 @@ func test_overlay_redraws_without_a_new_view(runner) -> bool:
 	_end(scene)
 	return true
 
+# Breakwater's sea: dots sit on water as well as ground, seen and under the minimap fog.
+static func _backgrounds() -> Array[Color]:
+	var dim: float = Minimap.FOG_BRIGHTNESS
+	return [Minimap.GROUND, Minimap.fogged_ground(), Palette.WATER, Color(Palette.WATER.r * dim, Palette.WATER.g * dim, Palette.WATER.b * dim)]
+
+static func _worst(colour: Color) -> float:
+	return _backgrounds().map(func(back: Color) -> float: return Minimap.contrast(colour, back)).min()
+
 func test_dot_colours_read_on_the_ground(runner) -> bool:
 	var colours: Array[Color] = []
 	for bright: bool in [false, true]:
@@ -384,12 +392,12 @@ func test_dot_colours_read_on_the_ground(runner) -> bool:
 	for pair: Array in Palette.team_colours([3, 4]).values(): colours.append_array(pair)
 	for colour: Color in colours:
 		var shown: Color = Minimap.legible(colour)
-		runner.check(Minimap.contrast(shown, Minimap.GROUND) >= 3.0, "MM12 %s reads at 3:1 or more on the ground, got %.2f" % [colour.to_html(false), Minimap.contrast(shown, Minimap.GROUND)])
-		if Minimap.contrast(colour, Minimap.GROUND) >= 3.0: runner.check(shown == colour, "MM12 %s already reads and stays as the world draws it" % colour.to_html(false))
+		runner.check(_worst(shown) >= 3.0, "MM12 %s reads at 3:1 or more on ground and water, seen and fogged, got %.2f" % [colour.to_html(false), _worst(shown)])
+		if _worst(colour) >= 3.0: runner.check(shown == colour, "MM12 %s already reads and stays as the world draws it" % colour.to_html(false))
 	runner.check(absf(Minimap.contrast(Color("d6120c"), Minimap.GROUND) - 2.37) < 0.01 and Minimap.legible(Color("d6120c")) != Color("d6120c"), "MM12 palette A red (2.37:1) is lifted")
 	for colour: Color in [Color("d6120c"), Color("7242fe")]:
 		var steps: Array = range(1, 21).filter(func(k: int) -> bool: return Minimap.legible(colour) == colour.lerp(Color.WHITE, k * 0.05))
-		runner.check(steps.size() == 1 and Minimap.contrast(colour.lerp(Color.WHITE, (steps[0] - 1) * 0.05), Minimap.GROUND) < 3.0, "MM12 %s is lifted in 5 %% steps, the first that reads, got steps %s" % [colour.to_html(false), steps])
+		runner.check(steps.size() == 1 and _worst(colour.lerp(Color.WHITE, (steps[0] - 1) * 0.05)) < 3.0, "MM12 %s is lifted in 5 %% steps, the first that reads, got steps %s" % [colour.to_html(false), steps])
 	return true
 
 func test_offline_reasons(runner) -> bool:
@@ -424,11 +432,12 @@ func test_family_colours_read_on_the_ground(runner) -> bool:
 		minimap.show_view(_view([], [], [{"id": 1, "team": 1}]), 1, bright)
 		var before: Color = minimap.owner_colour(2)
 		Palette.set_relation_colours(1, teams)
-		for owner_id in range(2, teams.size() + 1):
+		for owner_id in range(1, teams.size() + 1):
 			var world: Color = Palette.owner_colors(owner_id, bright)[0]
 			var shown: Color = minimap.owner_colour(owner_id)
-			runner.check(shown == Minimap.legible(world) and Minimap.contrast(shown, Minimap.GROUND) >= 3.0, "MM15 P%d %s draws its world colour %s lifted to 3:1, got %s at %.2f" % [owner_id, "bright" if bright else "base", world.to_html(false), shown.to_html(false), Minimap.contrast(shown, Minimap.GROUND)])
-			if Minimap.contrast(world, Minimap.GROUND) >= 3.0: runner.check(shown == world, "MM15 P%d %s already reads and stays as the world draws it" % [owner_id, world.to_html(false)])
+			for back: Color in _backgrounds():
+				runner.check(shown == Minimap.legible(world) and Minimap.contrast(shown, back) >= 3.0, "MM15 P%d %s draws its world colour %s lifted to 3:1 on #%s, got %s at %.2f" % [owner_id, "bright" if bright else "base", world.to_html(false), back.to_html(false), shown.to_html(false), Minimap.contrast(shown, back)])
+			if _worst(world) >= 3.0: runner.check(shown == world, "MM15 P%d %s already reads and stays as the world draws it" % [owner_id, world.to_html(false)])
 		runner.check(minimap.owner_colour(2) != before and _same(Palette.owner_colors(2, bright)[0], Palette.ALLY_HUES[0][1 if bright else 0]), "MM15 the family colours replace the cached slot colour at once")
 		Palette.clear_team_colours()
 		minimap.free()
