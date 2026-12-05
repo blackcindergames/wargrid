@@ -67,7 +67,7 @@ func test_bar_rules(runner) -> bool:
 		for hovered in [false, true]:
 			for damaged in [false, true]:
 				var hp: int = 5 if damaged else 10
-				runner.check(LabLook.bar_shown(2, selected, hovered, hp, 10) == View.shows_health(selected, hp, 10, hovered), "LB3 selected, damaged or hovered equals production (sel %s hov %s dmg %s)" % [selected, hovered, damaged])
+				runner.check(LabLook.bar_shown(0, selected, hovered, hp, 10) == View.shows_health(hp, 10, hovered), "LB3 the picked damaged or hovered equals production (sel %s hov %s dmg %s)" % [selected, hovered, damaged])
 	return true
 
 func test_number_font(runner) -> bool:

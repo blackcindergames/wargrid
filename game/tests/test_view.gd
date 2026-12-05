@@ -117,13 +117,14 @@ func test_click_hint_lifetime(runner) -> bool:
 	sim.spawn(1, Vector2(2.5, 2.5))
 	var state: Dictionary = sim.snapshot()
 	view.set_state(state, [])
-	view.add_hint(Vector2(5, 5), state.tick)
-	view.set_state(state, [])
-	runner.check(view.hints().size() == 1, "H1 one click is one hint, stalled tick keeps exactly one")
-	view.set_state(_tick_state(sim, 39), [])
-	runner.check(view.hints().size() == 1, "H1 hint alive at +39")
-	view.set_state(_tick_state(sim, 1), [])
-	runner.check(view.hints().is_empty(), "H1 hint gone at +40")
+	view.add_hint(Vector2(5, 5), 1000)
+	view.set_state(_tick_state(sim, 60), [])
+	runner.check(view.hints().size() == 1, "H1 one click is one hint, ticks do not end it")
+	var start: Dictionary = view.order_ring(1000)
+	runner.check(start.centre == Iso.world_to_plane(Vector2(5, 5)) and start.radii == Vector2(18, 9), "H1 the ring starts at radius 18, half as high, got %s" % start)
+	runner.check(view.order_ring(201000).radii.is_equal_approx(Vector2(11, 5.5)), "H1 halfway through 0.4 s it is at radius 11")
+	runner.check(view.order_ring(1000 + 399999).radii.x > 4.0 and view.order_ring(1000 + 399999).radii.x < 4.01, "H1 alive just before 0.4 s, nearly closed to 4")
+	runner.check(view.order_ring(401000).is_empty(), "H1 gone at 0.4 s of wall time")
 	view.free()
 	return true
 
@@ -133,10 +134,10 @@ func test_hint_replaced_and_fades(runner) -> bool:
 	sim.spawn(1, Vector2(2.5, 2.5))
 	var state: Dictionary = sim.snapshot()
 	view.set_state(state, [])
-	view.add_hint(Vector2(5, 5), state.tick)
-	view.add_hint(Vector2(7, 3), state.tick)
+	view.add_hint(Vector2(5, 5), 1000)
+	view.add_hint(Vector2(7, 3), 2000)
 	runner.check(view.hints().size() == 1 and view.hints()[0].point == Vector2(7, 3), "H2 a new command replaces the previous marker")
-	runner.check(is_equal_approx(View.hint_alpha(0.0), 1.0) and is_equal_approx(View.hint_alpha(0.5), 0.5) and is_equal_approx(View.hint_alpha(1.0), 0.0), "H2 the ring fades linearly to nothing")
+	runner.check(view.order_ring(2000).radii.x == 18.0, "H2 the new marker's ring starts over")
 	view.free()
 	return true
 
@@ -354,11 +355,11 @@ func test_structures_redraw_only_when_they_change(runner) -> bool:
 	var selected: Array[int] = [hall]
 	view.set_state(sim.snapshot(), selected)
 	await runner.process_frame
-	runner.check(layer.draws == first + 1, "V12 selecting a building redraws the layer")
+	runner.check(layer.draws == first, "V12 selecting a building keeps the layer: its white mark is drawn above the bodies")
 	Fixture.add_completed(sim, 1, "usa_power_plant", Vector2i(14, 8))
 	view.set_state(sim.snapshot(), selected)
 	await runner.process_frame
-	runner.check(layer.draws == first + 2, "V12 a new building redraws the layer")
+	runner.check(layer.draws == first + 1, "V12 a new building redraws the layer")
 	view.free()
 	return true
 
@@ -368,7 +369,7 @@ class LoggingView extends View:
 	func _draw_label(_point: Vector2, text: String) -> void:
 		if text.begins_with("Boxes"): order.append("label on parent" if _canvas == self else "label on other")
 
-	func _draw_footprint(_origin: Array, size: Vector2i, color: Color, _selected: bool) -> void:
+	func _draw_footprint(_origin: Array, size: Vector2i, color: Color) -> void:
 		if size == Vector2i(3, 3) and color != Color("9f8045"): order.append("building on parent" if _canvas == self else "building behind")
 
 func test_pile_label_drawn_over_buildings(runner) -> bool:
@@ -393,7 +394,7 @@ func test_pile_label_drawn_over_buildings(runner) -> bool:
 class SourceSizeView extends View:
 	var sizes: Array[Vector2i] = []
 
-	func _draw_footprint(_origin: Array, size: Vector2i, color: Color, _selected: bool) -> void:
+	func _draw_footprint(_origin: Array, size: Vector2i, color: Color) -> void:
 		if color == Color("9f8045"): sizes.append(size)
 
 func test_small_pile_view(runner) -> bool:
@@ -458,7 +459,7 @@ func test_structure_bodies_in_shared_list(runner) -> bool:
 class HealthView extends View:
 	var canvases: Array = []
 
-	func _draw_health(_top_left: Vector2, object: Dictionary, _selected: bool) -> void:
+	func _draw_health(_top_left: Vector2, object: Dictionary) -> void:
 		if object.has("origin"): canvases.append(_canvas)
 
 func test_building_health_bar_in_overlay_pass(runner) -> bool:
@@ -475,10 +476,9 @@ func test_building_health_bar_in_overlay_pass(runner) -> bool:
 	return true
 
 func test_health_bar_rule(runner) -> bool:
-	runner.check(not View.shows_health(false, 100, 100, false), "V18 unselected full hp shows no bar")
-	runner.check(View.shows_health(true, 100, 100, false), "V18 selected full hp shows a bar")
-	runner.check(View.shows_health(false, 99, 100, false), "V18 damaged shows a bar")
-	runner.check(View.shows_health(false, 100, 100, true), "V18 hovered shows a bar")
+	runner.check(not View.shows_health(100, 100, false), "V18 full hp, not hovered shows no bar")
+	runner.check(View.shows_health(99, 100, false), "V18 damaged shows a bar")
+	runner.check(View.shows_health(100, 100, true), "V18 hovered shows a bar")
 	return true
 
 func test_health_color_ends(runner) -> bool:
@@ -1127,7 +1127,7 @@ func _view_of(sim, selected: Array[int], quality: int) -> View:
 	return view
 
 func _bar_ids(view: View) -> Array:
-	return Array(view._order).filter(func(i: int) -> bool: return view._wants_bar(view._unit_items[i], view._selection.has(view._rows.id[i]))).map(func(i: int) -> int: return view._rows.id[i])
+	return Array(view._order).filter(func(i: int) -> bool: return view._wants_bar(view._unit_items[i])).map(func(i: int) -> int: return view._rows.id[i])
 
 func _drawn_state(sim, rider: int) -> Dictionary:
 	var high = _view_of(sim, [rider], GraphicsSettings.HIGH)

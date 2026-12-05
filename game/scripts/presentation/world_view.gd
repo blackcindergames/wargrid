@@ -17,6 +17,7 @@ const Director = preload("res://scripts/presentation/visual_director.gd")
 const Palette = preload("res://scripts/presentation/palette.gd")
 const ViewRows = preload("res://scripts/simulation/view_rows.gd")
 const FogLayer = preload("res://scripts/presentation/fog_layer.gd")
+const MapMarks = preload("res://scripts/presentation/map_marks.gd")
 var _preview_cells: Array[Vector2i] = []
 var _preview_valid: bool = false
 var _state: Dictionary = {}
@@ -65,8 +66,10 @@ var _moves: Array = []
 var _drawn := {}
 var _shots := {}
 var _shot_moves: Array = []
+var _ink := MapMarks.new()
+var _ground_ink := MapMarks.new()
+var _drag_preview: Array[int] = []
 const WIDE_PICK_WIDTH: float = 36.0
-const HINT_TICKS: int = 40
 const MUZZLE_LIFT: float = 20.0
 const HEALTH_BAR := Vector2(24, 3)
 # Above every vehicle's radius but the Twin-Gun's, which gets a diamond as wide as its body.
@@ -93,6 +96,7 @@ func _init() -> void:
 	_arrival_layer.name = "Arrival"
 	_arrival_layer.show_behind_parent = true
 	_arrival_layer.draw.connect(_draw_arrival)
+	_arrival_layer.draw.connect(_draw_order_ring)
 	add_child(_arrival_layer)
 	_bodies.name = "Bodies"
 	_bodies.show_behind_parent = true
@@ -115,8 +119,9 @@ static func health_color(fraction: float) -> Color:
 	if f < 0.5: return Palette.HEALTH_RED.lerp(Palette.HEALTH_YELLOW, f * 2.0)
 	return Palette.HEALTH_YELLOW.lerp(Palette.HEALTH_GREEN, (f - 0.5) * 2.0)
 
-static func shows_health(selected: bool, hp: int, max_hp: int, hovered: bool) -> bool:
-	return selected or hovered or hp < max_hp
+# "Damaged or hovered" (user, 2026-11-18): a selected healthy unit shows no bar.
+static func shows_health(hp: int, max_hp: int, hovered: bool) -> bool:
+	return hovered or hp < max_hp
 
 func set_quality(quality: int) -> void:
 	_quality = quality
@@ -139,6 +144,7 @@ func _settle_if_not_interpolating() -> void:
 
 func set_zoom(zoom: float) -> void:
 	_zoom = zoom
+	_arrival_layer.queue_redraw()
 	_rebuild_batch()
 
 func detail() -> int:
@@ -183,13 +189,12 @@ func selected_unit_lines() -> PackedVector2Array:
 	return lines
 
 func _ground_diamond(kind: String, point: Vector2) -> PackedVector2Array:
+	return MapMarks.outline(_diamond_corners(kind, point))
+
+func _diamond_corners(kind: String, point: Vector2) -> PackedVector2Array:
 	var anchor: Vector2 = Iso.world_to_plane(point)
 	var rx: float = _half_width(kind) + 4.0
-	var top: Vector2 = anchor + Vector2(0, -rx * 0.5)
-	var right: Vector2 = anchor + Vector2(rx, 0)
-	var bottom: Vector2 = anchor + Vector2(0, rx * 0.5)
-	var left: Vector2 = anchor + Vector2(-rx, 0)
-	return PackedVector2Array([top, right, right, bottom, bottom, left, left, top])
+	return PackedVector2Array([anchor + Vector2(0, -rx * 0.5), anchor + Vector2(rx, 0), anchor + Vector2(0, rx * 0.5), anchor + Vector2(-rx, 0)])
 
 func grid_lines() -> PackedVector2Array:
 	var lines := PackedVector2Array()
@@ -221,7 +226,6 @@ func set_view(view: Dictionary, selected_ids: Array[int]) -> void:
 	var zone: int = Profiler.begin()
 	if _state.has("map"): fog.set_mask(WorldBatch.mask_of(_state), Vector2i(_state.map.size[0], _state.map.size[1]))
 	Profiler.end(&"view.fog", zone)
-	_prune_hints()
 	zone = Profiler.begin()
 	_order = WorldBatch.depth_order(_rows)
 	Profiler.end(&"view.sort", zone)
@@ -322,7 +326,7 @@ func blend(alpha: float) -> void:
 
 # Called once per rendered frame. The frame that carried a tick already drew alpha 0.
 func advance_frame(now_usec: int = -1) -> void:
-	if not _arrival.is_empty(): _arrival_layer.queue_redraw()
+	if not _arrival.is_empty() or not _hints.is_empty(): _arrival_layer.queue_redraw()
 	if _fresh:
 		_fresh = false
 		return
@@ -355,20 +359,29 @@ func _rebuild_batch() -> void:
 	_bodies.queue_redraw()
 	queue_redraw()
 
-static func hint_alpha(age: float) -> float:
-	return clampf(1.0 - age, 0.0, 1.0)
-
-func add_hint(point: Vector2, tick: int) -> void:
-	_hints = [{"point": point, "tick": tick}]
-	queue_redraw()
+# The order ring closes over wall time from the order, so a stalled match still shows it close.
+func add_hint(point: Vector2, now_usec: int = -1) -> void:
+	_hints = [{"point": point, "started": Time.get_ticks_usec() if now_usec < 0 else now_usec}]
+	_arrival_layer.queue_redraw()
 
 func hints() -> Array:
-	_prune_hints()
 	return _hints.duplicate()
 
-func _prune_hints() -> void:
-	var tick: int = _state.get("tick", 0)
-	_hints = _hints.filter(func(hint: Dictionary) -> bool: return tick < hint.tick + HINT_TICKS)
+# The ring at `now_usec` as {centre, radii}, empty once it has closed.
+func order_ring(now_usec: int) -> Dictionary:
+	if _hints.is_empty(): return {}
+	var radius: float = MapMarks.order_ring_radius(now_usec - _hints[0].started)
+	if radius < 0.0: return {}
+	return {"centre": Iso.world_to_plane(_hints[0].point), "radii": Vector2(radius, radius / 2.0)}
+
+func _draw_order_ring() -> void:
+	var now: int = Time.get_ticks_usec()
+	var ring: Dictionary = order_ring(now)
+	if ring.is_empty():
+		if not _hints.is_empty() and now >= _hints[0].started: _hints = []
+		return
+	_ground_ink.add(MapMarks.ellipse(ring.centre, ring.radii), MapMarks.ORDER_RING_LINE)
+	_ground_ink.draw(_arrival_layer, _zoom)
 
 func hovered_id() -> int:
 	return _hovered_id
@@ -376,6 +389,15 @@ func hovered_id() -> int:
 func set_hovered(id: int) -> void:
 	if id != _hovered_id: queue_redraw()
 	_hovered_id = id
+
+# The own units a drag released now would select, ticked as if hovered.
+func set_drag_preview(ids: Array[int]) -> void:
+	if ids == _drag_preview: return
+	_drag_preview = ids.duplicate()
+	queue_redraw()
+
+func drag_preview() -> Array[int]:
+	return _drag_preview.duplicate()
 
 static func building_label(building: Dictionary) -> String:
 	if building.completed: return ""
@@ -427,7 +449,6 @@ func order_marks() -> Array[Vector2]:
 		if _rows.owner[i] == view_player and (_rows.flags[i] & ViewRows.ORDERED) != 0: marks.append(Iso.world_to_plane(Vector2(_rows.order_x[i], _rows.order_y[i])))
 	return marks
 
-# Above the focus box's outer stroke (grow 4 + half of 3 px), so the bar stays readable under a target box.
 func health_rect(bounds: Rect2) -> Rect2:
 	return Rect2(bounds.position + Vector2(0, -10), HEALTH_BAR)
 
@@ -471,18 +492,11 @@ func _draw() -> void:
 	var started: int = Time.get_ticks_usec() if time_draws else 0
 	var total: int = Profiler.begin()
 	var zone: int = Profiler.begin()
-	for cell in _preview_cells:
-		_draw_footprint([cell.x,cell.y],Vector2i.ONE,Color(0.2,0.9,0.3,0.55) if _preview_valid else Color(0.9,0.2,0.2,0.55),false)
 	_draw_rects()
 	_draw_lines()
 	Profiler.end(&"draw.units", zone)
 	zone = Profiler.begin()
-	_draw_focus()
-	_draw_inspected()
-	_draw_resume_outline()
-	_draw_rally()
-	_draw_hints()
-	_draw_cues()
+	collect_marks().draw(self, _zoom)
 	_draw_labels()
 	Profiler.end(&"draw.overlays", zone)
 	Profiler.end(&"draw", total)
@@ -491,21 +505,19 @@ func _draw() -> void:
 # One pass per command type: all rects here, then all lines, then text.
 func _draw_rects() -> void:
 	for i in _order:
-		var selected: bool = _selection.has(_rows.id[i])
-		if _wants_bar(_unit_items[i], selected): _draw_health(health_rect(_vehicle_bounds(_kind_of(i), _drawn_position(i))).position, _unit_items[i], selected)
+		if _wants_bar(_unit_items[i]): _draw_health(health_rect(_vehicle_bounds(_kind_of(i), _drawn_position(i))).position, _unit_items[i])
 	for building: Dictionary in _state.get("buildings", []):
 		var definition: Dictionary = Definitions.building(building.kind)
 		if definition.is_empty(): continue
-		_draw_health(Iso.world_to_plane(Vector2(building.origin[0], building.origin[1]) + Vector2(definition.footprint) / 2.0) + Vector2(-HEALTH_BAR.x / 2.0, -WorldBatch.top_lift(building.kind) - 10.0), building, _selection.has(building.id))
+		_draw_health(Iso.world_to_plane(Vector2(building.origin[0], building.origin[1]) + Vector2(definition.footprint) / 2.0) + Vector2(-HEALTH_BAR.x / 2.0, -WorldBatch.top_lift(building.kind) - 10.0), building)
 
 func _draw_lines() -> void:
 	var grid: PackedVector2Array = grid_lines()
 	if not grid.is_empty(): draw_multiline(grid, GRID_COLOR, 1.0)
-	var green: PackedVector2Array = selected_unit_lines()
-	drawn_selection_lines = green.size()
+	var crosses := PackedVector2Array()
 	for point in order_marks():
-		green.append_array([point - Vector2(6, 0), point + Vector2(6, 0), point - Vector2(0, 6), point + Vector2(0, 6)])
-	if not green.is_empty(): draw_multiline(green, SELECT_COLOR, 2.0)
+		crosses.append_array([point - Vector2(6, 0), point + Vector2(6, 0), point - Vector2(0, 6), point + Vector2(0, 6)])
+	if not crosses.is_empty(): draw_multiline(crosses, SELECT_COLOR, 2.0)
 
 func _draw_labels() -> void:
 	for building: Dictionary in _state.get("buildings", []):
@@ -527,12 +539,12 @@ func draw_structures() -> void:
 	_canvas = _structures
 	var zone: int = Profiler.begin()
 	for source: Dictionary in _state.get("sources",[]):
-		_draw_footprint(source.origin,Registry.source_footprint(source),Color("9f8045"),_selection.has(source.id))
+		_draw_footprint(source.origin,Registry.source_footprint(source),Color("9f8045"))
 	for building: Dictionary in _state.get("buildings",[]):
 		var definition: Dictionary = Definitions.building(building.kind)
 		if definition.is_empty(): continue
 		var tint: Color = _tint(building.owner)
-		_draw_footprint(building.origin,definition.footprint,tint.lerp(Color("687b8c"),0.4) if building.completed else tint.lerp(Color("887966"),0.6),_selection.has(building.id))
+		_draw_footprint(building.origin,definition.footprint,tint.lerp(Color("687b8c"),0.4) if building.completed else tint.lerp(Color("887966"),0.6))
 	Profiler.end(&"draw.structures", zone)
 	_canvas = self
 
@@ -540,18 +552,18 @@ func _refresh_structures() -> void:
 	_waiting = _waiting_counts()
 	var key: Array = []
 	for source: Dictionary in _state.get("sources", []):
-		key.append_array([source.id, source.origin[0], source.origin[1], _selection.has(source.id)])
+		key.append_array([source.id, source.origin[0], source.origin[1]])
 	for building: Dictionary in _state.get("buildings", []):
-		key.append_array([building.id, building.owner, building.kind, building.origin[0], building.origin[1], building.completed, _selection.has(building.id)])
+		key.append_array([building.id, building.owner, building.kind, building.origin[0], building.origin[1], building.completed])
 	if key == _structure_key: return
 	_structure_key = key
 	_structures.queue_redraw()
 
-func _wants_bar(object: Dictionary, selected: bool) -> bool:
-	return object.has("hp") and shows_health(selected, object.hp, object.max_hp, object.id == _hovered_id)
+func _wants_bar(object: Dictionary) -> bool:
+	return object.has("hp") and shows_health(object.hp, object.max_hp, object.id == _hovered_id)
 
-func _draw_health(top_left: Vector2, object: Dictionary, selected: bool) -> void:
-	if not _wants_bar(object, selected): return
+func _draw_health(top_left: Vector2, object: Dictionary) -> void:
+	if not _wants_bar(object): return
 	var fraction: float = hp_fraction(object.hp, object.max_hp)
 	_canvas.draw_rect(Rect2(top_left, HEALTH_BAR), Color(0, 0, 0, 0.7))
 	_canvas.draw_rect(Rect2(top_left, Vector2(HEALTH_BAR.x * fraction, HEALTH_BAR.y)), bar_color(object, fraction))
@@ -565,48 +577,80 @@ func focus_targets() -> Dictionary:
 		targets[aim] = targets.get(aim, false) or (_rows.flags[i] & ViewRows.ATTACKING) != 0
 	return targets
 
-func _draw_focus() -> void:
+# The white marks of this frame, drawn above the bodies; `draw` empties it again.
+func collect_marks() -> MapMarks:
+	_ink.clear()
+	var diamonds: PackedVector2Array = selected_unit_lines()
+	drawn_selection_lines = diamonds.size()
+	_ink.add(diamonds, MapMarks.UNIT_LINE)
+	_ink_placement()
+	_ink_marked()
+	_ink_hover()
+	_ink_focus()
+	_ink_resume()
+	_ink_rally()
+	_ink_cues()
+	return _ink
+
+func _ink_focus() -> void:
 	var targets: Dictionary = focus_targets()
 	if targets.is_empty(): return
+	var lift := Vector2(0, -MapMarks.RETICLE_LIFT)
 	for i in _order:
-		var id: int = _rows.id[i]
-		if targets.has(id): draw_rect(_vehicle_bounds(_kind_of(i), _drawn_position(i)).grow(4.0), Color("ff3b30"), false, 3.0 if targets[id] else 1.5)
+		if targets.has(_rows.id[i]): _ink.add(MapMarks.reticle(Iso.world_to_plane(_drawn_position(i)) + lift), MapMarks.RETICLE_LINE)
 	for building: Dictionary in _state.get("buildings", []):
 		var definition: Dictionary = Definitions.building(building.kind)
-		if not targets.has(building.id) or definition.is_empty(): continue
-		var polygon := _cell_polygon(Vector2(building.origin[0], building.origin[1]), Vector2(definition.footprint))
-		polygon.append(polygon[0])
-		draw_polyline(polygon, Color("ff3b30"), 3.0 if targets[building.id] else 1.5)
+		if targets.has(building.id) and not definition.is_empty(): _ink.add(MapMarks.reticle(_footprint_centre(building, definition) + lift), MapMarks.RETICLE_LINE)
 
 func set_inspected(id: int) -> void:
 	_inspected_id = id
 	queue_redraw()
 
-func _draw_inspected() -> void:
-	if _inspected_id == -1: return
-	var i: int = _rows.index_of(_inspected_id)
-	if i != -1: draw_rect(_vehicle_bounds(_kind_of(i), _drawn_position(i)).grow(2.0), Color("ff3b30"), false, 2.0)
-	for building: Dictionary in _state.get("buildings", []):
-		var definition: Dictionary = Definitions.building(building.kind)
-		if building.id != _inspected_id or definition.is_empty(): continue
-		var polygon := _cell_polygon(Vector2(building.origin[0], building.origin[1]), Vector2(definition.footprint))
-		polygon.append(polygon[0])
-		draw_polyline(polygon, Color("ff3b30"), 2.0)
+# Own, allied and enemy picks share the selection mark; the red inspect boxes are gone (user, 2026-11-19).
+func _ink_marked() -> void:
+	var i: int = _rows.index_of(_inspected_id) if _inspected_id != -1 else -1
+	if i != -1: _ink.add(_ground_diamond(_kind_of(i), _drawn_position(i)), MapMarks.UNIT_LINE)
+	for object: Dictionary in _state.get("buildings", []) + _state.get("sources", []):
+		if object.id == _inspected_id or _selection.has(object.id): _ink.add(MapMarks.outline(_footprint(object)), MapMarks.BUILDING_LINE)
 
-func _draw_resume_outline() -> void:
+func _ink_hover() -> void:
+	if _hovered_id != -1: _ink.add(MapMarks.corner_ticks(_hover_shape(_hovered_id)), MapMarks.TICK_LINE)
+	for id in _drag_preview:
+		var i: int = _rows.index_of(id)
+		if i != -1 and _row_shown(i): _ink.add(MapMarks.corner_ticks(_diamond_corners(_kind_of(i), _drawn_position(i))), MapMarks.TICK_LINE)
+
+func _row_shown(i: int) -> bool:
+	return (_rows.flags[i] & (ViewRows.HOLE | ViewRows.CONTAINED)) == 0
+
+func _hover_shape(id: int) -> PackedVector2Array:
+	var i: int = _rows.index_of(id)
+	if i != -1: return _diamond_corners(_kind_of(i), _drawn_position(i)) if _row_shown(i) else PackedVector2Array()
+	for object: Dictionary in _state.get("buildings", []) + _state.get("sources", []):
+		if object.id == id: return _footprint(object)
+	return PackedVector2Array()
+
+# A building's or a pile's ground footprint, empty for a kind without a definition.
+func _footprint(object: Dictionary) -> PackedVector2Array:
+	var size: Vector2i = Registry.source_footprint(object)
+	if object.has("kind"):
+		var definition: Dictionary = Definitions.building(object.kind)
+		if definition.is_empty(): return PackedVector2Array()
+		size = definition.footprint
+	return _cell_polygon(Vector2(object.origin[0], object.origin[1]), Vector2(size))
+
+func _footprint_centre(building: Dictionary, definition: Dictionary) -> Vector2:
+	return Iso.world_to_plane(Vector2(building.origin[0], building.origin[1]) + Vector2(definition.footprint) / 2.0)
+
+func _ink_resume() -> void:
 	var id: int = resume_candidate()
 	if id == -1: return
 	for building: Dictionary in _state.get("buildings", []):
-		if building.id != id: continue
-		var polygon := _cell_polygon(Vector2(building.origin[0], building.origin[1]), Vector2(Definitions.building(building.kind).footprint))
-		polygon.append(polygon[0])
-		draw_polyline(polygon, Color("8cff87"), 2.0)
+		if building.id == id: _ink.add(MapMarks.dashed_outline(_footprint(building), _zoom), MapMarks.BUILDING_LINE)
 
-func _draw_hints() -> void:
-	for hint in _hints:
-		var age: float = float(_state.tick - hint.tick) / HINT_TICKS
-		var center: Vector2 = Iso.world_to_plane(hint.point)
-		draw_arc(center, 14.0 * age + 4.0, 0.0, TAU, 16, Color(SELECT_COLOR, hint_alpha(age)), 2.0)
+func _ink_placement() -> void:
+	for cell in _preview_cells:
+		_ink.add(MapMarks.outline(_cell_polygon(Vector2(cell), Vector2.ONE)), MapMarks.CELL_LINE)
+		if not _preview_valid: _ink.add(MapMarks.cell_cross(Vector2(cell)), MapMarks.CROSS_LINE)
 
 # It plays once the glide lands (the round's picture), so `delay` is the glide's time left.
 func show_arrival(origin: Vector2, size: Vector2, color: Color, delay: float) -> void:
@@ -638,16 +682,22 @@ func _draw_arrival() -> void:
 	_arrival_layer.draw_polyline(closed, Color(ring.color, ring.alpha), 3.0)
 
 func rally_marker() -> Array:
-	for building: Dictionary in _state.get("buildings", []):
-		if _selection.has(building.id) and building.owner == view_player and Registry.can_rally(building.kind) and building.has("rally"): return building.rally
-	return []
+	var building: Dictionary = _rally_building()
+	return [] if building.is_empty() else building.rally
 
-func _draw_rally() -> void:
-	var marker: Array = rally_marker()
-	if marker.is_empty(): return
-	var point: Vector2 = Iso.world_to_plane(Vector2(marker[0], marker[1]))
-	draw_line(point, point + Vector2(0, -22), Color("8cff87"), 2.0)
-	draw_colored_polygon(PackedVector2Array([point + Vector2(0, -22), point + Vector2(12, -18), point + Vector2(0, -14)]), Color("8cff87"))
+func _rally_building() -> Dictionary:
+	for building: Dictionary in _state.get("buildings", []):
+		if _selection.has(building.id) and building.owner == view_player and Registry.can_rally(building.kind) and building.has("rally"): return building
+	return {}
+
+# Until P2.6 draws doors, the door is the middle of the footprint's front edge.
+func rally_door(building: Dictionary) -> Vector2:
+	var size := Vector2(Definitions.building(building.kind).footprint)
+	return Iso.world_to_plane(Vector2(building.origin[0], building.origin[1]) + Vector2(size.x / 2.0, size.y))
+
+func _ink_rally() -> void:
+	var building: Dictionary = _rally_building()
+	if not building.is_empty(): _ink.add_rally(rally_door(building), Iso.world_to_plane(Vector2(building.rally[0], building.rally[1])))
 
 func pile_lines(source: Dictionary) -> PackedStringArray:
 	return _pile_lines(source, _waiting_counts().get(source.id, 0))
@@ -664,15 +714,18 @@ func _waiting_counts() -> Dictionary:
 		if (_rows.flags[i] & ViewRows.WAITING_SOURCE) != 0: counts[_rows.queue[i]] = counts.get(_rows.queue[i], 0) + 1
 	return counts
 
-func _draw_cues() -> void:
-	for line: Dictionary in battery_target_lines(): draw_line(line.from, line.to, Color("ff3b30"), 1.5)
+func _ink_cues() -> void:
+	for line: Dictionary in battery_target_lines(): _ink.add(MapMarks.dashed(line.from, line.to, _zoom), MapMarks.TARGET_LINE)
 
 func battery_target_lines() -> Array[Dictionary]:
 	var lines: Array[Dictionary] = []
 	for building: Dictionary in _state.get("buildings", []):
 		var combat: Variant = building.get("combat")
 		if not _selection.has(building.id) or combat == null or combat.target_id == null or not _last_points.has(combat.target_id): continue
-		lines.append({"from": _last_points[building.id] + Vector2(0, -MUZZLE_LIFT), "to": _last_points[combat.target_id]})
+		var to: Vector2 = _last_points[combat.target_id]
+		# A unit's point already stands 8 above its ground point; a building's is its footprint centre.
+		if _rows.index_of(combat.target_id) == -1: to.y -= MapMarks.TARGET_LIFT
+		lines.append({"from": _last_points[building.id] + Vector2(0, -MUZZLE_LIFT - MapMarks.TARGET_LIFT), "to": to})
 	return lines
 
 # Points only for selected batteries and their targets.
@@ -768,13 +821,8 @@ func set_build_preview(cells: Array[Vector2i], valid: bool) -> void:
 	_preview_valid = valid
 	queue_redraw()
 
-func _draw_footprint(origin: Array, size: Vector2i, color: Color, selected: bool) -> void:
-	var point := Vector2(origin[0],origin[1])
-	var polygon := _cell_polygon(point, Vector2(size))
-	_canvas.draw_colored_polygon(polygon,color)
-	if selected:
-		polygon.append(polygon[0])
-		_canvas.draw_polyline(polygon,Color("8cff87"),2.0)
+func _draw_footprint(origin: Array, size: Vector2i, color: Color) -> void:
+	_canvas.draw_colored_polygon(_cell_polygon(Vector2(origin[0],origin[1]), Vector2(size)),color)
 
 func _draw_label(point: Vector2, text: String) -> void:
 	_canvas.draw_string(ThemeDB.fallback_font,point + Vector2(-LABEL_WIDTH / 2.0,0),text,HORIZONTAL_ALIGNMENT_CENTER,LABEL_WIDTH,MAP_LABEL_SIZE,Color.WHITE)

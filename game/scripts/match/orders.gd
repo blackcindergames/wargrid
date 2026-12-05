@@ -462,7 +462,7 @@ func _selection_input(event: InputEvent, on_hud: bool) -> void:
 	if event.is_action_pressed("deselect"):
 		selected_ids.clear()
 		_selecting = false
-		_screen._selection_box.hide()
+		end_drag_box()
 		_screen._reshow()
 	elif event is InputEventMouseMotion and _selecting:
 		_update_drag(event.position)
@@ -494,11 +494,23 @@ func _update_drag(point: Vector2) -> void:
 	_screen._selection_box.position = rect.position
 	_screen._selection_box.size = rect.size
 	_screen._selection_box.visible = _dragged
+	var preview: Array[int] = []
+	if _dragged: preview = _screen._view.pick_entities(Rect2(_start, _screen._view.make_canvas_position_local(point) - _start), _screen.hud.blocking_rects())
+	_screen._view.set_drag_preview(preview)
+
+# Units move under a still pointer, so the preview follows every frame, not only mouse motion.
+func refresh_drag() -> void:
+	if _selecting: _update_drag(_pointer)
+
+func end_drag_box() -> void:
+	_screen._selection_box.hide()
+	var none: Array[int] = []
+	_screen._view.set_drag_preview(none)
 
 func _finish_selection(point: Vector2, on_hud: bool) -> void:
 	_update_drag(point)
 	_selecting = false
-	_screen._selection_box.hide()
+	end_drag_box()
 	# A click released on a panel belongs to the HUD, even when the press was just beside it.
 	if not _dragged and on_hud:
 		_screen._reshow()
@@ -618,7 +630,7 @@ func _enter_placement(kind: String) -> void:
 
 # The camera moved under a standing pointer, so the ghost goes where the pointer now is; over a panel it stays, as it does for motion.
 func camera_moved() -> void:
-	if _selecting: _update_drag(_pointer)
+	refresh_drag()
 	if _placement_kind.is_empty() or _screen.hud.blocks(_screen.get_viewport().get_mouse_position()): return
 	_update_preview(_screen._view.get_local_mouse_position())
 
