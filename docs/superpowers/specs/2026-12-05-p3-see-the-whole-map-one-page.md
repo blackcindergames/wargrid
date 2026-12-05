@@ -27,12 +27,27 @@ After the slice: a caption in the top-left alert feed for every announcer line, 
   | Power below demand (usa, china) | RADAR OFFLINE | Low power |
   | No Headquarters | RADAR OFFLINE | Headquarters lost |
 
-  FRC has no power, so only the second row applies to it. The wording gets a player-experience pass before the build.
+  Both at once shows `Headquarters lost`, the one power cannot fix. FRC has no power, so only the second row applies to it. The wording gets a player-experience pass before the build.
 - Input rules: a right-click on the slab is consumed and never orders the ground under it; a left-click while placement or attack-move is armed moves the camera and keeps the mode; edge scroll keeps working over the minimap as over every panel ([design answers](../../reference/design-answers-2026-11-08.md) line 113, test ES1) and pauses only while a minimap drag is held; an offline minimap moves nothing but still swallows the mouse, so no click falls through to the ground (Zero Hour `ControlBarCallback.cpp:74-75`); the view rectangle and the flash redraw every frame whatever the dot cadence.
 
 ## After the slice is green (same lane)
 
-- A caption for every announcer line in the top-left alert feed. A caption replaces another only at equal or higher `Announcer.PRIORITY`; the Space chip shows only on captions with a position. The word table is written on this page before the build and gets the player-experience pass.
+- A caption for every announcer line in the top-left alert feed. A caption replaces another only at equal or higher `Announcer.PRIORITY`; the Space chip shows only on captions with a position. The word table gets the player-experience pass before the build:
+
+  | Line (`announcer.gd`) | `PRIORITY` | Caption | Space chip: where Space goes |
+  |---|---|---|---|
+  | `victory` | 9 | Victory | none |
+  | `defeat` | 9 | Defeat | none |
+  | `building_lost` | 8 | Building lost | where it fell |
+  | `base_under_attack` | 7 | Base under attack | the hit building (`last_attack`) |
+  | `allied_base_under_attack` | 6 | Allied base under attack | the hit building |
+  | `ping` | 5 | Teammate ping | the pinged spot |
+  | `insufficient_funds` | 3 | Not enough credits | none |
+  | `low_power` | 2 | Low power | none |
+  | `construction_complete` | 1 | Building ready | the new building |
+  | `unit_ready` | 1 | Unit ready | none |
+
+  The two attack captions keep their shipped words and their refresh on every hit. Positions follow Zero Hour's radar events (CnC_Generals_Zero_Hour @ 0a05454: attack `Radar.cpp:1334`, construction `DozerAIUpdate.cpp:644`, beacon `BeaconClientUpdate.cpp:180`); it has none for a finished unit, and a busy factory would keep stealing Space from a base fight. `building_lost` gets one although Zero Hour has none, because it outranks and so replaces the attack caption that had the chip.
 - Arrow-key pan during a box drag: today `pan_camera` returns while selecting (`match_screen.gd:486-488`); only the arrow path changes, edge scroll during a box drag stays off.
 - Space falls back to the last known position.
 
