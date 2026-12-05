@@ -3,45 +3,45 @@
 Current numbers and rules on one page. Old measurements and the dated History rows live in the [archive](performance-archive.md#history), where a new History row is also added.
 
 <!-- perf-charts:begin -->
-**7 of 15 areas over budget**
+**8 of 15 areas over budget**
 
 | Area | Status | Budget used | vs last run | As of |
 | --- | --- | --- | --- | --- |
-| **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 230% | 🔻 1% better | 2026-12-04 |
+| **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 232% | 🔺 1% worse | 2026-12-05 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 192% | 🔺 3% worse | 2026-12-04 |
-| **Combat, huge battles** | 🔴 Over | ██████████▶ 175% | 🔻 1% better | 2026-12-04 |
-| **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 160% | 🔻 1% better | 2026-12-04 |
-| **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 143% | 🔻 1% better | 2026-12-04 |
-| **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 124% | 🔻 1% better | 2026-12-04 |
+| **Combat, huge battles** | 🔴 Over | ██████████▶ 179% | 🔺 2% worse | 2026-12-05 |
+| **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 170% | 🔺 19% worse | 2026-12-05 |
+| **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 162% | 🔺 1% worse | 2026-12-05 |
+| **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 135% | 🔺 9% worse | 2026-12-05 |
+| **3v3 match, background upkeep (real 3v3)** | 🔴 Over | ██████████▶ 123% | 🔺 32% worse | 2026-12-05 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 105% | 🔺 1% worse | 2026-12-04 |
-| 3v3 match, background upkeep (real 3v3) | 🟡 Close | █████████░ 93% | 🔻 1% better | 2026-12-04 |
 | Drawing the screen, big map (Ashfall) | 🟡 Close | █████████░ 91% | 🔺 4% worse | 2026-12-02 |
 | Drawing the screen | 🟡 Close | ████████░░ 89% | 🔻 2% better | 2026-12-02 |
-| Combat, normal fights | 🟢 OK | ███████░░░ 79% | 🔻 1% better | 2026-12-04 |
-| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 53% | 🔻 1% better | 2026-12-04 |
-| Unit movement, slowest moments | 🟢 OK | ████░░░░░░ 46% | 🔻 4% better | 2026-12-04 |
-| Unit movement | 🟢 OK | ████░░░░░░ 46% | 🔻 1% better | 2026-12-04 |
-| Online play overhead | 🟢 OK | █░░░░░░░░░ 14% | 🔻 1% better | 2026-12-04 |
+| Combat, normal fights | 🟢 OK | ████████░░ 80% | 🔺 1% worse | 2026-12-05 |
+| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 54% | 🔺 1% worse | 2026-12-05 |
+| Unit movement | 🟢 OK | ████░░░░░░ 48% | 🔺 5% worse | 2026-12-05 |
+| Unit movement, slowest moments | 🟢 OK | ████░░░░░░ 43% | 🔻 6% better | 2026-12-05 |
+| Online play overhead | 🟢 OK | █░░░░░░░░░ 14% | 🔺 1% worse | 2026-12-05 |
 
 Percent of the limit for a low-end device, estimated from this Mac, except the Steam Deck rows, which are measured on the Deck (see the ledger for how). 🔺 = used more of the limit than last run. Small changes can be run-to-run noise. As of = when that area was last measured; areas drawn from rendered runs update only at milestone gates.
 
 Details:
 
-- movement p95: 46% of budget (auto 355daf76, 2026-12-04), 1% faster than P26 Tanks that leave the cliff (worst vs worst); run-to-run spread up to 50%
-- movement p99: 46% of budget (auto 355daf76, 2026-12-04), 4% faster than P26 Tanks that leave the cliff (worst vs worst); run-to-run spread up to 50%
-- combat gated p95: 79% of budget (auto 355daf76, 2026-12-04), 1% faster than P26 Tanks that leave the cliff (worst vs worst); run-to-run spread up to 58%
-- combat gated p99: 53% of budget (auto 355daf76, 2026-12-04), 1% faster than P26 Tanks that leave the cliff (worst vs worst); run-to-run spread up to 58%
-- combat stress p95: 175% of budget, exceeded (auto 355daf76, 2026-12-04), 1% faster than P26 Tanks that leave the cliff (worst vs worst); run-to-run spread up to 41%
-- plumbing, movement layouts: 160% of budget, exceeded (auto 355daf76, 2026-12-04), 1% faster than P26 Tanks that leave the cliff (worst vs worst); run-to-run spread not measured
-- plumbing, horde: 230% of budget, exceeded (auto 355daf76, 2026-12-04), 1% faster than P26 Tanks that leave the cliff (worst vs worst); run-to-run spread not measured
+- movement p95: 48% of budget (P25 Bots that fight back, 2026-12-05), 5% slower than auto 355daf76 (worst vs worst); run-to-run spread up to 50%
+- movement p99: 43% of budget (P25 Bots that fight back, 2026-12-05), 6% faster than auto 355daf76 (worst vs worst); run-to-run spread up to 50%
+- combat gated p95: 80% of budget (P25 Bots that fight back, 2026-12-05), 1% slower than auto 355daf76 (worst vs worst); run-to-run spread up to 58%
+- combat gated p99: 54% of budget (P25 Bots that fight back, 2026-12-05), 1% slower than auto 355daf76 (worst vs worst); run-to-run spread up to 58%
+- combat stress p95: 179% of budget, exceeded (P25 Bots that fight back, 2026-12-05), 2% slower than auto 355daf76 (worst vs worst); run-to-run spread up to 41%
+- plumbing, movement layouts: 162% of budget, exceeded (P25 Bots that fight back, 2026-12-05), 1% slower than auto 355daf76 (worst vs worst); run-to-run spread not measured
+- plumbing, horde: 232% of budget, exceeded (P25 Bots that fight back, 2026-12-05), 1% slower than auto 355daf76 (worst vs worst); run-to-run spread not measured
 - rendered tick-frame p95: 89% of budget (worker-go-blockers merge rendered, 2026-12-02), 2% faster than SB6 merge (worst vs worst); run-to-run spread not measured
 - Ashfall tick-frame p95: 91% of budget (worker-go-blockers merge rendered, 2026-12-02), 4% slower than SB6 merge (worst vs worst); run-to-run spread not measured
-- lockstep p99: 14% of budget (auto 355daf76, 2026-12-04), 1% faster than P26 Tanks that leave the cliff (worst vs worst); run-to-run spread not measured
+- lockstep p99: 14% of budget (P25 Bots that fight back, 2026-12-05), 1% slower than auto 355daf76 (worst vs worst); run-to-run spread not measured
 - deck frame p95: 192% of budget, exceeded (Deck frame goal P26, 2026-12-04), 3% slower than Deck frame goal P28 (worst vs worst); run-to-run spread not measured
 - deck frame p99: 105% of budget, exceeded (Deck frame goal P26, 2026-12-04), 1% slower than Deck frame goal P28 (worst vs worst); run-to-run spread not measured
-- 3v3 upkeep: 93% of budget (auto 355daf76, 2026-12-04), 1% faster than P26 Tanks that leave the cliff (worst vs worst); run-to-run spread not measured
-- 3v3 sim p95: 124% of budget, exceeded (auto 355daf76, 2026-12-04), 1% faster than P26 Tanks that leave the cliff (worst vs worst); run-to-run spread not measured
-- 3v3 bots + sim p95: 143% of budget, exceeded (auto 355daf76, 2026-12-04), 1% faster than P26 Tanks that leave the cliff (worst vs worst); run-to-run spread not measured
+- 3v3 upkeep: 123% of budget, exceeded (P25 Bots that fight back, 2026-12-05), 32% slower than auto 355daf76 (worst vs worst); run-to-run spread not measured
+- 3v3 sim p95: 135% of budget, exceeded (P25 Bots that fight back, 2026-12-05), 9% slower than auto 355daf76 (worst vs worst); run-to-run spread not measured
+- 3v3 bots + sim p95: 170% of budget, exceeded (P25 Bots that fight back, 2026-12-05), 19% slower than auto 355daf76 (worst vs worst); run-to-run spread not measured
 <!-- perf-charts:end -->
 
 ## Target device (measured 2026-11-06)

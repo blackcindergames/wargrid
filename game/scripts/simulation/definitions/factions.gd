@@ -38,6 +38,6 @@ const FACTIONS := {
 		"bot_vehicle_share": 70,
 		"bot_after_first_wave": ["frc_heavy_factory"],
 		"bot_line_per_heavy": 2,
-		"units_for": {"frc_barracks": ["frc_rifle_infantry", "frc_rocket_infantry"], "frc_factory": ["frc_tank", "frc_light_vehicle"], "frc_heavy_factory": ["frc_heavy_tank"]},
+		"units_for": {"frc_barracks": ["frc_rifle_infantry", "frc_rocket_infantry", "frc_suicide_infantry"], "frc_factory": ["frc_tank", "frc_light_vehicle"], "frc_heavy_factory": ["frc_heavy_tank"]},
 	},
 }

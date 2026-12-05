@@ -12,7 +12,7 @@ const Skirmish = preload("res://scripts/simulation/skirmish.gd")
 const BotRules = preload("res://tests/test_bot_rules.gd")
 
 func cases() -> Array[Callable]:
-	return [test_weapon_tiers_share_range, test_crate_drop_rules, test_killer_is_first_lethal_shot, test_crate_expires, test_weapon_salvager_tiers,test_scrap_tank_cadence, test_money_salvagers, test_salvage_same_tick_cases, test_pickup_splash_vs_infantry, test_crate_drops_when_killer_dies_same_volley, test_crate_in_fog_not_in_view, test_taker_priority, test_salvage_event, test_fetch_and_return, test_fetch_range_and_eligibility, test_fetch_choices, test_fetch_cancelled_by_order, test_fetch_ends_when_crate_goes, test_fetch_yields_to_combat, test_fetch_after_moving, test_fetch_gives_up_on_unreachable_crate, test_retaliation_keeps_home, test_fetch_waits_for_calm, test_fetch_blocked_by_enemies, test_fetch_is_not_an_order, test_fetch_home_and_darkness, test_bot_salvager_beside_a_crate_is_not_recalled, test_bot_recall_rules_for_a_salvager_beside_a_crate, test_fetcher_shot_from_beyond_its_reach_retaliates, test_claim_of_an_unseen_unit_is_not_shown, test_unseen_claim_does_not_block_a_fetch, test_fetch_ends_when_the_top_tier_is_reached, test_team_wave_does_not_count_a_mate_that_is_salvaging, test_armed_pickup_rocket_tier_is_cancelled]
+	return [test_weapon_tiers_share_range, test_crate_drop_rules, test_killer_is_first_lethal_shot, test_crate_expires, test_weapon_salvager_tiers,test_scrap_tank_cadence, test_money_salvagers, test_salvage_same_tick_cases, test_pickup_splash_vs_infantry, test_crate_drops_when_killer_dies_same_volley, test_crate_in_fog_not_in_view, test_taker_priority, test_salvage_event, test_fetch_and_return, test_fetch_range_and_eligibility, test_fetch_choices, test_fetch_cancelled_by_order, test_fetch_ends_when_crate_goes, test_fetch_yields_to_combat, test_fetch_after_moving, test_fetch_gives_up_on_unreachable_crate, test_retaliation_keeps_home, test_fetch_waits_for_calm, test_fetch_blocked_by_enemies, test_fetch_is_not_an_order, test_fetch_home_and_darkness, test_bot_salvager_beside_a_crate_is_not_recalled, test_bot_recall_rules_for_a_salvager_beside_a_crate, test_fetcher_shot_from_beyond_its_reach_retaliates, test_claim_of_an_unseen_unit_is_not_shown, test_unseen_claim_does_not_block_a_fetch, test_fetch_ends_when_the_top_tier_is_reached, test_team_wave_does_not_count_a_mate_that_is_salvaging, test_armed_pickup_rocket_tier_is_cancelled, test_blocked_chase_does_not_fail_the_crate]
 
 # P22: a crate on a grey cell stays out of the team's view, or the fog would show where a vehicle died.
 func test_crate_in_fog_not_in_view(runner) -> bool:
@@ -31,11 +31,14 @@ func test_crate_in_fog_not_in_view(runner) -> bool:
 func _crate_cell(sim, cell: Array) -> void:
 	sim._crates.append({"cell": cell, "until": sim.tick() + 900})
 
+func _combat(sim, id: int) -> Dictionary:
+	return sim.snapshot().entities.filter(func(row: Dictionary) -> bool: return row.id == id)[0].combat
+
 func _goal(sim, id: int) -> Variant:
-	return sim._entities[id].combat.goal
+	return _combat(sim, id).goal
 
 func _tier(sim, id: int) -> int:
-	return sim._entities[id].combat.tier
+	return _combat(sim, id).tier
 
 # Spawns idle units so the next salvager gets an id 15 higher, scanning on the same tick as the first.
 func _fill(sim, count: int) -> void:
@@ -868,4 +871,45 @@ func test_armed_pickup_rocket_tier_is_cancelled(runner) -> bool:
 		landed.append_array(sim.snapshot().combat_events.filter(func(e: Dictionary) -> bool: return e.type == "impact" and e.attacker_id == cannon))
 	runner.check(cuts.size() == 1 and cuts[0].attacker_id == rocket and cuts[0].defender_id == heavy, "Sv19 a tier-2 Armed Pickup's rocket is shot down in flight by the Heavy Tank's laser, got %s" % [cuts])
 	runner.check(landed.size() >= 1 and landed.all(func(e: Dictionary) -> bool: return e.victims.any(func(v: Dictionary) -> bool: return v.id == heavy)), "Sv19 control: the tier-1 cannon's own shells land on the Heavy Tank, got %s" % [landed])
+	return true
+
+func _ai_fetcher(walls: Array[Vector2i], crate: Array) -> Array:
+	var sim = EconomyFixture.reveal(Simulation.new(walls, Vector2i(32, 32)))
+	sim.add_player(1, 1000, "ai")
+	sim.add_player(2, 1000)
+	var tank: int = sim.spawn(1, Vector2(10.5, 10.5), "frc_light_vehicle")
+	_crate_cell(sim, crate)
+	return [sim, tank]
+
+func _room() -> Array[Vector2i]:
+	var walls: Array[Vector2i] = []
+	for x in range(9, 14):
+		for y in range(9, 14):
+			if x == 9 or x == 13 or y == 9 or y == 13: walls.append(Vector2i(x, y))
+	return walls
+
+func test_blocked_chase_does_not_fail_the_crate(runner) -> bool:
+	var scene: Array = _ai_fetcher(_room(), [10, 12])
+	var sim = scene[0]
+	var tank: int = scene[1]
+	_run_until(sim, 200, func() -> bool: return _goal(sim, tank) != null)
+	runner.check(_goal(sim, tank) != null, "Sv29 premise: the pickup is out fetching")
+	var foe: int = sim.spawn(2, Vector2(3.0, 11.5), "usa_rifle_infantry")
+	_quiet(sim, foe)
+	var gap: float = Combat.edge_gap(sim._entities[tank], sim._entities[foe])
+	runner.check(gap > Combat.reach_of("frc_light_vehicle") and gap < Combat.scan_radius(sim, sim._entities[tank]), "Sv29 premise: the foe outside the room is inside the scan but outside the pickup's reach, gap %f" % gap)
+	var scans: int = 0
+	for tick in range(400):
+		sim.step()
+		scans += sim.scan_chases()
+		if _crates(sim).is_empty(): break
+	runner.check(scans > 0, "Sv29 premise: a scan sent the pickup after the foe during the trip, which the room blocks")
+	runner.check(_combat(sim, tank).failed.is_empty(), "Sv29 the blocked chase does not mark the crate failed, got %s" % [_combat(sim, tank).failed])
+	runner.check(_tier(sim, tank) == 1, "Sv29 the pickup keeps its trip and takes the crate")
+	var walls: Array[Vector2i] = []
+	for dx in range(-1, 2):
+		for dy in range(-1, 2): walls.append(Vector2i(10 + dx, 12 + dy))
+	var control: Array = _ai_fetcher(walls, [10, 12])
+	EconomyFixture.steps(control[0], 300)
+	runner.check(_combat(control[0], control[1]).failed.size() == 1 and _tier(control[0], control[1]) == 0, "Sv29 control: an unreachable crate still counts as a failed trip")
 	return true

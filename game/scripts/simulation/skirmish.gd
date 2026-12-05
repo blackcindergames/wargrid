@@ -8,11 +8,13 @@ const Salvage = preload("res://scripts/simulation/salvage.gd")
 const Profiler = preload("res://scripts/debug/profiler.gd")
 const MapData = preload("res://scripts/simulation/map_data.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
+const CombatDefinitions = preload("res://scripts/simulation/combat_definitions.gd")
 
 const START_CREDITS: int = 10000
 const DECISION_TICKS: int = 30
 const TICKS_PER_SECOND: int = 30
 const DEFENCE_RADIUS: float = 10.0
+const RELEASE_RADIUS: float = 16.0
 const FIRST_WAVE_TICK: int = 5400
 const WAVE_GAPS: Array[int] = [2700, 2700, 1800]
 const WAVE_WAIT: int = 1800
@@ -27,7 +29,14 @@ const DISTANCE_STEP: float = 4.0
 const DETOUR_REACH: float = 10.0
 const DETOUR_CALM: int = 90
 const LET_GO_TICKS: int = 300
+const SWITCH_CAP: int = 300
+const FLEE_STEP: float = 0.5
 const HOLD_LAPSE: int = 1800
+const SEEN_TICKS: int = 5400
+const ANTI_TURNS: int = 3
+const SAPPER_TURNS: int = 3
+const RIDER_SLACK: float = 2.0
+const SHIFT_FLOOR_UNITS: int = 4
 const BOT_META := &"skirmish_bot"
 const BOT_TEAM_META := &"skirmish_bot_team"
 const MAP_PATH := "res://data/maps/skirmish.json"
@@ -40,12 +49,12 @@ static func unit_cost(kind: String) -> int:
 	@warning_ignore("integer_division")
 	return int(row.get("cost", 0)) / int(row.get("quantity", 1))
 
-# Integer mean over what the opening can build, never scaled: leaving out the heavy keeps every wave target as before the heavies.
+# Integer mean over what the opening can build, never scaled: leaving out the heavy keeps every wave target as before the heavies, and the Sapper, which never joins a wave.
 static func faction_unit_cost(faction_id: String) -> int:
 	var kinds: Array = []
 	var producers: Dictionary = Registry.faction(faction_id).units_for
 	for producer: String in producers:
-		if not Registry.faction(faction_id).bot_after_first_wave.has(producer): kinds.append_array(producers[producer])
+		if not Registry.faction(faction_id).bot_after_first_wave.has(producer): kinds.append_array(producers[producer].filter(func(kind: String) -> bool: return not _is_sapper(kind)))
 	@warning_ignore("integer_division")
 	return _cost_sum(kinds) / kinds.size()
 
@@ -58,8 +67,15 @@ static func default_faction() -> String:
 static func build_order(faction: String) -> Array:
 	return Registry.faction(faction).build_order
 
+# Full damage to human armour and less to tank armour, read off the weapon.
+static func anti_infantry(kind: String) -> bool:
+	var damage_type: String = CombatDefinitions.weapon(CombatDefinitions.profile(kind).get("weapon", "")).get("damage_type", "")
+	return CombatDefinitions.armor_percent("human", damage_type) == 100 and CombatDefinitions.armor_percent("tank", damage_type) < 100
+
 static func unit_for(faction: String, producer: String, owned: Array = []) -> String:
-	var units: Array = Registry.faction(faction).units_for.get(producer, [])
+	return _least_owned(Registry.faction(faction).units_for.get(producer, []), owned)
+
+static func _least_owned(units: Array, owned: Array) -> String:
 	var pick: String = ""
 	for kind: String in units:
 		if pick.is_empty() or owned.count(kind) < owned.count(pick): pick = kind
@@ -141,12 +157,14 @@ static func _decide(sim: RefCounted, player: int, attack_tick: int, state: Dicti
 	_bot(sim, player)
 	var wave_clock: Dictionary = _team_entry(sim, ctx.teams.get(player, player), attack_tick)
 	_observe(ctx, state, wave_clock)
+	_remember(ctx, state, _bot(sim, player))
 	var buildings: Array = state.buildings.filter(func(building: Dictionary) -> bool: return building.owner == player)
 	var faction: String = _faction(state, player)
 	ctx.faction = faction
 	_build(ctx, state, buildings, faction, wave_clock.wave > 0)
 	_produce(ctx, state, buildings, faction, wave_clock)
 	var defending: Dictionary = _defend(ctx, state, buildings)
+	_sap(ctx, state, buildings)
 	_scout(ctx, state, _bot(sim, player), wave_clock, defending)
 	if wave_clock.wave > 0 or state.tick >= wave_clock.due: _attack(ctx, state, defending, wave_clock)
 	# Only a live seat's decision is a team decision for released_by.
@@ -222,7 +240,7 @@ static func _produce(ctx: Dictionary, state: Dictionary, buildings: Array, facti
 	for building: Variant in buildings:
 		if not building.completed or not building.queue.is_empty(): continue
 		var row: Dictionary = Registry.kind(building.kind)
-		var kind: String = _unit_pick(faction, building.kind, buildings, owned, _bot(ctx.sim, ctx.player))
+		var kind: String = _unit_pick(ctx, building, buildings, owned)
 		var collector: String = _collector_kind(row)
 		if row.produces.has(start_unit) and replace_builder: kind = start_unit
 		elif not collector.is_empty() and owned.count(collector) + queued.count(collector) < per_depot * depots: kind = collector
@@ -241,6 +259,8 @@ static func _buy(ctx: Dictionary, building: Dictionary, kind: String, owned: Arr
 	owned.append(kind)
 	var faction: Dictionary = Registry.faction(ctx.faction)
 	var bot: Dictionary = _bot(ctx.sim, ctx.player)
+	var buys: Dictionary = bot.get_or_add("buys", {})
+	buys[building.id] = buys.get(building.id, 0) + 1
 	if faction.bot_after_first_wave.has(building.kind): bot.line_before_heavy = faction.bot_line_per_heavy
 	elif _is_factory(ctx.faction, building.kind): bot.line_before_heavy = bot.get("line_before_heavy", 0) - 1
 	return true
@@ -263,7 +283,7 @@ static func _spend_rest(ctx: Dictionary, rest: Array, buildings: Array, faction:
 	for building: Dictionary in rest:
 		if held or vehicles * 100 >= share * army: break
 		if not _is_factory(faction, building.kind): continue
-		var pick: String = _unit_pick(faction, building.kind, buildings, owned, _bot(ctx.sim, ctx.player))
+		var pick: String = _unit_pick(ctx, building, buildings, owned)
 		if pick.is_empty(): continue
 		if not _buy(ctx, building, pick, owned):
 			if ctx.credits >= Definitions.unit(pick).cost: continue
@@ -277,7 +297,7 @@ static func _spend_rest(ctx: Dictionary, rest: Array, buildings: Array, faction:
 	bot.erase("hold_credits")
 	for building: Dictionary in rest:
 		if bought.has(building.id): continue
-		var kind: String = _unit_pick(faction, building.kind, buildings, owned, _bot(ctx.sim, ctx.player))
+		var kind: String = _unit_pick(ctx, building, buildings, owned)
 		if not kind.is_empty(): _buy(ctx, building, kind, owned)
 
 # The lapse clock restarts whenever credits rose since the last held decision; stored after this decision's buys, so a buy never hides income.
@@ -289,6 +309,9 @@ static func _lapses(bot: Dictionary, ctx: Dictionary) -> bool:
 static func _is_army(kind: String) -> bool:
 	return not Registry.is_builder(kind) and Registry.collects(kind).is_empty()
 
+static func _is_sapper(kind: String) -> bool:
+	return CombatDefinitions.weapon(CombatDefinitions.profile(kind).get("weapon", "")).get("suicide", false)
+
 static func _is_vehicle(kind: String) -> bool:
 	return Registry.kind(kind).get("class", "") == "vehicle"
 
@@ -296,11 +319,62 @@ static func _is_factory(faction: String, kind: String) -> bool:
 	return Registry.faction(faction).units_for.get(kind, []).any(_is_vehicle)
 
 # Decision 15-3: once the heavy building stands, every bot_line_per_heavy line vehicles are followed by a heavy, and the factory not due waits.
-static func _unit_pick(faction: String, producer: String, buildings: Array, owned: Array, bot: Dictionary) -> String:
+static func _unit_pick(ctx: Dictionary, building: Dictionary, buildings: Array, owned: Array) -> String:
+	var faction: String = ctx.faction
+	var producer: String = building.kind
+	var bot: Dictionary = _bot(ctx.sim, ctx.player)
 	var late: Array = Registry.faction(faction).bot_after_first_wave
 	var heavy_up: bool = buildings.any(func(building: Dictionary) -> bool: return late.has(building.kind) and building.completed and not building.has("hole_id") and _is_factory(faction, building.kind))
 	if heavy_up and _is_factory(faction, producer) and late.has(producer) != (bot.get("line_before_heavy", 0) <= 0): return ""
-	return unit_for(faction, producer, owned)
+	return _least_owned(_turn_kinds(ctx, building, bot), owned)
+
+# Two turns in three go to the producer's anti-infantry kinds while the seen army is mostly infantry; a producer with none (or only those) keeps all its kinds.
+# A Sapper may take every third buy of a building and only while an enemy vehicle is remembered; a skipped turn is not paid back.
+static func _turn_kinds(ctx: Dictionary, building: Dictionary, bot: Dictionary) -> Array:
+	var bought: int = bot.get("buys", {}).get(building.id, 0)
+	var sapper_turn: bool = ctx.vehicle_seen and bought % SAPPER_TURNS == SAPPER_TURNS - 1
+	var units: Array = Registry.faction(ctx.faction).units_for.get(building.kind, []).filter(func(kind: String) -> bool: return sapper_turn or not _is_sapper(kind))
+	if not ctx.infantry_army: return units
+	var anti_turn: bool = bought % ANTI_TURNS != ANTI_TURNS - 1
+	var turn: Array = units.filter(func(kind: String) -> bool: return anti_infantry(kind) == anti_turn)
+	return turn if not turn.is_empty() else units
+
+# Enemy army units the bot has had in sight, by id: each counts for SEEN_TICKS after its last sighting, and is dropped sooner once the bot sees its last spot without it.
+static func _remember(ctx: Dictionary, state: Dictionary, bot: Dictionary) -> void:
+	var seen: Dictionary = bot.get_or_add("seen_army", {})
+	var in_sight := {}
+	var army := {}
+	for unit: Dictionary in state.entities:
+		if not _hostile(ctx, unit.owner) or unit.has("container_id"): continue
+		var kind: String = unit.kind
+		if not army.has(kind): army[kind] = _is_army(kind)
+		if not army[kind]: continue
+		in_sight[unit.id] = true
+		var row: Variant = seen.get(unit.id)
+		if row == null: seen[unit.id] = {"kind": kind, "tick": ctx.tick, "cell": Vector2i(floori(unit.position[0]), floori(unit.position[1]))}
+		else:
+			row.kind = kind
+			row.tick = ctx.tick
+			row.cell = Vector2i(floori(unit.position[0]), floori(unit.position[1]))
+	var infantry: int = 0
+	var total: int = 0
+	var vehicle_seen: bool = false
+	var costs := {}
+	for id: int in seen.keys():
+		var row: Dictionary = seen[id]
+		if ctx.tick - row.tick >= SEEN_TICKS or (not in_sight.has(id) and _cell_lit(ctx, state, row.cell)):
+			seen.erase(id)
+			continue
+		var kind: String = row.kind
+		if not costs.has(kind): costs[kind] = [unit_cost(kind), Registry.kind(kind).get("class", "")]
+		total += costs[kind][0]
+		if costs[kind][1] == "infantry": infantry += costs[kind][0]
+		elif costs[kind][1] == "vehicle": vehicle_seen = true
+	ctx.vehicle_seen = vehicle_seen
+	ctx.infantry_army = infantry * 2 > total and total >= SHIFT_FLOOR_UNITS * faction_unit_cost(_faction(state, ctx.player))
+
+static func _cell_lit(ctx: Dictionary, state: Dictionary, cell: Vector2i) -> bool:
+	return not state.has("fog") or state.fog[cell.y * int(_map_of(ctx.sim).size[0]) + cell.x] == 1
 
 static func _collector_kind(row: Dictionary) -> String:
 	if not row.receives_supply: return ""
@@ -338,7 +412,7 @@ static func _memory(seat_or_sim: RefCounted, key: StringName) -> Dictionary:
 
 # Creating the entry is what makes a seat a live bot, so it happens before any gate.
 static func _bot(seat_or_sim: RefCounted, player: int) -> Dictionary:
-	return _memory(seat_or_sim, BOT_META).get_or_add(player, {"waves": []})
+	return _memory(seat_or_sim, BOT_META).get_or_add(player, {"waves": [], "chase": {}, "recalled": {}, "homing": {}})
 
 # left_units is -1 after wave 0: only the first wave has a unit cap.
 static func _team_entry(seat_or_sim: RefCounted, team: int, first_due: int) -> Dictionary:
@@ -352,20 +426,26 @@ static func _drive_waves(ctx: Dictionary, state: Dictionary, bot: Dictionary, mi
 		if wave.ids.is_empty(): continue
 		var centre: Vector2 = _centre(wave.ids, mine)
 		if hurt != null: wave.hit_at = ctx.tick
+		if _let_go(ctx, wave, mine, enemies, skip, clock):
+			live.append(wave)
+			continue
+		var regroup: bool = wave.regroup
+		wave.regroup = false
 		_end_detour(wave, mine, enemies, ctx.tick)
-		if hurt != null and wave.detour == null: wave.detour = _detour(wave, centre if hurt.is_empty() else _centre(hurt, mine), enemies, ctx.tick)
+		if hurt != null: _repick(wave, centre, hurt, mine, enemies, ctx.tick)
+		wave.chase = _positions([wave.detour], enemies)
 		var hits: Array = enemies.filter(func(enemy: Dictionary) -> bool: return enemy.id == wave.target)
 		var switched: bool = false
 		if wave.detour != null or hits.is_empty() or wave.diverted:
 			var target: Variant = wave.detour if wave.detour != null else _follow(clock, centre, enemies, state.has("fog"))
 			wave.diverted = wave.detour != null
 			if target == null:
-				if _search(ctx, state, clock, wave, centre, mine, skip): live.append(wave)
+				if _search(ctx, state, clock, wave, centre, mine, skip, regroup): live.append(wave)
 				continue
 			switched = (not hits.is_empty() or wave.target == null) and target != wave.target
 			wave.target = target
 		live.append(wave)
-		var pool: Array = wave.ids.filter(func(id: int) -> bool: return not skip.has(id) and (switched or _idle(mine[id])))
+		var pool: Array = wave.ids.filter(func(id: int) -> bool: return not skip.has(id) and (switched or regroup or _idle(mine[id])))
 		# BR8: marches at the slowest unit's speed; a detour fights at full speed.
 		var order := {"type": "attack", "entity_ids": pool, "target_id": wave.target}
 		if wave.detour == null: order.group_speed = true
@@ -373,7 +453,22 @@ static func _drive_waves(ctx: Dictionary, state: Dictionary, bot: Dictionary, mi
 	bot.waves = live
 
 static func _new_wave(ids: Array, target: Variant, mine: Dictionary) -> Dictionary:
-	return {"ids": ids, "target": target, "detour": null, "diverted": false, "hit_at": -1, "let_go": {}, "hp": _hp_of(ids, mine)}
+	return {"ids": ids, "target": target, "detour": null, "diverted": false, "hit_at": -1, "switched_at": -SWITCH_CAP, "let_go": {}, "chase": {}, "regroup": false, "hp": _hp_of(ids, mine), "riders": {}}
+
+# The Sappers idle at the rally when a wave leaves ride along; value is the point a rider was last sent to follow, null when it has none.
+static func _boarding(ctx: Dictionary, bot: Dictionary, mine: Dictionary) -> Dictionary:
+	var rally: Vector2 = _rally(ctx.sim, ctx.player)
+	var riding: Dictionary = _riding(bot)
+	var boarding := {}
+	for id: int in mine:
+		if _is_sapper(mine[id].kind) and _idle(mine[id]) and not riding.has(id) and _at_rally(mine[id].position, rally): boarding[id] = null
+	return boarding
+
+static func _riding(bot: Dictionary) -> Dictionary:
+	var riding := {}
+	for wave: Dictionary in bot.waves:
+		for id: int in wave.riders: riding[id] = wave
+	return riding
 
 static func _hp_of(ids: Array, mine: Dictionary) -> Dictionary:
 	var hp := {}
@@ -392,17 +487,76 @@ static func _end_detour(wave: Dictionary, mine: Dictionary, enemies: Array, tick
 	var found: Array = enemies.filter(func(enemy: Dictionary) -> bool: return enemy.id == wave.detour)
 	if found.is_empty():
 		wave.detour = null
-	elif not wave.ids.any(func(id: int) -> bool: return _reach_squared(mine[id].position[0], mine[id].position[1], found[0]) <= DETOUR_REACH * DETOUR_REACH):
+	elif not _near_wave(wave, mine, found[0]):
 		wave.let_go[wave.detour] = tick
 		wave.detour = null
 	elif tick - wave.hit_at >= DETOUR_CALM:
 		wave.detour = null
 
-static func _detour(wave: Dictionary, at: Vector2, enemies: Array, tick: int) -> Variant:
-	return _best(at, enemies.filter(func(enemy: Dictionary) -> bool:
-		if Registry.kind(enemy.kind).get("weapon", "").is_empty(): return false
-		if wave.let_go.has(enemy.id) and tick - wave.let_go[enemy.id] < LET_GO_TICKS: return false
-		return _reach_squared(at.x, at.y, enemy) <= DETOUR_REACH * DETOUR_REACH))
+# A chaser that cannot hit a fleeing detour target stops where it stands; the wave marks the target and, at the next decision, sends every unit back to its objective.
+static func _let_go(ctx: Dictionary, wave: Dictionary, mine: Dictionary, enemies: Array, skip: Dictionary, clock: Dictionary) -> bool:
+	if wave.detour == null or wave.detour == clock.objective: return false
+	var found: Array = enemies.filter(func(enemy: Dictionary) -> bool: return enemy.id == wave.detour)
+	if found.is_empty(): return false
+	var dropped: Array = _dropped(wave.ids.filter(func(id: int) -> bool: return not skip.has(id)), found[0], mine, enemies, wave.chase.get(wave.detour), ctx.teams)
+	if dropped.is_empty() or not _send(ctx, {"type": "stop", "entity_ids": dropped}): return false
+	wave.let_go[wave.detour] = ctx.tick
+	wave.detour = null
+	wave.regroup = true
+	wave.chase = {}
+	return true
+
+# Positions of the enemy units among `ids`, to tell at the next decision whether one is walking away.
+static func _positions(ids: Array, enemies: Array) -> Dictionary:
+	var at := {}
+	for enemy: Dictionary in enemies:
+		if ids.has(enemy.id) and enemy.has("position"): at[enemy.id] = enemy.position
+	return at
+
+# The units of `ids` that chase `target` from beyond their reach while it flees under the guns of a visible finished enemy of its team that shoots none of `ids`.
+static func _dropped(ids: Array, target: Dictionary, mine: Dictionary, enemies: Array, was: Variant, teams: Dictionary) -> Array:
+	var chasers: Array = ids.filter(func(id: int) -> bool: return mine[id].combat != null and mine[id].combat.mode == "attack" and mine[id].combat.target_id == target.id and _flees(mine[id], target, was))
+	if chasers.is_empty() or not enemies.any(func(enemy: Dictionary) -> bool: return _covers(enemy, target, ids, teams)): return []
+	return chasers.filter(func(id: int) -> bool: return Combat.edge_gap(mine[id], target) > Combat.reach_of(mine[id].kind))
+
+static func _flees(unit: Dictionary, target: Dictionary, was: Variant) -> bool:
+	if was == null or not target.has("position"): return false
+	var now_x: float = target.position[0] - unit.position[0]
+	var now_y: float = target.position[1] - unit.position[1]
+	var was_x: float = was[0] - unit.position[0]
+	var was_y: float = was[1] - unit.position[1]
+	return sqrt(now_x * now_x + now_y * now_y) > sqrt(was_x * was_x + was_y * was_y) + FLEE_STEP
+
+static func _covers(enemy: Dictionary, target: Dictionary, ids: Array, teams: Dictionary) -> bool:
+	if enemy.id == target.id or enemy.has("ghost") or not enemy.get("completed", true) or Registry.kind(enemy.kind).get("weapon", "").is_empty(): return false
+	if teams.get(enemy.owner, 0) != teams.get(target.owner, -1): return false
+	if enemy.get("combat") != null and ids.has(enemy.combat.target_id): return false
+	return Combat.edge_gap(target, enemy) <= Combat.reach_of(enemy.kind)
+
+static func _repick(wave: Dictionary, centre: Vector2, hurt: Array, mine: Dictionary, enemies: Array, tick: int) -> void:
+	if tick - wave.switched_at < SWITCH_CAP: return
+	var pick: Variant = _detour(wave, centre if hurt.is_empty() else _centre(hurt, mine), hurt, mine, enemies, tick)
+	if pick == null or pick == wave.detour: return
+	wave.detour = pick
+	if pick != wave.target: wave.switched_at = tick
+
+# Attackers (defences first), then shooters, then any armed enemy within reach; remembered buildings and building sites are never candidates.
+static func _detour(wave: Dictionary, at: Vector2, hurt: Array, mine: Dictionary, enemies: Array, tick: int) -> Variant:
+	var armed: Array = enemies.filter(func(enemy: Dictionary) -> bool:
+		if not enemy.get("completed", true) or Registry.kind(enemy.kind).get("weapon", "").is_empty(): return false
+		return not (wave.let_go.has(enemy.id) and tick - wave.let_go[enemy.id] < LET_GO_TICKS))
+	var seen: Array = armed.filter(func(enemy: Dictionary) -> bool: return not enemy.has("ghost"))
+	var attackers: Array = seen.filter(func(enemy: Dictionary) -> bool: return enemy.get("combat") != null and wave.ids.has(enemy.combat.target_id) and _near_wave(wave, mine, enemy))
+	var groups: Array = [attackers.filter(_is_building), attackers.filter(func(enemy: Dictionary) -> bool: return not _is_building(enemy)), seen.filter(func(enemy: Dictionary) -> bool: return _reaches_any(enemy, hurt, mine)), armed.filter(func(enemy: Dictionary) -> bool: return _reach_squared(at.x, at.y, enemy) <= DETOUR_REACH * DETOUR_REACH)]
+	for group: Array in groups:
+		if not group.is_empty(): return _best(at, group)
+	return null
+
+static func _near_wave(wave: Dictionary, mine: Dictionary, enemy: Dictionary) -> bool:
+	return wave.ids.any(func(id: int) -> bool: return _reach_squared(mine[id].position[0], mine[id].position[1], enemy) <= DETOUR_REACH * DETOUR_REACH)
+
+static func _reaches_any(enemy: Dictionary, units: Array, mine: Dictionary) -> bool:
+	return units.any(func(id: int) -> bool: return Combat.edge_gap(mine[id], enemy) <= Combat.reach_of(enemy.kind))
 
 # Squared distance from a point to an enemy unit or to the nearest cell of an enemy building, on plain floats.
 static func _reach_squared(x: float, y: float, enemy: Dictionary) -> float:
@@ -435,7 +589,7 @@ static func _rally_split(bot: Dictionary, mine: Dictionary, skip: Dictionary, ra
 	var ready: Array = []
 	var walking: Array = []
 	for id: int in mine:
-		if waving.has(id) or skip.has(id) or not _idle(mine[id]) or _salvaging(mine[id], crates): continue
+		if waving.has(id) or skip.has(id) or _is_sapper(mine[id].kind) or not _idle(mine[id]) or _salvaging(mine[id], crates): continue
 		(ready if _at_rally(mine[id].position, rally) else walking).append(id)
 	return {"ready": ready, "walking": walking}
 
@@ -488,11 +642,12 @@ static func _form(ctx: Dictionary, state: Dictionary, bot: Dictionary, mine: Dic
 	var share: int = maxi(target / live.size(), target - _cost_sum(mates))
 	@warning_ignore("integer_division")
 	var limit: int = maxi(WAVE0_UNITS / live.size(), WAVE0_UNITS - mates.size()) if clock.wave == 0 else ready.size()
-	var take: Array = _take(ready, mine, share, limit)
+	var take: Array = _take(ready, mine, share, limit, ctx.infantry_army and clock.wave > 0)
 	if not take.is_empty():
 		var order: Dictionary = _search_order(take, search) if search != null else {"type": "attack", "entity_ids": take, "target_id": objective, "group_speed": true}
 		if not _send(ctx, order): return
 		bot.waves.append(_new_wave(take, null if search != null else objective, mine))
+		bot.waves.back().riders = _boarding(ctx, bot, mine)
 	clock.released_by = "wait_cap" if worth < target else ("timer" if clock.prev < clock.due else "size")
 	clock.launched_at = ctx.tick
 	if search == null:
@@ -600,12 +755,12 @@ static func pile_goal(map: Dictionary, source: Dictionary) -> Vector2:
 static func _search_order(ids: Array, goal: Vector2) -> Dictionary:
 	return {"type": "attack_move", "entity_ids": ids, "target": [goal.x, goal.y], "group_speed": true}
 
-# A wave with no building to hit keeps searching: idle units go to the next goal.
-static func _search(ctx: Dictionary, state: Dictionary, clock: Dictionary, wave: Dictionary, centre: Vector2, mine: Dictionary, skip: Dictionary) -> bool:
+# A wave with no building to hit keeps searching: idle units go to the next goal, and after a let-go every unit does.
+static func _search(ctx: Dictionary, state: Dictionary, clock: Dictionary, wave: Dictionary, centre: Vector2, mine: Dictionary, skip: Dictionary, regroup: bool) -> bool:
 	var goal: Variant = _search_goal(ctx, state, clock, centre)
 	if goal == null: return false
 	wave.target = null
-	var pool: Array = wave.ids.filter(func(id: int) -> bool: return not skip.has(id) and _idle(mine[id]))
+	var pool: Array = wave.ids.filter(func(id: int) -> bool: return not skip.has(id) and (regroup or _idle(mine[id])))
 	if not pool.is_empty(): _send(ctx, _search_order(pool, goal))
 	return true
 
@@ -626,7 +781,7 @@ static func _add_to_wave(ctx: Dictionary, state: Dictionary, bot: Dictionary, mi
 	var share: int = maxi(clock.left_cost / remaining, clock.left_cost - _cost_sum(after))
 	@warning_ignore("integer_division")
 	var limit: int = ready.size() if clock.left_units < 0 else maxi(clock.left_units / remaining, clock.left_units - after.size())
-	var take: Array = _take(ready, mine, share, limit)
+	var take: Array = _take(ready, mine, share, limit, ctx.infantry_army and clock.left_units < 0)
 	if take.is_empty(): return
 	var objective: Variant = _follow(clock, _centre(take, mine), enemies, state.has("fog"))
 	var search: Variant = _search_goal(ctx, state, clock, _mean_rally(ctx, live)) if objective == null else null
@@ -634,6 +789,7 @@ static func _add_to_wave(ctx: Dictionary, state: Dictionary, bot: Dictionary, mi
 	var order: Dictionary = _search_order(take, search) if search != null else {"type": "attack", "entity_ids": take, "target_id": objective, "group_speed": true}
 	if not _send(ctx, order): return
 	bot.waves.append(_new_wave(take, objective, mine))
+	bot.waves.back().riders = _boarding(ctx, bot, mine)
 	clock.left_cost = maxi(clock.left_cost - _cost_sum(take.map(func(id: int) -> String: return mine[id].kind)), 0)
 	if clock.left_units >= 0: clock.left_units -= take.size()
 
@@ -654,7 +810,7 @@ static func _mates_ready(ctx: Dictionary, state: Dictionary, live: Array) -> Arr
 	var kinds: Array = []
 	var crates: Array = state.get("crates", [])
 	for unit: Dictionary in state.entities:
-		if not rallies.has(unit.owner) or waving.has(unit.id) or not _idle(unit) or _salvaging(unit, crates): continue
+		if not rallies.has(unit.owner) or waving.has(unit.id) or _is_sapper(unit.kind) or not _idle(unit) or _salvaging(unit, crates): continue
 		if _at_rally(unit.position, rallies[unit.owner]): kinds.append(unit.kind)
 	return kinds
 
@@ -756,10 +912,10 @@ static func _cost_sum(kinds: Array) -> int:
 	for kind: String in kinds: sum += unit_cost(kind)
 	return sum
 
-# Vehicles and infantry in turn, each most expensive first (ties lowest id), until the cost share is reached.
-static func _take(ready: Array, mine: Dictionary, share: int, limit: int) -> Array:
-	var vehicles: Array = _by_cost(ready.filter(func(id: int) -> bool: return _is_vehicle(mine[id].kind)), mine)
-	var others: Array = _by_cost(ready.filter(func(id: int) -> bool: return not _is_vehicle(mine[id].kind)), mine)
+# Vehicles and infantry in turn, each most expensive first (ties lowest id; anti-infantry first when `counter`), until the cost share is reached.
+static func _take(ready: Array, mine: Dictionary, share: int, limit: int, counter: bool) -> Array:
+	var vehicles: Array = _by_cost(ready.filter(func(id: int) -> bool: return _is_vehicle(mine[id].kind)), mine, counter)
+	var others: Array = _by_cost(ready.filter(func(id: int) -> bool: return not _is_vehicle(mine[id].kind)), mine, counter)
 	var taken: Array = []
 	var sum: int = 0
 	var vehicle_turn: bool = true
@@ -771,9 +927,10 @@ static func _take(ready: Array, mine: Dictionary, share: int, limit: int) -> Arr
 	taken.sort()
 	return taken
 
-static func _by_cost(ids: Array, mine: Dictionary) -> Array:
+static func _by_cost(ids: Array, mine: Dictionary, counter: bool) -> Array:
 	var order: Array = ids.duplicate()
 	order.sort_custom(func(a: int, b: int) -> bool:
+		if counter and anti_infantry(mine[a].kind) != anti_infantry(mine[b].kind): return anti_infantry(mine[a].kind)
 		var cost_a: int = unit_cost(mine[a].kind)
 		var cost_b: int = unit_cost(mine[b].kind)
 		return cost_a > cost_b or (cost_a == cost_b and a < b))
@@ -793,16 +950,25 @@ static func _hostile(ctx: Dictionary, owner: int) -> bool:
 static func _idle(unit: Dictionary) -> bool:
 	return unit.combat != null and unit.combat.mode == "guard" and unit.combat.target_id == null
 
+static func _within(unit: Dictionary, buildings: Array, radius: float) -> bool:
+	var at := Vector2(unit.position[0], unit.position[1])
+	return buildings.any(func(building: Dictionary) -> bool: return Combat.distance_squared(at, building) <= radius * radius)
+
 static func _defend(ctx: Dictionary, state: Dictionary, buildings: Array) -> Dictionary:
+	var bot: Dictionary = _bot(ctx.sim, ctx.player)
+	_forget_homing(bot, _own_units(ctx, state))
+	_recall(ctx, state, buildings)
+	var recalled: Dictionary = bot.recalled
 	var intruders: Array = state.entities.filter(func(unit: Dictionary) -> bool:
 		if not _hostile(ctx, unit.owner) or Registry.air_kinds.has(unit.kind) or unit.has("container_id"): return false
-		var at := Vector2(unit.position[0], unit.position[1])
-		return buildings.any(func(building: Dictionary) -> bool: return Combat.distance_squared(at, building) <= DEFENCE_RADIUS * DEFENCE_RADIUS))
+		if recalled.has(unit.id) and ctx.tick - recalled[unit.id] < LET_GO_TICKS: return false
+		return _within(unit, buildings, DEFENCE_RADIUS))
 	var sent := {}
 	if intruders.is_empty(): return sent
 	var groups := {}
+	var waving: Dictionary = _waving(bot)
 	for unit: Dictionary in state.entities:
-		if unit.owner != ctx.player or not _idle(unit): continue
+		if unit.owner != ctx.player or _is_sapper(unit.kind) or waving.has(unit.id) or not (_idle(unit) or bot.homing.get(unit.id, ctx.tick) < ctx.tick): continue
 		var target: Variant = _nearest(unit, intruders)
 		if not groups.has(target): groups[target] = []
 		groups[target].append(unit.id)
@@ -810,8 +976,199 @@ static func _defend(ctx: Dictionary, state: Dictionary, buildings: Array) -> Dic
 	targets.sort()
 	for target: Variant in targets:
 		if not _send(ctx, {"type": "attack", "entity_ids": groups[target], "target_id": target}): continue
-		for id: Variant in groups[target]: sent[id] = true
+		for id: Variant in groups[target]:
+			sent[id] = true
+			bot.homing.erase(id)
+		bot.chase.merge(_positions([target], intruders))
 	return sent
+
+# An idle Sapper goes at the seen enemy whose blast pays most, at most one Sapper per target; one whose target left the strike area, and one with nothing to do, walks back to the rally.
+# A Sapper riding a wave with live units follows their mean position instead of walking back, and is ordered again only once that point is over RIDER_SLACK from the last one it was sent to.
+# Only a rider's strike area includes its wave; any other Sapper strikes within DEFENCE_RADIUS of the seat's buildings and otherwise waits at the rally. Sappers stay out of waves and of _defend. shortcut: one Sapper kind exists, so the first one's weapon and size stand for all, upgrade when a second kind is added.
+static func _sap(ctx: Dictionary, state: Dictionary, buildings: Array) -> void:
+	var sappers: Array = []
+	for unit: Dictionary in state.entities:
+		if unit.owner == ctx.player and unit.combat != null and _is_sapper(unit.kind): sappers.append(unit)
+	if sappers.is_empty(): return
+	var mine: Dictionary = _own_units(ctx, state)
+	var bot: Dictionary = _bot(ctx.sim, ctx.player)
+	var waving: Dictionary = _waving(bot)
+	var wave_units: Array = waving.keys().filter(func(id: int) -> bool: return mine.has(id)).map(func(id: int) -> Dictionary: return mine[id])
+	var rides: Dictionary = _rides(bot, mine)
+	var released: Dictionary = _released(bot, mine)
+	var seen: Array = _enemies(ctx, state).filter(func(enemy: Dictionary) -> bool: return not enemy.has("ghost"))
+	var home: Array[int] = []
+	var area: Array[int] = []
+	for index: int in seen.size():
+		var at_home: bool = _near_home(seen[index], buildings)
+		if at_home: home.append(index)
+		if at_home or _near_waves(seen[index], wave_units): area.append(index)
+	var claimed := {}
+	var idle: Array = []
+	var walk: Array = []
+	for sapper: Dictionary in sappers:
+		if sapper.combat.mode == "attack" and sapper.combat.target_id != null:
+			if (area if rides.has(sapper.id) else home).any(func(index: int) -> bool: return seen[index].id == sapper.combat.target_id): claimed[sapper.combat.target_id] = true
+			elif rides.has(sapper.id):
+				rides[sapper.id].wave.riders[sapper.id] = null
+				_trail(ctx, sapper.id, rides[sapper.id])
+			else: walk.append(sapper.id)
+		elif _idle(sapper) or rides.has(sapper.id): idle.append(sapper)
+		elif released.has(sapper.id): walk.append(sapper.id)
+	var rally: Vector2 = _rally(ctx.sim, ctx.player)
+	if not idle.is_empty():
+		var open: Callable = func(index: int) -> bool: return not claimed.has(seen[index].id) and not seen[index].has("rebuild") and (_is_building(seen[index]) or _is_vehicle(seen[index].kind))
+		var strikes_home: Array = home.filter(open)
+		var strikes_wave: Array = area.filter(open)
+		var field: Dictionary = {} if strikes_wave.is_empty() else _blast_field(ctx, state, seen, idle[0].kind)
+		for sapper: Dictionary in idle:
+			var strikes: Array = strikes_wave if rides.has(sapper.id) else strikes_home
+			var pick: int = -1 if strikes.is_empty() else _blast_pick(sapper, seen, strikes, field, claimed)
+			if pick >= 0 and _send(ctx, {"type": "attack", "entity_ids": [sapper.id], "target_id": seen[pick].id}):
+				claimed[seen[pick].id] = true
+				if rides.has(sapper.id): rides[sapper.id].wave.riders[sapper.id] = null
+			elif rides.has(sapper.id): _trail(ctx, sapper.id, rides[sapper.id])
+			elif not _at_rally(sapper.position, rally): walk.append(sapper.id)
+	if not walk.is_empty(): _send(ctx, {"type": "move", "entity_ids": walk, "target": [rally.x, rally.y]})
+
+# Each rider of a wave with live units: the wave row and the mean position of those units.
+static func _rides(bot: Dictionary, mine: Dictionary) -> Dictionary:
+	var rides := {}
+	for wave: Dictionary in bot.waves:
+		var live: Array = wave.ids.filter(func(id: int) -> bool: return mine.has(id))
+		if live.is_empty(): continue
+		var at: Vector2 = _centre(live, mine)
+		for id: int in wave.riders: rides[id] = {"wave": wave, "at": at}
+	return rides
+
+# Riders of a wave whose units are all dead: a moving one is sent home at once instead of walking on to its last point.
+static func _released(bot: Dictionary, mine: Dictionary) -> Dictionary:
+	var released := {}
+	for wave: Dictionary in bot.waves:
+		if wave.ids.any(func(id: int) -> bool: return mine.has(id)): continue
+		for id: int in wave.riders: released[id] = true
+	return released
+
+static func _trail(ctx: Dictionary, id: int, ride: Dictionary) -> void:
+	var last: Variant = ride.wave.riders[id]
+	if last != null and last.distance_to(ride.at) <= RIDER_SLACK: return
+	if _send(ctx, {"type": "move", "entity_ids": [id], "target": [ride.at.x, ride.at.y]}): ride.wave.riders[id] = ride.at
+
+static func _near_waves(enemy: Dictionary, wave_units: Array) -> bool:
+	return wave_units.any(func(unit: Dictionary) -> bool: return _reach_squared(unit.position[0], unit.position[1], enemy) <= DETOUR_REACH * DETOUR_REACH)
+
+static func _near_home(enemy: Dictionary, buildings: Array) -> bool:
+	var box: Array = _box(enemy)
+	return buildings.any(func(building: Dictionary) -> bool: return _box_gap_squared(box, _box(building)) <= DEFENCE_RADIUS * DEFENCE_RADIUS)
+
+# [x0, y0, x1, y1]: a unit is a point, a building its footprint.
+static func _box(row: Dictionary) -> Array:
+	if not row.has("origin"): return [row.position[0], row.position[1], row.position[0], row.position[1]]
+	var size: Vector2i = Definitions.building(row.kind).footprint
+	return [row.origin[0], row.origin[1], row.origin[0] + size.x, row.origin[1] + size.y]
+
+static func _box_gap_squared(a: Array, b: Array) -> float:
+	var dx: float = maxf(maxf(a[0] - b[2], b[0] - a[2]), 0.0)
+	var dy: float = maxf(maxf(a[1] - b[3], b[1] - a[3]), 0.0)
+	return dx * dx + dy * dy
+
+# The blast's reach as plain columns: the seen enemies first, so a column index is an index into `seen`, then the bot's own and allied non-Sappers
+# (the charge hits allies too); `value` is what the blast takes off each, cost x min(1, damage / hit points), negative for the own side.
+static func _blast_field(ctx: Dictionary, state: Dictionary, seen: Array, sapper_kind: String) -> Dictionary:
+	var weapon: Dictionary = CombatDefinitions.weapon(CombatDefinitions.profile(sapper_kind).weapon)
+	var field := {"x": PackedFloat64Array(), "y": PackedFloat64Array(), "r": PackedFloat64Array(), "value": PackedFloat64Array(), "weapon": weapon, "kind": sapper_kind, "near": {}}
+	for enemy: Dictionary in seen: _blast_row(field, enemy, 1.0)
+	for unit: Dictionary in state.entities:
+		if not _hostile(ctx, unit.owner) and not _is_sapper(unit.kind) and not Registry.air_kinds.has(unit.kind) and not unit.has("container_id"): _blast_row(field, unit, -1.0)
+	for building: Dictionary in state.buildings:
+		if not _hostile(ctx, building.owner) and not building.has("ghost") and not Combat.masked(building): _blast_row(field, building, -1.0)
+	return field
+
+static func _blast_row(field: Dictionary, row: Dictionary, weight: float) -> void:
+	var box: Array = _box(row)
+	var dealt: float = float(field.weapon.damage) * CombatDefinitions.armor_percent(CombatDefinitions.profile(row.kind).get("armor", ""), field.weapon.damage_type) / 100.0
+	field.x.append((box[0] + box[2]) * 0.5)
+	field.y.append((box[1] + box[3]) * 0.5)
+	field.r.append(CombatDefinitions.radius(row.kind))
+	field.value.append(weight * unit_cost(row.kind) * minf(1.0, dealt / maxf(float(row.hp), 1.0)))
+
+# `strikes` holds only vehicles and buildings that are no rebuild hole; ties go to the lower id, and a target another Sapper took earlier in the loop is passed over. -1 when nothing pays at least twice the Sapper's cost.
+static func _blast_pick(sapper: Dictionary, seen: Array, strikes: Array, field: Dictionary, claimed: Dictionary) -> int:
+	var best: int = -1
+	var best_pay: float = 0.0
+	for index: int in strikes:
+		if claimed.has(seen[index].id): continue
+		var pay: float = _blast_pay(sapper, index, field)
+		if pay < 2.0 * unit_cost(sapper.kind): continue
+		if best < 0 or pay > best_pay or (pay == best_pay and seen[index].id < seen[best].id):
+			best = index
+			best_pay = pay
+	return best
+
+# The target and everything whose edge the blast ring reaches, as Combat._detonate centres it on the Sapper where it stops to fire.
+static func _blast_pay(sapper: Dictionary, target: int, field: Dictionary) -> float:
+	var ring: float = field.weapon.primary_radius + Combat.EDGE_EPS
+	var cx: float = field.x[target]
+	var cy: float = field.y[target]
+	var stop: float = Combat.reach_of(field.kind) + CombatDefinitions.radius(field.kind) + field.r[target]
+	var dx: float = sapper.position[0] - cx
+	var dy: float = sapper.position[1] - cy
+	var length: float = sqrt(dx * dx + dy * dy)
+	var px: float = sapper.position[0] if length <= stop else cx + dx / length * stop
+	var py: float = sapper.position[1] if length <= stop else cy + dy / length * stop
+	var pay: float = field.value[target]
+	for other: int in _blast_near(field, target, stop + ring):
+		var ox: float = field.x[other] - px
+		var oy: float = field.y[other] - py
+		var reach: float = ring + field.r[other]
+		if ox * ox + oy * oy <= reach * reach: pay += field.value[other]
+	return pay
+
+# Rows whose circle can touch a blast ring centred within `around` of the target, found once per target for every Sapper.
+static func _blast_near(field: Dictionary, target: int, around: float) -> PackedInt32Array:
+	if field.near.has(target): return field.near[target]
+	var found := PackedInt32Array()
+	for other: int in field.x.size():
+		var ox: float = field.x[other] - field.x[target]
+		var oy: float = field.y[other] - field.y[target]
+		var reach: float = around + field.r[other]
+		if other != target and ox * ox + oy * oy <= reach * reach: found.append(other)
+	field.near[target] = found
+	return found
+
+# A chaser comes home when its target is let go, unseen, or has left RELEASE_RADIUS of every building. A let-go intruder is left alone for LET_GO_TICKS, or the unit would be sent again the moment it is home.
+static func _recall(ctx: Dictionary, state: Dictionary, buildings: Array) -> void:
+	var bot: Dictionary = _bot(ctx.sim, ctx.player)
+	var mine: Dictionary = _own_units(ctx, state)
+	var chasing: Array = []
+	for id: int in mine:
+		var combat: Variant = mine[id].combat
+		if combat != null and combat.mode == "attack" and combat.target_id != null and not _is_sapper(mine[id].kind): chasing.append(id)
+	var was: Dictionary = bot.chase
+	bot.chase = {}
+	if chasing.is_empty(): return
+	var waving: Dictionary = _waving(bot)
+	chasing = chasing.filter(func(id: int) -> bool: return not waving.has(id))
+	if chasing.is_empty(): return
+	var enemies: Array = _enemies(ctx, state)
+	var targets := {}
+	for id: int in chasing: targets[mine[id].combat.target_id] = true
+	bot.chase = _positions(targets.keys(), enemies)
+	var home: Array = chasing.filter(func(id: int) -> bool: return not enemies.any(func(enemy: Dictionary) -> bool: return enemy.id == mine[id].combat.target_id))
+	for target: Dictionary in enemies.filter(func(enemy: Dictionary) -> bool: return targets.has(enemy.id)):
+		var dropped: Array = _dropped(chasing, target, mine, enemies, was.get(target.id), ctx.teams)
+		if not dropped.is_empty(): bot.recalled[target.id] = ctx.tick
+		var leashed: Array = [] if not target.has("position") or _within(target, buildings, RELEASE_RADIUS) else chasing.filter(func(id: int) -> bool: return mine[id].combat.target_id == target.id)
+		for id: int in dropped + leashed:
+			if not home.has(id): home.append(id)
+	var rally: Vector2 = _rally(ctx.sim, ctx.player)
+	if home.is_empty() or not _send(ctx, {"type": "move", "entity_ids": home, "target": [rally.x, rally.y]}): return
+	for id: int in home: bot.homing[id] = ctx.tick
+
+# Zero Hour's guard return rescans on the way home (AIGuardReturnState::update); a walking-home unit stays eligible for _defend until it stops walking.
+static func _forget_homing(bot: Dictionary, mine: Dictionary) -> void:
+	for id: int in bot.homing.keys():
+		if not mine.has(id) or mine[id].combat == null or mine[id].combat.mode != "move": bot.homing.erase(id)
 
 static func _pick(position: Vector2, enemies: Array) -> Variant:
 	var buildings: Array = enemies.filter(_is_building)

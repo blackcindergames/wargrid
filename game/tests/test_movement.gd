@@ -4,10 +4,11 @@ extends RefCounted
 const Simulation = preload("res://scripts/simulation/simulation.gd")
 const Navigation = preload("res://scripts/simulation/grid_navigation.gd")
 const Economy = preload("res://tests/economy_fixture.gd")
+const Definitions = preload("res://scripts/simulation/economy_definitions.gd")
 
 func cases() -> Array[Callable]:
 	var wrapped: Array[Callable] = []
-	for test: Callable in [test_distance, test_short_zero, test_replacement, test_retarget, test_obstacle, test_blocked, test_invalid, test_replay, test_far_coordinates, test_route_shared_read_only]:
+	for test: Callable in [test_distance, test_short_zero, test_replacement, test_retarget, test_obstacle, test_blocked, test_invalid, test_replay, test_far_coordinates, test_route_shared_read_only, test_blocked_target_own_building, test_blocked_target_enemy_building_attack_move, test_blocked_target_no_free_cell, test_blocked_target_same_tick_build, test_blocked_target_air_skips, test_blocked_target_pocket, test_blocked_target_sealed, test_blocked_target_thin_wall, test_blocked_target_nearest_the_units, test_blocked_target_largest_group, test_blocked_target_later_sorted_build, test_blocked_target_judged_by_the_commandable_units]:
 		wrapped.append(func(runner: Variant) -> bool: return Economy.run_legacy_speed(runner, test))
 	return wrapped
 
@@ -125,7 +126,7 @@ func test_invalid(runner) -> bool:
 	runner.check(sim.spawn(1, Vector2(1.5, 1.5)) == 1, "M7 first valid ID")
 	order(sim, Vector2(4.5, 1.5))
 	advance(sim, 3)
-	for target in [Vector2(2.5, 2.5), Vector2(16, 0), Vector2(-0.01, 0)]:
+	for target in [Vector2(16, 0), Vector2(-0.01, 0)]:
 		var before: Dictionary = sim.snapshot()
 		runner.check(not order(sim, target, 1).ok, "M7 invalid target rejected")
 		runner.check(sim.snapshot() == before, "M7 route and sequence unchanged")
@@ -182,4 +183,197 @@ func test_route_shared_read_only(runner) -> bool:
 	var length: int = route.size()
 	for i in range(30): sim.step()
 	runner.check(first.entities[0].route.size() == length and first.entities[0].route == route, "M-route a held snapshot keeps its route while the unit advances")
+	return true
+
+# Terrain and building footprints only, read from the snapshot.
+func _walkable(sim, point: Vector2) -> bool:
+	var cell := Vector2i(point.floor())
+	var state: Dictionary = sim.snapshot()
+	if state.terrain_cells.any(func(pair: Array) -> bool: return pair[0] == cell.x and pair[1] == cell.y): return false
+	return not state.buildings.any(func(building: Dictionary) -> bool:
+		var size: Vector2i = Definitions.building(building.kind).footprint
+		return cell.x >= building.origin[0] and cell.x < building.origin[0] + size.x and cell.y >= building.origin[1] and cell.y < building.origin[1] + size.y)
+
+func _blocked_world(blocked: Array[Vector2i] = [], credits: int = 0) -> Array:
+	var sim = Economy.reveal(Simulation.new(blocked, Vector2i(32, 32)))
+	sim.add_player(1, credits)
+	sim.add_player(2, 0)
+	return [sim, sim.spawn(1, Vector2(1.5, 1.5), "usa_rifle_infantry")]
+
+func test_blocked_target_own_building(runner) -> bool:
+	var world: Array = _blocked_world()
+	var sim = world[0]
+	var power: int = Economy.add_completed(sim, 1, "usa_power_plant", Vector2i(10, 10))
+	var result: Dictionary = Economy.send(sim, {"type": "move", "entity_ids": [world[1]], "target": [10.5, 10.5]})
+	runner.check(result.ok, "BT1 move onto an own building's cell is accepted: " + result.error)
+	Economy.steps(sim, 600)
+	var unit: Dictionary = Economy.object(sim, world[1])
+	var spot := Vector2(unit.position[0], unit.position[1])
+	runner.check(spot == Vector2(10.5, 9.5), "BT1 the unit stops on the nearest free cell, got " + str(spot))
+	runner.check(_walkable(sim, spot) and Economy.object(sim, power).has("origin"), "BT1 it stands beside the building, not in it")
+	return true
+
+func test_blocked_target_enemy_building_attack_move(runner) -> bool:
+	var world: Array = _blocked_world()
+	var sim = world[0]
+	var plant: int = Economy.add_completed(sim, 2, "usa_power_plant", Vector2i(10, 10))
+	var result: Dictionary = Economy.send(sim, {"type": "attack_move", "entity_ids": [world[1]], "target": [11.5, 11.5]})
+	runner.check(result.ok, "BT2 attack_move onto an enemy building's cell is accepted: " + result.error)
+	Economy.steps(sim, 600)
+	var unit: Dictionary = Economy.object(sim, world[1])
+	runner.check(unit.position != [1.5, 1.5], "BT2 the unit set off")
+	runner.check(Economy.object(sim, plant).hp < Economy.object(sim, plant).max_hp, "BT2 it reached the building and hit it")
+	return true
+
+func test_blocked_target_no_free_cell(runner) -> bool:
+	var wall: Array[Vector2i] = []
+	for y in range(6, 27):
+		for x in range(6, 27):
+			wall.append(Vector2i(x, y))
+	var world: Array = _blocked_world(wall)
+	var sim = world[0]
+	var result: Dictionary = Economy.send(sim, {"type": "move", "entity_ids": [world[1]], "target": [16.5, 16.5]})
+	runner.check(not result.ok and result.error == "Target must be walkable and within map", "BT3 no free cell within 10: refused with today's text, got " + result.error)
+	result = Economy.send(sim, {"type": "attack_move", "entity_ids": [world[1]], "target": [16.5, 16.5]})
+	runner.check(not result.ok and result.error == "Target must be walkable and within map", "BT3 attack_move refused the same way")
+	var edge: Array[Vector2i] = wall.filter(func(cell: Vector2i) -> bool: return cell != Vector2i(26, 16))
+	var open: Array = _blocked_world(edge)
+	result = Economy.send(open[0], {"type": "move", "entity_ids": [open[1]], "target": [16.5, 16.5]})
+	runner.check(result.ok, "BT3 a free cell exactly 10 cells away is enough: " + result.error)
+	var off: Array = _blocked_world()
+	result = Economy.send(off[0], {"type": "move", "entity_ids": [off[1]], "target": [40.5, 4.5]})
+	runner.check(not result.ok and result.error == "Target outside map", "BT3 off the map stays refused")
+	return true
+
+func test_blocked_target_same_tick_build(runner) -> bool:
+	var world: Array = _blocked_world([], 10000)
+	var sim = world[0]
+	var builder: int = sim.spawn(1, Vector2(4.5, 4.5), "usa_builder")
+	var tick: int = sim.snapshot().tick
+	runner.check(Economy.send(sim, {"tick": tick, "type": "build", "builder_id": builder, "building_kind": "usa_power_plant", "origin": [10, 10]}).ok, "BT4 build accepted")
+	var result: Dictionary = Economy.send(sim, {"tick": tick, "type": "move", "entity_ids": [world[1]], "target": [10.5, 10.5]})
+	runner.check(result.ok, "BT4 move onto the cell about to be built is accepted at send")
+	Economy.steps(sim, 2)
+	runner.check(not _walkable(sim, Vector2(10.5, 10.5)), "BT4 premise: the build took the cell first")
+	var destination: Variant = Economy.object(sim, world[1]).destination
+	runner.check(destination != null and _walkable(sim, Vector2(destination[0], destination[1])) and Vector2(destination[0], destination[1]).distance_to(Vector2(10.5, 10.5)) < 3.0, "BT4 the move snapped to a free cell beside it, got " + str(destination) + " builder " + str(Economy.object(sim, builder).destination))
+	return true
+
+func test_blocked_target_air_skips(runner) -> bool:
+	var world: Array = _blocked_world()
+	var sim = world[0]
+	Economy.add_completed(sim, 1, "usa_power_plant", Vector2i(10, 10))
+	var air: int = sim.spawn(1, Vector2(1.5, 3.5), "usa_collector")
+	var result: Dictionary = Economy.send(sim, {"type": "move", "entity_ids": [air], "target": [10.5, 10.5]})
+	runner.check(result.ok, "BT5 air unit move onto a building is accepted as before: " + result.error)
+	Economy.steps(sim, 900)
+	var unit: Dictionary = Economy.object(sim, air)
+	runner.check(unit.position == [10.5, 10.5], "BT5 an air unit keeps the exact target, got " + str(unit.position))
+	return true
+
+func _spawn_at(sim, x: float, y: float) -> int:
+	return sim.spawn(1, Vector2(x, y), "usa_rifle_infantry")
+
+func _wall(x: int, size: int = 32) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for y in range(size): cells.append(Vector2i(x, y))
+	return cells
+
+func test_blocked_target_pocket(runner) -> bool:
+	var world: Array = _blocked_world([Vector2i(9, 9), Vector2i(11, 9), Vector2i(10, 8), Vector2i(10, 10)])
+	var sim = world[0]
+	runner.check(sim._navigation.component_at(Vector2(10.5, 9.5)) != sim._navigation.component_at(Vector2(1.5, 1.5)), "BT6 premise: (10,9) is a sealed pocket")
+	var result: Dictionary = Economy.send(sim, {"type": "move", "entity_ids": [world[1]], "target": [10.5, 10.5]})
+	runner.check(result.ok, "BT6 move accepted: " + result.error)
+	Economy.steps(sim, 600)
+	var unit: Dictionary = Economy.object(sim, world[1])
+	runner.check(unit.position == [9.5, 10.5] and unit.status == "arrived", "BT6 the unit reaches a cell outside the pocket, got " + str(unit.position))
+	return true
+
+func test_blocked_target_sealed(runner) -> bool:
+	var ring: Array[Vector2i] = []
+	for y in range(6, 27):
+		for x in range(6, 27):
+			if x < 14 or x > 18 or y < 14 or y > 18 or (x == 16 and y == 16): ring.append(Vector2i(x, y))
+	var world: Array = _blocked_world(ring)
+	var sim = world[0]
+	var before: Dictionary = sim.snapshot()
+	var result: Dictionary = Economy.send(sim, {"type": "move", "entity_ids": [world[1]], "target": [16.5, 16.5]})
+	runner.check(not result.ok and result.error == "Target must be walkable and within map", "BT7 only unreachable free cells within 10: refused, got " + result.error)
+	runner.check(sim.snapshot() == before, "BT7 refusal changes nothing")
+	return true
+
+func test_blocked_target_thin_wall(runner) -> bool:
+	var sim = Economy.reveal(Simulation.new(_wall(10), Vector2i(32, 32)))
+	sim.add_player(1, 0)
+	var unit: int = _spawn_at(sim, 20.5, 16.5)
+	runner.check(Economy.send(sim, {"type": "move", "entity_ids": [unit], "target": [10.5, 16.5]}).ok, "BT8 move onto the wall accepted")
+	Economy.steps(sim, 600)
+	runner.check(Economy.object(sim, unit).position == [11.5, 16.5], "BT8 the unit's side of the wall, got " + str(Economy.object(sim, unit).position))
+	return true
+
+func test_blocked_target_nearest_the_units(runner) -> bool:
+	var sim = Economy.reveal(Simulation.new([Vector2i(10, 16)], Vector2i(32, 32)))
+	sim.add_player(1, 0)
+	var unit: int = _spawn_at(sim, 20.5, 16.5)
+	runner.check(Economy.send(sim, {"type": "move", "entity_ids": [unit], "target": [10.5, 16.5]}).ok, "BT9 move accepted")
+	Economy.steps(sim, 600)
+	runner.check(Economy.object(sim, unit).position == [11.5, 16.5], "BT9 equally near cells: the one nearest the unit, got " + str(Economy.object(sim, unit).position))
+	return true
+
+func test_blocked_target_largest_group(runner) -> bool:
+	var sim = Economy.reveal(Simulation.new(_wall(10), Vector2i(32, 32)))
+	sim.add_player(1, 0)
+	var lone: int = _spawn_at(sim, 1.5, 16.5)
+	var right: Array = [_spawn_at(sim, 20.5, 14.5), _spawn_at(sim, 20.5, 18.5)]
+	runner.check(Economy.send(sim, {"type": "move", "entity_ids": [lone, right[0], right[1]], "target": [10.5, 16.5]}).ok, "BT10 move accepted")
+	Economy.steps(sim, 900)
+	runner.check(Economy.object(sim, right[0]).position[0] < 14.0 and Economy.object(sim, right[1]).position[0] < 14.0, "BT10 the two units' side gets the order")
+	var tied = Economy.reveal(Simulation.new(_wall(10), Vector2i(32, 32)))
+	tied.add_player(1, 0)
+	var first: int = _spawn_at(tied, 20.5, 16.5)
+	var second: int = _spawn_at(tied, 1.5, 16.5)
+	runner.check(Economy.send(tied, {"type": "move", "entity_ids": [second, first], "target": [10.5, 16.5]}).ok, "BT10 tied move accepted")
+	Economy.steps(tied, 900)
+	runner.check(Economy.object(tied, first).position == [11.5, 16.5], "BT10 a tie goes to the side of the lowest unit id, got " + str(Economy.object(tied, first).position))
+	return true
+
+func test_blocked_target_later_sorted_build(runner) -> bool:
+	var sim = Economy.reveal(Simulation.new([], Vector2i(32, 32)))
+	sim.add_player(1, 0)
+	sim.add_player(2, 10000)
+	var unit: int = _spawn_at(sim, 1.5, 1.5)
+	var builder: int = sim.spawn(2, Vector2(4.5, 4.5), "usa_builder")
+	Economy.add_completed(sim, 1, "usa_power_plant", Vector2i(10, 10))
+	var tick: int = sim.snapshot().tick
+	runner.check(Economy.send(sim, {"tick": tick, "type": "move", "entity_ids": [unit], "target": [10.5, 10.5]}).ok, "BT11 move accepted")
+	runner.check(Economy.send(sim, {"tick": tick, "player": 2, "type": "build", "builder_id": builder, "building_kind": "usa_power_plant", "origin": [10, 8]}).ok, "BT11 later build accepted")
+	Economy.steps(sim, 2)
+	runner.check(not _walkable(sim, Vector2(10.5, 9.5)), "BT11 premise: the build covers the nearest cell")
+	var destination: Variant = Economy.object(sim, unit).destination
+	runner.check(destination != null and _walkable(sim, Vector2(destination[0], destination[1])), "BT11 the unit gets a free cell, got " + str(destination))
+	return true
+
+func test_blocked_target_judged_by_the_commandable_units(runner) -> bool:
+	var sim = Economy.reveal(Simulation.new([Vector2i(10, 16)], Vector2i(32, 32)))
+	sim.add_player(1, 0)
+	var hub: int = Economy.add_completed(sim, 1, "frc_defence", Vector2i(20, 20))
+	var inside: int = _spawn_at(sim, 18.5, 20.5)
+	Economy.load_unit(runner, sim, inside, hub)
+	var air: int = sim.spawn(1, Vector2(1.5, 3.5), "usa_collector")
+	var target: Array = [10.5, 16.5]
+	var mixed: Dictionary = {"type": "move", "entity_ids": [air, inside], "target": target, "tick": sim.tick(), "player": 1, "sequence": sim.last_sequence(1) + 1}
+	runner.check(Economy.object(sim, inside).has("container_id") and sim.check_command(mixed) == "", "BT12 an air unit and a Tunnel Hub passenger ordered onto a blocked cell: the passenger is not commanded, so the air unit keeps the exact target, got '%s'" % sim.check_command(mixed))
+	var ring: Array[Vector2i] = [Vector2i(10, 16)]
+	for x in range(22, 29):
+		for y in range(22, 29):
+			if x == 22 or x == 28 or y == 22 or y == 28: ring.append(Vector2i(x, y))
+	var split = Economy.reveal(Simulation.new(ring, Vector2i(32, 32)))
+	split.add_player(1, 0)
+	var car: int = split.spawn(1, Vector2(25.5, 25.5), "frc_light_vehicle")
+	var riders: Array = [split.spawn(1, Vector2(24.5, 25.5), "usa_rifle_infantry"), split.spawn(1, Vector2(26.5, 25.5), "usa_rifle_infantry")]
+	for rider: int in riders: Economy.load_unit(runner, split, rider, car)
+	var walker: int = _spawn_at(split, 1.5, 16.5)
+	var command: Dictionary = {"type": "move", "entity_ids": [walker, riders[0], riders[1]], "target": target, "tick": split.tick(), "player": 1, "sequence": split.last_sequence(1) + 1}
+	runner.check(Economy.object(split, riders[0]).has("container_id") and split.check_command(command) == "", "BT12 two passengers of a Pickup sealed in a pocket do not outvote the walker that gets the order, got '%s'" % split.check_command(command))
 	return true

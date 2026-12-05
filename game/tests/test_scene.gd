@@ -9,11 +9,15 @@ const Iso = preload("res://scripts/presentation/isometric.gd")
 func cases() -> Array[Callable]:
 	return [test_ready, test_clicks, test_rejection, test_camera, test_driver, test_boxes, test_drag_rules, test_double_click_same_kind_on_screen, test_double_click_alt_whole_map, test_double_click_shift_keeps, test_double_click_ctrl_ignored, test_double_click_enemy_or_ground_plain]
 
-func _m2_world() -> Simulation:
+func _m2_world(sealed_corner: bool = false) -> Simulation:
 	var blocked: Array[Vector2i] = []
 	for y in range(4, 10):
 		for x in range(6, 9):
 			blocked.append(Vector2i(x, y))
+	if sealed_corner:
+		for y in range(5, 16):
+			for x in range(5, 16):
+				if (x - 15) * (x - 15) + (y - 15) * (y - 15) <= 100 and not blocked.has(Vector2i(x, y)): blocked.append(Vector2i(x, y))
 	var sim := Simulation.new(blocked)
 	sim.add_player(1, 0)
 	for y in range(1, 5):
@@ -21,8 +25,8 @@ func _m2_world() -> Simulation:
 			sim.spawn(1, Vector2(x + 0.5, y + 0.5))
 	return sim
 
-func _install_world(main) -> void:
-	main.driver.adopt(_m2_world())
+func _install_world(main, sealed_corner: bool = false) -> void:
+	main.driver.adopt(_m2_world(sealed_corner))
 	# A new world is a new match: the default world's start selection must not carry over by id.
 	main.orders.reset()
 	main._reset_camera()
@@ -115,12 +119,13 @@ func test_clicks(runner) -> bool:
 
 func test_rejection(runner) -> bool:
 	var main = await setup(runner)
+	_install_world(main, true)
 	var view = main.get_node("WorldView")
 	await select(runner, main)
 	await click(runner, view, Iso.world_to_plane(Vector2(4.5, 5.5)), MOUSE_BUTTON_RIGHT)
 	BaseScene.tick(main)
 	var active: Dictionary = main.driver.pump.live().snapshot()
-	await click(runner, view, Iso.world_to_plane(Vector2(7.5, 6.5)), MOUSE_BUTTON_RIGHT)
+	await click(runner, view, Iso.world_to_plane(Vector2(15.5, 15.5)), MOUSE_BUTTON_RIGHT)
 	runner.check(main.driver.pump.live().snapshot() == active, "S3 rejected order preserves active destination and sequence")
 	BaseScene.tick(main)
 	runner.check(BaseScene.hud_text(main).contains("Target"), "S3 HUD rejection reason")

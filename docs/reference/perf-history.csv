@@ -3080,6 +3080,60 @@ date,commit,label,machine,metric,scenario,run,p95_ms,p99_ms,mean_ms,method,load,
 2026-12-03,4104b35b,Deck frame goal P28,deck-firefox,frame_cpu,team,4,30.78,34.66,,match-bench,0.85,frame-goal P28 (private)
 2026-12-03,4104b35b,Deck frame goal P28,deck-firefox,frame_cpu,team,5,30.52,34.08,,match-bench,1.01,frame-goal P28 (private)
 2026-12-03,4104b35b,Deck frame goal P28,deck-firefox,frame_cpu,team,6,30.64,34.26,,match-bench,1.11,frame-goal P28 (private)
+2026-12-04,54aa6878,p25-bots-fight-back,dev,movement_tick,open,1,0.876,1.101,,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,movement_tick,dense,1,0.867,1.57,,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,combat_tick,open,1,1.881,2.311,,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,combat_tick,dense,1,1.861,2.284,,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,combat_tick,contact,1,1.337,2.0,,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,combat_tick,skirmish3v3,1,1.467,1.637,,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,combat_tick,transports,1,1.345,1.503,,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,combat_tick,defences,1,0.889,1.178,,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,combat_tick,docks,1,0.628,0.649,,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,combat_tick,hordes300,1,3.225,3.902,,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,combat_tick,ramp,1,0.66,0.943,,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,combat_tick,frc,1,0.73,1.137,,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,lockstep_overhead,contact,1,0.016,0.088,,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,plumbing,movement_open:profile,1,,,1.4325,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,plumbing,movement_dense:profile,1,,,1.4616,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,plumbing,combat_contact:profile,1,,,0.3913,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,plumbing,combat_skirmish3v3:profile,1,,,0.5752,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,plumbing,combat_open:profile,1,,,0.5934,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,plumbing,skirmish_match:profile,1,,,0.2158,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,plumbing,large_196:profile,1,,,1.8857,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,plumbing,combat_dense:profile,1,,,0.6018,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,plumbing,combat_hordes300:profile,1,,,2.1003,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,plumbing,team_match:profile,1,,,0.9221,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,plumbing,team_match_pump:profile,1,,,0.9244,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,plumbing,team_match_fog:profile,1,,,0.748,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,team_tick,team_match:profile,1,2.709,,1.2153,P1,1.29,log sha256:20caf2f48043
+2026-12-04,54aa6878,p25-bots-fight-back,dev,step,team_match:profile,1,2.244,,1.0857,P1,1.29,log sha256:20caf2f48043
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,movement_tick,open,1,0.882,1.098,,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,movement_tick,dense,1,0.872,1.6,,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,combat_tick,open,1,1.888,2.308,,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,combat_tick,dense,1,1.93,2.424,,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,combat_tick,contact,1,1.327,1.968,,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,combat_tick,skirmish3v3,1,1.466,1.652,,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,combat_tick,transports,1,1.361,1.539,,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,combat_tick,defences,1,0.903,1.205,,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,combat_tick,docks,1,0.634,0.658,,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,combat_tick,hordes300,1,3.256,3.896,,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,combat_tick,ramp,1,0.674,0.95,,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,combat_tick,frc,1,0.759,1.205,,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,lockstep_overhead,contact,1,0.016,0.087,,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,plumbing,movement_open:profile,1,,,1.4448,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,plumbing,movement_dense:profile,1,,,1.4697,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,plumbing,combat_contact:profile,1,,,0.3918,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,plumbing,combat_skirmish3v3:profile,1,,,0.5754,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,plumbing,combat_open:profile,1,,,0.5964,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,plumbing,skirmish_match:profile,1,,,0.215,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,plumbing,large_196:profile,1,,,1.8966,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,plumbing,combat_dense:profile,1,,,0.6049,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,plumbing,combat_hordes300:profile,1,,,2.1101,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,plumbing,team_match:profile,1,,,1.1209,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,plumbing,team_match_pump:profile,1,,,1.1237,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,plumbing,team_match_fog:profile,1,,,0.8535,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,team_tick,team_match:profile,1,3.087,,1.5219,P1,2.29,log sha256:458cb079e64d
+2026-12-05,e7ebb7a9,P25 Bots that fight back,dev,step,team_match:profile,1,2.449,,1.3691,P1,2.29,log sha256:458cb079e64d
 2026-12-04,3b62131e,auto 43956b54,dev,movement_tick,open,1,0.87,1.088,,P1,1.2,log sha256:c21ccbc935e8
 2026-12-04,3b62131e,auto 43956b54,dev,movement_tick,dense,1,0.866,1.579,,P1,1.2,log sha256:c21ccbc935e8
 2026-12-04,3b62131e,auto 43956b54,dev,combat_tick,open,1,1.878,2.305,,P1,1.2,log sha256:c21ccbc935e8

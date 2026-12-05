@@ -29,6 +29,8 @@ const FOG_PERSIST_TICKS: int = 150
 # Online a click on the last picture showing a unit runs input delay + 2 ticks after the sighting, plus one tick of slack.
 const FOG_ORDER_GRACE_TICKS: int = 7
 const NOT_VISIBLE: String = "Target not visible"
+# OpenRA Mobile.cs NearestMoveableCell searches 1 to 10 cells out.
+const BLOCKED_TARGET_RADIUS: int = 10
 var _navigation: RefCounted
 var _fog: Fog
 # Tests only: the full rebuild each tick costs a scan of every cell.
@@ -299,13 +301,13 @@ func _validate(command: Dictionary, due: bool = false) -> String:
 		var usable: Array = _commandable(live)
 		if usable.is_empty(): return "Unit cannot be commanded" if live.any(func(id: int) -> bool: return _entities[id].has("hole_id")) else "Unit is inside a transport"
 		live = usable
-	if command.type in ["move","ping"]: return _validate_target(command,due)
+	if command.type in ["move","ping"]: return _validate_target(command,due,live)
 	if command.type in ["stop","choose_faction"]: return ""
 	if command.type == "enter": return Containers.enter_error(self,command,live)
 	if command.type == "unload": return Containers.unload_error(self,command)
 	if command.type == "defence_attack": return Combat.defence_attack_error(self,command)
 	if command.type in ["attack","attack_move"]:
-		if command.type == "attack_move": return _validate_target(command,due)
+		if command.type == "attack_move": return _validate_target(command,due,live)
 		if _armed(live).is_empty(): return "Attack requires armed units"
 		var outcome: String = order_visibility(command.player,command.target_id)
 		if outcome == "hidden" and team_of(command.player) > 0: return NOT_VISIBLE
@@ -326,7 +328,7 @@ func _validate(command: Dictionary, due: bool = false) -> String:
 		if not _buildings.has(command.building_id): return "Missing producer"
 		var producer: Dictionary = _buildings[command.building_id]
 		if producer.owner != command.player or not Registry.can_rally(producer.kind): return "Invalid owned producer"
-		return _validate_target(command,due)
+		return _validate_target(command,due,live)
 	if command.type in ["produce","cancel_production"]:
 		if not _buildings.has(command.building_id): return "Missing producer"
 		var building: Dictionary = _buildings[command.building_id]
@@ -361,17 +363,44 @@ func _setup_error(command: Dictionary) -> String:
 	if not command.has("faction") or typeof(command.faction) != TYPE_STRING or Registry.faction(command.faction).is_empty(): return "Unknown faction"
 	return "Faction already chosen" if chosen or _match == null or _match.status != "setup" else ""
 
-func _validate_target(command: Dictionary, due: bool) -> String:
+func _validate_target(command: Dictionary, due: bool, ids: Array) -> String:
 	if not command.target is Array or command.target.size() != 2: return "Expected two target coordinates"
 	for coordinate: Variant in command.target:
 		if typeof(coordinate) != TYPE_INT and typeof(coordinate) != TYPE_FLOAT: return "Target coordinates must be numbers"
 		if not is_finite(float(coordinate)): return "Target coordinates must be finite"
 	var target := Vector2(command.target[0],command.target[1])
 	if not _in_bounds(target): return "Target outside map"
-	if not due and command.has("entity_ids"):
-		for id: Variant in command.entity_ids:
-			if _entities.has(id) and not Registry.air_kinds.has(_entities[id].kind) and not _navigation.is_walkable(target): return "Target must be walkable and within map"
+	if not due and not ids.is_empty() and not _navigation.is_walkable(target) and _has_ground_unit(ids) and _snap_cell(command.target,ids) == null:
+		return "Target must be walkable and within map"
 	return ""
+
+func _has_ground_unit(ids: Array) -> bool:
+	return ids.any(func(id: Variant) -> bool: return _entities.has(id) and not Registry.air_kinds.has(_entities[id].kind))
+
+func _snap_target(command: Dictionary, members: Array[Dictionary]) -> void:
+	if _navigation.is_walkable(Vector2(command.target[0],command.target[1])): return
+	var ids: Array = members.map(func(unit: Dictionary) -> int: return unit.id)
+	var cell: Variant = _snap_cell(command.target,ids)
+	if cell != null: command.target = [cell.x + 0.5,cell.y + 0.5]
+
+# Nearest free cell the ordered ground units can walk to: the component most of them stand in, ties to the lowest unit id.
+func _snap_cell(target: Array, ids: Array) -> Variant:
+	var ground: Array = ids.filter(func(id: Variant) -> bool: return _entities.has(id) and not Registry.air_kinds.has(_entities[id].kind))
+	ground.sort()
+	var component_of: Dictionary = {}
+	var counts: Dictionary = {}
+	for id: int in ground:
+		var component: int = _navigation.component_at(Vector2(_entities[id].position[0],_entities[id].position[1]))
+		if component < 0: continue
+		component_of[id] = component
+		counts[component] = counts.get(component,0) + 1
+	if counts.is_empty(): return null
+	var most: int = counts.values().max()
+	var chosen: int = component_of.values().filter(func(component: int) -> bool: return counts[component] == most)[0]
+	var sum := Vector2i.ZERO
+	for id: int in component_of:
+		if component_of[id] == chosen: sum += _cell(_entities[id].position)
+	return _navigation.nearest_open_cell(_cell(target),BLOCKED_TARGET_RADIUS,chosen,sum,counts[chosen])
 
 func _live_ids(player: int, ids: Array) -> Variant:
 	var live: Array = []
@@ -520,6 +549,7 @@ func _apply_orders() -> void:
 				_stop_unit(unit)
 				_set_intent(unit,"attack",command.target_id)
 			continue
+		if command.type in ["move","attack_move"]: _snap_target(command,members)
 		if command.has("group_speed"): _cap_group(members)
 		_assign_move(members, command.target)
 		var attack_move: bool = command.type == "attack_move"

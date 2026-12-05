@@ -1943,6 +1943,7 @@ War Room round `licensed-audio`; the picks in use are wired in `tools/audio/lice
 - A bot's chase lets go by PurpleWave's rule: a unit does not follow a fleeing target into the range of a threat that is not already hitting it, and holds at its own range instead (`Combat.scala`, PurpleWave 88c1056aa). Zero Hour's guard leash is not added unless the owner's match still shows long chases.
 - While infantry is most of what a bot has seen, two of every three barracks and line-factory picks are anti-infantry; the heavy factory keeps its turn. Zero-K, NullBot and PurpleWave all keep such a hedge.
 - Engine comparison: bot engines report, 2026-12-01 (private).
+- Review answers (user, 2026-12-04): a hurt wave finds who hit it by the `combat.target_id` of enemies it sees, defences ranked first, with weapon reach as the fallback (PurpleWave's way; most reference bots read an engine attacker record, left out to keep the simulation state unchanged). The let-go rule also covers units sent by `_defend`. The mix shift is checked on launched wave rosters first; waves take anti-infantry first only if the shift does not show there.
 
 ## P27 answers (user, 2026-12-01)
 

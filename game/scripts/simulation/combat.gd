@@ -135,6 +135,7 @@ static func plan(sim: Simulation, unit_ids: Array[int]) -> void:
 				combat.target_id = null
 				combat.repath_tick = sim._tick + UNREACHABLE_BACKOFF_TICKS
 				_end_chase(sim, unit)
+				Salvage.resume_trip(sim, unit)
 		if mode == "guard" and combat.has("crate"): Salvage.plan_guard(sim, unit)
 		if mode != "attack_move": continue
 		var moving: bool = unit.status == "moving" or unit.status == "path_pending"

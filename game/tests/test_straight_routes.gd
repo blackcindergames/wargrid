@@ -175,9 +175,9 @@ func test_unchanged_results(runner) -> bool:
 	var closed: Array[Vector2i] = [Vector2i(10, 10)]
 	var sim = Simulation.new(closed, Vector2i(16, 16))
 	var id: int = sim.spawn(1, Vector2(2.5, 2.5), INFANTRY)
-	var answer: Dictionary = sim.issue_command({"tick": sim.tick(), "player": 1, "sequence": 0, "type": "move", "entity_ids": [id], "target": [10.5, 10.5]})
+	var answer: Dictionary = sim.issue_command({"tick": sim.tick(), "player": 1, "sequence": 0, "type": "move", "entity_ids": [id], "target": [20.5, 10.5]})
 	sim.step()
-	runner.check(not answer.ok and _unit(sim).status == "idle" and _unit(sim).route == [], "SR5 a target inside a blocked cell is refused and leaves no route: %s" % [answer])
+	runner.check(not answer.ok and _unit(sim).status == "idle" and _unit(sim).route == [], "SR5 a target outside the map is refused and leaves no route: %s" % [answer])
 	return true
 
 func test_charge_is_astar_count(runner) -> bool:
