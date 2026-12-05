@@ -139,7 +139,7 @@ func _check_order(runner, terrain, server_log: ServerLog, cells: Array, side: in
 	drawn.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.index < b.index)
 	var indices: Array = drawn.map(func(item: Dictionary) -> int: return item.index)
 	runner.check(indices == range(drawn.size()), "TB2 %s: ground 0 then band i at 1 + i, got %s" % [label, indices])
-	runner.check(drawn[0].points.size() == side * side * 4, "TB2 %s: the ground draws first" % label)
+	runner.check(drawn[0].points.size() == side * side * 4 + 8, "TB2 %s: the ground and its two edge faces draw first" % label)
 	var points := PackedVector2Array()
 	var colors := PackedColorArray()
 	for item: Dictionary in drawn.slice(1):

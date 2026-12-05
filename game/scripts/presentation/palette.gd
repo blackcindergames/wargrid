@@ -29,6 +29,10 @@ const DEFAULT_BIOME := 1
 const HEALTH_GREEN := Color("5cc85a")
 const HEALTH_YELLOW := Color("e0d060")
 const HEALTH_RED := Color("d8453a")
+# Map edge B on the dark canvas (user, 2026-11-17): the lit south-west face, the shaded south-east face, past the edge.
+const EDGE_LIT := Color("425463")
+const EDGE_SHADED := Color("2e3b45")
+const CANVAS := Color("08090a")
 
 # Base and bright slot per bot: red and orange in each set.
 const BOT_SLOTS: Array = [[1, 1], [6, 4]]

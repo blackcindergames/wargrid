@@ -191,6 +191,7 @@ func _ready() -> void:
 
 func _enter_tree() -> void:
 	ViewCaps.apply(get_tree().root)
+	RenderingServer.set_default_clear_color(Palette.CANVAS)
 
 func _exit_tree() -> void:
 	mouse_pan.drop()
@@ -199,6 +200,7 @@ func _exit_tree() -> void:
 	driver.stop()
 	driver.detach()
 	ViewCaps.release(get_tree().root)
+	RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color"))
 
 func _add_playtest() -> void:
 	_playtest = PlaytestOverlay.new()
@@ -677,7 +679,7 @@ func _show(state: Dictionary, fresh: bool = true) -> void:
 		if not orders._placement_kind.is_empty(): orders._clear_placement()
 		hud.end_hover()
 		orders._selecting = false
-		_selection_box.hide()
+		orders.end_drag_box()
 	# A repaint leaves the note unshown, so a refusal's sound gets its fresh refresh next frame even while lockstep waits.
 	if fresh: _shown_note = _note()
 	_perf.set_counts(state.units.size(), state.get("buildings", []).size(), state.tick)
@@ -797,7 +799,7 @@ func fog_key(code: Key) -> bool:
 
 func _show_hint(payload: Dictionary) -> void:
 	var point: Variant = orders._hint_point(payload)
-	if point != null: _view.add_hint(point, shown_state.tick)
+	if point != null: _view.add_hint(point)
 
 # A batch passes `reshow` false and repaints once after it.
 func _submit(payload: Dictionary, reshow: bool = true) -> Dictionary:
@@ -863,7 +865,7 @@ func _restart_world() -> void:
 	_last_result_tick = -1
 	_last_result_sequence = -1
 	stepped_results.clear()
-	_selection_box.hide()
+	orders.end_drag_box()
 	_reset_camera()
 	var empty: Array[Vector2i] = []
 	_view.set_build_preview(empty, false)
