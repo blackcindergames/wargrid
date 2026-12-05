@@ -17,6 +17,8 @@ FLOORS: dict[str, int] = {
     "Ashfall 3,7": 10314,
     "Broken Crown 1v1": 7887,
     "Broken Crown 1v2": 7413,
+    "Flashpoint 1v1": 10136,
+    "Breakwater 1v1": 9162,
 }
 FACTIONS = ("usa", "china", "frc")
 
