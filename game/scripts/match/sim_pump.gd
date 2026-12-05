@@ -62,6 +62,7 @@ class Note:
 	var bot_lines: PackedStringArray = PackedStringArray()
 	var preview: Dictionary = {}
 	var starts: Dictionary = {}
+	var water: Array = []
 	var stats: Array[Dictionary] = []
 
 class Slot:
@@ -168,8 +169,19 @@ func start(with_digest: bool = false) -> Note:
 	var map: Dictionary = _sim.map_data()
 	if not map.is_empty():
 		for player: Dictionary in _current.view.players: note.starts[player.id] = MapData.start_cell(map, player.id)
+		note.water = water_cells(map)
 	if _mode == "worker": _spawn()
 	return note
+
+# The converter writes "~" for wet cells; the view map only says blocked.
+static func water_cells(map: Dictionary) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	var rows: Array = map.get("cells", [])
+	for y: int in rows.size():
+		var row: String = rows[y]
+		for x in row.length():
+			if row[x] == "~": cells.append(Vector2i(x, y))
+	return cells
 
 func _failed_start() -> Note:
 	_current.tick = _sim.tick()
