@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'Artillery looks: one silhouette per faction'
+intro: >-
+  Pick the body of each faction's artillery unit before the artillery package's first slice is built
+  (blocking, as P15's heavies were: 15-13, user, 2026-11-22; for this package user, 2026-12-05). The three
+  units follow Zero Hour's Tomahawk, Inferno Cannon and Rocket Buggy (one page:
+  docs/superpowers/specs/2026-12-05-artillery-minimum-range-one-page.md). They fire from 12 to 14 cells,
+  farther than anything today, so a player must tell them apart from tanks at a glance. Each picture shows
+  the option at the eight headings at zoom 2, then beside today's vehicles of its faction at one heading
+  (zoom 2, pointing right, the side view), then two of them among the faction's army at the zoom you choose
+  (Z; 1 is the game's default). Judge at True 100 % (View, then Fit 100, or Large). Every unit is in one
+  owner colour (O tries others), so the outline alone carries the role. Today (0) shows the faction's
+  vehicles without artillery. Drawn in the picked map-art look as the heavies round was, boxes and cylinders
+  only: a raised barrel or rail is a staircase of short boxes. The measurement table checks one-cell reach,
+  paint order at eight headings and owner colour. Heights: the art rule's one height (3.0) is for tanks; most
+  options stand taller (2.0 to 5.9, in the table), as Zero Hour's Inferno Cannon is half again a tank's
+  height. Say in a note if artillery should stay at 3.0. A neutral answer records no winner, and the build
+  waits for your note. Not asked here: the display names (one page, question 1). Decided for you
+  (reversible): wheels are one dark band per side, as the Scout Car's; missile noses and rocket tips use the
+  existing cream colour, no new colour; the stood-up missile (USA A) does not turn, the others' launchers
+  turn like turrets; the FRC driver's block sits in the middle of the buggy, as an off-centre block broke the
+  paint order. The game is not changed by this round. Source:
+  docs/images/artillery-looks/source/artillery.html and artillery-shapes.js.
+advisory: false
+steps: [usa, china, frc]
+render:
+  page: docs/images/artillery-looks/source/artillery.html
+  w: 1280
+  h: 720
+  hash: pic={state}
+  pass: {ground: ground, zoom: zoom, owner: owner}
+controls:
+  zoom: ['1', '0.5', '2']
+  ground: true
+  owner: true
+  fit: true
+  cvd: true

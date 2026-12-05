@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Which body makes the FRC artillery unit?
+look: In the group at zoom 1, find the two rocket buggies; tell them from the Armed Pickups. Then try zoom 0.5.
+why: >-
+  Zero Hour's Rocket Buggy is small and low, smaller than its own light tank (13 x 9, 7.5 tall,
+  `glavehicle.ini:484-488`; Scorpion 14 x 9, 10.5 tall, `:255-258`), fast, and fires a six-rocket clip
+  from a rack that turns (`glavehicle.ini:424`). So all three are a low four-wheeled buggy, shorter than the
+  Armed Pickup, with the rack pushed off-centre as FRC's rule asks: A a rocket pod on the back, B a rack
+  high on a post, C a rack raised at an angle. Rocket tips are cream. The Armed Pickup, the nearest look,
+  has an off-centre cab and a small gun on a post.
+rec: C
+recWhy: >-
+  The angled rack reads as a launcher pointing up, the cue the recommended USA and China options share,
+  and stays low as Zero Hour's buggy is (3.7). B's raised rack is the most visible at zoom 0.5 but reads
+  as a box on a stick, close to the Armed Pickup's gun on a post. A is the truest to a small buggy and
+  the weakest at a glance: a low box with cream dots. FRC's options read weakest of the three factions,
+  because the unit is small.
+neutral: None of these
+ref:
+  label: 'Today: FRC vehicles, picked map-art look'
+  render: {state: frc-today}
+options:
+  A:
+    name: Rocket pod on the back
+    notes: A closed pod with four cream rocket tips, set back and off-centre; 2.0 tall.
+    render: {state: frc-a}
+  B:
+    name: Rocket rack on a post
+    notes: A tilted rack with cream tips high on a post above the buggy; 4.3 tall.
+    render: {state: frc-b}
+  C:
+    name: Rack raised at an angle
+    notes: A wide rack rising towards the front from the bed, cream tips along its top; 3.7 tall.
+    render: {state: frc-c}

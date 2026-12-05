@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wargrid artillery looks</title>
+<link rel="stylesheet" href="../../hud-v5/source/hud.css">
+<style>
+body{margin:0;background:#08090a;overflow:hidden}
+#err{position:fixed;left:0;right:0;top:0;z-index:9;background:#b3261e;color:#fff;font:600 14px ui-monospace,Menlo,monospace;padding:8px 14px;white-space:pre-wrap}
+#err:empty{display:none}
+#stage{position:relative;width:1280px;height:720px;overflow:hidden;transform-origin:0 0}
+#stage canvas{position:absolute;left:0;top:0}
+.lab{position:absolute;font:600 12px/1.2 "Public Sans",Arial,sans-serif;color:#dfe7ec;background:rgba(8,9,10,.72);padding:3px 7px;letter-spacing:.02em;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="err"></div>
+<div id="stage"><canvas id="c" width="1280" height="720"></canvas></div>
+<script>
+addEventListener('error', (e) => { document.getElementById('err').textContent += e.message + '\n'; });
+</script>
+<script src="../../map-art/source/draw.js"></script>
+<script src="../../map-art/source/heavies.js"></script>
+<script src="artillery-shapes.js"></script>
+<script>
+'use strict';
+// Draws the artillery silhouette round (warroom/rounds/artillery-looks): #pic=<faction>-<a|b|c|today>&ground=sand|dark&zoom=0.5|1|2&owner=drawn|1..8[&scale=2].
+// The picked map-art shapes are read synchronously so a headless screenshot sees a finished frame.
+const PICKED = (() => { const x = new XMLHttpRequest(); x.open('GET', '../../map-art/shapes-picked.json', false); x.send(); return JSON.parse(x.responseText); })();
+const LINE = {}; PICKED.shapes.forEach((s) => { LINE[s.id] = s; });
+const A = window.ARTILLERY, H = window.HEAVIES, P = new URLSearchParams(location.hash.slice(1));
+const state = P.get('pic') || 'usa-a', dark = P.get('ground') === 'dark', groupZoom = +(P.get('zoom') || 1), scale = +(P.get('scale') || 1);
+const OWNERS = PICKED.palette.owner_base, OWNER = OWNERS[(+P.get('owner') || 1) - 1] || OWNERS[0];
+const GROUND = dark ? '#7b7566' : '#a88e5c';
+
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16));
+const toHex = (a) => '#' + a.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const shade = (h, k) => toHex(hex(h).map((v) => v * k));
+// Slot colours of the picked look: owner top, darkened owner, picked sides, machine, smoke, owner, skin.
+const SLOTS = [OWNER, shade(OWNER, 0.75), PICKED.palette.side, PICKED.palette.side_dark, '#8098a5', '#2a2c2e', OWNER, '#d8c8ae'];
+
+// The heavies are the P15 picks the game draws (15-13): china A, usa B, frc turret-grows tier 0.
+const TODAY = {
+  usa: { tank: LINE.usa_tank, heavy: H.usa.B, light: LINE.usa_light_vehicle, rifle: LINE.usa_rifle_infantry,
+    lineup: [LINE.usa_light_vehicle, LINE.usa_tank, H.usa.B, LINE.usa_builder, LINE.usa_defence], names: ['Scout Car', 'Battle Tank', 'Heavy Tank', 'Bulldozer', 'Missile Battery'] },
+  china: { tank: LINE.china_tank, heavy: H.china.A, light: LINE.china_light_vehicle, rifle: LINE.china_rifle_infantry,
+    lineup: [LINE.china_light_vehicle, LINE.china_tank, H.china.A, LINE.china_collector, LINE.china_defence], names: ['Medium Tank', 'Rotary Gun Tank', 'Twin-Gun Tank', 'Supply Truck', 'Rotary Gun Tower'] },
+  frc: { tank: LINE.frc_tank, heavy: H.frc.A[0], light: LINE.frc_light_vehicle, rifle: LINE.frc_rifle_infantry,
+    lineup: [LINE.frc_light_vehicle, LINE.frc_tank, H.frc.A[0], LINE.frc_rocket_infantry, LINE.frc_defence], names: ['Armed Pickup', 'Light Tank', 'Scrap Tank', 'Rocket Fighter', 'Tunnel Hub'] },
+};
+
+const [faction, letter] = state.split('-');
+if (!TODAY[faction] || !(letter === 'today' || A[faction][letter.toUpperCase()])) throw new Error('unknown state ' + state);
+const T = TODAY[faction], ART = letter === 'today' ? null : A[faction][letter.toUpperCase()];
+
+const cv = document.getElementById('c'), stage = document.getElementById('stage');
+cv.width = 1280 * scale; cv.height = 720 * scale; cv.style.width = '1280px'; cv.style.height = '720px';
+stage.style.transform = `scale(${scale})`;
+const g = cv.getContext('2d'); g.scale(scale, scale);
+
+function label(text, x, y) { const d = document.createElement('div'); d.className = 'lab'; d.textContent = text; d.style.left = x + 'px'; d.style.top = y + 'px'; stage.appendChild(d); }
+
+// Ground cells with a slight per-cell shade, clipped to a band.
+function ground(y0, y1, zoom, ox, oy) {
+  g.save(); g.beginPath(); g.rect(0, y0, 1280, y1 - y0); g.clip();
+  g.fillStyle = GROUND; g.fillRect(0, y0, 1280, y1 - y0);
+  const span = Math.ceil(1280 / (32 * zoom)) + 4;
+  for (let cx = -span; cx < span; cx++) for (let cy = -span; cy < span; cy++) {
+    const x = ox + 32 * (cx - cy) * zoom, y = oy + 16 * (cx + cy) * zoom;
+    if (x < -64 * zoom || x > 1280 + 64 * zoom || y < y0 - 32 * zoom || y > y1 + 32 * zoom) continue;
+    const n = (Math.imul(cx * 73856093 ^ cy * 19349663, 2654435761) >>> 0) % 7;
+    g.fillStyle = shade(GROUND, 0.97 + n * 0.01);
+    g.beginPath(); g.moveTo(x, y - 16 * zoom); g.lineTo(x + 32 * zoom, y); g.lineTo(x, y + 16 * zoom); g.lineTo(x - 32 * zoom, y); g.closePath(); g.fill();
+  }
+  g.restore();
+  g.fillStyle = '#08090a'; g.fillRect(0, y1, 1280, 2);
+}
+
+const draw = (shape, x, y, zoom, heading, turret) => drawShape(g, shape, { x, y, zoom, heading, turret, slots: SLOTS, shadow: true });
+// Pointing right on screen: the side view, where a raised barrel or rail shows its slope.
+const SIDE = -Math.PI / 4;
+
+function headingsRow(shape, name, top, h) {
+  ground(top, top + h, 2, 640, 0);
+  label(name + ' · eight headings at zoom 2', 12, top + 6);
+  for (let k = 0; k < 8; k++) draw(shape, 108 + k * 150, top + h * 0.64, 2, (k * Math.PI) / 4, (k * Math.PI) / 4);
+}
+
+function lineupRow(top, h) {
+  ground(top, top + h, 2, 640, 0);
+  const items = (ART ? [ART] : []).concat(T.lineup), names = (ART ? ['Artillery ' + letter.toUpperCase()] : []).concat(T.names);
+  const step = 1280 / items.length;
+  items.forEach((s, i) => {
+    const x = step * (i + 0.5);
+    draw(s, x, top + h * 0.66, 2, SIDE, SIDE);
+    label(names[i], x - 4 * names[i].length - 7, top + 6);
+  });
+}
+
+// A small army at the group zoom: the artillery behind its faction's line units, turrets not all aligned.
+function group(top) {
+  const z = groupZoom, ox = 640 - 32 * z * 0.5, oy = top + 18 + (720 - top) / 2 - 16 * z * 9.5;
+  ground(top, 720, z, ox, oy);
+  label('In a group at zoom ' + z + (ART ? ' · two artillery units, one at the back left, one at the back right' : ' · today, no artillery'), 12, top + 8);
+  const items = [];
+  const at = (shape, cx, cy, h, t) => items.push({ shape, cx, cy, h, t: t == null ? h : t });
+  if (ART) [[1.6, 2.2, 0.6, 0.6], [7.2, 0.8, SIDE, SIDE]].forEach(([cx, cy, h, t]) => at(ART, cx, cy, h, t));
+  at(T.heavy, 4, 4, 0.6);
+  [[2.6, 6.4], [7.4, 3.6], [6.2, 6]].forEach(([cx, cy], i) => at(T.tank, cx, cy, 0.6, 0.6 + i * 0.5));
+  [[2.4, 4.4], [4.4, 2.2]].forEach(([cx, cy]) => at(T.light, cx, cy, 0.7));
+  [[5, 7], [5.4, 7.3], [5.8, 6.9], [9, 2.6], [9.3, 3]].forEach(([cx, cy]) => at(T.rifle, cx, cy, 0.6));
+  items.sort((a, b) => a.cx + a.cy - (b.cx + b.cy));
+  for (const it of items) draw(it.shape, ox + 32 * (it.cx - it.cy) * z, oy + 16 * (it.cx + it.cy) * z, z, it.h, it.t);
+}
+
+// ---- Numbers ----
+const topOf = (s) => Math.max(...s.parts.flatMap((p) => p.prims.map((q) => q.offset[2] + q.size[2])));
+function reach(s) {
+  let hull = 0, tur = 0;
+  for (let b = 0; b < 64; b++) {
+    const a = (b * Math.PI * 2) / 64;
+    s.parts.forEach((p) => projectShape({ ...s, parts: [p] }, { heading: a, turret: a, detail: 0 }).forEach((t) => t.pts.forEach((q) => {
+      const gy = (q[1] + q[2]) / 16, gx = q[0] / 32, r = Math.hypot((gx + gy) / 2, (gy - gx) / 2);
+      if (p.angle === 'turret') tur = Math.max(tur, r); else hull = Math.max(hull, r);
+    })));
+  }
+  return [hull, tur];
+}
+// As the game's SA5 (test_shape_audit.gd _owner_share): owner pixels over drawn pixels, mean of eight headings, lower of detail 0 and 2.
+function ownerShare(s) {
+  return Math.min(...[0, 2].map((detail) => {
+    let sum = 0;
+    for (let k = 0; k < 8; k++) {
+      const tris = [];
+      s.parts.forEach((p, i) => projectShape({ ...s, parts: [p] }, { heading: (k * Math.PI) / 4, detail }).forEach((t) => tris.push({ part: i, slot: t.slot, p: t.pts, d: t.pts.map((q) => (q[1] + q[2]) / 16) })));
+      const r = auditRaster(tris, s.parts.length); sum += r.owner / Math.max(r.drawn, 1);
+    }
+    return sum / 8;
+  }));
+}
+function measure() {
+  if (!ART) return [['Today: no artillery', '–']];
+  const [hull, tur] = reach(ART), a = auditUnit(ART), share = ownerShare(ART), order = !a.issues.some((i) => /paint|hidden/.test(i));
+  return [
+    ['Hull reach (one cell: ≤ 0.5)', hull.toFixed(2), hull <= 0.501],
+    ['Turret reach (≤ 0.75)', ART.has_turret ? tur.toFixed(2) : 'no turret', tur <= 0.751],
+    ['Paint order, 8 headings', order ? 'clean' : 'wrong', order],
+    ['Height (tanks 3.0, infantry 4.5)', topOf(ART).toFixed(2)],
+    ['Owner colour (tanks’ floor 28 %)', (share * 100).toFixed(1) + ' %', share >= 0.28],
+    ['Triangles at zoom 1 (line tank ' + countTriangles(T.tank, 1) + ')', String(countTriangles(ART, 1))],
+  ];
+}
+
+const rowH = 128;
+headingsRow(ART || T.tank, ART ? 'Artillery ' + letter.toUpperCase() + ': ' + ART.name : 'Today: ' + T.names[1], 0, rowH);
+lineupRow(rowH + 2, rowH);
+group(2 * rowH + 4);
+const post = () => { if (parent !== window) parent.postMessage({ type: 'wr:measure', rows: measure() }, location.origin); };
+post();
+addEventListener('message', (e) => { if (e.origin === location.origin && e.source === parent && e.data?.type === 'wr:ask-measure') post(); });
+</script>
+</body>
+</html>

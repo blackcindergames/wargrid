@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Which body makes the China artillery unit?
+look: In the group at zoom 1, find the two guns among the tanks, then try zoom 0.5. Which reads as artillery fastest?
+why: >-
+  Zero Hour's Inferno Cannon has the Crusader's footprint but half again a tank's height (15 x 10, 15
+  tall, `chinavehicle.ini:1393-1397`; Battlemaster 13 x 9, 10 tall, `:182-184`), on tracks, with a
+  turret that raises the gun to 45 degrees (`chinavehicle.ini:1336-1339`). All three keep the hull both
+  China tanks share, so the gun carries the role: A an open gun steeply raised between two shields, B a
+  long gun raised from a stepped turret, C a short thick mortar tube, steepest of the three. None is a
+  copy of the Inferno Cannon's model.
+rec: B
+recWhy: >-
+  The long raised gun reaches past the hull and climbs above every tank, so it reads as artillery side on
+  and in the group; it is China's stepped turret with a different gun, which keeps the family look. A is
+  the most unusual shape but its shields and gun are small at zoom 1. C is distinct only at zoom 2; at 1
+  its short tube looks like a turret top. All three lose their slope when the gun points at you.
+neutral: None of these
+ref:
+  label: 'Today: China vehicles, picked map-art look'
+  render: {state: china-today}
+options:
+  A:
+    name: Open gun behind shields
+    notes: No closed turret; a steep gun between two owner-colour shields on a low deck; 5.8 tall.
+    render: {state: china-a}
+  B:
+    name: Long gun raised
+    notes: A stepped turret with one long gun raised towards the front; 5.05 tall.
+    render: {state: china-b}
+  C:
+    name: Short thick mortar, steep
+    notes: A thick short tube rising steeply from a stepped base, dark bore on top; 5.35 tall.
+    render: {state: china-c}

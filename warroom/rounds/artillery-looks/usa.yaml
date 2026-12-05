@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Which body makes the USA artillery unit?
+look: In the group at zoom 1, find the two launchers among the tanks, then try zoom 0.5. Which reads as artillery fastest?
+why: >-
+  Zero Hour's Tomahawk is a truck with the Crusader's box (15 x 10, 10 tall: `americavehicle.ini:477-481`
+  against `:1583-1586`) and a turret that raises the missile to 70 degrees to fire
+  (`americavehicle.ini:385-388`). So all three keep USA's long, slim, symmetric hull inside one cell, on
+  wheels with the cab in front, and differ by how the missile shows. A stands it up for good, a tall spike
+  nothing else in the army has; B is a closed box launcher, the lowest; C lays the missile on a rail
+  raised towards the front, as the Tomahawk looks while it lifts.
+rec: A
+recWhy: >-
+  The stood-up missile is the one shape that reads as artillery from every heading and at zoom 0.5: a
+  tall spike with a cream nose. Against it: it shows only 21 % owner colour (the tanks' floor is 28 %,
+  as its tall sides are slate) and it is the tallest unit in the game at 5.9. C reads well side on but
+  shrinks to a bump when it faces you; B reads as a supply truck.
+neutral: None of these
+ref:
+  label: 'Today: USA vehicles, picked map-art look'
+  render: {state: usa-today}
+options:
+  A:
+    name: Missile stood up
+    notes: A tall missile with a cream nose stands on the truck's bed; 5.9 tall, does not turn.
+    render: {state: usa-a}
+  B:
+    name: Box launcher
+    notes: A closed launcher box tilted up at the front, two cream missile noses; 2.8 tall.
+    render: {state: usa-b}
+  C:
+    name: Missile on a raised rail
+    notes: The missile on a rail rising towards the front, nose above the cab; 5.3 tall.
+    render: {state: usa-c}
