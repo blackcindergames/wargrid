@@ -12,6 +12,8 @@ const PAD: float = 8.0
 const GROUND := Color("2f352e")
 const CLIFF := Color("1f231e")
 const OFFLINE_FILL := Color("0c141a")
+# Lighter than the world's fog so the map's shape stays under it (HUD v5 mock-up, fogged ground #252a24).
+const FOG_BRIGHTNESS: float = 0.8
 # hud-v5-layout `ally`; the theme has no token for it yet.
 const ALLY_FLASH := Color("69ceaa")
 const OFFLINE: String = "RADAR OFFLINE"
@@ -69,6 +71,7 @@ func _init() -> void:
 	_fog = FogLayer.new()
 	_fog.show_behind_parent = false
 	_fog.visible = false
+	_fog.set_look(FOG_BRIGHTNESS, true)
 	add_child(_fog)
 	_dots = _layer("Dots", _draw_dots)
 	_overlay = _layer("Overlay", _draw_overlay)
@@ -175,7 +178,9 @@ func _set_reason(cause: String) -> void:
 	queue_redraw()
 
 # A lost Headquarters wins over low power: power alone cannot bring the radar back. FRC has no power, so never low.
+# A seat that is out while its team plays on watches through the team's radar.
 static func offline_reason(view: Dictionary, seat: int) -> String:
+	if is_out(view, seat): return ""
 	if not has_headquarters(view, seat): return HQ_LOST
 	for row: Dictionary in view.players:
 		if row.id == seat and row.get("power_demand", 0) > row.get("power_supply", 0): return LOW_POWER
@@ -185,6 +190,17 @@ static func has_headquarters(view: Dictionary, seat: int) -> bool:
 	for row: Dictionary in view.buildings:
 		if row.owner == seat and row.get("completed", true) and not row.has("rebuild") and not row.has("ghost") and Registry.kind(row.kind).get("slot", "") == "command_center": return true
 	return false
+
+# The simulation's own survival rule (simulation.gd _survives), while the match runs.
+static func is_out(view: Dictionary, seat: int) -> bool:
+	var match_state: Variant = view.get("match")
+	if not match_state is Dictionary or match_state.status != "ongoing": return false
+	for row: Dictionary in view.buildings:
+		if row.owner == seat and not row.has("ghost") and Registry.kind(row.kind).counts_for_victory: return false
+	return true
+
+static func fogged_ground() -> Color:
+	return Color(GROUND.r * FOG_BRIGHTNESS, GROUND.g * FOG_BRIGHTNESS, GROUND.b * FOG_BRIGHTNESS)
 
 static func side(owner_id: int, seat: int, teams: Dictionary) -> int:
 	if owner_id == seat: return OWN
