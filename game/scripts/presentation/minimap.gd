@@ -5,6 +5,7 @@ signal camera_requested(world: Vector2, glide: bool)
 const Palette = preload("res://scripts/presentation/palette.gd")
 const FogLayer = preload("res://scripts/presentation/fog_layer.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
+const Cues = preload("res://scripts/presentation/sound_cues.gd")
 
 const SLOT: float = 168.0
 const PAD: float = 8.0
@@ -240,32 +241,40 @@ func collect(events: Array[Dictionary], view: Dictionary, seat: int) -> void:
 	if events.is_empty() or not reason.is_empty(): return
 	var teams: Dictionary = teams_of(view)
 	for event: Dictionary in events:
-		if event.type == "shot": _hit(event.tick, event.target_id, event.get("target_building", {}), event.attacker_id, view, seat, teams)
+		if event.type == "shot": _hit(event.target_id, event.get("target_building", {}), event, view, seat, teams)
 		elif event.type == "impact":
-			for victim: Dictionary in event.victims: _hit(event.tick, victim.id, victim.get("building", {}), event.attacker_id, view, seat, teams)
+			for victim: Dictionary in event.victims: _hit(victim.id, victim.get("building", {}), event, view, seat, teams)
 
-func _hit(tick: int, id: int, building: Dictionary, attacker: int, view: Dictionary, seat: int, teams: Dictionary) -> void:
+# A travelling shot flashes at its `impact`, as the sound director's base alert does (sound_director.gd _shot).
+func _hit(id: int, building: Dictionary, event: Dictionary, view: Dictionary, seat: int, teams: Dictionary) -> void:
 	var victim: Array = _locate(id, building, view)
 	if victim.is_empty() or side(victim[0], seat, teams) == ENEMY: return
-	var shooter: Array = _locate(attacker, {}, view)
-	if not shooter.is_empty() and side(shooter[0], seat, teams) != ENEMY: return
 	var at: Vector2 = victim[1]
 	if _camera.has_point(map_point(at)): return
 	var bucket := Vector2i((at / BUCKET_CELLS).floor())
 	var key: int = (bucket.x << 16) | (bucket.y & 0xffff)
-	if tick - _flashed.get(key, -FLASH_TICKS) < FLASH_TICKS: return
-	_flashed[key] = tick
+	if event.tick - _flashed.get(key, -FLASH_TICKS) < FLASH_TICKS: return
+	var shooter: Array = _locate(event.attacker_id, {}, view)
+	if event.type == "shot" and Cues.travels("" if shooter.is_empty() else Cues.weapon_id(shooter[2], shooter[3]), event): return
+	if not shooter.is_empty() and side(shooter[0], seat, teams) != ENEMY: return
+	_flashed[key] = event.tick
 	flashes.append({"at": at, "ally": victim[0] != seat, "born": now_msec.call()})
 	_overlay.queue_redraw()
 
-# [owner, position] of a unit or building in the view, empty when the view does not hold it.
-static func _locate(id: int, building: Dictionary, view: Dictionary) -> Array:
-	if not building.is_empty(): return [building.owner, _centre(building)]
+# The view is published after the step, so a unit the step killed is only in the one shown before.
+func _locate(id: int, building: Dictionary, view: Dictionary) -> Array:
+	var found: Array = _find(id, building, view)
+	if found.is_empty() and not _view.is_empty() and not is_same(_view, view): found = _find(id, building, _view)
+	return found
+
+# [owner, position, kind, tier] of a unit or building in the view, empty when the view does not hold it.
+static func _find(id: int, building: Dictionary, view: Dictionary) -> Array:
+	if not building.is_empty(): return [building.owner, _centre(building), building.kind, 0]
 	var units: RefCounted = view.units
 	var i: int = units.index_of(id)
-	if i != -1: return [units.owner[i], Vector2(units.x[i], units.y[i])]
+	if i != -1: return [units.owner[i], Vector2(units.x[i], units.y[i]), units.kinds[units.kind[i]], units.tier[i]]
 	for row: Dictionary in view.buildings:
-		if row.id == id: return [row.owner, _centre(row)]
+		if row.id == id: return [row.owner, _centre(row), row.kind, 0]
 	return []
 
 static func _centre(row: Dictionary) -> Vector2:

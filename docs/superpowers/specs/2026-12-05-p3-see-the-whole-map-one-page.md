@@ -64,7 +64,8 @@ Layout test per state at 1280x720, 1280x800 and 1920x1080 (`test_hud.gd` pattern
 - Dot colours are the world's player colours (owned by the ally-bots lane; the minimap defines none), lifted toward white in 5 % steps only where a colour is under 3:1 on the minimap ground, as the layout reference does for panel edges (line 50); today's red and purple are 2.37 and 2.35 on `#2f352e`.
 - The look joins the day's advisory War Room round, with the question how often a teammate's flash fires in 3v3.
 - As built: the bottom-centre lines keep gate B's centre (`W / 2 - 12`) and lift over the moved panel, rather than re-centring between it and the slab, where a wide line would lift over the slab and meet the cell card. Ally discs are one textured rect each, so they batch; the flash ring is amber for own victims and the `ally` token for a teammate's, only for hits outside the view rectangle; unit dots 5 / 7 / 7 px as the mock-up, buildings 8 / 11 / 11 px, supply 4 px in `muted`.
-- `hud_select` draw calls, counted from the draw code, not measured: that row's world has no Headquarters, so the minimap draws offline: one rect batch (fill, frame, offline fill) and one per label font, about 3 over the baseline of 20. Online in a match: about 9 (frame, ground texture, fog, supply, remembered, ally, own, enemy, view rectangle) plus one per live flash.
+- `hud_select` draw calls: the row's world has an own Headquarters, so the minimap draws online there and the row's max draw calls include it (BH2 checks it is online). Not yet measured: the gate's rendered rerun records the count against the cap of 30. Estimated from the draw code: about 9 (frame, ground texture, fog, supply, remembered, ally, own, enemy, view rectangle) plus one per live flash.
+- A flash waits for a travelling shot's `impact`, as the sound director's base alert does; a unit the hit killed flashes from the view shown before the step.
 
 ## Out
 

@@ -12,6 +12,7 @@ const Palette = preload("res://scripts/presentation/palette.gd")
 const ViewRows = preload("res://scripts/simulation/view_rows.gd")
 const Iso = preload("res://scripts/presentation/isometric.gd")
 const PATH: String = "HUD/Hud/Minimap"
+const RIFLE: String = "usa_rifle_infantry"
 
 func cases() -> Array[Callable]:
 	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons]
@@ -125,8 +126,8 @@ func test_dots_follow_the_fogged_view(runner) -> bool:
 static func _view(units: Array, buildings: Array, players: Array = [{"id": 1, "team": 1}, {"id": 2, "team": 1}, {"id": 3, "team": 2}]) -> Dictionary:
 	return {"tick": 1, "map": {"size": [40, 40], "blocked_cells": []}, "players": players, "buildings": buildings, "sources": [], "units": ViewRows.from_units(units)}
 
-static func _unit(id: int, owner: int, at: Vector2, container: int = -1) -> Dictionary:
-	var row: Dictionary = {"id": id, "owner": owner, "kind": "usa_tank", "position": [at.x, at.y], "combat": {"tier": 0}}
+static func _unit(id: int, owner: int, at: Vector2, container: int = -1, kind: String = "usa_tank") -> Dictionary:
+	var row: Dictionary = {"id": id, "owner": owner, "kind": kind, "position": [at.x, at.y], "combat": {"tier": 0}}
 	if container != -1: row.container_id = container
 	return row
 
@@ -161,7 +162,8 @@ static func _events(list: Array) -> Array[Dictionary]:
 
 func test_flash_dedupe(runner) -> bool:
 	var minimap: Minimap = _standalone(runner)
-	var units: Array = [_unit(1, 1, Vector2(3, 3)), _unit(2, 1, Vector2(8, 8)), _unit(3, 1, Vector2(15, 3)), _unit(4, 2, Vector2(30, 30)), _unit(5, 3, Vector2(4, 4)), _unit(6, 3, Vector2(31, 31)), _unit(7, 1, Vector2(35, 5))]
+	# Riflemen: their shots hit at once; a tank's shell only hits at its impact.
+	var units: Array = [[1, 1, Vector2(3, 3)], [2, 1, Vector2(8, 8)], [3, 1, Vector2(15, 3)], [4, 2, Vector2(30, 30)], [5, 3, Vector2(4, 4)], [6, 3, Vector2(31, 31)], [7, 1, Vector2(35, 5)]].map(func(row: Array) -> Dictionary: return _unit(row[0], row[1], row[2], -1, RIFLE))
 	var view: Dictionary = _view(units, [_building(40, 1, "usa_command_center", Vector2i(36, 36))])
 	minimap.show_view(view, 1, false)
 	runner.check(minimap.reason == "", "MM4 fixture: the radar is online")
@@ -189,11 +191,37 @@ func test_flash_dedupe(runner) -> bool:
 	minimap.show_camera(Rect2(Vector2(0, 0), Vector2(1, 1)))
 	minimap.collect(_events([{"type": "impact", "tick": 700, "attacker_id": 5, "point": [21.0, 31.0], "victims": [{"id": 30, "building": building}]}]), view, 1)
 	runner.check(minimap.flashes.size() == 5 and minimap.flashes[4].at == Vector2(21, 31), "MM4 a building hit by a travelling shot flashes at its centre, got %s" % [minimap.flashes.back()])
-	minimap.now_msec = func() -> int: return minimap.flashes[4].born + Minimap.FLASH_MSEC
+	var faded: int = minimap.flashes[4].born + Minimap.FLASH_MSEC
+	minimap.now_msec = func() -> int: return faded
 	minimap._process(0.0)
 	runner.check(minimap.flashes.is_empty(), "MM4 a flash fades after %d ms" % Minimap.FLASH_MSEC)
+	_flash_waits_for_the_impact(runner, minimap)
+	_flash_for_a_unit_the_hit_killed(runner, minimap)
 	minimap.free()
 	return true
+
+# combat.gd _launch emits a `shot` when a shell leaves the barrel; the damage comes with the `impact`.
+func _flash_waits_for_the_impact(runner, minimap: Minimap) -> void:
+	var view: Dictionary = _view([_unit(1, 1, Vector2(3, 23)), _unit(2, 1, Vector2(23, 3)), _unit(5, 3, Vector2(4, 24))], [_building(40, 1, "usa_command_center", Vector2i(36, 36))])
+	minimap.show_view(view, 1, false)
+	var before: int = minimap.flashes.size()
+	minimap.collect(_events([_shot(800, 5, 1)]), view, 1)
+	runner.check(minimap.flashes.size() == before, "MM4 an enemy tank's shell does not flash when fired")
+	minimap.collect(_events([{"type": "impact", "tick": 830, "attacker_id": 5, "target_id": 1, "point": [3.0, 23.0], "victims": [{"id": 1, "damage": 1}]}]), view, 1)
+	runner.check(minimap.flashes.size() == before + 1 and minimap.flashes.back().at == Vector2(3, 23), "MM4 its impact on the own unit flashes, got %s" % [minimap.flashes])
+	minimap.collect(_events([{"type": "shot", "tick": 840, "attacker_id": 99, "target_id": 2, "splash": false, "impact": true}]), view, 1)
+	runner.check(minimap.flashes.size() == before + 1, "MM4 a hidden shooter's blast shot waits for its impact too")
+	minimap.collect(_events([{"type": "shot", "tick": 840, "attacker_id": 99, "target_id": 2, "splash": false, "impact": false}]), view, 1)
+	runner.check(minimap.flashes.size() == before + 2, "MM4 a hidden shooter's plain shot flashes at once")
+
+# The pump publishes the view after the step, so a unit the hit killed is only in the view shown before it.
+func _flash_for_a_unit_the_hit_killed(runner, minimap: Minimap) -> void:
+	var before_hit: Dictionary = _view([_unit(1, 1, Vector2(23, 23), -1, RIFLE), _unit(5, 3, Vector2(24, 24), -1, RIFLE)], [_building(40, 1, "usa_command_center", Vector2i(36, 36))])
+	minimap.show_view(before_hit, 1, false)
+	var after_hit: Dictionary = _view([_unit(5, 3, Vector2(24, 24), -1, RIFLE)], [_building(40, 1, "usa_command_center", Vector2i(36, 36))])
+	var count: int = minimap.flashes.size()
+	minimap.collect(_events([_shot(900, 5, 1)]), after_hit, 1)
+	runner.check(minimap.flashes.size() == count + 1 and minimap.flashes.back().at == Vector2(23, 23), "MM4 an own unit killed by the hit flashes where it stood, got %s" % [minimap.flashes])
 
 func test_click_round_trip(runner) -> bool:
 	var minimap: Minimap = _standalone(runner)

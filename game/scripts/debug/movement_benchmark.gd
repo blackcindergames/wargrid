@@ -519,6 +519,8 @@ func _finish_team() -> void:
 func _begin_hud() -> void:
 	_simulation = Workload.create("open")
 	_simulation.add_player(1, 10000)
+	# Without a Headquarters the minimap draws offline and the row would not count its online calls.
+	CombatWorkload._building(_simulation, "usa_command_center", Vector2i(58, 2))
 	_hud_ids.clear()
 	var rows: ViewRows = _simulation.view_state().units
 	for i in rows.size():

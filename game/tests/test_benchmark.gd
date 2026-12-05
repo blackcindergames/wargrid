@@ -514,6 +514,8 @@ func test_hud_layout_in_the_window(runner) -> bool:
 	runner.check(probe._view.drawn_selection_lines == 120 * 8, "BH2 the view drew 8 line points per selected unit, got %d" % probe._view.drawn_selection_lines)
 	runner.check(probe._sample_ticks > 0 and probe._hud_drawn_ticks > 0 and probe._hud_ids.size() == 120, "BH2 sampled ticks ran against a drawn frame")
 	runner.check(probe._simulation.view_state().match == null, "BH2 the match stays unstarted")
+	var minimap: Control = probe.get_node("HUD/Hud/Minimap")
+	runner.check(minimap.reason == "" and minimap.drawn_ids.size() > 0, "BH2 the minimap draws online, so the row counts its calls, got '%s'" % minimap.reason)
 	probe.set_physics_process(false)
 	probe._view.set_view(probe._simulation.view_state(), [] as Array[int])
 	await runner.process_frame

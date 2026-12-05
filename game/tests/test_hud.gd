@@ -2645,6 +2645,11 @@ func test_production_panel_layout(runner) -> bool:
 				runner.check(_after_next(main).is_visible_in_tree() and view.encloses(list) and list.position.x >= panel.end.x, "PL2 %s: AFTER NEXT beside the panel, inside the view, got %s" % [at, list])
 				runner.check(main.hud.blocks(list.get_center()), "PL2 %s: AFTER NEXT blocks the map under it" % at)
 				for other: Array in [["the slab", _rect(main, "HUD/Economy")], ["the strip", _rect(main, "HUD/Hud/TopStrip")], ["the minimap", _rect(main, "HUD/Hud/Minimap")]]: runner.check(not list.intersects(other[1]), "PL2 %s: AFTER NEXT clear of %s" % [at, other[0]])
+				# Short, so beside the panel only AFTER NEXT can lift it.
+				main.refuse("No", "")
+				await _frames(runner)
+				var line: Rect2 = _refusal_line(main).get_global_rect()
+				runner.check(_line_shown(main) and _after_next(main).is_visible_in_tree() and absf(line.end.y - _line_floor(main, line)) <= 0.5 and not line.intersects(list), "PL2 %s: a short refusal line sits 8 above AFTER NEXT where it overlaps it, else H - 8, got %s over %s" % [at, line, list])
 			_move(port, Vector2(size.x / 2.0, 200.0))
 			await _frames(runner)
 		runner.check(rally_tops.size() == 2 and is_equal_approx(rally_tops[0], rally_tops[1]), "PL3 the one-entry rally line sits on the idle footer's line at %s, got %s" % [size, rally_tops])
@@ -4430,10 +4435,11 @@ static func _line_text(main) -> String:
 # hud-v5-layout "Refusal line": H - 8, or 8 above the highest bottom panel the line overlaps sideways.
 static func _line_floor(main, rect: Rect2) -> float:
 	var floor_y: float = main.get_viewport().get_visible_rect().end.y - 8.0
-	for path: String in ["HUD/Hud/SelectionPanel", "HUD/Economy", "HUD/Hud/Minimap"]:
-		var panel: Control = main.get_node(path)
+	for path: String in ["HUD/Hud/SelectionPanel", "HUD/Hud/AfterNext", "HUD/Economy", "HUD/Hud/CellCard", "HUD/Hud/PingChip", "HUD/Hud/Minimap"]:
+		var panel: Control = main.get_node_or_null(path)
+		if panel == null or not panel.is_visible_in_tree(): continue
 		var at: Rect2 = panel.get_global_rect()
-		if panel.is_visible_in_tree() and at.position.x < rect.end.x and at.end.x > rect.position.x: floor_y = minf(floor_y, at.position.y - 8.0)
+		if at.position.x < rect.end.x and at.end.x > rect.position.x: floor_y = minf(floor_y, at.position.y - 8.0)
 	return floor_y
 
 func test_refusal_line_place(runner) -> bool:
