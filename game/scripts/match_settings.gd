@@ -4,7 +4,8 @@ const MapData = preload("res://scripts/simulation/map_data.gd")
 const StartSpots = preload("res://scripts/simulation/start_spots.gd")
 const Factions = preload("res://scripts/simulation/definitions/factions.gd")
 
-const PLAY_MAPS := {"dry_wells": "Dry Wells", "broken_crown": "Broken Crown", "ashfall": "Ashfall", "flashpoint": "Flashpoint", "breakwater": "Breakwater"}
+# Listed smallest first (start count, then area): the launcher shows this order and defaults to the first.
+const PLAY_MAPS := {"dry_wells": "Dry Wells", "broken_crown": "Broken Crown", "breakwater": "Breakwater", "flashpoint": "Flashpoint", "ashfall": "Ashfall"}
 const TEST_MAP := "skirmish"
 const NOT_IN_BUILD := "The host's map is not in your build"
 const BAD_BOTS := "The host's bot setup is not valid"
