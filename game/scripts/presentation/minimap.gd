@@ -191,13 +191,12 @@ static func has_headquarters(view: Dictionary, seat: int) -> bool:
 		if row.owner == seat and row.get("completed", true) and not row.has("rebuild") and not row.has("ghost") and Registry.kind(row.kind).get("slot", "") == "command_center": return true
 	return false
 
-# The simulation's own survival rule (simulation.gd _survives), while the match runs.
 static func is_out(view: Dictionary, seat: int) -> bool:
 	var match_state: Variant = view.get("match")
 	if not match_state is Dictionary or match_state.status != "ongoing": return false
-	for row: Dictionary in view.buildings:
-		if row.owner == seat and not row.has("ghost") and Registry.kind(row.kind).counts_for_victory: return false
-	return true
+	for row: Dictionary in view.players:
+		if row.id == seat: return not row.get("alive", true)
+	return false
 
 static func fogged_ground() -> Color:
 	return _fogged(GROUND)
@@ -375,8 +374,12 @@ static func _source_centre(source: Dictionary) -> Vector2:
 func _remembered(row: Dictionary) -> void:
 	drawn_ids.append(row.id)
 	var at: Vector2 = map_point(_centre(row))
-	_diamond(at, BUILDING_DIAMOND, owner_colour(row.owner).lerp(GROUND, 0.4))
-	_diamond(at, BUILDING_DIAMOND - 4.0, GROUND)
+	var colours: Array[Color] = remembered_colours(owner_colour(row.owner))
+	_diamond(at, BUILDING_DIAMOND, colours[0])
+	_diamond(at, BUILDING_DIAMOND - 4.0, colours[1])
+
+static func remembered_colours(colour: Color) -> Array[Color]:
+	return [colour.lerp(GROUND, 0.4), fogged_ground()]
 
 func _mark(who: int, at: Vector2, colour: Color, building: bool) -> void:
 	match who:
