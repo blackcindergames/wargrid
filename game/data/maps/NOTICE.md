@@ -9,7 +9,7 @@
   - Broken Crown: `Zero Hour/Maps/official/Fallen Empire/Fallen Empire.map`
   - Flashpoint: `Zero Hour/Maps/official/Defcon6/Defcon6.map`, converted 2026-12-05
   - Breakwater: `Zero Hour/Maps/official/Tournament Island/Tournament Island.map`, converted 2026-12-05
-- Conversion dates of the first three: first committed 2026-11-05 (Ashfall) and 2026-11-07 (Dry Wells, Broken Crown). Their map files keep their earlier notice strings, since editing a map file changes its hash.
+- Conversion dates of the first three: first committed 2026-11-05 (Ashfall) and 2026-11-07 (Dry Wells, Broken Crown), last regenerated 2026-12-01 (heavy factory slot). Their map files keep their earlier notice strings, since editing a map file changes its hash.
 - EA's release sentence, from that repository's `LICENSE.md`: "Electronic Arts Inc. has released the contents of this repository (https://github.com/ElectronicArts/CnC_Modding_Support) under the GPL V3 license below, with additional terms at the bottom."
 - License: GNU GPL v3, with the additional terms below, as released by Electronic Arts in that repository's `LICENSE.md`.
 

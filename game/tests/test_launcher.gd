@@ -3203,10 +3203,24 @@ func test_preview_draws_water(runner) -> bool:
 	var runs: int = 0
 	var pattern := RegEx.create_from_string("~+")
 	for row: String in data.cells: runs += pattern.search_all(row).size()
-	var water: Dictionary = preview.water_triangles()
-	runner.check(runs > 0 and water.points.size() == runs * 4 and water.indices.size() == runs * 6, "MP1 one quad per row run of water, got %d points for %d runs" % [water.points.size(), runs])
+	var triangles := TriangleLog.new()
+	preview.server = triangles
+	runner.root.add_child(preview)
+	await runner.process_frame
+	var water: Dictionary = triangles.drawn.get(preview.get_canvas_item(), {"points": PackedVector2Array(), "indices": PackedInt32Array(), "colors": PackedColorArray()})
+	runner.check(runs > 0 and water.points.size() == runs * 4 and water.indices.size() == runs * 6, "MP1 the drawn preview has one quad per row run of water, got %d points for %d runs" % [water.points.size(), runs])
 	runner.check(not water.colors.is_empty() and Array(water.colors).all(func(colour: Color) -> bool: return colour == Palette.WATER), "MP1 the preview's water is the palette water colour")
+	triangles.drawn.clear()
 	preview.show_map(JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/ashfall.json")))
-	runner.check(preview.water_triangles().points.is_empty(), "MP1 a map without water draws none")
+	await runner.process_frame
+	runner.check(triangles.drawn.is_empty(), "MP1 a map without water draws none")
 	preview.free()
 	return true
+
+class TriangleLog:
+	extends RefCounted
+	var drawn: Dictionary = {}
+
+	func canvas_item_add_triangle_array(item: RID, indices: PackedInt32Array, points: PackedVector2Array, colors: PackedColorArray) -> void:
+		RenderingServer.canvas_item_add_triangle_array(item, indices, points, colors)
+		drawn[item] = {"indices": indices, "points": points, "colors": colors}

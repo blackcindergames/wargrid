@@ -74,7 +74,6 @@ func _wet_mask(size: Vector2) -> PackedByteArray:
 func _is_wet(x: int, y: int, width: int) -> bool:
 	return not _wet.is_empty() and _wet[y * width + x] == 1
 
-# Each water cell edge that borders land inside the map, as segment pairs for one multiline.
 func _shore(size: Vector2) -> PackedVector2Array:
 	var lines := PackedVector2Array()
 	var width: int = int(size.x)

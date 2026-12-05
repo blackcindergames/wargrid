@@ -5,7 +5,7 @@ Day run 2026-12-05, lane 2 of six on one integration branch; scope approved by t
 ## Owner decisions this page builds on (user, 2026-12-05)
 
 - P13 ships Defcon 6 as "Flashpoint" and Tournament Island as "Breakwater", bare: no decoration, no biome. Alpine Assault is not in it; decoration and biomes become their own later package.
-- Water is drawn flat on every map, Dry Wells and Broken Crown included. The builder picks a default colour; an advisory War Room round lets the owner change it.
+- Water is drawn flat on every map, Dry Wells and Broken Crown included. The builder picks a default colour; an advisory War Room round lets the owner change it. The round shows an aircraft over water: the default sits at about 2:1 against the owner side colour.
 - Flashpoint is a 3v3 map with the shipped "teammates start side by side" rule. The run first measures over 50 seeds which teams `StartSpots.assign` produces on the six-start ring (the first seat is random, `start_spots.gd:27-31`) and pins a test to what that shows; a team split across the ring is reported, not shipped.
 
 ## What the player will notice
