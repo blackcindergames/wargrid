@@ -35,6 +35,7 @@ const HOLD_LAPSE: int = 1800
 const SEEN_TICKS: int = 5400
 const ANTI_TURNS: int = 3
 const SAPPER_TURNS: int = 3
+const RIDER_SLACK: float = 2.0
 const SHIFT_FLOOR_UNITS: int = 4
 const BOT_META := &"skirmish_bot"
 const BOT_TEAM_META := &"skirmish_bot_team"
@@ -436,7 +437,22 @@ static func _drive_waves(ctx: Dictionary, state: Dictionary, bot: Dictionary, mi
 	bot.waves = live
 
 static func _new_wave(ids: Array, target: Variant, mine: Dictionary) -> Dictionary:
-	return {"ids": ids, "target": target, "detour": null, "diverted": false, "hit_at": -1, "switched_at": -SWITCH_CAP, "let_go": {}, "chase": {}, "regroup": false, "hp": _hp_of(ids, mine)}
+	return {"ids": ids, "target": target, "detour": null, "diverted": false, "hit_at": -1, "switched_at": -SWITCH_CAP, "let_go": {}, "chase": {}, "regroup": false, "hp": _hp_of(ids, mine), "riders": {}}
+
+# The Sappers idle at the rally when a wave leaves ride along; value is the point a rider was last sent to follow, null when it has none.
+static func _boarding(ctx: Dictionary, bot: Dictionary, mine: Dictionary) -> Dictionary:
+	var rally: Vector2 = _rally(ctx.sim, ctx.player)
+	var riding: Dictionary = _riding(bot)
+	var boarding := {}
+	for id: int in mine:
+		if _is_sapper(mine[id].kind) and _idle(mine[id]) and not riding.has(id) and _at_rally(mine[id].position, rally): boarding[id] = null
+	return boarding
+
+static func _riding(bot: Dictionary) -> Dictionary:
+	var riding := {}
+	for wave: Dictionary in bot.waves:
+		for id: int in wave.riders: riding[id] = wave
+	return riding
 
 static func _hp_of(ids: Array, mine: Dictionary) -> Dictionary:
 	var hp := {}
@@ -612,6 +628,7 @@ static func _form(ctx: Dictionary, state: Dictionary, bot: Dictionary, mine: Dic
 		var order: Dictionary = _search_order(take, search) if search != null else {"type": "attack", "entity_ids": take, "target_id": objective, "group_speed": true}
 		if not _send(ctx, order): return
 		bot.waves.append(_new_wave(take, null if search != null else objective, mine))
+		bot.waves.back().riders = _boarding(ctx, bot, mine)
 	clock.released_by = "wait_cap" if worth < target else ("timer" if clock.prev < clock.due else "size")
 	clock.launched_at = ctx.tick
 	if search == null:
@@ -753,6 +770,7 @@ static func _add_to_wave(ctx: Dictionary, state: Dictionary, bot: Dictionary, mi
 	var order: Dictionary = _search_order(take, search) if search != null else {"type": "attack", "entity_ids": take, "target_id": objective, "group_speed": true}
 	if not _send(ctx, order): return
 	bot.waves.append(_new_wave(take, objective, mine))
+	bot.waves.back().riders = _boarding(ctx, bot, mine)
 	clock.left_cost = maxi(clock.left_cost - _cost_sum(take.map(func(id: int) -> String: return mine[id].kind)), 0)
 	if clock.left_units >= 0: clock.left_units -= take.size()
 
@@ -942,13 +960,17 @@ static func _defend(ctx: Dictionary, state: Dictionary, buildings: Array) -> Dic
 	return sent
 
 # An idle Sapper goes at the seen enemy whose blast pays most, at most one Sapper per target; one whose target left the strike area, and one with nothing to do, walks back to the rally.
+# A Sapper riding a wave with live units follows their mean position instead of walking back, and is ordered again only once that point is over RIDER_SLACK from the last one it was sent to.
 # Sappers stay out of waves and of _defend. shortcut: one Sapper kind exists, so the first one's weapon and size stand for all, upgrade when a second kind is added.
 static func _sap(ctx: Dictionary, state: Dictionary, buildings: Array) -> void:
 	var sappers: Array = state.entities.filter(func(unit: Dictionary) -> bool: return unit.owner == ctx.player and _is_sapper(unit.kind) and unit.combat != null)
 	if sappers.is_empty(): return
 	var mine: Dictionary = _own_units(ctx, state)
-	var waving: Dictionary = _waving(_bot(ctx.sim, ctx.player))
+	var bot: Dictionary = _bot(ctx.sim, ctx.player)
+	var waving: Dictionary = _waving(bot)
 	var wave_units: Array = waving.keys().filter(func(id: int) -> bool: return mine.has(id)).map(func(id: int) -> Dictionary: return mine[id])
+	var rides: Dictionary = _rides(bot, mine)
+	var released: Dictionary = _released(bot, mine)
 	var seen: Array = _enemies(ctx, state).filter(func(enemy: Dictionary) -> bool: return not enemy.has("ghost"))
 	var area: Array[int] = []
 	for index: int in seen.size():
@@ -957,18 +979,48 @@ static func _sap(ctx: Dictionary, state: Dictionary, buildings: Array) -> void:
 	var idle: Array = []
 	var walk: Array = []
 	for sapper: Dictionary in sappers:
-		if _idle(sapper): idle.append(sapper)
-		elif sapper.combat.mode == "attack" and sapper.combat.target_id != null:
+		if sapper.combat.mode == "attack" and sapper.combat.target_id != null:
 			if area.any(func(index: int) -> bool: return seen[index].id == sapper.combat.target_id): claimed[sapper.combat.target_id] = true
+			elif rides.has(sapper.id):
+				rides[sapper.id].wave.riders[sapper.id] = null
+				_trail(ctx, sapper.id, rides[sapper.id])
 			else: walk.append(sapper.id)
+		elif _idle(sapper) or rides.has(sapper.id): idle.append(sapper)
+		elif released.has(sapper.id): walk.append(sapper.id)
 	var rally: Vector2 = _rally(ctx.sim, ctx.player)
 	if not idle.is_empty():
 		var field: Dictionary = _blast_field(ctx, state, seen, idle[0].kind)
 		for sapper: Dictionary in idle:
 			var pick: int = _blast_pick(sapper, seen, area, field, claimed)
-			if pick >= 0 and _send(ctx, {"type": "attack", "entity_ids": [sapper.id], "target_id": seen[pick].id}): claimed[seen[pick].id] = true
+			if pick >= 0 and _send(ctx, {"type": "attack", "entity_ids": [sapper.id], "target_id": seen[pick].id}):
+				claimed[seen[pick].id] = true
+				if rides.has(sapper.id): rides[sapper.id].wave.riders[sapper.id] = null
+			elif rides.has(sapper.id): _trail(ctx, sapper.id, rides[sapper.id])
 			elif not _at_rally(sapper.position, rally): walk.append(sapper.id)
 	if not walk.is_empty(): _send(ctx, {"type": "move", "entity_ids": walk, "target": [rally.x, rally.y]})
+
+# Each rider of a wave with live units: the wave row and the mean position of those units.
+static func _rides(bot: Dictionary, mine: Dictionary) -> Dictionary:
+	var rides := {}
+	for wave: Dictionary in bot.waves:
+		var live: Array = wave.ids.filter(func(id: int) -> bool: return mine.has(id))
+		if live.is_empty(): continue
+		var at: Vector2 = _centre(live, mine)
+		for id: int in wave.riders: rides[id] = {"wave": wave, "at": at}
+	return rides
+
+# Riders of a wave whose units are all dead: a moving one is sent home at once instead of walking on to its last point.
+static func _released(bot: Dictionary, mine: Dictionary) -> Dictionary:
+	var released := {}
+	for wave: Dictionary in bot.waves:
+		if wave.ids.any(func(id: int) -> bool: return mine.has(id)): continue
+		for id: int in wave.riders: released[id] = true
+	return released
+
+static func _trail(ctx: Dictionary, id: int, ride: Dictionary) -> void:
+	var last: Variant = ride.wave.riders[id]
+	if last != null and last.distance_to(ride.at) <= RIDER_SLACK: return
+	if _send(ctx, {"type": "move", "entity_ids": [id], "target": [ride.at.x, ride.at.y]}): ride.wave.riders[id] = ride.at
 
 static func _in_sap_area(enemy: Dictionary, wave_units: Array, buildings: Array) -> bool:
 	if wave_units.any(func(unit: Dictionary) -> bool: return _reach_squared(unit.position[0], unit.position[1], enemy) <= DETOUR_REACH * DETOUR_REACH): return true

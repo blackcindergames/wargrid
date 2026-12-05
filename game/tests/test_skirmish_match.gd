@@ -143,7 +143,7 @@ func test_china_skirmish_match(runner) -> bool:
 
 # No end-game income yet: supply runs out and bots grind (blueprint M8 "End-game income").
 const FRC_TICK_CAP: int = 50000
-const FRC_TERMINAL_TICK: int = 25707
+const FRC_TERMINAL_TICK: int = 19725
 const FRC_WINNER: int = 2
 
 func test_frc_skirmish_match(runner) -> bool:
