@@ -12,7 +12,7 @@ const INFANTRY_RADIUS := 0.28
 const EPSILON := 1e-9
 
 func cases() -> Array[Callable]:
-	return [test_open_ground_diagonal, test_corner_segments_keep_radius, test_tank_keeps_grid_in_corridor, test_infantry_straightens_beside_wall, test_unchanged_results, test_charge_is_astar_count, test_terrain_reroute_straightens, test_tank_leaves_wall_for_clear_goal, test_matches_plain_capsule_scan]
+	return [test_open_ground_diagonal, test_corner_segments_keep_radius, test_tank_keeps_grid_in_corridor, test_infantry_straightens_beside_wall, test_unchanged_results, test_charge_is_astar_count, test_terrain_reroute_straightens, test_tank_leaves_wall_for_clear_goal, test_probes_past_unseen_waypoint, test_matches_plain_capsule_scan]
 
 func _building() -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
@@ -215,6 +215,23 @@ func test_tank_leaves_wall_for_clear_goal(runner) -> bool:
 	runner.check(tank.route == [[to.x, to.y]] and result.worst >= TANK_RADIUS - EPSILON, "SR9 a tank whose grid route runs along a wall drives one segment to a goal with a clear direct line: %s" % [tank.route])
 	return true
 
+# Fixture from owner's P25 match 2 (private), shifted to a small map: a heavy tank's grid route runs north, then east along buildings it cannot hug.
+func test_probes_past_unseen_waypoint(runner) -> bool:
+	var blocked: Array[Vector2i] = []
+	for y in range(4, 7):
+		for x in range(5, 8):
+			blocked.append(Vector2i(x, y))
+	blocked.append_array([Vector2i(9, 6), Vector2i(11, 9), Vector2i(12, 9), Vector2i(11, 10), Vector2i(12, 10)])
+	var from := Vector2(6.3201145260372, 16.2238672295133)
+	var to := Vector2(13.5, 6.5)
+	var size := Vector2i(16, 20)
+	var grid: Array = _grid_route(blocked, from, to, size)
+	runner.check(grid.size() >= 16 and grid.has([8.5, 7.5]), "SR10 the grid route runs north, then east along the buildings (precondition): %s" % [grid])
+	var tank: Dictionary = _unit(_ordered(blocked, TANK, from, to, size))
+	var result: Dictionary = _clearance(blocked, tank.position, tank.route, size)
+	runner.check(tank.route.size() <= 3 and tank.route[-1] == [to.x, to.y] and result.worst >= TANK_RADIUS - EPSILON, "SR10 the tank drives past the buildings in at most three segments: %s" % [tank.route])
+	return true
+
 # The straightener's area filter and end-point check are shortcuts; this reference scans every cell near the segment.
 func test_matches_plain_capsule_scan(runner) -> bool:
 	var rng := RandomNumberGenerator.new()
@@ -260,6 +277,11 @@ func _plain_straighten(nav, ax: float, ay: float, route: Array, radius: float) -
 			var middle: int = (passed + failed) >> 1
 			if _plain_clear(nav, ax, ay, route[middle], radius): passed = middle
 			else: failed = middle
+		if passed + 2 < route.size() and RouteStraightener._pinned(nav, route[passed + 1][0], route[passed + 1][1], radius):
+			for probe in range(mini(passed + 1 + RouteStraightener.LOOKAHEAD, route.size() - 1), passed + 1, -1):
+				if _plain_clear(nav, ax, ay, route[probe], radius):
+					passed = probe
+					break
 		kept.append(route[passed])
 		ax = route[passed][0]
 		ay = route[passed][1]
