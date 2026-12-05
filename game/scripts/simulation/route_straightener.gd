@@ -2,6 +2,7 @@ extends RefCounted
 
 const Navigation = preload("res://scripts/simulation/grid_navigation.gd")
 const BLOCK := 8
+const LOOKAHEAD := 6
 
 # Drops grid waypoints a body of the given radius can drive past: from each anchor the segment reaches as far as the capsule around it touches no blocked cell or map edge.
 static func straighten(navigation: Navigation, from_x: float, from_y: float, route: Array, radius: float) -> Array:
@@ -17,7 +18,7 @@ static func straighten(navigation: Navigation, from_x: float, from_y: float, rou
 		next = last + 1
 	return kept
 
-# The goal is tried first. Otherwise the next waypoint is accepted untested and later ones are probed at doubling steps, then bisected, so a long straight stretch costs a few tests, not one per waypoint.
+# The goal is tried first. Otherwise the next waypoint is accepted untested and later ones are probed at doubling steps, then bisected, so a long straight stretch costs a few tests, not one per waypoint. Waypoints hugging a building cannot be reached, so a few waypoints past the first one that fails are probed too, nearest the goal first.
 static func _farthest(navigation: Navigation, ax: float, ay: float, route: Array, next: int, radius: float) -> int:
 	if _pinned(navigation, ax, ay, radius):
 		return next
@@ -40,6 +41,13 @@ static func _farthest(navigation: Navigation, ax: float, ay: float, route: Array
 			passed = middle
 		else:
 			failed = middle
+	return _beyond(navigation, ax, ay, route, passed, radius)
+
+static func _beyond(navigation: Navigation, ax: float, ay: float, route: Array, passed: int, radius: float) -> int:
+	var first: int = passed + 2
+	for probe in range(mini(passed + 1 + LOOKAHEAD, route.size() - 1), first - 1, -1):
+		if _clear(navigation, ax, ay, route[probe], radius):
+			return probe
 	return passed
 
 # A body centred here already overlaps a blocked cell, and the capsule holds the disc around each end, so every segment from or to this point fails.
