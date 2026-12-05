@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'Mark colours: white, a coloured placement fill, or the workshop colours'
+intro: >-
+  Blocking: the placement and order mark colours wait for this pick. Offscreen game captures at 1280 x
+  800. Caveats: all four marks show at once, which a match never does; no building ghost (the game has
+  none yet) and no placement grid; the pictures colour today's move ring only, caught 120 ms after the
+  click; no fog, HUD or health bars. Farthest is zoom 0.63, where a match starts. Decided for you: the
+  fill is 35 % opaque; coloured lines keep the dark edge. None of these, with a note, can name a mix.
+steps: [colours]
+controls:
+  fit: true
