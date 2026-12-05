@@ -6,7 +6,12 @@ const Lockstep = preload("res://scripts/net/lockstep.gd")
 const SimPump = preload("res://scripts/match/sim_pump.gd")
 const SimSettings = preload("res://scripts/presentation/sim_settings.gd")
 const MatchSettings = preload("res://scripts/match_settings.gd")
+const ResultPanel = preload("res://scripts/match/result_panel.gd")
+const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const FREEZE_NOTICE := "Match stopped"
+const START_LINE_TICKS: int = 150
+const OUT_LINE := "You are out. Your ally plays on: watch, or leave from the menu (Esc)."
+const OUT_LINE_ALLIES := "You are out. Your allies play on: watch, or leave from the menu (Esc)."
 const HASH_EVERY: int = 30
 const BOT_LINES_EVERY: int = 30
 
@@ -19,6 +24,8 @@ var show_bots: bool = false:
 		if not value: _bot_lines = PackedStringArray()
 var first_note: SimPump.Note
 var _player: int
+# One team per seat, empty for today's layout: you on team 1, every bot on team 2.
+var _team_ids: Array[int] = []
 var _factions: Dictionary = {}
 var _queue: Array[Dictionary] = []
 var _flushed: Array[Dictionary] = []
@@ -38,8 +45,9 @@ var _bot_lines := PackedStringArray()
 # printerr, not push_error: the test runner fails the suite on ERROR lines.
 var log_error: Callable = func(line: String) -> void: printerr(line)
 
-func _init(player: int) -> void:
+func _init(player: int, team_ids: Array[int] = []) -> void:
 	_player = player
+	_team_ids = team_ids.duplicate()
 
 func create(map_path: String, starts: Array[int], factions: Dictionary, _match_seed: int) -> void:
 	_factions = factions
@@ -205,8 +213,37 @@ func submit(payload: Dictionary) -> Dictionary:
 	_queue.append(command)
 	return {"ok": true, "error": ""}
 
+# Only a match over two players names its sides; the simulation plays on while an ally holds a victory building.
 func notice() -> String:
-	return FREEZE_NOTICE if not _failure.is_empty() else ""
+	if not _failure.is_empty(): return FREEZE_NOTICE
+	var players: Array = current().view.players
+	if players.size() <= 2: return ""
+	if not _last.over and not _last.survivors.has(_player): return OUT_LINE if _allies_in() == 1 else OUT_LINE_ALLIES
+	return start_line(players) if current().tick < first_note.tick + START_LINE_TICKS else ""
+
+func start_line(players: Array) -> String:
+	var mates := PackedStringArray()
+	var tags := PackedStringArray()
+	for row: Dictionary in players:
+		if row.id == _player: continue
+		if allies().has(row.id): mates.append(ResultPanel.player_name(row.id, row.get("faction", "")))
+		else: tags.append(Registry.faction(row.get("faction", "")).get("short_name", "?"))
+	return "%s vs %d %s (%s)" % [_side(mates), tags.size(), "bot" if tags.size() == 1 else "bots", ", ".join(tags)]
+
+static func _side(mates: PackedStringArray) -> String:
+	if mates.is_empty(): return "You"
+	if mates.size() == 1: return "You and " + mates[0]
+	return "You, %s and %s" % [", ".join(mates.slice(0, -1)), mates[-1]]
+
+func _allies_in() -> int:
+	return allies().filter(func(seat: int) -> bool: return _last.survivors.has(seat)).size()
+
+func allies() -> Array[int]:
+	var own: Array[int] = teams()
+	var found: Array[int] = []
+	for i in own.size():
+		if i + 1 != _player and own[i] == own[_player - 1]: found.append(i + 1)
+	return found
 
 func pauses_sim() -> bool:
 	return true
@@ -254,7 +291,7 @@ func bot_players() -> Array[int]:
 	return bots
 
 func teams() -> Array[int]:
-	return MatchSettings.teams(1, bots.size())
+	return _team_ids.duplicate() if _team_ids.size() == bots.size() + 1 else MatchSettings.teams(1, bots.size())
 
 func take_rematch() -> int:
 	return -1

@@ -967,7 +967,7 @@ func test_online_start_saves_picks(runner) -> bool:
 		launcher._seat = seat
 		launcher._start(_start_message("ashfall", 3))
 		var picks: Dictionary = LauncherSettings.load_picks()
-		var expected: Dictionary = {"faction": "frc", "bots": ["china"], "map": "ashfall" if seat == 1 else "dry_wells"}
+		var expected: Dictionary = {"faction": "frc", "bots": ["china"], "bot_teams": [2], "map": "ashfall" if seat == 1 else "dry_wells"}
 		runner.check(picks == expected, "L9e seat %d start saves %s, got %s" % [seat, expected, picks])
 		runner.root.get_tree().current_scene.free()
 		await runner.process_frame
@@ -989,7 +989,7 @@ func test_offline_uses_chosen_map(runner) -> bool:
 	var labels: Array = MatchSettings.PLAY_MAPS.values()
 	runner.check(map_row.item_count == 5 and launcher._map_id() == "dry_wells", "N11 five maps, Dry Wells selected by default")
 	for i in map_row.item_count:
-		runner.check(map_row.get_item_text(i) == labels[i], "N11 dropdown item %d is %s" % [i, labels[i]])
+		runner.check(map_row.get_item_text(i).begins_with(labels[i] + " · "), "N11 dropdown item %d is %s and its player count, got %s" % [i, labels[i], map_row.get_item_text(i)])
 	for i in map_row.item_count:
 		map_row.select(i)
 		var id: String = launcher._map_id()
@@ -2506,13 +2506,14 @@ static func _restore_match_statics(before: Array) -> void:
 	SkirmishMain.match_seed = before[2]
 	SkirmishMain.factions = before[3]
 	SkirmishMain.placement = before[4]
+	SkirmishMain.teams = before[5]
 
 static func _restore_statics(before: Array) -> void:
 	_restore_match_statics(before)
 	Palette.clear_team_colours()
 
 static func _statics() -> Array:
-	return [SkirmishMain.map_path, SkirmishMain.starts, SkirmishMain.match_seed, SkirmishMain.factions, SkirmishMain.placement]
+	return [SkirmishMain.map_path, SkirmishMain.starts, SkirmishMain.match_seed, SkirmishMain.factions, SkirmishMain.placement, SkirmishMain.teams]
 
 func test_four_seat_create_teams(runner) -> bool:
 	var before: Array = _statics()

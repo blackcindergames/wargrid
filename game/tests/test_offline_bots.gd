@@ -9,17 +9,28 @@ const StateHash = preload("res://scripts/simulation/state_hash.gd")
 const MapData = preload("res://scripts/simulation/map_data.gd")
 const OnlineTests = preload("res://tests/test_online_scene.gd")
 const Wire = preload("res://scripts/net/wire.gd")
+const SeatFixture = preload("res://tests/seat_fixture.gd")
+const ALLY_TEAMS: Array[int] = [1, 1, 2, 2]
 const MAP := "broken_crown"
-const FACTIONS := {1: "usa", 2: "china", 3: "frc", 4: "usa"}
+const FACTIONS := {1: "usa", 2: "china", 3: "frc", 4: "usa", 5: "china", 6: "frc"}
+const ALLY_ATTACK_TICK: int = 300
+const ALLY_WAVE_CAP: int = 7200
 
 func cases() -> Array[Callable]:
-	return [test_three_bots_seated, test_every_bot_plays, test_header_lists_every_seat, test_one_bot_header_unchanged, test_seats_follow_seat_numbers, test_replay_oracle_seats_every_faction, test_replay_oracle_one_bot_unchanged, test_replay_oracle_takes_recorded_starts, test_lobby_start_keeps_the_lobby_map]
+	return [test_three_bots_seated, test_every_bot_plays, test_header_lists_every_seat, test_one_bot_header_unchanged, test_seats_follow_seat_numbers, test_replay_oracle_seats_every_faction, test_replay_oracle_one_bot_unchanged, test_replay_oracle_takes_recorded_starts, test_lobby_start_keeps_the_lobby_map, test_ally_bot_seated, test_ally_bot_never_targets_its_team, test_start_line_names_the_sides, test_out_line_while_an_ally_plays_on]
 
 func _driver(bots: int):
 	var factions := {}
 	for seat in range(1, bots + 2): factions[seat] = FACTIONS[seat]
 	var driver = OfflineDriver.new(1)
 	driver.create(MatchSettings.map_path(MAP), MatchSettings.starts(MAP, 7, MatchSettings.teams(1, bots)), factions, 7)
+	return driver
+
+func _ally_driver(teams: Array[int] = ALLY_TEAMS):
+	var factions := {}
+	for seat in range(1, teams.size() + 1): factions[seat] = FACTIONS[seat]
+	var driver = OfflineDriver.new(1, teams)
+	driver.create(MatchSettings.map_path(MAP), MatchSettings.starts(MAP, 7, teams), factions, 7)
 	return driver
 
 # A full worker pump drops the step, so each tick waits for the worker before the next.
@@ -132,4 +143,97 @@ func test_lobby_start_keeps_the_lobby_map(runner) -> bool:
 	var maps: Array = client._transport.sent.map(func(text: String) -> Variant: return Wire.decode(text).message.get("settings", {}).get("map"))
 	runner.check(maps == ["ashfall", null], "OB9 the host's start pick goes out on its lobby map, not the --map it opened on, got %s" % [maps])
 	client.free()
+	return true
+
+func test_ally_bot_seated(runner) -> bool:
+	var driver = _ally_driver()
+	var state: Dictionary = driver.pump.live().snapshot()
+	var teams: Array = state.players.map(func(player: Dictionary) -> int: return player.team)
+	runner.check(teams == [1, 1, 2, 2] and driver.teams() == ALLY_TEAMS and driver.bot_players() == [2, 3, 4] and driver.allies() == [2], "AY2 you and bot 2 on team 1 against bots 3 and 4, got %s %s %s" % [teams, driver.bot_players(), driver.allies()])
+	runner.check(driver.match_header().teams == [1, 1, 2, 2], "AY2 the header records the ally layout for the replay, got %s" % [driver.match_header().teams])
+	driver.stop()
+	return true
+
+# Refuted by an ally bot that turns on its own team or never leaves base: its team's wave goes out, at team 2, and no order names a team 1 object.
+func test_ally_bot_never_targets_its_team(runner) -> bool:
+	_check_ally_waves(runner, "broken_crown", ALLY_TEAMS)
+	_check_ally_waves(runner, "ashfall", [1, 1, 1, 2, 2, 2] as Array[int])
+	return true
+
+# The driver's own simulation, stepped here with an early first wave: the default one is due at tick 5400.
+func _check_ally_waves(runner, map: String, teams: Array[int]) -> void:
+	var factions := {}
+	for seat in range(1, teams.size() + 1): factions[seat] = FACTIONS[seat]
+	var driver = OfflineDriver.new(1, teams)
+	driver.create(MatchSettings.map_path(map), MatchSettings.starts(map, 7, teams), factions, 7)
+	driver.stop()
+	var sim = driver.pump.live()
+	var allies: Array = driver.allies()
+	runner.check(not allies.is_empty(), "AY3 %s %s: the driver seats your allies, got none" % [map, teams])
+	if allies.is_empty(): return
+	var orders: Array = []
+	var turned: Array = []
+	var objective_team: int = 0
+	while sim.tick() < ALLY_WAVE_CAP and (objective_team == 0 or orders.is_empty()):
+		Skirmish.issue_opponents(sim, driver.bot_players(), ALLY_ATTACK_TICK)
+		var state: Dictionary = sim.snapshot()
+		for command: Dictionary in state.pending_commands:
+			if not allies.has(command.player) or not command.type in ["attack", "attack_move"]: continue
+			orders.append(command)
+			if _team_of(state, teams, command.get("target_id")) == 1: turned.append(command)
+		objective_team = _team_of(state, teams, Skirmish.team_memory(sim, 1).get("objective"))
+		sim.step()
+	runner.check(not orders.is_empty() and Skirmish.team_memory(sim, 1).get("wave", 0) >= 1, "AY3 %s %s: your allies' wave leaves base before tick %d, got %d orders by tick %d" % [map, teams, ALLY_WAVE_CAP, orders.size(), sim.tick()])
+	runner.check(objective_team == 2 and turned.is_empty(), "AY3 %s %s: your team's wave objective is on team 2 and no ally order names your side, got objective team %d, turned %s" % [map, teams, objective_team, turned])
+
+func _team_of(state: Dictionary, teams: Array[int], id: Variant) -> int:
+	if id == null: return 0
+	for row: Dictionary in state.entities + state.buildings:
+		if row.id == id: return teams[row.owner - 1]
+	return 0
+
+func test_start_line_names_the_sides(runner) -> bool:
+	var driver = _ally_driver()
+	_play(driver, 1)
+	runner.check(driver.notice() == "You and P2 China vs 2 bots (FRC, USA)", "AY4 the start line names your ally and the bots against you, got '%s'" % driver.notice())
+	_play(driver, OfflineDriver.START_LINE_TICKS)
+	runner.check(driver.notice() == "", "AY4 the start line goes after %d ticks, got '%s'" % [OfflineDriver.START_LINE_TICKS, driver.notice()])
+	driver.stop()
+	driver = _ally_driver([1, 1, 1, 2] as Array[int])
+	_play(driver, 1)
+	runner.check(driver.notice() == "You, P2 China and P3 FRC vs 1 bot (USA)", "AY4 two allies are both named, got '%s'" % driver.notice())
+	driver.stop()
+	driver = _driver(3)
+	_play(driver, 1)
+	runner.check(driver.notice() == "You vs 3 bots (China, FRC, USA)", "AY4 without an ally the line names the bots, got '%s'" % driver.notice())
+	driver.stop()
+	driver = _driver(1)
+	_play(driver, 1)
+	runner.check(driver.notice() == "", "AY4 a 1v1 keeps its empty notice, got '%s'" % driver.notice())
+	driver.stop()
+	return true
+
+# The simulation ends a match only when at most one team holds a victory building, so a defeated human watches the ally play on.
+func test_out_line_while_an_ally_plays_on(runner) -> bool:
+	var driver = _ally_driver()
+	_play(driver, 2)
+	SeatFixture.defeat(driver.pump.live(), 1)
+	_play(driver, 2)
+	var state: Dictionary = driver.pump.live().snapshot()
+	runner.check(state.match.status == "ongoing" and not driver.over() and not driver.pump.live().survivors().has(1) and driver.pump.live().survivors().has(2), "AY5 the match plays on with you out and your ally in, got %s %s" % [state.match.status, driver.pump.live().survivors()])
+	runner.check(driver.notice() == OfflineDriver.OUT_LINE, "AY5 the out line says your ally plays on, got '%s'" % driver.notice())
+	driver.stop()
+	driver = _ally_driver([1, 1, 1, 2] as Array[int])
+	_play(driver, 2)
+	SeatFixture.defeat(driver.pump.live(), 1)
+	_play(driver, 2)
+	runner.check(driver.notice() == OfflineDriver.OUT_LINE_ALLIES, "AY5 with two allies the line says they play on, got '%s'" % driver.notice())
+	driver.stop()
+	driver = _ally_driver([1, 1, 1, 2] as Array[int])
+	_play(driver, 2)
+	SeatFixture.defeat(driver.pump.live(), 2)
+	SeatFixture.defeat(driver.pump.live(), 1)
+	_play(driver, 2)
+	runner.check(driver.notice() == OfflineDriver.OUT_LINE, "AY5 a defeated ally is not counted: one ally plays on, got '%s'" % driver.notice())
+	driver.stop()
 	return true

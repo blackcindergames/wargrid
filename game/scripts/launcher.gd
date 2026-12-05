@@ -68,6 +68,15 @@ const GAME_FULL := "That game is full or has already started. Ask your friend to
 const BIGGER_MAP := "a bigger map fits more bots"
 const ONLINE_BOTS := "online games take up to %d bots"
 const NO_BOT := "Add a bot to play against."
+const MOVE_BOT := "Move a bot to the opponents to play."
+const YOUR_TEAM := "Your team"
+const OPPONENTS := "Opponents"
+const ADD_ALLY := "+ Add ally bot"
+const ADD_ENEMY := "+ Add enemy bot"
+const ALLY := "Ally"
+const ENEMY := "Enemy"
+const TO_YOUR_TEAM := "Move this bot to your team"
+const TO_OPPONENTS := "Move this bot to the opponents"
 const FRIEND_WAIT := "Start match unlocks when your friend joins"
 const READY := "Everyone is here. Start when you are ready"
 const WAITING_FOR_HOST := "Waiting for the host to start"
@@ -121,6 +130,8 @@ const HOST_FREED := "%s's start is open again"
 var mode: String = "skirmish"
 # Bot factions in seat order; Random stays Random until the match starts.
 var lobby_bots: Array[String] = []
+# Offline only, one per bot: 1 plays with you, 2 against you; a bot without an entry is an enemy.
+var bot_teams: Array[int] = []
 var _own_pick: String = Registry.Factions.DEFAULT_FACTION
 var _confirm: ConfirmationDialog
 # The mode a Mode row click asked for while hosting or joined, taken once the room is left.
@@ -280,6 +291,20 @@ func _fit_bots() -> void:
 	lobby_bots.resize(mini(lobby_bots.size(), maxi(0, _bot_cap())))
 	if mode == "skirmish" and lobby_bots.is_empty(): lobby_bots.append(LauncherSettings.load_picks().bots[0])
 
+func _stored_teams() -> Array[int]:
+	var teams: Array[int] = []
+	for i in lobby_bots.size(): teams.append(bot_teams[i] if i < bot_teams.size() else 2)
+	return teams
+
+# Host game keeps its bots on team 2 (P7); the Skirmish picks wait for the way back.
+func _bot_teams() -> Array[int]:
+	var teams: Array[int] = _stored_teams()
+	if mode != "skirmish": teams.fill(2)
+	return teams
+
+func _has_opponent() -> bool:
+	return _bot_teams().has(2)
+
 func _bot_cap() -> int:
 	return _cap_for(_start_count(_map_id()))
 
@@ -325,16 +350,23 @@ func _refresh_play() -> void:
 	_grey_maps()
 	_refresh_footer(guest)
 
-# The count line names what greys + Add enemy bot, and the button's tooltip says the same.
+# The count line names what greys Host game's add button, and its tooltip says the same; Skirmish hides its two when full.
 func _refresh_count(starts: int) -> void:
 	var full: bool = lobby_bots.size() >= _bot_cap()
 	var line: String = "%d of %d starts used" % [_used(), starts]
 	if _kept() > 0: line += " · 1 kept for your friend"
 	if full: line += " · " + _full_reason(starts)
-	var add: Button = $Pages/Play/Body/Players/Count/AddBot
 	$Pages/Play/Body/Players/Count/Line.text = line
+	var add: Button = $Pages/Play/Body/Players/Count/AddBot
+	add.visible = mode != "skirmish"
 	add.disabled = full or _asked
 	add.tooltip_text = line if full else ""
+	# A full map's line already says why, and the list of a full Ashfall needs their room.
+	for path: String in ["/Team1/AddAlly", "/Team2/AddEnemy"]:
+		var team_add: Button = get_node_or_null(TEAMS + path)
+		if team_add != null:
+			team_add.visible = not full
+			team_add.disabled = _asked
 
 func _full_reason(starts: int) -> String:
 	return ONLINE_BOTS % HOST_BOTS if mode == "host" and HOST_BOTS < starts - 2 else BIGGER_MAP
@@ -428,7 +460,7 @@ func _placement() -> Dictionary:
 func _refresh_footer(guest: bool) -> void:
 	var start: Button = $Pages/Play/Footer/Start
 	start.visible = not guest
-	start.disabled = lobby_bots.is_empty() if mode == "skirmish" else not _friend_in() or _asked
+	start.disabled = not _has_opponent() if mode == "skirmish" else not _friend_in() or _asked
 	$Pages/Play/Footer/CancelConnect.visible = _transport != null and _origin == "Play" and _code.is_empty()
 	$Pages/Play/Footer/TryAgain.visible = mode == "host" and _transport == null
 	$Pages/Play/Footer/Leave.visible = guest or (mode == "host" and not _code.is_empty())
@@ -440,10 +472,14 @@ func _refresh_footer(guest: bool) -> void:
 func _play_status(guest: bool) -> String:
 	if guest: return WAITING_FOR_HOST if _room_msec < 0 else _timed(WAITING_FOR_HOST, _room_deadline(), _now_msec())
 	if mode == "join": return ""
-	if mode == "skirmish": return _summary() if not lobby_bots.is_empty() else NO_BOT
+	if mode == "skirmish": return _summary() if _has_opponent() else _no_opponent()
 	if _code.is_empty(): return ""
 	if _asked: return STARTING
 	return _timed(READY if _friend_in() else FRIEND_WAIT, _room_deadline(), _now_msec())
+
+# A full map hides the add buttons, so only the row's side toggle is left.
+func _no_opponent() -> String:
+	return MOVE_BOT if lobby_bots.size() >= _bot_cap() else NO_BOT
 
 func _grey_maps() -> void:
 	var map: OptionButton = $Pages/Play/Body/MapColumn/Map
@@ -460,9 +496,25 @@ func _build_rows() -> void:
 			row.get_parent().remove_child(row)
 			row.queue_free()
 	var entries: Array[Dictionary] = _guest_entries() if _is_guest() else _lobby_entries()
-	for team: int in [1, 2]: get_node(TEAMS + "/Team%d" % team).visible = entries.any(func(entry: Dictionary) -> bool: return entry.team == team)
+	var offline: bool = mode == "skirmish" and not _is_guest()
+	for team: int in [1, 2]:
+		var box: Control = get_node(TEAMS + "/Team%d" % team)
+		box.visible = offline or entries.any(func(entry: Dictionary) -> bool: return entry.team == team)
+		(box.get_node("Head") as Label).text = ([YOUR_TEAM, OPPONENTS] if offline else ["Team 1", "Team 2"])[team - 1]
 	for entry: Dictionary in entries: get_node(TEAMS + "/Team%d" % entry.team).add_child(_make_row(entry))
-	_fit_teams(entries.size())
+	if offline:
+		get_node(TEAMS + "/Team1").add_child(_team_add_button("AddAlly", ADD_ALLY, 1))
+		get_node(TEAMS + "/Team2").add_child(_team_add_button("AddEnemy", ADD_ENEMY, 2))
+	# An add button takes about a row's height, so it counts as one before the list scrolls.
+	_fit_teams(entries.size() + (2 if offline else 0))
+
+func _team_add_button(button_name: String, text: String, team: int) -> Button:
+	var button := Button.new()
+	button.name = button_name
+	button.text = text
+	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	button.pressed.connect(_add_bot.bind(team))
+	return button
 
 func _fit_teams(rows: int) -> void:
 	var list: Control = get_node(TEAMS)
@@ -480,7 +532,7 @@ func _lobby_entries() -> Array[Dictionary]:
 		else: friend.merge({"title": "Open", "meta": "Waiting for your friend…" if not _code.is_empty() else "Your friend joins with the code", "open": true})
 		entries.append(friend)
 	for i in lobby_bots.size():
-		entries.append({"name": "Bot%d" % (i + 1), "title": "Bot %d" % (i + 1), "meta": "Computer player", "player": (3 if host else 2) + i, "team": 2, "bot": i})
+		entries.append({"name": "Bot%d" % (i + 1), "title": "Bot %d" % (i + 1), "meta": "Computer player", "player": (3 if host else 2) + i, "team": _bot_teams()[i], "bot": i})
 	return entries
 
 func _guest_entries() -> Array[Dictionary]:
@@ -513,6 +565,7 @@ func _make_row(entry: Dictionary) -> PanelContainer:
 	swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(swatch)
 	row.add_child(_who(entry.title, entry.meta))
+	if entry.has("bot") and mode == "skirmish": row.add_child(_side_toggle(entry.bot))
 	if entry.get("own", false): row.add_child(_own_row_selector())
 	elif entry.has("bot"): row.add_child(_bot_selector(entry.bot))
 	elif entry.has("text"): row.add_child(_text_cell(entry.text))
@@ -572,6 +625,26 @@ func _bot_selector(index: int) -> OptionButton:
 		_focus_primary())
 	return selector
 
+# Pressed while the bot plays on your team; a click moves it to the other heading.
+func _side_toggle(index: int) -> Button:
+	var ally: bool = _bot_teams()[index] == 1
+	var button := Button.new()
+	button.name = "Side"
+	button.toggle_mode = true
+	button.button_pressed = ally
+	button.text = ALLY if ally else ENEMY
+	button.tooltip_text = TO_OPPONENTS if ally else TO_YOUR_TEAM
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	button.disabled = _asked
+	button.toggled.connect(func(_on: bool) -> void: _switch_side(index))
+	return button
+
+func _switch_side(index: int) -> void:
+	if _asked or index >= lobby_bots.size(): return
+	bot_teams = _stored_teams()
+	bot_teams[index] = 3 - bot_teams[index]
+	_changed()
+
 func _remove_button(index: int) -> Button:
 	var button := Button.new()
 	button.name = "Remove"
@@ -592,9 +665,11 @@ func _action_space(width: float, space_name: String = "Action") -> Control:
 	space.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return space
 
-func _add_bot() -> void:
+func _add_bot(team: int = 2) -> void:
 	if _asked or lobby_bots.size() >= _bot_cap(): return
+	bot_teams = _stored_teams()
 	lobby_bots.append(RANDOM)
+	bot_teams.append(team)
 	_changed()
 
 func _remove_bot(index: int) -> void:
@@ -604,7 +679,9 @@ func _remove_bot(index: int) -> void:
 	for player: int in _spots:
 		if player != gone: spots[player - 1 if player > gone else player] = _spots[player]
 	_spots = spots
+	bot_teams = _stored_teams()
 	lobby_bots.remove_at(index)
+	bot_teams.remove_at(index)
 	_changed()
 
 func _changed() -> void:
@@ -618,8 +695,12 @@ func _hue(player: int) -> Color:
 	var neon: bool = GraphicsSettings.load_neon()
 	var online: bool = mode == "host" or _is_guest()
 	var team: Dictionary = Palette.team_colours(_bot_players()) if online and not _bot_players().is_empty() else {}
+	if not online and lobby_bots.size() > 1: team = Palette.relation_colours(1, _offline_teams())
 	if team.has(player): return team[player][1 if neon else 0]
 	return (Palette.OWNER_BRIGHT if neon else Palette.OWNER_BASE)[player - 1]
+
+func _offline_teams() -> Array[int]:
+	return MatchSettings.teams(1, lobby_bots.size(), _bot_teams())
 
 func _bot_players() -> Array[int]:
 	if _is_guest(): return MatchSettings.bot_players(_settings)
@@ -643,8 +724,14 @@ func _map_info(id: String) -> String:
 	return "%d start positions · %d supply sources" % [data.starts.size(), data.sources.size()]
 
 func _summary() -> String:
-	var against: String = "%s bot" % _faction_name(lobby_bots[0]) if lobby_bots.size() == 1 else "%d bots" % lobby_bots.size()
-	return "%s · %s vs %s" % [MatchSettings.PLAY_MAPS[_map_id()], _faction_name(_own_pick), against]
+	var teams: Array[int] = _bot_teams()
+	var enemies: Array[String] = []
+	for i in lobby_bots.size():
+		if teams[i] == 2: enemies.append(lobby_bots[i])
+	var allies: int = lobby_bots.size() - enemies.size()
+	var against: String = "%s bot" % _faction_name(enemies[0]) if enemies.size() == 1 else "%d bots" % enemies.size()
+	var side: String = _faction_name(_own_pick) + ("" if allies == 0 else " + %d ally bot%s" % [allies, "" if allies == 1 else "s"])
+	return "%s · %s vs %s" % [MatchSettings.PLAY_MAPS[_map_id()], side, against]
 
 func _connect_play_controls() -> void:
 	for kind: String in MODES:
@@ -657,7 +744,7 @@ func _connect_play_controls() -> void:
 	get_node(MODE_BAR + "/Invite/Box/Copy").pressed.connect(_copy)
 	get_node(MODE_BAR + "/Invite/CopyReset").timeout.connect(_copy_reset)
 	_copy_reset()
-	$Pages/Play/Body/Players/Count/AddBot.pressed.connect(_add_bot)
+	$Pages/Play/Body/Players/Count/AddBot.pressed.connect(_add_bot.bind(2))
 	$Pages/Play/Footer/Leave.pressed.connect(func() -> void:
 		if not _is_guest(): _ask_stop()
 		elif _transport != null: _refuse(LEFT_GAME))
@@ -726,6 +813,7 @@ func _apply_picks() -> void:
 	var picks: Dictionary = LauncherSettings.load_picks()
 	_select_id($Pages/Play/Body/MapColumn/Map, picks.map)
 	lobby_bots.assign(picks.bots)
+	bot_teams.assign(picks.bot_teams)
 	_set_own(picks.faction)
 
 func _set_own(id: String) -> void:
@@ -947,7 +1035,7 @@ func _fill_maps() -> void:
 	var selector: OptionButton = $Pages/Play/Body/MapColumn/Map
 	selector.clear()
 	for id: String in MatchSettings.PLAY_MAPS:
-		selector.add_item(MatchSettings.PLAY_MAPS[id])
+		selector.add_item("%s · %d players" % [MatchSettings.PLAY_MAPS[id], _start_count(id)])
 		selector.set_item_metadata(selector.item_count - 1, id)
 
 func _map_id() -> String:
@@ -959,19 +1047,22 @@ func _offline_setup() -> bool:
 	if lobby_bots.size() + 1 > _start_count(id):
 		log_error.call("Offline start refused: %d bots do not fit the %d starts of %s" % [lobby_bots.size(), _start_count(id), id])
 		return false
+	if not _has_opponent(): return false
 	LauncherSettings.save_picks(_lobby_picks(id).merged({"faction": _own_pick}))
 	SkirmishMain.factions = {1: _resolve(_own_pick)}
 	for i in lobby_bots.size(): SkirmishMain.factions[i + 2] = _resolve(lobby_bots[i])
 	SkirmishMain.map_path = MatchSettings.map_path(id)
 	SkirmishMain.match_seed = randi()
 	SkirmishMain.placement = _placement()
-	SkirmishMain.starts = MatchSettings.starts(id, SkirmishMain.match_seed, MatchSettings.teams(1, lobby_bots.size()), SkirmishMain.placement)
+	SkirmishMain.teams = _offline_teams()
+	SkirmishMain.starts = MatchSettings.starts(id, SkirmishMain.match_seed, SkirmishMain.teams, SkirmishMain.placement)
 	return true
 
 # A host's 1v1 has no bots; the next Skirmish keeps the last bots instead of opening empty.
 func _lobby_picks(id: String) -> Dictionary:
 	var picks: Dictionary = {"map": id}
 	if not lobby_bots.is_empty(): picks["bots"] = lobby_bots.duplicate()
+	if not lobby_bots.is_empty(): picks["bot_teams"] = _stored_teams()
 	return picks
 
 func _on_start() -> void:

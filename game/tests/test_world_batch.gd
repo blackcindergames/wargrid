@@ -17,7 +17,7 @@ const DEUTAN: Array = [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.0
 const MIN_DELTA_E: float = 20.0
 
 func cases() -> Array[Callable]:
-	return [test_sort_key_orders_layers_then_depth, test_unit_in_front_of_factory_draws_later, test_unit_behind_factory_draws_earlier, test_air_kind_draws_above_ground, test_build_one_submission, test_empty_state, test_rise_from_work, test_damage_stage_edges, test_building_rises_with_work, test_supply_stack_shrinks, test_small_pile_inside_footprint, test_shadow_only_with_flag, test_lab_roles_mapped, test_back_to_front_across_objects, test_lifts_clear_unit_height, test_top_lift_by_role, test_golden_output, test_shot_dash, test_rocket_streak, test_shot_tracer_and_rocket, test_hit_flash_waits_for_the_impact, test_ground_burst, test_laser_beam, test_depth_order_matches_sorted, test_unit_item_rewrite_leaves_nothing_stale, test_structure_items_follow_units, test_scrap_tier_picks_the_turret, test_unit_item_carries_the_tier, test_sapper_core_glow, test_team_colours_by_player, test_team_colours_delta_e, test_colour_remap_reset_between_matches, test_one_v_one_colours_unchanged, test_salvage_crate_heap, test_crate_ring_counts_down, test_salvage_flash_and_chevron]
+	return [test_sort_key_orders_layers_then_depth, test_unit_in_front_of_factory_draws_later, test_unit_behind_factory_draws_earlier, test_air_kind_draws_above_ground, test_build_one_submission, test_empty_state, test_rise_from_work, test_damage_stage_edges, test_building_rises_with_work, test_supply_stack_shrinks, test_small_pile_inside_footprint, test_shadow_only_with_flag, test_lab_roles_mapped, test_back_to_front_across_objects, test_lifts_clear_unit_height, test_top_lift_by_role, test_golden_output, test_shot_dash, test_rocket_streak, test_shot_tracer_and_rocket, test_hit_flash_waits_for_the_impact, test_ground_burst, test_laser_beam, test_depth_order_matches_sorted, test_unit_item_rewrite_leaves_nothing_stale, test_structure_items_follow_units, test_scrap_tier_picks_the_turret, test_unit_item_carries_the_tier, test_sapper_core_glow, test_team_colours_by_player, test_team_colours_delta_e, test_colour_remap_reset_between_matches, test_one_v_one_colours_unchanged, test_relation_colours_by_family, test_relation_colours_delta_e, test_salvage_crate_heap, test_crate_ring_counts_down, test_salvage_flash_and_chevron]
 
 func _find(items: Array[Dictionary], id: int) -> Dictionary:
 	for item in items:
@@ -668,6 +668,41 @@ func test_one_v_one_colours_unchanged(runner) -> bool:
 	Palette.clear_team_colours()
 	for owner in range(1, 9):
 		runner.check(Palette.owner_colors(owner)[0] == Palette.OWNER_BASE[owner - 1] and Palette.owner_colors(owner, true)[0] == Palette.OWNER_BRIGHT[owner - 1], "TC4 owner %d keeps its slot colour in both sets" % owner)
+	return true
+
+func test_relation_colours_by_family(runner) -> bool:
+	var got: Dictionary = Palette.relation_colours(1, [1, 2, 1, 2, 1, 2] as Array[int])
+	var base: Array = [1, 2, 3, 4, 5, 6].map(func(owner: int) -> String: return got[owner][0].to_html(false))
+	runner.check(base == ["628ffa", "d6120c", "4ad49b", "ec8600", "0e92a7", "f8e425"], "TC5 you blue, allies green then teal, enemies red, orange, yellow in seat order, got %s" % [base])
+	var mixed: Dictionary = Palette.relation_colours(2, [1, 2, 2, 1] as Array[int])
+	runner.check(mixed[2][0] == Palette.OWNER_BASE[0] and mixed[3][0] == Color("4ad49b") and mixed[1][0] == Color("d6120c"), "TC5 the viewer is blue on either team")
+	var big: Dictionary = Palette.relation_colours(1, [1, 2, 2, 2, 2, 2] as Array[int])
+	runner.check(big[5][0] == Color("d6120c").lightened(0.35) and big[6][0] == Color("ec8600").lightened(0.35), "TC5 a fourth and fifth enemy reuse red and orange lighter")
+	Palette.set_relation_colours(1, [1, 1, 2, 2] as Array[int])
+	runner.check(View.owner_color(2) == Color("4ad49b") and View.owner_color(3) == Color("d6120c") and View.owner_color(2, true) == Color("3cf0b4"), "TC5 the world draws the family colours, Neon included")
+	Palette.clear_team_colours()
+	return true
+
+# Every layout with sides of one to three players: each pair at least 20 apart, normal and under deuteranopia.
+func test_relation_colours_delta_e(runner) -> bool:
+	for bright: bool in [false, true]:
+		for deutan: bool in [false, true]:
+			var lowest: float = 1000.0
+			var worst: String = ""
+			for mates in range(1, 4):
+				for foes in range(1, 4):
+					var teams: Array[int] = []
+					for i in mates: teams.append(1)
+					for i in foes: teams.append(2)
+					var colours: Dictionary = Palette.relation_colours(1, teams)
+					for a in range(1, teams.size() + 1):
+						for b in range(a + 1, teams.size() + 1):
+							var gap: float = _delta_e(colours[a][1 if bright else 0], colours[b][1 if bright else 0], deutan)
+							if gap < lowest:
+								lowest = gap
+								worst = "%dv%d players %d and %d" % [mates, foes, a, b]
+			print("RELATION COLOURS neon=%s deuteranopia=%s lowest dE76 %.1f (%s)" % [bright, deutan, lowest, worst])
+			runner.check(lowest >= MIN_DELTA_E, "TC6 neon %s, deuteranopia %s: every pair in sides up to three is at least %.0f apart, lowest %.1f at %s" % [bright, deutan, MIN_DELTA_E, lowest, worst])
 	return true
 
 # P15 salvage round, crate B: an FRC heap on a cream mat in its own colours, hull-high, at the cell centre.
