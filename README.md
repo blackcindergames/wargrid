@@ -50,7 +50,7 @@ Early development; the latest build is on the [Releases](https://github.com/blac
 What is done and what comes next (generated from [packages](docs/packages.md) and [STATUS](docs/STATUS.md)):
 
 <!-- roadmap:begin -->
-**27 of 54 parts done**
+**28 of 55 parts done**
 
 | | What | State |
 | --- | --- | --- |
@@ -79,8 +79,9 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 | ✅ | First new units | Done |
 | ✅ | Shots you can see fly | Done |
 | ✅ | Units leave through the door | Done |
-| ⏭ | Tanks that leave the cliff | Next |
-| 📋 | Bots that fight back | Planned |
+| ✅ | Tanks that leave the cliff | Done |
+| ⏭ | Bots that fight back | Next |
+| 📋 | Bots that counter your tanks | Planned |
 | 📋 | Stuck units still shoot | Planned |
 | ✅ | Fog of war | Done |
 | ✅ | A camera like Zero Hour | Done |
@@ -115,7 +116,7 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 <!-- perf-table:begin -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/perf-overview-dark.svg">
-  <img alt="Steam Deck OLED · Firefox · 3v3 match with six bots, about 250 units. Frame rate 57 FPS, goal ≥ 57: not met. Stutters (over 33 ms) 0.5/s, goal ≤ 1 per second: met. CPU, slowest frames 30.6 ms, limit 16.7 ms: not met." src="docs/images/perf-overview-light.svg" width="720">
+  <img alt="Steam Deck OLED · Firefox · 3v3 match with six bots, about 250 units. Frame rate 55 FPS, goal ≥ 57: not met. Stutters (over 33 ms) 0.4/s, goal ≤ 1 per second: met. CPU, slowest frames 31.5 ms, limit 16.7 ms: not met." src="docs/images/perf-overview-light.svg" width="720">
 </picture>
 
 [Performance details](docs/reference/performance.md)

@@ -7,41 +7,41 @@ Current numbers and rules on one page. Old measurements and the dated History ro
 
 | Area | Status | Budget used | vs last run | As of |
 | --- | --- | --- | --- | --- |
-| **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 232% | ➖ same | 2026-12-05 |
-| **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 186% | 🔺 1% worse | 2026-12-03 |
-| **Combat, huge battles** | 🔴 Over | ██████████▶ 179% | 🔺 1% worse | 2026-12-05 |
-| **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 170% | 🔺 14% worse | 2026-12-05 |
+| **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 232% | 🔺 1% worse | 2026-12-05 |
+| **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 192% | 🔺 3% worse | 2026-12-04 |
+| **Combat, huge battles** | 🔴 Over | ██████████▶ 179% | 🔺 2% worse | 2026-12-05 |
+| **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 170% | 🔺 19% worse | 2026-12-05 |
 | **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 162% | 🔺 1% worse | 2026-12-05 |
 | **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 135% | 🔺 9% worse | 2026-12-05 |
-| **3v3 match, background upkeep (real 3v3)** | 🔴 Over | ██████████▶ 123% | 🔺 22% worse | 2026-12-05 |
-| **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 104% | 🔺 1% worse | 2026-12-03 |
+| **3v3 match, background upkeep (real 3v3)** | 🔴 Over | ██████████▶ 123% | 🔺 32% worse | 2026-12-05 |
+| **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 105% | 🔺 1% worse | 2026-12-04 |
 | Drawing the screen, big map (Ashfall) | 🟡 Close | █████████░ 91% | 🔺 4% worse | 2026-12-02 |
 | Drawing the screen | 🟡 Close | ████████░░ 89% | 🔻 2% better | 2026-12-02 |
-| Combat, normal fights | 🟢 OK | ████████░░ 80% | ➖ same | 2026-12-05 |
-| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 54% | 🔻 2% better | 2026-12-05 |
-| Unit movement | 🟢 OK | ████░░░░░░ 48% | 🔺 1% worse | 2026-12-05 |
-| Unit movement, slowest moments | 🟢 OK | ████░░░░░░ 43% | 🔺 2% worse | 2026-12-05 |
-| Online play overhead | 🟢 OK | █░░░░░░░░░ 14% | 🔻 1% better | 2026-12-05 |
+| Combat, normal fights | 🟢 OK | ████████░░ 80% | 🔺 1% worse | 2026-12-05 |
+| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 54% | 🔺 1% worse | 2026-12-05 |
+| Unit movement | 🟢 OK | ████░░░░░░ 48% | 🔺 5% worse | 2026-12-05 |
+| Unit movement, slowest moments | 🟢 OK | ████░░░░░░ 43% | 🔻 6% better | 2026-12-05 |
+| Online play overhead | 🟢 OK | █░░░░░░░░░ 14% | 🔺 1% worse | 2026-12-05 |
 
 Percent of the limit for a low-end device, estimated from this Mac, except the Steam Deck rows, which are measured on the Deck (see the ledger for how). 🔺 = used more of the limit than last run. Small changes can be run-to-run noise. As of = when that area was last measured; areas drawn from rendered runs update only at milestone gates.
 
 Details:
 
-- movement p95: 48% of budget (P25 Bots that fight back, 2026-12-05), 1% slower than p25-bots-fight-back (worst vs worst); run-to-run spread up to 50%
-- movement p99: 43% of budget (P25 Bots that fight back, 2026-12-05), 2% slower than p25-bots-fight-back (worst vs worst); run-to-run spread up to 50%
-- combat gated p95: 80% of budget (P25 Bots that fight back, 2026-12-05), unchanged vs p25-bots-fight-back (worst vs worst); run-to-run spread up to 58%
-- combat gated p99: 54% of budget (P25 Bots that fight back, 2026-12-05), 2% faster than p25-bots-fight-back (worst vs worst); run-to-run spread up to 58%
-- combat stress p95: 179% of budget, exceeded (P25 Bots that fight back, 2026-12-05), 1% slower than p25-bots-fight-back (worst vs worst); run-to-run spread up to 41%
-- plumbing, movement layouts: 162% of budget, exceeded (P25 Bots that fight back, 2026-12-05), 1% slower than p25-bots-fight-back (worst vs worst); run-to-run spread not measured
-- plumbing, horde: 232% of budget, exceeded (P25 Bots that fight back, 2026-12-05), unchanged vs p25-bots-fight-back (worst vs worst); run-to-run spread not measured
+- movement p95: 48% of budget (P25 Bots that fight back, 2026-12-05), 5% slower than auto 355daf76 (worst vs worst); run-to-run spread up to 50%
+- movement p99: 43% of budget (P25 Bots that fight back, 2026-12-05), 6% faster than auto 355daf76 (worst vs worst); run-to-run spread up to 50%
+- combat gated p95: 80% of budget (P25 Bots that fight back, 2026-12-05), 1% slower than auto 355daf76 (worst vs worst); run-to-run spread up to 58%
+- combat gated p99: 54% of budget (P25 Bots that fight back, 2026-12-05), 1% slower than auto 355daf76 (worst vs worst); run-to-run spread up to 58%
+- combat stress p95: 179% of budget, exceeded (P25 Bots that fight back, 2026-12-05), 2% slower than auto 355daf76 (worst vs worst); run-to-run spread up to 41%
+- plumbing, movement layouts: 162% of budget, exceeded (P25 Bots that fight back, 2026-12-05), 1% slower than auto 355daf76 (worst vs worst); run-to-run spread not measured
+- plumbing, horde: 232% of budget, exceeded (P25 Bots that fight back, 2026-12-05), 1% slower than auto 355daf76 (worst vs worst); run-to-run spread not measured
 - rendered tick-frame p95: 89% of budget (worker-go-blockers merge rendered, 2026-12-02), 2% faster than SB6 merge (worst vs worst); run-to-run spread not measured
 - Ashfall tick-frame p95: 91% of budget (worker-go-blockers merge rendered, 2026-12-02), 4% slower than SB6 merge (worst vs worst); run-to-run spread not measured
-- lockstep p99: 14% of budget (P25 Bots that fight back, 2026-12-05), 1% faster than p25-bots-fight-back (worst vs worst); run-to-run spread not measured
-- deck frame p95: 186% of budget, exceeded (Deck frame goal P28, 2026-12-03), 1% slower than Deck frame goal P27 (worst vs worst); run-to-run spread not measured
-- deck frame p99: 104% of budget, exceeded (Deck frame goal P28, 2026-12-03), 1% slower than Deck frame goal P27 (worst vs worst); run-to-run spread not measured
-- 3v3 upkeep: 123% of budget, exceeded (P25 Bots that fight back, 2026-12-05), 22% slower than p25-bots-fight-back (worst vs worst); run-to-run spread not measured
-- 3v3 sim p95: 135% of budget, exceeded (P25 Bots that fight back, 2026-12-05), 9% slower than p25-bots-fight-back (worst vs worst); run-to-run spread not measured
-- 3v3 bots + sim p95: 170% of budget, exceeded (P25 Bots that fight back, 2026-12-05), 14% slower than p25-bots-fight-back (worst vs worst); run-to-run spread not measured
+- lockstep p99: 14% of budget (P25 Bots that fight back, 2026-12-05), 1% slower than auto 355daf76 (worst vs worst); run-to-run spread not measured
+- deck frame p95: 192% of budget, exceeded (Deck frame goal P26, 2026-12-04), 3% slower than Deck frame goal P28 (worst vs worst); run-to-run spread not measured
+- deck frame p99: 105% of budget, exceeded (Deck frame goal P26, 2026-12-04), 1% slower than Deck frame goal P28 (worst vs worst); run-to-run spread not measured
+- 3v3 upkeep: 123% of budget, exceeded (P25 Bots that fight back, 2026-12-05), 32% slower than auto 355daf76 (worst vs worst); run-to-run spread not measured
+- 3v3 sim p95: 135% of budget, exceeded (P25 Bots that fight back, 2026-12-05), 9% slower than auto 355daf76 (worst vs worst); run-to-run spread not measured
+- 3v3 bots + sim p95: 170% of budget, exceeded (P25 Bots that fight back, 2026-12-05), 19% slower than auto 355daf76 (worst vs worst); run-to-run spread not measured
 <!-- perf-charts:end -->
 
 ## Target device (measured 2026-11-06)
@@ -84,6 +84,8 @@ Derived budgets are proposals. Do not loosen a budget or the factor to make a ro
 **Performance direction (user, 2026-12-02, at SB6's G4).** Adopted: the native Deck build with threads is the frame-goal target, and 30 frames per second is the browser floor (levers 1 to 3 below, with 3 for the browser only). Evidence (SB6 Deck rows, [verification](sim-boundary-verification.md#task-8-verdict-2026-12-02-night)): the native release build on `team` at forced High misses the frame goal with the inline pump (CPU p95 23.41 ms, a reported miss) and meets it with the worker (12.16 ms); Deck Firefox inline at High runs 55.8 to 62.9 frames per second on `team`, above the floor. Not applied yet ([STATUS F81](../STATUS.md#findings-list)): F, the budgets, the ceilings and the Deck frame goal row stay as they are until a rework sets F for the native build and the floor's limits with a measurement row.
 
 **Proposed: 30 frames per second as the Steam Deck target (user, 2026-11-24, "should probably consider"; not decided, not applied).** The Deck frame goal row (60 frames per second: CPU p95 ≤ 16.7 ms, p99 ≤ 33.3 ms) would become a 30 frames per second goal. Today's measured median of 3 (2026-11-22, `main` `d5a60035`) is CPU p95 30.88 ms and p99 35.34 ms, so p95 would sit inside a 33.3 ms frame and p99 just over it; the limits for a 30 frames per second goal (frame time, long-frame threshold, frames per second floor) are not set and need the owner's yes plus a measurement row before any budget changes. Until then the 60 frames per second rows bind and nothing is loosened. Packages that add units or drawing cost (P15, the 3v3 gate P9) read this proposal at planning.
+
+**Rider for the next performance package: salvage scan (user, 2026-12-04; not applied).** The P26 Deck diagnosis found `advance.salvage` (every crate against every salvager, every tick) at 1.08 ms per tick on the Deck in the P26 team window, up 0.26 ms from `main`'s match and the largest growth; the Deck's main thread is saturated, so that time comes out of frames. Cheapest levers: a grid lookup for crates near a salvager, or scanning every few ticks. Evidence: private scratch `~/projects/wargrid-overnight-work/p26-frame-goal/diagnose/` (`report-DX.txt`).
 
 **Three levers against the red rows (agent proposal, 2026-11-24; not decided, nothing applied).** Most red rows are the browser projection, not the game: every simulation budget is the target divided by F = 5.5, the Steam Deck in Firefox against this Mac (Slowdown factor above), while the Deck runs natively at 3.4 to 4.4 and this Mac renders Ashfall at a 2.15 ms frame p95 (P18 rendered row). They combine: (1) **Native first:** the native Deck build becomes the performance target (F about 4) and the browser plays but may be slower; this reverses the 2026-11-06 browser-target decision and, on today's rows, turns 3v3 background upkeep (126 %) green and brings armies on the move (146 %) and 3v3 simulation (151 %) to about 106 % and 110 %, while huge battles (165 %), 3v3 bots (183 %) and huge crowds (214 %) stay red (scaled by 4 / 5.5, not measured). (2) **Threads** (SB5a native, SB5b browser, SB6 decision rows): the simulation leaves the render thread; native needs no headers, the browser pays the threads tax (about 4.7 % to 8.3 % in Firefox, [perf spike verification](perf-spike-verification.md)). (3) **30 frames per second as the browser floor** (the proposal above): Zero Hour itself caps the frame rate at 30 (retail `data\ini\gamedata.ini:11` `FramesPerSecondLimit = 30`, read with `tools/zh_ini.py`) and ticks its logic 30 times a second like Wargrid. Recommended: 1 plus 2, with 3 for the browser only. Native first is a scope decision for the owner.
 

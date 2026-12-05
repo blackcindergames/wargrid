@@ -317,6 +317,7 @@ DECK_RATES = {
     "Deck frame goal worker-go-blockers": DeckRates(60.11, 0.67, 250),
     "Deck frame goal P27": DeckRates(57.61, 0.52, 250),
     "Deck frame goal P28": DeckRates(56.83, 0.46, 250),
+    "Deck frame goal P26": DeckRates(54.81, 0.43, 250),
 }
 
 

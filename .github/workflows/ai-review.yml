@@ -1,0 +1,176 @@
+name: ai-review
+
+# Advisory review on demand; .github/ai-review/route.sh picks Opus or Fable or skips docs/assets-only PRs.
+# PR: label `ai-review`, or `ai-review-deep` to force Fable. Branch: `gh workflow run ai-review -f branch=X`.
+on:
+  pull_request:
+    # Only the owner's label starts a review: one paid run per PR.
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to review against its merge base with main
+        required: true
+        type: string
+      deep:
+        description: Review with Fable
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  review:
+    # Same-repo PRs only: fork PRs never see the API key. Dependabot runs get no Actions secrets.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      ((github.event.label.name == 'ai-review' || github.event.label.name == 'ai-review-deep') &&
+      github.actor != 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository)
+    # Job-level, so unrelated label events don't cancel a running review.
+    concurrency:
+      group: ai-review-${{ github.event.pull_request.number || inputs.branch }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      final_message: ${{ steps.claude.outputs.structured_output }}
+      model: ${{ steps.route.outputs.model }}
+      reason: ${{ steps.route.outputs.reason }}
+      sha: ${{ steps.squash.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.branch || format('refs/pull/{0}/merge', github.event.pull_request.number) }}
+          fetch-depth: ${{ github.event_name == 'workflow_dispatch' && 0 || 2 }}
+          persist-credentials: false
+
+      # One commit on the merge base, so a branch review sees the same HEAD^1..HEAD shape as a PR's merge ref.
+      - name: Squash the branch onto its merge base
+        id: squash
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git reset -q --soft "$(git merge-base origin/main HEAD)"
+          git -c user.name=ai-review -c user.email=ai-review@localhost commit -q --no-verify --allow-empty -m "branch under review"
+
+      # Base copies, so a PR can't weaken its own review; the PR's copies only bootstrap the first merge.
+      # shortcut: under pull_request the workflow file itself comes from the PR, so a same-repo pusher controls
+      # the job; fine while only the owner and their agents push branches. Move to a base-controlled
+      # pull_request_target controller before outside contributors get push access.
+      - name: Load review files from the base branch
+        id: files
+        shell: bash
+        run: |
+          dir="$RUNNER_TEMP/ai-review"
+          mkdir -p "$dir"
+          if git cat-file -e HEAD^1:.github/ai-review/route.sh 2>/dev/null; then
+            for f in route.sh prompt.md findings.schema.json; do git show "HEAD^1:.github/ai-review/$f" > "$dir/$f"; done
+          else
+            cp .github/ai-review/route.sh .github/ai-review/prompt.md .github/ai-review/findings.schema.json "$dir/"
+          fi
+          chmod +x "$dir/route.sh"
+          delimiter="EOF_$(openssl rand -hex 16)"
+          {
+            echo "schema=$(jq -c . "$dir/findings.schema.json")"
+            echo "prompt<<$delimiter"
+            cat "$dir/prompt.md"
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Pick model
+        id: route
+        env:
+          REQUEST: >-
+            ${{ (inputs.deep || contains(github.event.pull_request.labels.*.name, 'ai-review-deep')) && 'deep'
+            || 'label' }}
+        # Explicit bash adds pipefail, so a failing route.sh fails the job instead of reviewing with no model.
+        shell: bash
+        run: |
+          git diff --no-renames HEAD^1 HEAD -- 'game/scripts/simulation/*.gd' > "$RUNNER_TEMP/sim.diff"
+          # Without rename detection a move lists both paths; binary files count 0 lines.
+          git diff --no-renames --numstat HEAD^1 HEAD \
+            | awk -F'\t' '{ print ($1 == "-" ? 0 : $1 + $2) "\t" $3 "\t" }' > "$RUNNER_TEMP/files.tsv"
+          "$RUNNER_TEMP/ai-review/route.sh" "$REQUEST" "$(wc -l < "$RUNNER_TEMP/files.tsv")" "$RUNNER_TEMP/sim.diff" \
+            < "$RUNNER_TEMP/files.tsv" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Review
+        id: claude
+        if: steps.route.outputs.model != 'skip'
+        uses: anthropics/claude-code-action@8691f69327002595490e21392d8cf8d0308763df # v1.0.294
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # The job token, so the action needs neither the Claude GitHub App nor id-token: write.
+          github_token: ${{ github.token }}
+          prompt: ${{ steps.files.outputs.prompt }}
+          claude_args: >-
+            --model ${{ steps.route.outputs.model }}
+            --effort high
+            --json-schema '${{ steps.files.outputs.schema }}'
+            --allowedTools "Read,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
+            --disallowedTools "Edit,Write,NotebookEdit,WebFetch,WebSearch"
+
+  post:
+    needs: review
+    if: needs.review.outputs.final_message != ''
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@v9
+        env:
+          RESULT: ${{ needs.review.outputs.final_message }}
+          MODEL: ${{ needs.review.outputs.model }}
+          REASON: ${{ needs.review.outputs.reason }}
+          SHA: ${{ github.event.pull_request.head.sha || needs.review.outputs.sha }}
+          BRANCH: ${{ inputs.branch }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const sha = process.env.SHA;
+            const pr = context.payload.pull_request;
+            if (pr) {
+              const { data: live } = await github.rest.pulls.get({ owner, repo, pull_number: pr.number });
+              if (live.head.sha !== sha || live.base.ref !== pr.base.ref) {
+                // Pushes don't trigger a review, so say so instead of dropping the result silently.
+                await github.rest.issues.createComment({ owner, repo, issue_number: pr.number,
+                  body: `AI review of ${sha.slice(0, 7)} discarded: the PR's head or base changed during review. Remove and re-add the \`ai-review\` label to review the new head.` });
+                return;
+              }
+            }
+            let review;
+            try {
+              review = JSON.parse(process.env.RESULT);
+            } catch {
+              core.setFailed('Claude output is not valid JSON; nothing posted.');
+              return;
+            }
+            // Model output must not ping people or inject HTML.
+            const clean = (s, n) => String(s).slice(0, n).replace(/@/g, '@​').replace(/</g, '&lt;').replace(/\r?\n/g, ' ');
+            const rank = { high: 0, medium: 1, low: 2 };
+            const items = review.findings
+              .sort((a, b) => rank[a.severity] - rank[b.severity])
+              .slice(0, 10)
+              .map(f => `- [ ] **${f.severity} · ${f.category}** \`${clean(f.path, 200)}:${f.line}\` — ${clean(f.title, 200)}\n` +
+                `  ${clean(f.problem, 1500)}\n  **Fix:** ${clean(f.fix, 1500)}`);
+            const body = [
+              `<!-- ai-review sha=${sha} -->`,
+              `### AI review (advisory) · \`${process.env.MODEL}\` · ${pr ? '' : clean(process.env.BRANCH, 100) + ' '}${sha.slice(0, 7)}`,
+              `Routing: ${clean(process.env.REASON, 300)}`,
+              '',
+              clean(review.summary, 1000),
+              '',
+              items.length ? items.join('\n') : 'No findings.',
+            ].join('\n');
+            if (pr) {
+              await github.rest.issues.createComment({ owner, repo, issue_number: pr.number, body });
+            } else {
+              await core.summary.addRaw(body).write();
+              // The prefix lets wargrid-review (owner's fish function) print the review from the log.
+              for (const line of body.split('\n')) core.info(`AI-REVIEW| ${line}`);
+            }
