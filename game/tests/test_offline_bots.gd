@@ -12,7 +12,9 @@ const Wire = preload("res://scripts/net/wire.gd")
 const SeatFixture = preload("res://tests/seat_fixture.gd")
 const ALLY_TEAMS: Array[int] = [1, 1, 2, 2]
 const MAP := "broken_crown"
-const FACTIONS := {1: "usa", 2: "china", 3: "frc", 4: "usa"}
+const FACTIONS := {1: "usa", 2: "china", 3: "frc", 4: "usa", 5: "china", 6: "frc"}
+const ALLY_ATTACK_TICK: int = 300
+const ALLY_WAVE_CAP: int = 7200
 
 func cases() -> Array[Callable]:
 	return [test_three_bots_seated, test_every_bot_plays, test_header_lists_every_seat, test_one_bot_header_unchanged, test_seats_follow_seat_numbers, test_replay_oracle_seats_every_faction, test_replay_oracle_one_bot_unchanged, test_replay_oracle_takes_recorded_starts, test_lobby_start_keeps_the_lobby_map, test_ally_bot_seated, test_ally_bot_never_targets_its_team, test_start_line_names_the_sides, test_out_line_while_an_ally_plays_on]
@@ -152,19 +154,43 @@ func test_ally_bot_seated(runner) -> bool:
 	driver.stop()
 	return true
 
-# Refuted by an ally bot that turns on its own team: no order of the ally names a team 1 object.
+# Refuted by an ally bot that turns on its own team or never leaves base: its team's wave goes out, at team 2, and no order names a team 1 object.
 func test_ally_bot_never_targets_its_team(runner) -> bool:
-	var driver = _ally_driver()
-	_play(driver, 600)
-	var ours: Dictionary = {}
-	var live: Dictionary = driver.pump.live().snapshot()
-	for row: Dictionary in live.entities + live.buildings:
-		if row.owner in [1, 2]: ours[row.id] = true
-	var orders: Array = driver.record().commands.filter(func(command: Dictionary) -> bool: return command.player == 2)
-	var turned: Array = orders.filter(func(command: Dictionary) -> bool: return command.has("target_id") and command.type in ["attack", "defence_attack"] and ours.has(command.target_id))
-	runner.check(not orders.is_empty() and turned.is_empty(), "AY3 the ally bot plays (%d orders) and never attacks its own team, got %s" % [orders.size(), turned])
-	driver.stop()
+	_check_ally_waves(runner, "broken_crown", ALLY_TEAMS)
+	_check_ally_waves(runner, "ashfall", [1, 1, 1, 2, 2, 2] as Array[int])
 	return true
+
+# The driver's own simulation, stepped here with an early first wave: the default one is due at tick 5400.
+func _check_ally_waves(runner, map: String, teams: Array[int]) -> void:
+	var factions := {}
+	for seat in range(1, teams.size() + 1): factions[seat] = FACTIONS[seat]
+	var driver = OfflineDriver.new(1, teams)
+	driver.create(MatchSettings.map_path(map), MatchSettings.starts(map, 7, teams), factions, 7)
+	driver.stop()
+	var sim = driver.pump.live()
+	var allies: Array = driver.allies()
+	runner.check(not allies.is_empty(), "AY3 %s %s: the driver seats your allies, got none" % [map, teams])
+	if allies.is_empty(): return
+	var orders: Array = []
+	var turned: Array = []
+	var objective_team: int = 0
+	while sim.tick() < ALLY_WAVE_CAP and (objective_team == 0 or orders.is_empty()):
+		Skirmish.issue_opponents(sim, driver.bot_players(), ALLY_ATTACK_TICK)
+		var state: Dictionary = sim.snapshot()
+		for command: Dictionary in state.pending_commands:
+			if not allies.has(command.player) or not command.type in ["attack", "attack_move"]: continue
+			orders.append(command)
+			if _team_of(state, teams, command.get("target_id")) == 1: turned.append(command)
+		objective_team = _team_of(state, teams, Skirmish.team_memory(sim, 1).get("objective"))
+		sim.step()
+	runner.check(not orders.is_empty() and Skirmish.team_memory(sim, 1).get("wave", 0) >= 1, "AY3 %s %s: your allies' wave leaves base before tick %d, got %d orders by tick %d" % [map, teams, ALLY_WAVE_CAP, orders.size(), sim.tick()])
+	runner.check(objective_team == 2 and turned.is_empty(), "AY3 %s %s: your team's wave objective is on team 2 and no ally order names your side, got objective team %d, turned %s" % [map, teams, objective_team, turned])
+
+func _team_of(state: Dictionary, teams: Array[int], id: Variant) -> int:
+	if id == null: return 0
+	for row: Dictionary in state.entities + state.buildings:
+		if row.id == id: return teams[row.owner - 1]
+	return 0
 
 func test_start_line_names_the_sides(runner) -> bool:
 	var driver = _ally_driver()
