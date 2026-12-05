@@ -38,7 +38,7 @@ static func bot_players(settings: Dictionary) -> Array[int]:
 static func teams(seats: int, bot_count: int = 0, bot_teams: Array[int] = []) -> Array[int]:
 	var result: Array[int] = []
 	for seat in seats + bot_count: result.append(seat + 1 if bot_count == 0 else (1 if seat < seats else 2))
-	if bot_count > 0 and bot_teams.size() == bot_count:
+	if bot_teams.size() == bot_count:
 		for i in bot_count: result[seats + i] = bot_teams[i]
 	return result
 

@@ -349,7 +349,7 @@ func _refresh_play() -> void:
 	_grey_maps()
 	_refresh_footer(guest)
 
-# The count line names what greys Host game's + Add enemy bot, and the button's tooltip says the same.
+# The count line names what greys Host game's add button, and its tooltip says the same; Skirmish hides its two when full.
 func _refresh_count(starts: int) -> void:
 	var full: bool = lobby_bots.size() >= _bot_cap()
 	var line: String = "%d of %d starts used" % [_used(), starts]
