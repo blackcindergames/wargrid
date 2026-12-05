@@ -7,7 +7,7 @@ const Fixture = preload("res://tests/combat_fixture.gd")
 const Groups = preload("res://tests/test_groups.gd")
 
 func cases() -> Array[Callable]:
-	return [test_chase_repaths_staggered, test_attack_chase, test_unreachable_attack, test_attack_move_resumes, test_attack_move_resume_keeps_slots, test_guard_retarget, test_pursuit_respects_reservations, test_new_attack_plans_immediately, test_unreachable_scan_target_dropped]
+	return [test_chase_repaths_staggered, test_attack_chase, test_unreachable_attack, test_attack_move_resumes, test_attack_move_resume_keeps_slots, test_guard_retarget, test_pursuit_respects_reservations, test_new_attack_plans_immediately, test_unreachable_scan_target_dropped, test_boxed_in_unit_still_shoots, test_boxed_in_same_tick_orders, test_boxed_in_removals, test_walled_in_bot_lets_go]
 
 func _events(sim) -> Array:
 	return sim.snapshot().combat_events
@@ -309,6 +309,95 @@ func test_unreachable_scan_target_dropped(runner) -> bool:
 	var end: Dictionary = Fixture.object(sim, walker)
 	runner.check(not stuck, "U1 a scan target with no firing cell is dropped, not held while blocked")
 	runner.check(Vector2(end.position[0], end.position[1]).distance_to(Vector2(goal[0], goal[1])) < 1.0, "U1 attack_move still reaches its goal past an unreachable enemy")
+	return true
+
+func _boxed_in(controller: String, foe_at: Vector2 = Vector2(12.0, 10.5), foe_kind: String = "usa_builder") -> Array:
+	var walls: Array[Vector2i] = []
+	for y in range(9, 12):
+		for x in range(9, 12):
+			if Vector2i(x, y) != Vector2i(10, 10): walls.append(Vector2i(x, y))
+	var sim = Simulation.new(walls, Vector2i(32, 32))
+	sim.add_player(1, 0, controller)
+	var tank: int = sim.spawn(1, Vector2(10.5, 10.5), "usa_tank")
+	var foe: int = sim.spawn(2, foe_at, foe_kind)
+	Fixture.send(sim, {"type": "move", "entity_ids": [tank], "target": [25.5, 10.5]})
+	sim.step()
+	return [sim, tank, foe]
+
+func _shot_within(sim, shooter: int, ticks: int) -> bool:
+	for tick in range(ticks):
+		sim.step()
+		if not _shots_by(_events(sim), shooter).is_empty(): return true
+	return false
+
+func test_boxed_in_unit_still_shoots(runner) -> bool:
+	var world: Array = _boxed_in("human")
+	runner.check(Fixture.object(world[0], world[1]).status == "blocked", "P29 the walled-in tank ends its move blocked")
+	runner.check(_shot_within(world[0], world[1], 120), "P29 a walled-in tank shoots an enemy 1.5 cells away")
+	return true
+
+func _damaged_within(sim, foe: int, ticks: int) -> bool:
+	var before: int = Fixture.object(sim, foe).hp
+	for tick in range(ticks):
+		sim.step()
+		if not sim._entities.has(foe) or Fixture.object(sim, foe).hp < before: return true
+	return false
+
+func test_boxed_in_same_tick_orders(runner) -> bool:
+	var orders := {
+		"move": {"type": "move", "target": [20.5, 20.5]},
+		"stop": {"type": "stop"},
+		"attack": {"type": "attack", "target": "foe"},
+		"attack_move": {"type": "attack_move", "target": [20.5, 20.5]},
+		"gather": {"type": "gather", "source_id": 999},
+		"enter": {"type": "enter", "target": "foe"},
+		"build": {"type": "build", "builder": "tank", "building_kind": "usa_barracks", "origin": [20, 20]},
+		"resume_build": {"type": "resume_build", "builder": "tank", "building_id": 999},
+	}
+	for name in orders:
+		var world: Array = _boxed_in("human")
+		var sim = world[0]
+		var payload: Dictionary = orders[name].duplicate()
+		payload.entity_ids = [world[1]]
+		if str(payload.get("target")) == "foe":
+			payload.target_id = world[2]
+			payload.erase("target")
+		if payload.has("builder"):
+			payload.builder_id = world[1]
+			payload.erase("builder")
+			payload.erase("entity_ids")
+		Fixture.send(sim, payload)
+		runner.check(_damaged_within(sim, world[2], 90), "P29 same tick as " + name + ": the boxed-in tank still hits the enemy in reach")
+	return true
+
+func test_boxed_in_removals(runner) -> bool:
+	var world: Array = _boxed_in("human")
+	var sim = world[0]
+	sim.remove_object(world[2])
+	sim.step()
+	var unit: Dictionary = Fixture.object(sim, world[1])
+	runner.check(unit.combat.target_id == null and unit.status == "blocked", "P29 the enemy removed: the tank keeps no target and stays blocked")
+	var fresh: int = sim.spawn(2, Vector2(12.0, 10.5), "usa_builder")
+	runner.check(_damaged_within(sim, fresh, 90), "P29 a boxed-in tank shoots the next enemy that walks up")
+	var other: Array = _boxed_in("human")
+	Fixture.send(other[0], {"type": "stop", "entity_ids": [other[1]]})
+	other[0].remove_object(other[1])
+	other[0].step()
+	runner.check(not other[0]._entities.has(other[1]) and other[0]._chases.is_empty(), "P29 the tank removed the tick it is ordered to stop leaves no chase behind")
+	return true
+
+func test_walled_in_bot_lets_go(runner) -> bool:
+	var world: Array = _boxed_in("ai", Vector2(17.9, 10.5))
+	var sim = world[0]
+	var acquired: bool = false
+	var stuck: bool = false
+	for tick in range(300):
+		sim.step()
+		var unit: Dictionary = Fixture.object(sim, world[1])
+		acquired = acquired or unit.combat.repath_tick - sim.tick() > Combat.REPATH_TICKS
+		stuck = stuck or (unit.status == "blocked" and unit.combat.target_id != null)
+	runner.check(acquired, "P29 the bot tank behind its own wall picks the unreachable enemy up")
+	runner.check(not stuck, "P29 the bot tank behind its own wall lets go of the enemy it cannot reach")
 	return true
 
 func test_chase_repaths_staggered(runner) -> bool:
