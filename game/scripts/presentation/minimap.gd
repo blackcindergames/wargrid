@@ -112,21 +112,30 @@ func set_map(cells_size: Vector2i, cells: Array = []) -> void:
 	# The fog layer draws in the world's plane, 32 px per cell along each half-diagonal.
 	_fog.position = _to_map.origin
 	_fog.scale = Vector2.ONE * scale_by / 32.0
-	_ground = _bake(cells_size, cells)
+	_ground = ImageTexture.create_from_image(ground_image(cells_size, cells))
 	queue_redraw()
 
-static func _bake(cells_size: Vector2i, cells: Array) -> ImageTexture:
+static func ground_image(cells_size: Vector2i, cells: Array) -> Image:
 	var bytes := PackedByteArray()
 	bytes.resize(cells_size.x * cells_size.y * 3)
 	for y in cells_size.y:
 		var row: String = cells[y] if y < cells.size() else ""
 		for x in cells_size.x:
-			var colour: Color = GROUND if x >= row.length() or row[x] == "." else CLIFF
+			var colour: Color = _cell_colour(row[x] if x < row.length() else ".")
 			var at: int = (y * cells_size.x + x) * 3
 			bytes[at] = colour.r8
 			bytes[at + 1] = colour.g8
 			bytes[at + 2] = colour.b8
-	return ImageTexture.create_from_image(Image.create_from_data(cells_size.x, cells_size.y, false, Image.FORMAT_RGB8, bytes))
+	return Image.create_from_data(cells_size.x, cells_size.y, false, Image.FORMAT_RGB8, bytes)
+
+static func _cell_colour(cell: String) -> Color:
+	match cell:
+		".": return GROUND
+		"~": return Palette.WATER
+		_: return CLIFF
+
+func ground_texture() -> ImageTexture:
+	return _ground
 
 func map_point(world: Vector2) -> Vector2:
 	return _to_map * world

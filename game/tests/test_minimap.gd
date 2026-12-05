@@ -11,11 +11,12 @@ const Minimap = preload("res://scripts/presentation/minimap.gd")
 const Palette = preload("res://scripts/presentation/palette.gd")
 const ViewRows = preload("res://scripts/simulation/view_rows.gd")
 const Iso = preload("res://scripts/presentation/isometric.gd")
+const AllyTests = preload("res://tests/test_ally_bots.gd")
 const PATH: String = "HUD/Hud/Minimap"
 const RIFLE: String = "usa_rifle_infantry"
 
 func cases() -> Array[Callable]:
-	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons]
+	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons, test_water_on_the_ground, test_family_colours_read_on_the_ground, test_ally_bot_offline_on_breakwater]
 
 func _match(runner, size: Array = BaseScene.HUD_SIZES[0]) -> Array:
 	var overlays = OverlayTests.new()
@@ -399,4 +400,62 @@ func test_offline_reasons(runner) -> bool:
 	var frc: Array = [{"id": 1, "team": 1, "power_supply": 0, "power_demand": 0}]
 	runner.check(Minimap.offline_reason(_view([], [_building(1, 1, "frc_command_center", Vector2i(2, 2))], frc), 1) == "", "MM13 FRC has no power, so only the Headquarters counts")
 	runner.check(Minimap.offline_reason(_view([], [_building(1, 1, "china_command_center", Vector2i(2, 2))], fine), 1) == "", "MM13 China's Headquarters counts")
+	return true
+
+static func _same(a: Color, b: Color) -> bool:
+	return a.to_html(false) == b.to_html(false)
+
+func test_water_on_the_ground(runner) -> bool:
+	var image: Image = Minimap.ground_image(Vector2i(4, 2), ["~.#~", ".~"])
+	var got: Array = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1)].map(func(cell: Vector2i) -> String: return image.get_pixelv(cell).to_html(false))
+	var want: Array = [Palette.WATER, Minimap.GROUND, Minimap.CLIFF, Palette.WATER, Minimap.GROUND, Palette.WATER, Minimap.GROUND].map(func(colour: Color) -> String: return colour.to_html(false))
+	runner.check(got == want, "MM14 water cells take the palette water, open ground and cliffs keep theirs, a short row is open ground, got %s" % [got])
+	return true
+
+# The ally-bots lane's family hues, every shade a side of four or more reaches.
+func test_family_colours_read_on_the_ground(runner) -> bool:
+	var teams: Array[int] = [1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2]
+	for bright: bool in [false, true]:
+		var minimap: Minimap = _standalone(runner)
+		minimap.show_view(_view([], [], [{"id": 1, "team": 1}]), 1, bright)
+		var before: Color = minimap.owner_colour(2)
+		Palette.set_relation_colours(1, teams)
+		for owner_id in range(2, teams.size() + 1):
+			var world: Color = Palette.owner_colors(owner_id, bright)[0]
+			var shown: Color = minimap.owner_colour(owner_id)
+			runner.check(shown == Minimap.legible(world) and Minimap.contrast(shown, Minimap.GROUND) >= 3.0, "MM15 P%d %s draws its world colour %s lifted to 3:1, got %s at %.2f" % [owner_id, "bright" if bright else "base", world.to_html(false), shown.to_html(false), Minimap.contrast(shown, Minimap.GROUND)])
+			if Minimap.contrast(world, Minimap.GROUND) >= 3.0: runner.check(shown == world, "MM15 P%d %s already reads and stays as the world draws it" % [owner_id, world.to_html(false)])
+		runner.check(minimap.owner_colour(2) != before and _same(Palette.owner_colors(2, bright)[0], Palette.ALLY_HUES[0][1 if bright else 0]), "MM15 the family colours replace the cached slot colour at once")
+		Palette.clear_team_colours()
+		minimap.free()
+	return true
+
+# Owner's match 1: you and an ally bot against two bots on Breakwater, offline.
+func test_ally_bot_offline_on_breakwater(runner) -> bool:
+	var allies = AllyTests.new()
+	var before: Array = allies._statics()
+	var main = await allies._scene(runner, {1: "usa", 2: "china", 3: "frc", 4: "usa"}, [1, 1, 2, 2] as Array[int], "breakwater")
+	main.set_process(true)
+	await HudTests._frames(runner)
+	var minimap: Minimap = _minimap(main)
+	var view: Dictionary = main.driver.current().view
+	var ally: Array = view.buildings.filter(func(row: Dictionary) -> bool: return row.owner == 2 and not row.has("ghost")).map(func(row: Dictionary) -> int: return row.id)
+	for i in view.units.size():
+		if view.units.owner[i] == 2 and view.units.container[i] == -1: ally.append(view.units.id[i])
+	var drawn: Array = Array(minimap.drawn_ids)
+	runner.check(not ally.is_empty() and Minimap.side(2, main.local_player, Minimap.teams_of(view)) == Minimap.ALLY, "MM16 fixture: the ally bot's base is in your view and on your side")
+	runner.check(drawn.slice(0, ally.size()) == ally, "MM16 the ally bot's objects are drawn first, as discs under yours, got %s against %s" % [drawn.slice(0, ally.size()), ally])
+	runner.check(minimap.owner_colour(2) == Minimap.legible(Palette.ALLY_HUES[0][0]) and minimap.owner_colour(3) == Minimap.legible(Palette.ENEMY_HUES[0][0]), "MM16 the ally bot is its cool family hue and the enemy its warm one")
+	var rows: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/breakwater.json")).cells
+	var ground: Image = minimap.ground_texture().get_image()
+	var wet: int = 0
+	var wrong: Array = []
+	for y in rows.size():
+		for x in rows[y].length():
+			if rows[y][x] != "~": continue
+			wet += 1
+			if not _same(ground.get_pixel(x, y), Palette.WATER) and wrong.size() < 5: wrong.append(Vector2i(x, y))
+	runner.check(wet > 0 and wrong.is_empty(), "MM16 every one of Breakwater's %d water cells is water on the minimap, wrong at %s" % [wet, wrong])
+	main.free()
+	allies._restore(before)
 	return true
