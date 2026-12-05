@@ -40,7 +40,7 @@ const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1920, 1080), Vecto
 const STRETCHED: Array[Array] = [[Vector2i(1920, 1080), Vector2i(1280, 720)], [Vector2i(2576, 1145), Vector2i(1620, 720)]]
 
 func cases() -> Array[Callable]:
-	return [test_picks_defaults, test_picks_fallback_per_field, test_picks_keep_other_sections, test_picks_bot_list_and_old_files, test_fullscreen_target, test_fullscreen_switch, test_this_build_line, test_graphics_group, test_graphics_shows_stored, test_graphics_mirror_esc_menu, test_no_selection_colour_on_switches, test_primary_button_is_amber_with_dark_ink, test_mute_is_a_switch, test_public_sans_font, test_launcher_effective_sizes, test_font_rendering, test_dropdown_arrow, test_control_heights, test_round4_minors, test_long_dropdown_text_keeps_a_gap, test_footer_error_hugs_text, test_waiting_bold_codes_and_dashed_slots, test_sidebar_switches_pages, test_aspect_expand_and_restore, test_layout_every_page, test_opens_on_bot_with_picks, test_toggle_friend, test_map_info_and_summary, test_own_faction_shared, test_start_saves_picks, test_offline_setup_seats_extra_bots, test_relay_in_settings, test_link_opens_join, test_lock_while_connecting, test_waiting_view, test_join_error_footer, test_join_takes_a_pasted_line, test_join_needs_code, test_relay_fields_follow, test_column_widths, test_player_rows_padded, test_footer_status_style, test_vertical_rhythm, test_waiting_two_columns, test_enter_submits_join_code, test_enter_joins_after_link, test_connecting_footers_fit, test_connecting_elapsed_and_cancel, test_lobby_countdown_and_expiry, test_hidden_host_survives_lobby, test_ticking_texts_through_process, test_default_focus, test_stray_enter_does_nothing, test_enter_after_faction_pick, test_click_targets_32, test_quit_button, test_invite_label, test_focus_differs_from_hover, test_focus_ring_fits, test_mode_row_two_modes, test_team_mode_shows_bot_rows, test_team_bot_factions_remembered, test_team_hello_carries_bots, test_team_changes_while_connecting, test_waiting_lists_bot_slots, test_waiting_edges_neon, test_start_sets_bot_factions_and_teams, test_version_mismatch_plain_line, test_team_layout_hud_sizes, test_guest_start_matches_host, test_lobby_one_click_bot_match, test_lobby_add_bot_up_to_starts, test_lobby_host_caps_bots, test_lobby_remove_bot, test_lobby_guide, test_lobby_random_faction, test_lobby_code_at_host_game, test_lobby_settings_coalesced, test_lobby_friend_joins_and_leaves, test_lobby_start_request_when_full, test_lobby_guest_live_view, test_lobby_guest_change_lines, test_lobby_host_left, test_lobby_stop_hosting, test_lobby_countdown_resets, test_lobby_hour_cap, test_lobby_expiry_texts, test_lobby_changes_wait_for_open_lists, test_lobby_picks_both_ways, test_relay_reasons, test_prerelease_build_in_hello, test_join_lookalike_letters, test_lobby_guest_team_move_line, test_lobby_small_px, test_lobby_guest_random_resolved, test_lobby_copy_turns_copied, test_launcher_theme_stays_in_the_launcher, test_lobby_layout_sizes, test_join_card_placement, test_lobby_look_lines_up, test_start_pick_offline, test_start_pick_host_folds_guest, test_start_pick_guest_view, test_start_pick_guest_repicks, test_start_pick_bots_stay_in_skirmish, test_start_pick_host_removes_bot, test_start_pick_rejoin_adopts_nothing, test_start_pick_offline_refuses_overflow, test_start_pick_hint, test_start_pick_hover, test_every_mode_leaves, test_start_pick_ask_follows_the_room, test_host_trusts_only_the_guest_seat, test_own_faction_before_welcome]
+	return [test_picks_defaults, test_picks_fallback_per_field, test_picks_keep_other_sections, test_picks_bot_list_and_old_files, test_fullscreen_target, test_fullscreen_switch, test_this_build_line, test_graphics_group, test_graphics_shows_stored, test_graphics_mirror_esc_menu, test_no_selection_colour_on_switches, test_primary_button_is_amber_with_dark_ink, test_mute_is_a_switch, test_public_sans_font, test_launcher_effective_sizes, test_font_rendering, test_dropdown_arrow, test_control_heights, test_round4_minors, test_long_dropdown_text_keeps_a_gap, test_footer_error_hugs_text, test_waiting_bold_codes_and_dashed_slots, test_sidebar_switches_pages, test_aspect_expand_and_restore, test_layout_every_page, test_opens_on_bot_with_picks, test_toggle_friend, test_map_info_and_summary, test_own_faction_shared, test_start_saves_picks, test_offline_setup_seats_extra_bots, test_relay_in_settings, test_link_opens_join, test_lock_while_connecting, test_waiting_view, test_join_error_footer, test_join_takes_a_pasted_line, test_join_needs_code, test_relay_fields_follow, test_column_widths, test_player_rows_padded, test_footer_status_style, test_vertical_rhythm, test_waiting_two_columns, test_enter_submits_join_code, test_enter_joins_after_link, test_connecting_footers_fit, test_connecting_elapsed_and_cancel, test_lobby_countdown_and_expiry, test_hidden_host_survives_lobby, test_ticking_texts_through_process, test_default_focus, test_stray_enter_does_nothing, test_enter_after_faction_pick, test_click_targets_32, test_quit_button, test_invite_label, test_focus_differs_from_hover, test_focus_ring_fits, test_mode_row_two_modes, test_team_mode_shows_bot_rows, test_team_bot_factions_remembered, test_team_hello_carries_bots, test_team_changes_while_connecting, test_waiting_lists_bot_slots, test_waiting_edges_neon, test_start_sets_bot_factions_and_teams, test_version_mismatch_plain_line, test_team_layout_hud_sizes, test_guest_start_matches_host, test_lobby_one_click_bot_match, test_lobby_add_bot_up_to_starts, test_lobby_host_caps_bots, test_lobby_remove_bot, test_lobby_guide, test_lobby_random_faction, test_lobby_code_at_host_game, test_lobby_settings_coalesced, test_lobby_friend_joins_and_leaves, test_lobby_start_request_when_full, test_lobby_guest_live_view, test_lobby_guest_change_lines, test_lobby_host_left, test_lobby_stop_hosting, test_lobby_countdown_resets, test_lobby_hour_cap, test_lobby_expiry_texts, test_lobby_changes_wait_for_open_lists, test_lobby_picks_both_ways, test_relay_reasons, test_prerelease_build_in_hello, test_join_lookalike_letters, test_lobby_guest_team_move_line, test_lobby_small_px, test_lobby_guest_random_resolved, test_lobby_copy_turns_copied, test_launcher_theme_stays_in_the_launcher, test_lobby_layout_sizes, test_join_card_placement, test_lobby_look_lines_up, test_start_pick_offline, test_start_pick_host_folds_guest, test_start_pick_guest_view, test_start_pick_guest_repicks, test_start_pick_bots_stay_in_skirmish, test_start_pick_host_removes_bot, test_start_pick_rejoin_adopts_nothing, test_start_pick_offline_refuses_overflow, test_start_pick_hint, test_start_pick_hover, test_every_mode_leaves, test_start_pick_ask_follows_the_room, test_host_trusts_only_the_guest_seat, test_own_faction_before_welcome, test_lobby_ally_bots, test_lobby_ally_picks_kept, test_lobby_maps_name_player_counts, test_lobby_colours_by_family]
 
 func _picked(selector: OptionButton) -> String:
 	return selector.get_item_metadata(selector.selected)
@@ -59,7 +59,7 @@ func test_picks_defaults(runner) -> bool:
 	AudioSettings.path = scratch_for("defaults")
 	var picks: Dictionary = LauncherSettings.load_picks()
 	_restore(saved)
-	runner.check(picks == {"faction": "usa", "bots": ["usa"], "map": "dry_wells"}, "L1 defaults without a file, got %s" % [picks])
+	runner.check(picks == {"faction": "usa", "bots": ["usa"], "bot_teams": [2], "map": "dry_wells"}, "L1 defaults without a file, got %s" % [picks])
 	return true
 
 func test_picks_fallback_per_field(runner) -> bool:
@@ -72,7 +72,7 @@ func test_picks_fallback_per_field(runner) -> bool:
 	config.save(AudioSettings.path)
 	var picks: Dictionary = LauncherSettings.load_picks()
 	_restore(saved)
-	runner.check(picks == {"faction": "frc", "bots": ["usa"], "map": "dry_wells"}, "L2 bad fields fall back one by one, got %s" % [picks])
+	runner.check(picks == {"faction": "frc", "bots": ["usa"], "bot_teams": [2], "map": "dry_wells"}, "L2 bad fields fall back one by one, got %s" % [picks])
 	return true
 
 func test_picks_keep_other_sections(runner) -> bool:
@@ -308,7 +308,7 @@ func test_start_saves_picks(runner) -> bool:
 	_restore(saved)
 	# The next case's match must not start on this case's picks.
 	OnlineTests._restore_statics(before)
-	runner.check(stored == {"faction": "china", "bots": ["frc", "random"], "map": "ashfall"}, "L9e a bot start saves faction, every bot and the map, got %s" % [stored])
+	runner.check(stored == {"faction": "china", "bots": ["frc", "random"], "bot_teams": [2, 2], "map": "ashfall"}, "L9e a bot start saves faction, every bot and the map, got %s" % [stored])
 	runner.check(shown == [["frc", "random"], ["Bot1", "Bot2"], "skirmish", true], "L9e a relaunch shows the bots last played on Skirmish with Start focused, got %s" % [shown])
 	launcher.free()
 	relaunched.free()
@@ -1557,7 +1557,8 @@ func test_team_mode_shows_bot_rows(runner) -> bool:
 	launcher._add_bot()
 	for mode: String in ["skirmish", "host"]:
 		launcher.set_mode(mode)
-		runner.check(_rows(launcher, 2) == ["Bot1", "Bot2"] and launcher.get_node(PLAYERS + "/Teams/List/Team2/Head").text == "Team 2", "M8 both modes list the enemy bots under Team 2, %s" % mode)
+		var head: String = "Opponents" if mode == "skirmish" else "Team 2"
+		runner.check(_rows(launcher, 2) == ["Bot1", "Bot2"] and launcher.get_node(PLAYERS + "/Teams/List/Team2/Head").text == head, "M8 both modes list the enemy bots under %s, %s" % [head, mode])
 		for row: String in ["Bot1", "Bot2"]:
 			var selector: OptionButton = _row(launcher, 2, row).get_node("Faction")
 			runner.check(selector.item_count == 4 and selector.get_item_text(1) == "Free Resistance Coalition" and selector.get_item_text(3) == "Random", "M8 %s lists the factions by display name, Random last" % row)
@@ -1769,7 +1770,7 @@ const MODE_BAR := "Pages/Play/ModeBar"
 func _rows(launcher, team: int) -> Array[String]:
 	var names: Array[String] = []
 	for row: Node in launcher.get_node("%s/Teams/List/Team%d" % [PLAYERS, team]).get_children():
-		if row.name != "Head" and not row.is_queued_for_deletion(): names.append(str(row.name))
+		if row.name != "Head" and not str(row.name).begins_with("Add") and not row.is_queued_for_deletion(): names.append(str(row.name))
 	return names
 
 func _row(launcher, team: int, row_name: String) -> Control:
@@ -1778,8 +1779,9 @@ func _row(launcher, team: int, row_name: String) -> Control:
 func _count_line(launcher) -> String:
 	return launcher.get_node(PLAYERS + "/Count/Line").text
 
+# Skirmish adds an enemy under Opponents; Host game keeps the button beside the count line.
 func _add_bot(launcher) -> Button:
-	return launcher.get_node(PLAYERS + "/Count/AddBot")
+	return launcher.get_node(PLAYERS + ("/Teams/List/Team2/AddEnemy" if launcher.mode == "skirmish" else "/Count/AddBot"))
 
 # Opens the room through a transport that is already open, then the relay's welcome.
 func _lobby_host(launcher, map: String = "broken_crown") -> Object:
@@ -1871,14 +1873,14 @@ func test_lobby_add_bot_up_to_starts(runner) -> bool:
 	var launcher = await _launcher_with(runner, "lobby-add", {"map": "dry_wells"})
 	_restore(saved)
 	var full_line: String = "2 of 2 starts used · a bigger map fits more bots"
-	runner.check(_count_line(launcher) == full_line and _add_bot(launcher).disabled and _add_bot(launcher).tooltip_text == full_line, "LL2 Dry Wells is full with one bot and says why, line and tooltip alike, got '%s'" % _count_line(launcher))
-	runner.check(_add_bot(launcher).text == "+ Add enemy bot", "LL2 the button says it adds an enemy bot")
+	runner.check(_count_line(launcher) == full_line and not _add_bot(launcher).visible and not launcher.get_node(PLAYERS + "/Teams/List/Team1/AddAlly").visible, "LL2 Dry Wells is full with one bot: the line says why and no add button shows, got '%s'" % _count_line(launcher))
+	runner.check(_add_bot(launcher).text == "+ Add enemy bot" and launcher.get_node(PLAYERS + "/Teams/List/Team1/AddAlly").text == "+ Add ally bot", "LL2 the buttons say which side they add to")
 	_pick(launcher.get_node(MAP_COLUMN + "/Map"), "broken_crown")
 	runner.check(_count_line(launcher) == "2 of 4 starts used" and not _add_bot(launcher).disabled and _add_bot(launcher).tooltip_text == "", "LL2 Broken Crown has room, no limit named, got '%s'" % _count_line(launcher))
 	_add_bot(launcher).pressed.emit()
 	_add_bot(launcher).pressed.emit()
 	runner.check(launcher.lobby_bots.size() == 3 and _rows(launcher, 2) == ["Bot1", "Bot2", "Bot3"] and _rows(launcher, 1) == ["You"], "LL2 added bots join Team 2, got %s" % [_rows(launcher, 2)])
-	runner.check(_count_line(launcher) == "4 of 4 starts used · a bigger map fits more bots" and _add_bot(launcher).disabled, "LL2 the button turns off at the start count, got '%s'" % _count_line(launcher))
+	runner.check(_count_line(launcher) == "4 of 4 starts used · a bigger map fits more bots" and not _add_bot(launcher).visible, "LL2 the button goes at the start count, got '%s'" % _count_line(launcher))
 	launcher._add_bot()
 	runner.check(launcher.lobby_bots.size() == 3, "LL2 no bot past the start count")
 	var map: OptionButton = launcher.get_node(MAP_COLUMN + "/Map")
@@ -1903,7 +1905,7 @@ func test_lobby_host_caps_bots(runner) -> bool:
 	launcher._cancel()
 	runner.check(launcher.mode == "skirmish" and launcher.lobby_bots.size() == 2 and not _add_bot(launcher).disabled, "LL2b Skirmish keeps the two bots and offers more")
 	for i in 6: launcher._add_bot()
-	runner.check(launcher.lobby_bots.size() == 7 and _add_bot(launcher).disabled, "LL2b offline takes up to starts - 1 bots, got %d" % launcher.lobby_bots.size())
+	runner.check(launcher.lobby_bots.size() == 7 and not _add_bot(launcher).visible, "LL2b offline takes up to starts - 1 bots, got %d" % launcher.lobby_bots.size())
 	launcher.free()
 	return true
 
@@ -2621,7 +2623,7 @@ func test_lobby_layout_sizes(runner) -> bool:
 	AudioSettings.path = scratch_for("lobby-layout")
 	LauncherSettings.save_picks({"map": "broken_crown", "faction": "frc"})
 	for pair: Array in BaseScene.HUD_SIZES.slice(0, 3):
-		var states: Array[String] = ["skirmish picked", "guest picked", "skirmish 1 bot", "skirmish 3 bots", "skirmish 5 bots ashfall", "skirmish 7 bots ashfall", "host connecting", "host waiting", "friend in", "friend left", "host crown full", "host ashfall full", "host unreachable", "host unreachable default", "host closed", "join card", "join error", "guest view", "guest change"]
+		var states: Array[String] = ["skirmish picked", "guest picked", "skirmish 1 bot", "skirmish 3 bots", "skirmish 5 bots ashfall", "skirmish 7 bots ashfall", "skirmish 1v3", "skirmish 3v1", "skirmish 3v3 ashfall", "skirmish no opponent", "host connecting", "host waiting", "friend in", "friend left", "host crown full", "host ashfall full", "host unreachable", "host unreachable default", "host closed", "join card", "join error", "guest view", "guest change"]
 		var invite_rects: Array[Rect2] = []
 		for state: String in states:
 			var port := SubViewport.new()
@@ -2644,6 +2646,12 @@ func test_lobby_layout_sizes(runner) -> bool:
 				"skirmish 5 bots ashfall", "skirmish 7 bots ashfall":
 					_pick(launcher.get_node(MAP_COLUMN + "/Map"), "ashfall")
 					for i in int(state.get_slice(" ", 1)) - launcher.lobby_bots.size(): launcher._add_bot()
+				"skirmish 1v3", "skirmish 3v1", "skirmish 3v3 ashfall":
+					if state.ends_with("ashfall"): _pick(launcher.get_node(MAP_COLUMN + "/Map"), "ashfall")
+					var sides: PackedStringArray = state.get_slice(" ", 1).split("v")
+					for i in sides[0].to_int() - 1: launcher._add_bot(1)
+					for i in sides[1].to_int() - 1: launcher._add_bot(2)
+				"skirmish no opponent": _row(launcher, 2, "Bot1").get_node("Side").toggled.emit(true)
 				"host connecting": _host(launcher)
 				"host waiting": _lobby_host(launcher)
 				"friend in":
@@ -2692,6 +2700,7 @@ func test_lobby_layout_sizes(runner) -> bool:
 			var wanted: Array[String] = ["Pages/Play/Footer/Status"]
 			if joining: wanted.assign([JOIN + "/Row/Code", JOIN + "/Row/Join", JOIN + "/Message", JOIN + "/Note"] + ([JOIN + "/Row/Cancel"] if launcher._transport != null else []))
 			if not joining and not state.begins_with("guest"): wanted.append("Pages/Play/Footer/Start")
+			if state == "skirmish no opponent": wanted.append_array([PLAYERS + "/Teams/List/Team1/AddAlly", PLAYERS + "/Teams/List/Team2/AddEnemy"])
 			if state == "host connecting": wanted.append("Pages/Play/Footer/CancelConnect")
 			if state in ["host waiting", "friend in", "friend left", "host crown full", "host ashfall full", "guest view", "guest change"]: wanted.append(MODE_BAR + "/Invite")
 			if state in ["friend in", "friend left", "guest change"]: wanted.append(PLAYERS + "/Cue")
@@ -3193,4 +3202,82 @@ func test_own_faction_before_welcome(runner) -> bool:
 	runner.check(not sent.is_empty() and _players(sent[-1].settings) == [[1, "frc"]], "SP12 a faction change between hello and welcome still reaches the room, got %s" % [sent])
 	launcher._transport = null
 	launcher.free()
+	return true
+
+func _side(launcher, team: int, bot: String) -> Button:
+	return _row(launcher, team, bot).get_node("Side")
+
+func test_lobby_ally_bots(runner) -> bool:
+	var saved: String = AudioSettings.path
+	var before: Array = OnlineTests._statics()
+	var launcher = await _launcher_with(runner, "lobby-allies", {"map": "broken_crown", "faction": "usa", "bots": ["china"]})
+	var heads: Array = [1, 2].map(func(team: int) -> String: return launcher.get_node(PLAYERS + "/Teams/List/Team%d/Head" % team).text)
+	runner.check(heads == ["Your team", "Opponents"] and not launcher.get_node(PLAYERS + "/Count/AddBot").visible, "AY15 offline headings say Your team and Opponents, each with its add button, got %s" % [heads])
+	launcher.get_node(PLAYERS + "/Teams/List/Team1/AddAlly").pressed.emit()
+	runner.check(_rows(launcher, 1) == ["You", "Bot2"] and _rows(launcher, 2) == ["Bot1"] and launcher.bot_teams == [2, 1], "AY15 + Add ally bot seats a bot on your team, got %s %s" % [_rows(launcher, 1), _rows(launcher, 2)])
+	runner.check(_side(launcher, 1, "Bot2").button_pressed and _side(launcher, 1, "Bot2").text == "Ally" and _side(launcher, 2, "Bot1").text == "Enemy", "AY15 each bot row shows its side")
+	runner.check(launcher.get_node("Pages/Play/Footer/Status").text == "Broken Crown · United States + 1 ally bot vs China bot", "AY15 the summary names the ally, got '%s'" % launcher.get_node("Pages/Play/Footer/Status").text)
+	_side(launcher, 2, "Bot1").toggled.emit(true)
+	var start: Button = launcher.get_node("Pages/Play/Footer/Start")
+	runner.check(_rows(launcher, 1) == ["You", "Bot1", "Bot2"] and _rows(launcher, 2).is_empty() and launcher.get_node(PLAYERS + "/Teams/List/Team2").visible, "AY15 the toggle moves the bot; Opponents stays with its add button, got %s" % [_rows(launcher, 1)])
+	runner.check(start.disabled and launcher.get_node("Pages/Play/Footer/Status").text == LauncherScript.NO_BOT and not launcher._offline_setup(), "AY15 no bot against you: Start is refused and says why")
+	_side(launcher, 1, "Bot2").toggled.emit(false)
+	runner.check(not start.disabled and launcher._offline_setup(), "AY15 one opponent is enough to start")
+	runner.check(SkirmishMain.teams == ([1, 1, 2] as Array[int]) and SkirmishMain.factions.size() == 3, "AY15 the match gets the lobby's teams, got %s" % [SkirmishMain.teams])
+	launcher.set_mode("host")
+	var host_heads: Array = [1, 2].map(func(team: int) -> String: return launcher.get_node(PLAYERS + "/Teams/List/Team%d/Head" % team).text)
+	runner.check(launcher._bot_teams() == ([2, 2] as Array[int]) and _rows(launcher, 2) == ["Bot1", "Bot2"] and host_heads == ["Team 1", "Team 2"] and launcher.get_node(PLAYERS + "/Count/AddBot").visible, "AY15 Host game keeps every bot on team 2 and today's headings, got %s %s" % [launcher._bot_teams(), host_heads])
+	runner.check(_row(launcher, 2, "Bot1").get_node_or_null("Side") == null, "AY15 Host game shows no side toggle")
+	launcher.set_mode("skirmish")
+	runner.check(launcher._bot_teams() == ([1, 2] as Array[int]), "AY15 back in Skirmish the ally is still yours, got %s" % [launcher._bot_teams()])
+	launcher.free()
+	_restore(saved)
+	OnlineTests._restore_statics(before)
+	return true
+
+func test_lobby_ally_picks_kept(runner) -> bool:
+	var saved: String = AudioSettings.path
+	var before: Array = OnlineTests._statics()
+	var launcher = await _launcher_with(runner, "ally-picks", {"map": "ashfall", "faction": "usa", "bots": ["china"]})
+	launcher._add_bot(1)
+	launcher._add_bot(2)
+	launcher._offline_setup()
+	var stored: Dictionary = LauncherSettings.load_picks()
+	runner.check(stored.bot_teams == [2, 1, 2], "AY16 a start saves each bot's side, got %s" % [stored.bot_teams])
+	var relaunched = Launcher.instantiate()
+	runner.root.add_child(relaunched)
+	await runner.process_frame
+	runner.check(_rows(relaunched, 1) == ["You", "Bot2"] and _rows(relaunched, 2) == ["Bot1", "Bot3"], "AY16 a relaunch seats the remembered ally, got %s %s" % [_rows(relaunched, 1), _rows(relaunched, 2)])
+	LauncherSettings.save_picks({"bot_teams": [1, 3, 2]})
+	runner.check(LauncherSettings.load_picks().bot_teams == [2, 2, 2], "AY16 a bad side list puts every bot against you")
+	launcher.free()
+	relaunched.free()
+	_restore(saved)
+	OnlineTests._restore_statics(before)
+	return true
+
+func test_lobby_maps_name_player_counts(runner) -> bool:
+	var saved: String = AudioSettings.path
+	var launcher = await _launcher_with(runner, "map-counts", {"map": "dry_wells"})
+	var map: OptionButton = launcher.get_node(MAP_COLUMN + "/Map")
+	var texts: Array = []
+	for i in map.item_count: texts.append(map.get_item_text(i))
+	runner.check(texts == ["Dry Wells · 2 players", "Broken Crown · 4 players", "Ashfall · 8 players"], "AY17 the map list names each map's player count, got %s" % [texts])
+	launcher.free()
+	_restore(saved)
+	return true
+
+func test_lobby_colours_by_family(runner) -> bool:
+	var saved: String = AudioSettings.path
+	var launcher = await _launcher_with(runner, "lobby-colours", {"map": "broken_crown", "faction": "usa", "bots": ["china"]})
+	runner.check(launcher._hue(2) == Palette.OWNER_BASE[1], "AY18 a 1v1 lobby keeps the slot colours")
+	launcher._add_bot(1)
+	launcher._add_bot(2)
+	var swatches: Array = [[1, "You"], [1, "Bot2"], [2, "Bot1"], [2, "Bot3"]].map(func(at: Array) -> String: return (_row(launcher, at[0], at[1]).get_node("Swatch") as ColorRect).color.to_html(false))
+	runner.check(swatches == ["628ffa", "4ad49b", "d6120c", "ec8600"], "AY18 the rows show the match's family colours, got %s" % [swatches])
+	_click_start(launcher, 1)
+	_click_start(launcher, 2)
+	runner.check(launcher.get_node(MAP_COLUMN + "/Preview")._colours.get(2) == Color("d6120c"), "AY18 a placed start takes its player's colour, got %s" % [launcher.get_node(MAP_COLUMN + "/Preview")._colours])
+	launcher.free()
+	_restore(saved)
 	return true
