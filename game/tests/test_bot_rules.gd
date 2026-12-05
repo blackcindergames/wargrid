@@ -18,7 +18,7 @@ const B: int = 4
 const DUE: int = 1000
 
 func cases() -> Array[Callable]:
-	return [test_bot_collector_quota_per_supply_centre, test_bot_seat_idle_unit_ignores_enemy_beyond_reach, test_no_enemy_building_attack_before_first_wave, test_wave_gaps_90_then_60, test_wave_leaves_when_ready_cost_reaches_target, test_wave_size_counts_unit_cost_not_count, test_unit_cost_is_build_list_mean, test_wave_take_alternates_vehicles_and_infantry, test_wave_take_goes_on_with_the_other_kind_when_one_runs_out, test_wave_stops_at_exact_target, test_wave_capped_by_cost_rest_guards_home, test_wave_zero_takes_at_most_16, test_wave_leaves_at_wait_cap, test_nothing_ready_at_wait_cap_leaves_with_first_ready, test_late_arrival_waits_for_next_wave, test_wave_targets_grow_then_hold_at_32, test_attack_tick_gates_gather, test_released_by_timer_size_wait_cap, test_bot_without_building_launches_no_wave, test_team_bots_leave_within_one_round, test_team_wave_takes_from_every_live_bot, test_team_target_sums_cost_of_live_bots, test_teammate_without_first_decision_not_counted, test_team_waves_share_objective, test_defeated_enemy_with_defence_is_no_victim, test_team_waves_alternate_human_target, test_three_enemies_least_recent_first, test_objective_repicked_once_for_team, test_detouring_wave_returns_to_team_objective, test_lone_bot_is_team_of_one, test_dead_teammate_does_not_hold_clock, test_last_live_joiner_takes_up_to_left, test_rally_units_sent_to_defend_skip_the_join, test_team_forms_on_either_side_of_due, test_released_by_is_first_team_decision, test_dead_teammate_decision_keeps_released_by_timer, test_stale_joiner_does_not_join_the_old_wave, test_repick_skips_a_defeated_players_defence, test_team_share_covers_what_mates_cannot, test_team_share_with_three_bots_does_not_hang_on_joiner_order, test_unhit_wave_ignores_enemy_unit_in_defence_radius, test_hit_wave_takes_best_scored_armed_enemy_within_reach, test_detour_scores_units_and_buildings_together, test_unarmed_enemy_is_never_a_detour, test_detour_is_measured_from_the_hit_units, test_unit_death_counts_as_a_hit, test_hit_without_candidate_carries_on, test_detour_ends_when_target_dies, test_detour_ends_after_calm_without_a_hit, test_detour_is_kept_while_hits_continue, test_objective_dies_during_detour, test_detour_target_dies_the_tick_it_is_chosen, test_two_waves_hit_at_once_detour_separately, test_kiter_is_let_go_then_taken_after_let_go_ticks, test_defence_near_objective_raises_target, test_defence_on_route_raises_target, test_defence_raises_target_by_def_units_times_unit_cost, test_wave_zero_not_raised_by_defence, test_softer_objective_when_target_unmet, test_no_soft_objective_goes_anyway, test_unfinished_defence_not_counted, test_defence_completing_in_the_judging_tick_counts_at_the_next_decision, test_team_waves_follow_the_softer_objective, test_detour_returns_to_the_softer_objective, test_defence_at_exactly_def_reach_counts, test_softer_takes_best_score_not_first_or_nearest, test_retarget_follows_br5_order_not_id, test_route_points_every_8_cells, test_defence_route_starts_at_team_mean_rally, test_br7_data_share_and_lapse, test_br7_hold_starts_at_wave_one, test_br7_barracks_spends_only_the_rest, test_br7_hold_ends_at_the_share, test_br7_hold_lapses_after_hold_lapse_without_income, test_br7_hold_kept_while_income_rises, test_br7_lowest_factory_id_buys, test_br7_rebuild_hold_while_builder_lives, test_br7_rebuild_hold_only_while_short_of_the_price, test_br7_factory_refused_for_another_reason_does_not_hold, test_br7_lapse_clock_sees_income_after_a_buy, test_heavy_building_waits_for_wave_zero, test_lone_bot_first_tank_as_before_heavies, test_factory_class_buys_heavy_every_third, test_factory_waits_for_heavy_pick, test_lone_bot_buys_heavies_after_its_building, test_br8_wave_marches_at_its_slowest_speed, test_br8_detour_goes_uncapped_and_the_return_is_capped, test_bot_line_shows_each_field, test_bot_line_after_launch_counts_exactly, test_bot_line_late_and_gone, test_bot_line_leaves_state_and_memory, test_bot_line_counts_ready_against_guarded_target, test_fight_back_detour_turns_on_a_shooter_after_the_switch_cap, test_fight_back_second_shooter_within_the_cap_keeps_the_target, test_fight_back_shooter_beats_a_nearer_enemy_that_cannot_reach, test_fight_back_shooter_in_fog_is_never_named, test_fight_back_attacker_beats_a_better_scored_enemy_that_is_not_targeting_the_wave, test_fight_back_defence_beats_a_unit_among_attackers, test_fight_back_remembered_hub_is_never_named, test_fight_back_at_the_cap_an_attacker_beats_a_better_scored_armed_enemy, test_fight_back_an_attacker_beyond_detour_reach_is_never_named, test_fight_back_picking_the_objective_again_is_not_a_switch, test_fight_back_the_cap_holds_after_a_calm_detour_ended, test_let_go_chaser_out_of_reach_stops_while_a_longer_range_unit_keeps_firing, test_let_go_without_a_gun_over_the_target_the_chase_goes_on, test_let_go_a_gun_over_the_target_that_shoots_the_chasers_does_not_count, test_let_go_defender_stops_where_the_intruder_walks_past_a_tunnel_hub, test_let_go_a_target_that_holds_still_under_its_hub_is_fought, test_let_go_an_unfinished_hub_covers_nothing, test_let_go_a_third_players_hub_covers_nothing, test_let_go_the_decision_after_returns_the_whole_wave_to_its_objective, test_let_go_target_is_not_taken_again_inside_the_let_go_window, test_let_go_recalled_defenders_do_not_hold_back_the_wave, test_let_go_defender_follows_an_intruder_that_walks_past_nothing, test_let_go_a_remembered_hub_does_not_cover_the_intruder, test_leash_defenders_walk_home_once_the_intruder_is_beyond_the_defence_radius, test_leash_a_wave_that_falls_due_during_the_chase_gets_the_walked_home_units, test_leash_a_target_pacing_across_the_defence_line_is_killed_and_the_wave_leaves, test_leash_a_chaser_whose_target_left_its_sight_walks_home, test_mix_anti_infantry_kinds_come_from_the_weapon_data, test_mix_wave_takes_anti_infantry_first_while_infantry_is_over_half, test_mix_memory_lasts_5400_ticks_after_the_last_sighting, test_mix_foes_that_walk_into_fog_keep_counting, test_mix_foes_that_are_gone_from_a_spot_in_view_are_dropped_at_the_next_decision, test_mix_waits_for_an_army_worth_four_mean_units, test_mix_unseen_infantry_is_not_counted, test_mix_infantry_share_is_by_cost_and_must_pass_half, test_mix_builders_and_collectors_are_no_army, test_mix_two_of_three_buys_are_anti_infantry_and_the_heavy_keeps_its_turn, test_mix_turns_are_counted_per_building, test_mix_wave_zero_keeps_cost_order_and_later_waves_go_anti_infantry_first, test_mix_a_joiner_takes_anti_infantry_first_after_wave_zero, test_mix_a_buy_that_fails_for_credits_does_not_advance_the_turn, test_mix_enemy_passengers_are_no_army, test_sapper_is_the_frc_barracks_third_kind_and_comes_in_turn, test_sapper_is_bought_only_while_an_enemy_vehicle_is_remembered, test_sapper_comes_at_most_every_third_buy_and_catches_nothing_up, test_sapper_rides_a_wave_but_stays_out_of_its_size_and_the_means, test_sapper_stays_out_of_the_teammates_ready_value, test_sapper_goes_at_every_vehicle_and_the_buildings_it_can_wreck, test_sapper_pay_is_what_the_blast_kills, test_sapper_does_not_count_its_own_side_in_the_blast, test_sapper_skips_a_lone_soldier_and_a_rebuild_hole, test_sapper_is_never_sent_at_a_rebuild_hole_even_beside_soldiers, test_sapper_pay_rule_is_at_twice_its_cost, test_sapper_target_must_be_a_vehicle_or_a_building, test_sapper_counts_the_blast_from_its_firing_position, test_sapper_goes_where_the_blast_pays_most, test_sapper_targets_only_within_a_wave_or_the_defence_radius, test_sapper_never_chooses_a_target_it_cannot_see, test_sapper_is_not_sent_to_defend, test_sapper_is_not_recalled_from_a_target_that_walks_off_under_a_tower, test_sapper_one_per_target_counting_those_on_their_way, test_sapper_on_its_way_is_not_ordered_again, test_sapper_is_walked_back_when_its_target_leaves_the_strike_area, test_sapper_left_in_the_field_walks_back_to_the_rally, test_a_sapper_idle_at_the_rally_joins_the_wave_that_launches_as_a_rider, test_a_sapper_not_at_the_rally_does_not_join, test_a_rider_receives_none_of_the_waves_orders_not_even_a_detour, test_a_rider_strikes_a_paying_vehicle_near_its_wave_and_never_a_lone_soldier, test_a_rider_whose_target_leaves_the_strike_area_follows_its_wave_again, test_a_rider_is_released_and_walks_back_when_its_wave_ends, test_a_rider_is_ordered_again_only_when_the_wave_has_moved_over_two_cells]
+	return [test_bot_collector_quota_per_supply_centre, test_bot_seat_idle_unit_ignores_enemy_beyond_reach, test_no_enemy_building_attack_before_first_wave, test_wave_gaps_90_then_60, test_wave_leaves_when_ready_cost_reaches_target, test_wave_size_counts_unit_cost_not_count, test_unit_cost_is_build_list_mean, test_wave_take_alternates_vehicles_and_infantry, test_wave_take_goes_on_with_the_other_kind_when_one_runs_out, test_wave_stops_at_exact_target, test_wave_capped_by_cost_rest_guards_home, test_wave_zero_takes_at_most_16, test_wave_leaves_at_wait_cap, test_nothing_ready_at_wait_cap_leaves_with_first_ready, test_late_arrival_waits_for_next_wave, test_wave_targets_grow_then_hold_at_32, test_attack_tick_gates_gather, test_released_by_timer_size_wait_cap, test_bot_without_building_launches_no_wave, test_team_bots_leave_within_one_round, test_team_wave_takes_from_every_live_bot, test_team_target_sums_cost_of_live_bots, test_teammate_without_first_decision_not_counted, test_team_waves_share_objective, test_defeated_enemy_with_defence_is_no_victim, test_team_waves_alternate_human_target, test_three_enemies_least_recent_first, test_objective_repicked_once_for_team, test_detouring_wave_returns_to_team_objective, test_lone_bot_is_team_of_one, test_dead_teammate_does_not_hold_clock, test_last_live_joiner_takes_up_to_left, test_rally_units_sent_to_defend_skip_the_join, test_team_forms_on_either_side_of_due, test_released_by_is_first_team_decision, test_dead_teammate_decision_keeps_released_by_timer, test_stale_joiner_does_not_join_the_old_wave, test_repick_skips_a_defeated_players_defence, test_team_share_covers_what_mates_cannot, test_team_share_with_three_bots_does_not_hang_on_joiner_order, test_unhit_wave_ignores_enemy_unit_in_defence_radius, test_hit_wave_takes_best_scored_armed_enemy_within_reach, test_detour_scores_units_and_buildings_together, test_unarmed_enemy_is_never_a_detour, test_detour_is_measured_from_the_hit_units, test_unit_death_counts_as_a_hit, test_hit_without_candidate_carries_on, test_detour_ends_when_target_dies, test_detour_ends_after_calm_without_a_hit, test_detour_is_kept_while_hits_continue, test_objective_dies_during_detour, test_detour_target_dies_the_tick_it_is_chosen, test_two_waves_hit_at_once_detour_separately, test_kiter_is_let_go_then_taken_after_let_go_ticks, test_defence_near_objective_raises_target, test_defence_on_route_raises_target, test_defence_raises_target_by_def_units_times_unit_cost, test_wave_zero_not_raised_by_defence, test_softer_objective_when_target_unmet, test_no_soft_objective_goes_anyway, test_unfinished_defence_not_counted, test_defence_completing_in_the_judging_tick_counts_at_the_next_decision, test_team_waves_follow_the_softer_objective, test_detour_returns_to_the_softer_objective, test_defence_at_exactly_def_reach_counts, test_softer_takes_best_score_not_first_or_nearest, test_retarget_follows_br5_order_not_id, test_route_points_every_8_cells, test_defence_route_starts_at_team_mean_rally, test_br7_data_share_and_lapse, test_br7_hold_starts_at_wave_one, test_br7_barracks_spends_only_the_rest, test_br7_hold_ends_at_the_share, test_br7_hold_lapses_after_hold_lapse_without_income, test_br7_hold_kept_while_income_rises, test_br7_lowest_factory_id_buys, test_br7_rebuild_hold_while_builder_lives, test_br7_rebuild_hold_only_while_short_of_the_price, test_br7_factory_refused_for_another_reason_does_not_hold, test_br7_lapse_clock_sees_income_after_a_buy, test_heavy_building_waits_for_wave_zero, test_lone_bot_first_tank_as_before_heavies, test_factory_class_buys_heavy_every_third, test_factory_waits_for_heavy_pick, test_lone_bot_buys_heavies_after_its_building, test_br8_wave_marches_at_its_slowest_speed, test_br8_detour_goes_uncapped_and_the_return_is_capped, test_bot_line_shows_each_field, test_bot_line_after_launch_counts_exactly, test_bot_line_late_and_gone, test_bot_line_leaves_state_and_memory, test_bot_line_counts_ready_against_guarded_target, test_fight_back_detour_turns_on_a_shooter_after_the_switch_cap, test_fight_back_second_shooter_within_the_cap_keeps_the_target, test_fight_back_shooter_beats_a_nearer_enemy_that_cannot_reach, test_fight_back_shooter_in_fog_is_never_named, test_fight_back_attacker_beats_a_better_scored_enemy_that_is_not_targeting_the_wave, test_fight_back_defence_beats_a_unit_among_attackers, test_fight_back_remembered_hub_is_never_named, test_fight_back_at_the_cap_an_attacker_beats_a_better_scored_armed_enemy, test_fight_back_an_attacker_beyond_detour_reach_is_never_named, test_fight_back_picking_the_objective_again_is_not_a_switch, test_fight_back_the_cap_holds_after_a_calm_detour_ended, test_let_go_chaser_out_of_reach_stops_while_a_longer_range_unit_keeps_firing, test_let_go_without_a_gun_over_the_target_the_chase_goes_on, test_let_go_a_gun_over_the_target_that_shoots_the_chasers_does_not_count, test_let_go_defender_stops_where_the_intruder_walks_past_a_tunnel_hub, test_let_go_a_target_that_holds_still_under_its_hub_is_fought, test_let_go_an_unfinished_hub_covers_nothing, test_let_go_a_third_players_hub_covers_nothing, test_let_go_the_decision_after_returns_the_whole_wave_to_its_objective, test_let_go_target_is_not_taken_again_inside_the_let_go_window, test_let_go_recalled_defenders_do_not_hold_back_the_wave, test_let_go_defender_follows_an_intruder_that_walks_past_nothing, test_let_go_a_remembered_hub_does_not_cover_the_intruder, test_leash_defenders_walk_home_once_the_intruder_is_beyond_the_defence_radius, test_leash_a_wave_that_falls_due_during_the_chase_gets_the_walked_home_units, test_leash_a_target_pacing_across_the_defence_line_is_killed_and_the_wave_leaves, test_leash_a_chaser_whose_target_left_its_sight_walks_home, test_mix_anti_infantry_kinds_come_from_the_weapon_data, test_mix_wave_takes_anti_infantry_first_while_infantry_is_over_half, test_mix_memory_lasts_5400_ticks_after_the_last_sighting, test_mix_foes_that_walk_into_fog_keep_counting, test_mix_foes_that_are_gone_from_a_spot_in_view_are_dropped_at_the_next_decision, test_mix_waits_for_an_army_worth_four_mean_units, test_mix_unseen_infantry_is_not_counted, test_mix_infantry_share_is_by_cost_and_must_pass_half, test_mix_builders_and_collectors_are_no_army, test_mix_two_of_three_buys_are_anti_infantry_and_the_heavy_keeps_its_turn, test_mix_turns_are_counted_per_building, test_mix_wave_zero_keeps_cost_order_and_later_waves_go_anti_infantry_first, test_mix_a_joiner_takes_anti_infantry_first_after_wave_zero, test_mix_a_buy_that_fails_for_credits_does_not_advance_the_turn, test_mix_enemy_passengers_are_no_army, test_sapper_is_the_frc_barracks_third_kind_and_comes_in_turn, test_sapper_is_bought_only_while_an_enemy_vehicle_is_remembered, test_sapper_comes_at_most_every_third_buy_and_catches_nothing_up, test_sapper_rides_a_wave_but_stays_out_of_its_size_and_the_means, test_sapper_stays_out_of_the_teammates_ready_value, test_sapper_goes_at_every_vehicle_and_the_buildings_it_can_wreck, test_sapper_pay_is_what_the_blast_kills, test_sapper_does_not_count_its_own_side_in_the_blast, test_sapper_skips_a_lone_soldier_and_a_rebuild_hole, test_sapper_is_never_sent_at_a_rebuild_hole_even_beside_soldiers, test_sapper_pay_rule_is_at_twice_its_cost, test_sapper_target_must_be_a_vehicle_or_a_building, test_sapper_counts_the_blast_from_its_firing_position, test_sapper_goes_where_the_blast_pays_most, test_sapper_targets_only_within_a_wave_or_the_defence_radius, test_sapper_never_chooses_a_target_it_cannot_see, test_sapper_is_not_sent_to_defend, test_sapper_is_not_recalled_from_a_target_that_walks_off_under_a_tower, test_sapper_one_per_target_counting_those_on_their_way, test_sapper_on_its_way_is_not_ordered_again, test_sapper_is_walked_back_when_its_target_leaves_the_strike_area, test_sapper_left_in_the_field_walks_back_to_the_rally, test_a_sapper_idle_at_the_rally_joins_the_wave_that_launches_as_a_rider, test_a_sapper_not_at_the_rally_does_not_join, test_a_rider_receives_none_of_the_waves_orders_not_even_a_detour, test_a_rider_strikes_a_paying_vehicle_near_its_wave_and_never_a_lone_soldier, test_a_rider_whose_target_leaves_the_strike_area_follows_its_wave_again, test_a_rider_is_released_and_walks_back_when_its_wave_ends, test_a_rider_is_ordered_again_only_when_the_wave_has_moved_over_two_cells, test_a_sapper_trained_after_the_launch_stays_out_of_a_far_wave_but_defends_home, test_a_stopped_wave_member_is_not_taken_to_defend_home, test_fight_back_an_unfinished_defence_is_never_a_detour, test_let_go_a_search_wave_regroups_the_chasers_that_kept_firing, test_leash_a_defender_walking_home_is_sent_at_an_enemy_that_follows_inside_the_defence_radius]
 
 func _world() -> RefCounted:
 	var sim = Simulation.new([], Vector2i(48, 32))
@@ -1737,6 +1737,28 @@ func test_fight_back_second_shooter_within_the_cap_keeps_the_target(runner) -> b
 	runner.check(again.size() == 1 and again[0].target == second and again[0].ids == scene.ids, "P25b at the next cap the wave switches to the second hub, got %s" % [again])
 	return true
 
+func test_fight_back_an_unfinished_defence_is_never_a_detour(runner) -> bool:
+	var sim = _world()
+	var rec: Dictionary = _log()
+	Economy.add_completed(sim, 1, "usa_power_plant", Vector2i(1, 29))
+	var ids: Array = _marching(sim, rec)
+	var launch: Dictionary = rec.launches[0]
+	var cell := Vector2i((_where(sim, ids[0]) + Vector2(0, 6)).floor())
+	var builder: int = sim.spawn(1, Vector2(cell) + Vector2(0.5, 1.5), "usa_builder")
+	var started: Dictionary = Economy.send(sim, {"type": "build", "player": 1, "builder_id": builder, "building_kind": "usa_defence", "origin": [cell.x, cell.y]})
+	_run_to(sim, rec, launch.tick + 2 * Skirmish.DECISION_TICKS - 1)
+	sim.remove_object(builder)
+	var site: Array = sim.snapshot().buildings.filter(func(row: Dictionary) -> bool: return row.kind == "usa_defence")
+	runner.check(started.ok and site.size() == 1 and not site[0].completed, "P25u premise: the enemy has an unfinished Missile Battery at %s, got %s %s" % [cell, started, site])
+	if site.size() != 1: return true
+	var hurt: Vector2 = _wound(sim, [ids])[0]
+	var wounded: int = sim.tick()
+	runner.check(_gap(sim, hurt, site[0].id) <= Skirmish.DETOUR_REACH and Combat.edge_gap(_unit(sim, ids[0]), site[0]) <= Combat.reach_of("usa_defence"), "P25u premise: the site is within reach of the hurt tank and within DETOUR_REACH of it, got gap %.2f" % _gap(sim, hurt, site[0].id))
+	_run_to(sim, rec, wounded + 2 * Skirmish.DECISION_TICKS)
+	var orders: Array = _orders_after(rec, wounded).filter(func(row: Dictionary) -> bool: return row.ids == ids)
+	runner.check(orders.is_empty(), "P25u a hit wave does not turn on a defence that is still a building site, got %s for the site %d" % [orders, site[0].id])
+	return true
+
 # A battery without power cannot fire; the bot sees only that it is armed and what its weapon reaches.
 func test_fight_back_shooter_beats_a_nearer_enemy_that_cannot_reach(runner) -> bool:
 	var sim = _world()
@@ -2016,6 +2038,75 @@ func test_let_go_chaser_out_of_reach_stops_while_a_longer_range_unit_keeps_firin
 	runner.check(back.size() == 1 and back[0].target == scene.objective and back[0].ids == scene.ids, "P25i at the next decision the whole wave returns to its objective, got %s" % [back])
 	return true
 
+# Every order of the seat that names one of `ids`, from here to `until`; `held` objects are kept at full hit points.
+func _wave_orders(sim: RefCounted, ids: Array, until: int, held: Array) -> Array:
+	var rows: Array = []
+	while sim.tick() <= until:
+		for id: int in held: Economy.set_hp(sim, id, Registry.kind(Economy.object(sim, id).kind).max_hp)
+		Skirmish.issue_opponent(sim, SEAT, 0)
+		if Skirmish.decides(sim.tick(), SEAT):
+			for command: Dictionary in sim.snapshot().pending_commands:
+				if command.player == SEAT and command.has("entity_ids") and command.entity_ids.any(func(id: int) -> bool: return ids.has(id)): rows.append({"tick": sim.tick(), "type": command.type, "ids": command.entity_ids.duplicate()})
+		sim.step()
+	return rows
+
+func test_let_go_a_search_wave_regroups_the_chasers_that_kept_firing(runner) -> bool:
+	var sim: RefCounted = _sap_sim(false)
+	var tanks: Array = _spawn_at(sim, "usa_tank", [Vector2(-4, 1), Vector2(-3, 1), Vector2(-2, 1), Vector2(-1, 1), Vector2(0, 1), Vector2(1, 1), Vector2(2, 1)])
+	var rockets: Array = _spawn_at(sim, "usa_rocket_infantry", [Vector2(-4, -1), Vector2(-3, -1)])
+	var ids: Array = tanks + rockets
+	var launched: Array = _wave_orders(sim, ids, 90, [])
+	var search: Array = launched.filter(func(row: Dictionary) -> bool: return row.type == "attack_move")
+	runner.check(not search.is_empty(), "P25z premise: the fogged bot sends its wave to search, got %s" % [launched])
+	var wave: Array = search[0].ids.duplicate()
+	var wave_tanks: Array = wave.filter(func(id: int) -> bool: return tanks.has(id))
+	_wound(sim, [wave_tanks])
+	var target: int = _foe(sim, "usa_tank", _where(sim, rockets[0]) + Vector2(-6.5, 0))
+	var first: int = sim.tick() + Skirmish.DECISION_TICKS
+	var held: Array = [target]
+	var on_target: Array = _wave_orders(sim, wave, first, held).filter(func(row: Dictionary) -> bool: return row.type == "attack")
+	held.append(_foe(sim, "usa_tank", _where(sim, target) + Vector2(-7.5, 0)))
+	Economy.send(sim, {"type": "move", "entity_ids": [target], "target": [_where(sim, target).x - 1.5, _where(sim, target).y]})
+	var rows: Array = _wave_orders(sim, wave, first + 3 * Skirmish.DECISION_TICKS, held)
+	var stops: Array = rows.filter(func(row: Dictionary) -> bool: return row.type == "stop")
+	runner.check(not on_target.is_empty() and not stops.is_empty() and rockets.any(func(id: int) -> bool: return not stops[0].ids.has(id)), "P25z premise: the wave chases the tank under a second tank's guns, then its tanks stop and a trooper goes on firing, got %s and %s" % [on_target, rows])
+	var again: Array = rows.filter(func(row: Dictionary) -> bool: return row.type == "attack_move" and not stops.is_empty() and row.tick > stops[0].tick)
+	runner.check(not again.is_empty() and again[0].ids.size() == wave.size(), "P25z a search wave that let a target go sends the whole wave on its search, the trooper still firing at the let-go target included, got %s in %s" % [again, rows])
+	return true
+
+# Three defenders chase a builder out to LEASH_FAR and are walked home; `follower_at` then gets a second builder, and the attack orders that name it come back.
+func _leashed_then_followed(follower_at: Vector2) -> Dictionary:
+	var sim = _world()
+	var defenders: Array = [0, 1, 2].map(func(i: int) -> int: return sim.spawn(SEAT, Vector2(44.5 + i, 19.5), "usa_tank"))
+	var intruder: int = _foe(sim, "usa_builder", Vector2(35.5, 24.5))
+	var follower: int = -1
+	var recalled: int = -1
+	var sends: Array = []
+	var walking: bool = false
+	while sim.tick() < 1500:
+		Economy.set_hp(sim, intruder, Registry.kind("usa_builder").max_hp)
+		Skirmish.issue_opponent(sim, SEAT, 1000000)
+		if Skirmish.decides(sim.tick(), SEAT):
+			for command: Dictionary in sim.snapshot().pending_commands:
+				if command.player != SEAT or not command.entity_ids.any(func(id: int) -> bool: return defenders.has(id)): continue
+				if command.type == "move" and recalled < 0:
+					recalled = sim.tick()
+					follower = _foe(sim, "usa_builder", follower_at)
+				if command.type == "attack" and command.target_id == follower: sends.append({"tick": sim.tick(), "ids": command.entity_ids.duplicate()})
+		if not walking and _unit(sim, defenders[0]).combat.target_id == intruder:
+			walking = true
+			Economy.send(sim, {"type": "move", "entity_ids": [intruder], "target": [LEASH_FAR.x, LEASH_FAR.y]})
+		sim.step()
+	return {"recalled": recalled, "sends": sends, "defenders": defenders}
+
+func test_leash_a_defender_walking_home_is_sent_at_an_enemy_that_follows_inside_the_defence_radius(runner) -> bool:
+	var inside: Dictionary = _leashed_then_followed(Vector2(33.5, 24.5))
+	runner.check(inside.recalled >= 0, "P25h premise: the defenders are walked home, got tick %d" % inside.recalled)
+	runner.check(not inside.sends.is_empty() and inside.sends[0].tick <= inside.recalled + 2 * Skirmish.DECISION_TICKS and inside.sends[0].ids.size() == 3, "P25h a defender on its way home is sent at an enemy inside the defence radius within a decision or two, as an idle one would be, got %s after the recall at %d" % [inside.sends, inside.recalled])
+	var outside: Dictionary = _leashed_then_followed(Vector2(24.5, 24.5))
+	runner.check(outside.recalled >= 0 and outside.sends.is_empty(), "P25h control: an enemy outside the defence radius leaves the walk home alone, got %s" % [outside.sends])
+	return true
+
 func test_let_go_without_a_gun_over_the_target_the_chase_goes_on(runner) -> bool:
 	var sim = _world()
 	var rec: Dictionary = _log()
@@ -2040,12 +2131,24 @@ func test_let_go_a_gun_over_the_target_that_shoots_the_chasers_does_not_count(ru
 	runner.check(_chasing(sim, scene.ids, scene.target).size() == scene.ids.size() and _orders_at(rec, next).is_empty(), "P25k an enemy that already shoots the chasers is not a reason to let go, got %s" % [_chasing(sim, scene.ids, scene.target)])
 	return true
 
+# A Tunnel Hub foundation of `owner`, started by a real build order and left unfinished when its builder is removed.
+func _hub_site(sim: RefCounted, owner: int, cell: Vector2i) -> int:
+	Economy.add_completed(sim, owner, "frc_barracks", Vector2i(1, 29))
+	var builder: int = sim.spawn(owner, Vector2(cell) + Vector2(0.5, 1.5), "frc_builder")
+	Economy.send(sim, {"type": "build", "player": owner, "builder_id": builder, "building_kind": HUB, "origin": [cell.x, cell.y]})
+	var sites: Array = []
+	while sites.is_empty() and sim.tick() < 400:
+		sim.step()
+		sites = sim.snapshot().buildings.filter(func(row: Dictionary) -> bool: return row.kind == HUB and row.owner == owner and not row.completed)
+	sim.remove_object(builder)
+	return sites[0].id if not sites.is_empty() else -1
+
 # The scene of P25i with the Tunnel Hub built by `owner` and, with `unfinished`, still under construction; the tank walks on.
 func _covered_chase(sim: RefCounted, rec: Dictionary, owner: int, unfinished: bool, walk: float = 1.5) -> Dictionary:
 	var scene: Dictionary = _chased_mix(sim, rec, null, walk)
 	var at: Vector2 = _where(sim, scene.target) + Vector2(0, -5.0)
-	scene.hub = Economy.add_completed(sim, owner, HUB, Vector2i(floori(at.x), floori(at.y)))
-	if unfinished: Economy.unfinish(sim, scene.hub)
+	if unfinished: scene.hub = _hub_site(sim, owner, Vector2i(floori(at.x), floori(at.y)))
+	else: scene.hub = Economy.add_completed(sim, owner, HUB, Vector2i(floori(at.x), floori(at.y)))
 	scene.held = [scene.target]
 	return scene
 
@@ -2068,6 +2171,7 @@ func test_let_go_an_unfinished_hub_covers_nothing(runner) -> bool:
 	var sim = _world()
 	var rec: Dictionary = _log()
 	var scene: Dictionary = _covered_chase(sim, rec, 1, true)
+	runner.check(scene.hub >= 0 and not Economy.object(sim, scene.hub).completed, "P25v premise: the hub is a foundation started by a build order")
 	_holds_the_chase(runner, scene, sim, rec, "P25v", "a Tunnel Hub under construction does not cover the fleeing target")
 	return true
 
@@ -2991,8 +3095,41 @@ func test_sapper_targets_only_within_a_wave_or_the_defence_radius(runner) -> boo
 	var edge: Array = [_sap_verdict([["usa_factory", Vector2(30, 17)]]), _sap_verdict([["usa_factory", Vector2(28, 17)]])]
 	runner.check(edge == [SENT, HELD], "P25s a Vehicle Factory is measured by its nearest cell as a unit is: 9.2 cells from the Headquarters is sent at (its centre is 11.3), 10.8 is not, got %s" % [edge])
 	var near: Array = _sap_wave_scene(8.0)
-	var far: Array = _sap_wave_scene(14.0)
-	runner.check(near.size() == 1 and near[0].target == near[0].foe and far.is_empty(), "P25s a Bulldozer 8 cells from a wave unit is sent at, one 14 cells from every wave unit and the base is not, got %s and %s" % [near, far])
+	runner.check(near.is_empty(), "P25s a Sapper that rides no wave is not sent at a Bulldozer 8 cells from a wave unit, got %s" % [near])
+	return true
+
+# A wave marched `decisions` decisions, then a Bulldozer `gap` cells west of its first tank and a Sapper trained at home; the Sapper's orders at the next decision and how far the Bulldozer stands from the Headquarters.
+func _sap_late_scene(decisions: int, gap: float) -> Dictionary:
+	var sim: RefCounted = _world()
+	var rec: Dictionary = _log()
+	var ids: Array = _marching(sim, rec)
+	var launch: int = rec.launches[0].tick
+	_run_to(sim, rec, launch + decisions * Skirmish.DECISION_TICKS)
+	var foe: int = _foe(sim, "usa_builder", _where(sim, ids[0]) - Vector2(gap, 0))
+	var sapper: int = sim.spawn(SEAT, SAP_HOME, SAPPER)
+	var next: int = launch + (decisions + 1) * Skirmish.DECISION_TICKS
+	_run_to(sim, rec, next)
+	return {"orders": _orders_at(rec, next).filter(func(order: Dictionary) -> bool: return order.ids == [sapper]), "away": _where(sim, foe).distance_to(Vector2(41.5, 27.5)), "foe": foe}
+
+func test_a_stopped_wave_member_is_not_taken_to_defend_home(runner) -> bool:
+	var sim: RefCounted = _world()
+	var rec: Dictionary = _log()
+	var ids: Array = _marching(sim, rec)
+	var launch: Dictionary = rec.launches[0]
+	Economy.send(sim, {"type": "stop", "entity_ids": [ids[0]], "player": SEAT})
+	var intruder: int = _foe(sim, "usa_builder", SAP_FOE)
+	sim.step()
+	runner.check(intruder >= 0 and _unit(sim, ids[0]).combat.mode == "guard" and _unit(sim, ids[0]).combat.target_id == null, "P25w premise: the stopped tank idles with an intruder inside the defence radius, got %s" % [_unit(sim, ids[0]).combat])
+	_run_to(sim, rec, launch.tick + 2 * Skirmish.DECISION_TICKS)
+	var named: Array = _orders_after(rec, launch.tick).filter(func(row: Dictionary) -> bool: return row.ids.has(ids[0]))
+	runner.check(not named.is_empty() and named.all(func(row: Dictionary) -> bool: return row.target == launch.target), "P25w an idle member of a live wave is sent back at its wave's objective, never at the intruder, got %s" % [named])
+	return true
+
+func test_a_sapper_trained_after_the_launch_stays_out_of_a_far_wave_but_defends_home(runner) -> bool:
+	var far: Dictionary = _sap_late_scene(8, 6.0)
+	runner.check(far.away > 20.0 and far.orders.is_empty(), "P25s a Sapper trained after the launch is not sent at a Bulldozer beside a wave %.0f cells from home, got %s" % [far.away, far.orders])
+	var home: int = _sap_verdict([["usa_builder", Vector2(40.5, 16.5)]])
+	runner.check(home == SENT, "P25s control: a Bulldozer inside the defence radius is struck, got %s" % [home])
 	return true
 
 # A launched wave of five tanks, a Bulldozer `gap` cells west of the westernmost, and an idle Sapper at home: the Sapper's orders at the next decision.

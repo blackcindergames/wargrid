@@ -301,13 +301,13 @@ func _validate(command: Dictionary, due: bool = false) -> String:
 		var usable: Array = _commandable(live)
 		if usable.is_empty(): return "Unit cannot be commanded" if live.any(func(id: int) -> bool: return _entities[id].has("hole_id")) else "Unit is inside a transport"
 		live = usable
-	if command.type in ["move","ping"]: return _validate_target(command,due)
+	if command.type in ["move","ping"]: return _validate_target(command,due,live)
 	if command.type in ["stop","choose_faction"]: return ""
 	if command.type == "enter": return Containers.enter_error(self,command,live)
 	if command.type == "unload": return Containers.unload_error(self,command)
 	if command.type == "defence_attack": return Combat.defence_attack_error(self,command)
 	if command.type in ["attack","attack_move"]:
-		if command.type == "attack_move": return _validate_target(command,due)
+		if command.type == "attack_move": return _validate_target(command,due,live)
 		if _armed(live).is_empty(): return "Attack requires armed units"
 		var outcome: String = order_visibility(command.player,command.target_id)
 		if outcome == "hidden" and team_of(command.player) > 0: return NOT_VISIBLE
@@ -328,7 +328,7 @@ func _validate(command: Dictionary, due: bool = false) -> String:
 		if not _buildings.has(command.building_id): return "Missing producer"
 		var producer: Dictionary = _buildings[command.building_id]
 		if producer.owner != command.player or not Registry.can_rally(producer.kind): return "Invalid owned producer"
-		return _validate_target(command,due)
+		return _validate_target(command,due,live)
 	if command.type in ["produce","cancel_production"]:
 		if not _buildings.has(command.building_id): return "Missing producer"
 		var building: Dictionary = _buildings[command.building_id]
@@ -363,14 +363,14 @@ func _setup_error(command: Dictionary) -> String:
 	if not command.has("faction") or typeof(command.faction) != TYPE_STRING or Registry.faction(command.faction).is_empty(): return "Unknown faction"
 	return "Faction already chosen" if chosen or _match == null or _match.status != "setup" else ""
 
-func _validate_target(command: Dictionary, due: bool) -> String:
+func _validate_target(command: Dictionary, due: bool, ids: Array) -> String:
 	if not command.target is Array or command.target.size() != 2: return "Expected two target coordinates"
 	for coordinate: Variant in command.target:
 		if typeof(coordinate) != TYPE_INT and typeof(coordinate) != TYPE_FLOAT: return "Target coordinates must be numbers"
 		if not is_finite(float(coordinate)): return "Target coordinates must be finite"
 	var target := Vector2(command.target[0],command.target[1])
 	if not _in_bounds(target): return "Target outside map"
-	if not due and command.has("entity_ids") and not _navigation.is_walkable(target) and _has_ground_unit(command.entity_ids) and _snap_cell(command.target,command.entity_ids) == null:
+	if not due and not ids.is_empty() and not _navigation.is_walkable(target) and _has_ground_unit(ids) and _snap_cell(command.target,ids) == null:
 		return "Target must be walkable and within map"
 	return ""
 

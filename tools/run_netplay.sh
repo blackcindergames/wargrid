@@ -235,8 +235,8 @@ case $scenario in
     wait_exit "$pid1" "$match_wait"; wait_exit "$pid2" "$match_wait"
     expect_end s1 match_over; expect_end s2 match_over
     [ "$(end_tick s1)" = "$(end_tick s2)" ] || fail "terminal ticks differ"
-    [ "$(end_tick s1)" = 28407 ] || fail "terminal tick $(end_tick s1), pinned 28407"
-    [ "$(end_winner s1)" = 2 ] && [ "$(end_winner s2)" = 2 ] || fail "winners $(end_winner s1) / $(end_winner s2), pinned 2"
+    [ "$(end_tick s1)" = 49529 ] || fail "terminal tick $(end_tick s1), pinned 49529"
+    [ "$(end_winner s1)" = 1 ] && [ "$(end_winner s2)" = 1 ] || fail "winners $(end_winner s1) / $(end_winner s2), pinned 1"
     oracle; same_hashes "$out/s1.tsv" "$out/s2.tsv" "$out/oracle.tsv"
     [ -n "$remote" ] || ! grep -q ' DESYNC ' "$out/relay.log" || fail "relay logged a DESYNC in a clean match"
     [ "$scenario" = match ] || proxies_accepted
@@ -254,11 +254,11 @@ case $scenario in
     wait_exit "$pid1" $((2 * match_wait)); wait_exit "$pid2" $((2 * match_wait))
     expect_end s1 match_over; expect_end s2 match_over
     [ "$(end_tick s1)" = "$(end_tick s2)" ] || fail "terminal ticks differ"
-    [ "$(end_tick s1)" = 28407 ] || fail "second match terminal tick $(end_tick s1), pinned 28407"
-    [ "$(end_winner s1)" = 2 ] && [ "$(end_winner s2)" = 2 ] || fail "second match winners $(end_winner s1) / $(end_winner s2), pinned 2"
+    [ "$(end_tick s1)" = 49529 ] || fail "second match terminal tick $(end_tick s1), pinned 49529"
+    [ "$(end_winner s1)" = 1 ] && [ "$(end_winner s2)" = 1 ] || fail "second match winners $(end_winner s1) / $(end_winner s2), pinned 1"
     for name in s1 s2; do
       [ "$(grep -c '^NETCLIENT MAP' "$out/$name.log")" = 2 ] || fail "$name: expected two MAP lines"
-      [ "$(grep -c '^NETCLIENT OVER TICK 28407$' "$out/$name.log")" = 1 ] || fail "$name: expected one OVER TICK 28407"
+      [ "$(grep -c '^NETCLIENT OVER TICK 49529$' "$out/$name.log")" = 1 ] || fail "$name: expected one OVER TICK 49529"
     done
     grep -q '^NETCLIENT AGAIN SEAT 2$' "$out/s1.log" || fail "s1: no AGAIN line from seat 2"
     grep -q '^NETCLIENT AGAIN SEAT 1$' "$out/s2.log" || fail "s2: no AGAIN line from seat 1"
@@ -375,7 +375,7 @@ case $scenario in
     [ "$(grep '^NETCLIENT ROOM MAP' "$out/s2.log" | tr '\n' ' ')" = "NETCLIENT ROOM MAP ashfall NETCLIENT ROOM MAP skirmish " ] || fail "s2 room maps: $(grep '^NETCLIENT ROOM MAP' "$out/s2.log" | tr '\n' ' ')"
     for name in s1 s2; do grep -q '^NETCLIENT MAP skirmish ' "$out/$name.log" || fail "$name: the match is not on the host's last map"; done
     grep -q '^NETCLIENT PICK SEAT 2 [a-z]' "$out/s1.log" || fail "s1: the host never saw the guest's faction"
-    [ "$(end_tick s1)" = 28407 ] && [ "$(end_tick s2)" = 28407 ] || fail "terminal ticks $(end_tick s1) / $(end_tick s2), pinned 28407"
+    [ "$(end_tick s1)" = 49529 ] && [ "$(end_tick s2)" = 49529 ] || fail "terminal ticks $(end_tick s1) / $(end_tick s2), pinned 49529"
     oracle; same_hashes "$out/s1.tsv" "$out/s2.tsv" "$out/oracle.tsv"
     ! grep -q ' DESYNC ' "$out/relay.log" || fail "relay logged a DESYNC"
     echo "lobby terminal tick $(end_tick s1)" ;;

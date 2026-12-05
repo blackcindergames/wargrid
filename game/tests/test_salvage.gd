@@ -31,11 +31,14 @@ func test_crate_in_fog_not_in_view(runner) -> bool:
 func _crate_cell(sim, cell: Array) -> void:
 	sim._crates.append({"cell": cell, "until": sim.tick() + 900})
 
+func _combat(sim, id: int) -> Dictionary:
+	return sim.snapshot().entities.filter(func(row: Dictionary) -> bool: return row.id == id)[0].combat
+
 func _goal(sim, id: int) -> Variant:
-	return sim._entities[id].combat.goal
+	return _combat(sim, id).goal
 
 func _tier(sim, id: int) -> int:
-	return sim._entities[id].combat.tier
+	return _combat(sim, id).tier
 
 # Spawns idle units so the next salvager gets an id 15 higher, scanning on the same tick as the first.
 func _fill(sim, count: int) -> void:
@@ -901,12 +904,12 @@ func test_blocked_chase_does_not_fail_the_crate(runner) -> bool:
 		scans += sim.scan_chases()
 		if _crates(sim).is_empty(): break
 	runner.check(scans > 0, "Sv29 premise: a scan sent the pickup after the foe during the trip, which the room blocks")
-	runner.check(sim._entities[tank].combat.failed.is_empty(), "Sv29 the blocked chase does not mark the crate failed, got %s" % [sim._entities[tank].combat.failed])
+	runner.check(_combat(sim, tank).failed.is_empty(), "Sv29 the blocked chase does not mark the crate failed, got %s" % [_combat(sim, tank).failed])
 	runner.check(_tier(sim, tank) == 1, "Sv29 the pickup keeps its trip and takes the crate")
 	var walls: Array[Vector2i] = []
 	for dx in range(-1, 2):
 		for dy in range(-1, 2): walls.append(Vector2i(10 + dx, 12 + dy))
 	var control: Array = _ai_fetcher(walls, [10, 12])
 	EconomyFixture.steps(control[0], 300)
-	runner.check(control[0]._entities[control[1]].combat.failed.size() == 1 and _tier(control[0], control[1]) == 0, "Sv29 control: an unreachable crate still counts as a failed trip")
+	runner.check(_combat(control[0], control[1]).failed.size() == 1 and _tier(control[0], control[1]) == 0, "Sv29 control: an unreachable crate still counts as a failed trip")
 	return true
