@@ -417,21 +417,22 @@ func test_fogged_ground_keeps_the_map(runner) -> bool:
 		for owner_id in range(1, 9):
 			var shown: Color = Minimap.legible(Palette.owner_colors(owner_id, bright)[0])
 			runner.check(Minimap.contrast(shown, fogged) >= 3.0, "MM14 %s reads at 3:1 on fogged ground, got %.2f" % [shown.to_html(false), Minimap.contrast(shown, fogged)])
+	runner.check(Minimap.remembered_colours(Color.RED)[1] == fogged, "MM14 a remembered building's inner diamond is fogged ground, got %s" % [Minimap.remembered_colours(Color.RED)])
 	minimap.free()
 	return true
 
 func test_out_seat_follows_the_team(runner) -> bool:
-	var players: Array = [{"id": 1, "team": 1, "power_supply": 0, "power_demand": 0}, {"id": 2, "team": 1}, {"id": 3, "team": 2}]
+	var players: Array = [{"id": 1, "team": 1, "power_supply": 0, "power_demand": 0, "alive": false}, {"id": 2, "team": 1, "alive": true}, {"id": 3, "team": 2, "alive": true}]
 	var ally_hq := _building(2, 2, "usa_command_center", Vector2i(2, 2))
 	var enemy_hq := _building(3, 3, "usa_command_center", Vector2i(30, 30))
 	var ongoing: Dictionary = _view([_unit(10, 2, Vector2(5, 5))], [ally_hq, enemy_hq], players).merged({"match": {"status": "ongoing"}})
 	runner.check(Minimap.offline_reason(ongoing, 1) == "", "MM15 an out seat whose ally plays on sees the team's radar")
 	var won: Dictionary = ongoing.merged({"match": {"status": "won"}}, true)
 	runner.check(Minimap.offline_reason(won, 1) == Minimap.HQ_LOST, "MM15 after the match the out seat's radar stays off")
-	var alive: Dictionary = _view([], [ally_hq, enemy_hq, _building(4, 1, "usa_barracks", Vector2i(10, 10))], players).merged({"match": {"status": "ongoing"}})
-	runner.check(Minimap.offline_reason(alive, 1) == Minimap.HQ_LOST, "MM15 a seat still alive without its Headquarters: Headquarters lost")
-	var defence_only: Dictionary = _view([], [ally_hq, enemy_hq, _building(5, 1, "usa_defence", Vector2i(10, 10))], players).merged({"match": {"status": "ongoing"}})
-	runner.check(Minimap.offline_reason(defence_only, 1) == "", "MM15 a defence does not keep a seat in the match")
+	var still_in: Array = players.duplicate(true)
+	still_in[0].alive = true
+	var alive: Dictionary = _view([], [ally_hq, enemy_hq], still_in).merged({"match": {"status": "ongoing"}})
+	runner.check(Minimap.offline_reason(alive, 1) == Minimap.HQ_LOST, "MM15 a seat the simulation keeps alive without its Headquarters: Headquarters lost")
 	var minimap: Minimap = _standalone(runner)
 	minimap.show_view(ongoing, 1, false)
 	await runner.process_frame
