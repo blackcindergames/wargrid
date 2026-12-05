@@ -46,6 +46,40 @@ static func team_colours(bots: Array[int]) -> Dictionary:
 	for i in mini(bots.size(), BOT_SLOTS.size()): team[bots[i]] = [OWNER_BASE[BOT_SLOTS[i][0]], OWNER_BRIGHT[BOT_SLOTS[i][1]]]
 	return team
 
+# Offline matches over two players (user, 2026-12-05): you blue, each ally its own cool hue, each enemy its own warm hue.
+# Green leads the allies because own blue and ally teal read alike (STATUS F60); the Neon green is lifted off red under deuteranopia.
+const ALLY_HUES: Array = [[Color("4ad49b"), Color("3cf0b4")], [Color("0e92a7"), Color("00d8e8")]]
+const ENEMY_HUES: Array = [[Color("d6120c"), Color("ff2f45")], [Color("ec8600"), Color("ff7a00")], [Color("f8e425"), Color("ffe100")]]
+# Sides past the family's size repeat its hues lighter, then darker; outside the tested distance bar.
+const SHADES: Array[float] = [0.0, 0.35, -0.35]
+
+static func set_relation_colours(viewer: int, teams: Array[int]) -> void:
+	_team = relation_colours(viewer, teams)
+	colour_version += 1
+
+# teams: one per player, player n at index n - 1.
+static func relation_colours(viewer: int, teams: Array[int]) -> Dictionary:
+	var result: Dictionary = {viewer: [OWNER_BASE[0], OWNER_BRIGHT[0]]}
+	var allies: int = 0
+	var enemies: int = 0
+	for i in teams.size():
+		if i + 1 == viewer: continue
+		if teams[i] == teams[viewer - 1]:
+			result[i + 1] = _family(ALLY_HUES, allies)
+			allies += 1
+		else:
+			result[i + 1] = _family(ENEMY_HUES, enemies)
+			enemies += 1
+	return result
+
+static func _family(hues: Array, index: int) -> Array:
+	var pair: Array = hues[index % hues.size()]
+	var shade: float = SHADES[mini(floori(float(index) / hues.size()), SHADES.size() - 1)]
+	return pair.map(func(hue: Color) -> Color: return hue.lightened(shade) if shade >= 0.0 else hue.darkened(-shade))
+
+static func team_coloured() -> bool:
+	return not _team.is_empty()
+
 static func clear_team_colours() -> void:
 	_team = {}
 	colour_version += 1

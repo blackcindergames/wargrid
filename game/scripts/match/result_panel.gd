@@ -303,6 +303,9 @@ static func length_text(ticks: int, rate: int) -> String:
 	var seconds: int = floori(float(ticks) / rate)
 	return "Match length %d:%02d" % [floori(seconds / 60.0), seconds % 60]
 
+static func lost_text(units: int) -> String:
+	return " · Enemy units lost %d" % units
+
 func takes_enter(event: InputEvent) -> bool:
 	if not visible or _play_again.disabled or _change_setup.has_focus(): return false
 	var key := event as InputEventKey

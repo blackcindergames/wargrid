@@ -50,6 +50,8 @@ const FOG_NOTE_MSEC: int = 6000
 static var factions: Dictionary = Registry.Factions.DEFAULT_SKIRMISH
 static var map_path: String = Skirmish.MAP_PATH
 static var starts: Array[int] = []
+# One team per seat for an offline match; empty keeps every bot against you.
+static var teams: Array[int] = []
 # The chosen starts of players and bots the match began with, so a rematch keeps them.
 static var placement: Dictionary = {}
 static var match_seed: int = 0
@@ -119,7 +121,7 @@ func _ready() -> void:
 	# The launcher may have seen the focus-out during the scene load; headless has no window focus to read.
 	_focused = DisplayServer.get_name() == "headless" or DisplayServer.window_is_focused()
 	get_viewport().size_changed.connect(_resized)
-	if driver == null: driver = OfflineDriver.new(local_player)
+	if driver == null: driver = OfflineDriver.new(local_player, teams)
 	_result_panel = ResultPanel.new()
 	_result_panel.play_again_pressed.connect(_play_again)
 	_result_panel.change_setup_pressed.connect(_leave)
@@ -241,8 +243,9 @@ func _reset_camera() -> void:
 
 func _create_world() -> void:
 	driver.create(map_path, starts, factions, match_seed)
-	if driver.teammate() == 0: Palette.clear_team_colours()
-	else: Palette.set_team_colours(driver.bot_players())
+	if driver.teammate() != 0: Palette.set_team_colours(driver.bot_players())
+	elif driver.teams().size() > 2: Palette.set_relation_colours(local_player, driver.teams())
+	else: Palette.clear_team_colours()
 
 func playtest_context() -> Dictionary:
 	var camera: Vector2 = Iso.plane_to_world(_camera.position)
@@ -735,32 +738,45 @@ func _show_result(state: Dictionary) -> void:
 	var result: String = _result(state)
 	var rows: Array[Dictionary] = []
 	if not result.is_empty(): rows = _result_rows(state)
-	var length: String = ResultPanel.length_text(state.tick, Engine.physics_ticks_per_second) if not result.is_empty() else ""
+	var length: String = ResultPanel.length_text(state.tick, Engine.physics_ticks_per_second) + ResultPanel.lost_text(_enemy_units_lost()) if not result.is_empty() else ""
 	_result_panel.show_result(result, driver.rematch_line(), driver.can_play_again(), rows, length, driver.rematch_pending(), driver.friend_wants_rematch())
 
 func _show_freeze() -> void:
 	var build: String = PlaytestSettings.build_id()
 	_result_panel.show_freeze(ResultPanel.report_text(driver.failure(), build, _map_id(), driver.current().tick), ResultPanel.footer_text(build, _map_id()))
 
+# Grouped only when you have a teammate or an ally bot, so the 1v1 and you-against-bots tables keep their shape (7-19).
 func _result_rows(state: Dictionary) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	var ours: Array[Dictionary] = [{"group": "Your team"}]
 	var stats: Array[Dictionary] = driver.match_stats()
-	var mate: int = driver.teammate()
+	var own: int = _local_team()
+	var grouped: bool = state.players.any(func(player: Dictionary) -> bool: return player.id != local_player and player.team == own)
 	for player: Dictionary in state.players:
 		var row: Dictionary = stats.filter(func(entry: Dictionary) -> bool: return entry.player == player.id)[0]
 		var you: bool = player.id == local_player
-		var mark: String = " (you)" if you else " (teammate)" if player.id == mate else " (bot)" if driver.bot_players().has(player.id) else ""
-		var shown: Dictionary = {"name": ResultPanel.player_name(player.id, player.get("faction", "")) + mark, "you": you, "built": row.units_built, "units_lost": row.units_lost, "buildings_lost": row.buildings_lost}
-		if mate != 0: shown.colour = Palette.owner_colors(player.id, _view.bright_owners())[0]
-		if mate == 0 or not (you or player.id == mate): rows.append(shown)
+		var shown: Dictionary = {"name": ResultPanel.player_name(player.id, player.get("faction", "")) + _mark(player, own), "you": you, "built": row.units_built, "units_lost": row.units_lost, "buildings_lost": row.buildings_lost}
+		if Palette.team_coloured(): shown.colour = Palette.owner_colors(player.id, _view.bright_owners())[0]
+		if not grouped or player.team != own: rows.append(shown)
 		elif you: ours.insert(1, shown)
 		else: ours.append(shown)
-	# Grouped only with a human teammate, so the offline and 1v1 tables keep their shape (7-19).
-	if mate == 0: return rows
+	if not grouped: return rows
 	ours.append({"group": "Enemy bots"})
 	ours.append_array(rows)
 	return ours
+
+func _mark(player: Dictionary, own: int) -> String:
+	if player.id == local_player: return " (you)"
+	if not driver.bot_players().has(player.id): return " (teammate)" if player.team == own else ""
+	return " (ally bot)" if player.team == own else " (bot)"
+
+# F61: kills per player do not exist in the simulation, so the opposing team's own losses stand in (exact in 1v1).
+func _enemy_units_lost() -> int:
+	var own: int = _local_team()
+	var lost: int = 0
+	for row: Dictionary in driver.match_stats():
+		if _team_of(row.player) != own: lost += row.units_lost
+	return lost
 
 func _result_text(match_state: Variant) -> String:
 	return ResultPanel.result_text(match_state, _local_team())
@@ -787,9 +803,10 @@ func fog_key(code: Key) -> bool:
 			hud.show_note("Fog edge " + ("soft" if fog.soft else "hard"))
 		KEY_F7:
 			# A map hack, so release exports (tools/export_build.sh) leave it out.
-			if not OS.is_debug_build() or driver.bot_players().is_empty(): return true
 			var own: int = _local_team()
-			driver.set_view_team(_team_of(driver.bot_players()[0]) if driver.view_team() == own else own)
+			var enemies: Array = driver.bot_players().filter(func(bot: int) -> bool: return _team_of(bot) != own)
+			if not OS.is_debug_build() or enemies.is_empty(): return true
+			driver.set_view_team(_team_of(enemies[0]) if driver.view_team() == own else own)
 			# The other team's buildings appearing at once must not read as a burst of placements.
 			_sound.director.reset()
 			hud.show_note("Fog view: " + ("your team" if driver.view_team() == own else "bot team"))

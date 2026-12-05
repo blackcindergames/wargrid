@@ -10,7 +10,7 @@ const StateHash = preload("res://scripts/simulation/state_hash.gd")
 const JoinLink = preload("res://scripts/join_link.gd")
 
 func cases() -> Array[Callable]:
-	return [test_names, test_line_endings, test_refusals, test_test_map, test_seeded_starts, test_bots_round_trip, test_refusal_rejects_bad_bots, test_teams_from_bots, test_team_starts_side_by_side, test_invite_link_carries_no_settings, test_chosen_start_honoured, test_bot_start_placed, test_starts_same_through_the_wire, test_refusal_rejects_bad_starts, test_chosen_starts_pinned_trace, test_refusal_rejects_bad_players, test_refusal_counts_seats_without_bots]
+	return [test_names, test_line_endings, test_refusals, test_test_map, test_seeded_starts, test_bots_round_trip, test_refusal_rejects_bad_bots, test_teams_from_bots, test_teams_from_bot_teams, test_team_starts_side_by_side, test_invite_link_carries_no_settings, test_chosen_start_honoured, test_bot_start_placed, test_starts_same_through_the_wire, test_refusal_rejects_bad_starts, test_chosen_starts_pinned_trace, test_refusal_rejects_bad_players, test_refusal_counts_seats_without_bots]
 
 func test_names(runner) -> bool:
 	for id: String in MatchSettings.PLAY_MAPS:
@@ -86,6 +86,14 @@ func test_refusal_rejects_bad_bots(runner) -> bool:
 func test_teams_from_bots(runner) -> bool:
 	runner.check(MatchSettings.teams(2, 0) == ([1, 2] as Array[int]), "MS8 no bots: one team per seat")
 	runner.check(MatchSettings.teams(2, 2) == ([1, 1, 2, 2] as Array[int]), "MS8 two seats and two bots: humans on team 1, bots on team 2")
+	return true
+
+func test_teams_from_bot_teams(runner) -> bool:
+	runner.check(MatchSettings.teams(1, 3, [1, 2, 2] as Array[int]) == ([1, 1, 2, 2] as Array[int]), "AY1 one seat with an ally bot and two enemy bots")
+	runner.check(MatchSettings.teams(1, 5, [1, 1, 2, 2, 2] as Array[int]) == ([1, 1, 1, 2, 2, 2] as Array[int]), "AY1 a 3v3 with two ally bots")
+	runner.check(MatchSettings.teams(1, 3, [2, 1, 2] as Array[int]) == ([1, 2, 1, 2] as Array[int]), "AY1 an ally bot keeps its seat order")
+	runner.check(MatchSettings.teams(1, 2, [2, 2] as Array[int]) == MatchSettings.teams(1, 2), "AY1 every bot an enemy is today's layout")
+	runner.check(MatchSettings.teams(1, 2, [1] as Array[int]) == MatchSettings.teams(1, 2), "AY1 a list that does not name every bot is ignored")
 	return true
 
 func test_team_starts_side_by_side(runner) -> bool:
