@@ -5315,6 +5315,14 @@ static func _buildable_kinds() -> Array[String]:
 	for faction: String in GuideModel.FACTIONS: kinds.append_array(Registry.kind(Registry.faction(faction).start_unit).builds)
 	return kinds
 
+# What each building produces as its line was worded; every other buildable kind produces nothing.
+const PRODUCER_ROSTERS := {
+	"usa_supply_center": ["usa_collector"], "china_supply_center": ["china_collector"], "frc_supply_center": ["frc_builder"],
+	"usa_barracks": ["usa_rifle_infantry", "usa_rocket_infantry"], "usa_factory": ["usa_light_vehicle", "usa_tank"], "usa_heavy_factory": ["usa_heavy_tank"],
+	"china_barracks": ["china_rifle_infantry", "china_rocket_infantry"], "china_factory": ["china_tank", "china_light_vehicle"], "china_heavy_factory": ["china_heavy_tank"],
+	"frc_barracks": ["frc_rifle_infantry", "frc_rocket_infantry", "frc_suicide_infantry"], "frc_factory": ["frc_light_vehicle", "frc_tank"], "frc_heavy_factory": ["frc_heavy_tank"],
+}
+
 # F75: every buildable kind's card line says what the finished building gives you, true to its definition.
 func test_building_lines(runner) -> bool:
 	var kinds: Array[String] = _buildable_kinds()
@@ -5327,6 +5335,8 @@ func test_building_lines(runner) -> bool:
 		for spawn: String in row.get("spawns_on_complete", []): runner.check(line.contains("Comes with") and line.contains(Registry.kind(spawn).display_name), "BW1 %s names the %s it comes with, got '%s'" % [kind, spawn, line])
 		runner.check(line.contains("Stops on low power") == row.get("powered", false), "BW1 %s says it stops on low power exactly when it is powered, got '%s'" % [kind, line])
 		if not row.get("weapon", "").is_empty(): runner.check(line.contains("enemies") or line.contains("Good against"), "BW1 armed %s says that it shoots, got '%s'" % [kind, line])
+		var roster: Array = PRODUCER_ROSTERS.get(kind, [])
+		runner.check(row.produces == roster, "BW1 %s produces %s but its line was worded for %s; reword '%s'" % [kind, row.produces, roster, line])
 	var tower: Dictionary = Shared.WEAPONS[Registry.kind("china_defence").weapon]
 	var claim: String = HudModel.ABILITY_LINES.get("china_defence", "").get_slice(" · ", 0)
 	var unit_armour: Array = ["human", "light_vehicle", "tank"]

@@ -32,7 +32,7 @@ const CUES := {
 	"building": {"sound": "building_small", "limit": 2, "pitch": 1.0, "jitter": 0.0, "gain_db": 0.0, "ui": false},
 	"placement": {"sound": "click", "limit": 2, "pitch": 0.8, "jitter": 0.0, "gain_db": 0.0, "ui": true},
 	"click": {"sound": "click", "limit": 2, "pitch": 1.0, "jitter": 0.0, "gain_db": 0.0, "ui": true},
-	# F30: at 0 dB the beep was lost beside the music; the owner picks among +6, +10 and +14 by ear.
+	# F30: at 0 dB the beep was lost beside the music.
 	"error": {"sound": "error", "limit": 2, "pitch": 1.0, "jitter": 0.0, "gain_db": 10.0, "ui": true},
 	# Zero Hour's disabled click (HotKey.cpp:174-190); the click sped up, so it reads shorter.
 	"disabled": {"sound": "click", "limit": 2, "pitch": 1.5, "jitter": 0.0, "gain_db": 0.0, "ui": true},

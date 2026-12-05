@@ -488,7 +488,7 @@ func test_silent_player_starts_no_voice(runner) -> bool:
 	runner.check(counts[0] == 0 and counts[1] == 1, "SD25 a silent player starts no voice and a normal one starts one, got %s" % [counts])
 	return true
 
-# F30: the refusal beep was lost beside the music; +10 dB is the default the owner judges by ear against +6 and +14.
+# F30: the refusal beep was lost beside the music.
 func test_error_cue_plays_louder(runner) -> bool:
 	var player := Player.new(1)
 	player.silent = true
