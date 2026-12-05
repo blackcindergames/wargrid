@@ -33,7 +33,7 @@ const BUTTON_STATES: Array[String] = ["normal", "hover", "pressed", "hover_press
 const SMALL: int = 12
 
 func cases() -> Array[Callable]:
-	return [test_theme_tokens, test_type_scale, test_no_rounding_or_shadow, test_match_surfaces_keep_their_size, test_hud_reads_only_its_input, test_side_effects_live_in_the_screen, test_power_reads_used_over_available, test_forecast_forms, test_hover_previews_the_purchase, test_build_button_hover_inset, test_swatch_slot_colour, test_strip_anchor_without_tick, test_strip_patches_values, test_strip_holds_while_on_the_card, test_strip_skips_refused_purchases, test_chip_stack, test_esc_chip_only_when_esc_opens_the_menu, test_menu_chip_keeps_its_width, test_menu_chip_opens_the_menu, test_online_notice_top_centre, test_stack_follows_size_changes, test_slab_rect, test_slab_china_with_overlays, test_armed_button_look, test_slab_order_buttons, test_slab_buttons_hold_still, test_production_runs, test_production_time_left, test_now_producing_reads, test_now_holds_under_pointer, test_hold_ends_with_another_producer, test_queue_fresh_after_kind_rows, test_after_next_list, test_unit_glyphs, test_cell_cost_clear_of_chip, test_newest_of_kind_skips_pending, test_shift_batch_size, test_shift_queues_five, test_pending_cancels_pick_distinct, test_now_cancels_on_either_click, test_held_now_after_a_lost_cancel, test_held_now_release_and_mark, test_after_next_forgets_a_hidden_hover, test_shift_counts_orders_in_flight, test_rematch_forgets_cancels, test_glyphs_warm_with_the_hud, test_cell_card_teaches_cancel, test_accidental_cancels_and_next_clicks, test_next_hover_hint, test_cancel_flashes, test_cancel_while_the_note_is_open, test_cells_count_without_a_bar, test_queue_full_at_9, test_right_click_cell_cancels_newest_of_kind, test_queue_cancels_in_one_frame, test_production_panel_layout, test_unload_row_above_the_orders, test_unload_needs_its_own_rider, test_card_by_selection, test_card_click_equals_key, test_card_lattice, test_cell_names_fit, test_cell_costs_by_credits, test_blocked_cells, test_blocked_press_equals_key, test_build_click_sounds, test_cell_card_timing, test_open_cell_card_waits_for_a_change, test_cell_card_lines, test_prerequisite_hint, test_counter_lines_match_damage, test_faction_guide_counters, test_counter_line_on_the_cell_card, test_right_labels_on_the_name_line, test_key_labels, test_floor_follows_a_resize, test_panel_states_layout, test_panel_values, test_panel_edge_colours, test_owner_colours_contrast, test_side_band_contrast, test_panel_edge_is_the_body_colour, test_kind_rows, test_kind_rows_cap, test_more_cell_bar_is_the_pooled_health, test_more_cell_clicks_and_holds, test_roster_fits, test_row_click_narrows_and_shift_removes, test_rows_hold_under_the_pointer, test_rows_let_go_when_the_pointer_leaves_the_window, test_fresh_selection_over_the_panel_drops_the_hold, test_row_bar_is_the_health_sum, test_row_hover, test_rows_footer, test_collector_label_table, test_no_drop_off_label, test_collector_labels_in_a_mixed_army, test_idle_header, test_rebuild_count, test_unchanged_refresh_keeps_layout, test_refusal_line_place, test_refusal_timer_and_replace, test_accepted_answer_clears, test_placement_refusal_after_the_click_only, test_local_hints_on_the_line, test_esc_placement_layer, test_esc_attack_move_layer, test_esc_sub_grid_layer, test_esc_selection_layer, test_esc_inspection_layer, test_esc_layers_in_order, test_esc_in_the_frame_of_a_card_key, test_esc_and_back_in_one_frame, test_esc_during_a_drag_with_the_sub_grid_open, test_esc_as_the_builder_dies, test_ping_key_then_click_pings, test_ping_button_then_click_pings, test_armed_ping_esc_disarms, test_alt_click_ground_pings, test_alt_double_click_unit_sends_no_ping, test_ping_replaces_own_older, test_enemy_ping_not_shown, test_ping_expires_30s, test_edge_arrow_click_jumps, test_edge_arrow_outside_edge_band, test_ping_button_only_with_teammate, test_ping_full_frame_refusal_silent, test_ping_invalid_target_silent, test_ping_hud_layout, test_ping_in_dock_band_gets_arrow, test_accepted_ping_keeps_refusal_line, test_ping_hidden_after_teammate_left, test_alt_double_click_ground_pings_once, test_ping_in_leave_tick_applies, test_ping_esc_backs_out_one_layer, test_modes_disarm_ping, test_ping_chip_key_follows_layout, test_edge_arrow_jumps_on_release, test_own_ping_silent_teammate_heard, test_tier_pips_on_the_panel, test_tier_pips_on_kind_rows, test_ability_line_on_the_cell_card, test_salvage_line_on_the_cell_card, test_tier_flash_housekeeping]
+	return [test_theme_tokens, test_type_scale, test_no_rounding_or_shadow, test_match_surfaces_keep_their_size, test_hud_reads_only_its_input, test_side_effects_live_in_the_screen, test_power_reads_used_over_available, test_forecast_forms, test_hover_previews_the_purchase, test_build_button_hover_inset, test_swatch_slot_colour, test_strip_anchor_without_tick, test_strip_patches_values, test_strip_holds_while_on_the_card, test_strip_skips_refused_purchases, test_chip_stack, test_esc_chip_only_when_esc_opens_the_menu, test_menu_chip_keeps_its_width, test_menu_chip_opens_the_menu, test_online_notice_top_centre, test_stack_follows_size_changes, test_slab_rect, test_slab_china_with_overlays, test_armed_button_look, test_slab_order_buttons, test_slab_buttons_hold_still, test_production_runs, test_production_time_left, test_now_producing_reads, test_now_holds_under_pointer, test_hold_ends_with_another_producer, test_queue_fresh_after_kind_rows, test_after_next_list, test_unit_glyphs, test_cell_cost_clear_of_chip, test_newest_of_kind_skips_pending, test_shift_batch_size, test_shift_queues_five, test_pending_cancels_pick_distinct, test_now_cancels_on_either_click, test_held_now_after_a_lost_cancel, test_held_now_release_and_mark, test_after_next_forgets_a_hidden_hover, test_shift_counts_orders_in_flight, test_rematch_forgets_cancels, test_glyphs_warm_with_the_hud, test_cell_card_teaches_cancel, test_accidental_cancels_and_next_clicks, test_next_hover_hint, test_cancel_flashes, test_cancel_while_the_note_is_open, test_cells_count_without_a_bar, test_queue_full_at_9, test_right_click_cell_cancels_newest_of_kind, test_queue_cancels_in_one_frame, test_production_panel_layout, test_unload_row_above_the_orders, test_unload_needs_its_own_rider, test_card_by_selection, test_card_click_equals_key, test_card_lattice, test_cell_names_fit, test_cell_costs_by_credits, test_blocked_cells, test_blocked_press_equals_key, test_build_click_sounds, test_cell_card_timing, test_open_cell_card_waits_for_a_change, test_cell_card_lines, test_prerequisite_hint, test_counter_lines_match_damage, test_faction_guide_counters, test_counter_line_on_the_cell_card, test_right_labels_on_the_name_line, test_key_labels, test_floor_follows_a_resize, test_panel_states_layout, test_panel_values, test_panel_edge_colours, test_owner_colours_contrast, test_side_band_contrast, test_panel_edge_is_the_body_colour, test_kind_rows, test_kind_rows_cap, test_more_cell_bar_is_the_pooled_health, test_more_cell_clicks_and_holds, test_roster_fits, test_row_click_narrows_and_shift_removes, test_rows_hold_under_the_pointer, test_rows_let_go_when_the_pointer_leaves_the_window, test_fresh_selection_over_the_panel_drops_the_hold, test_row_bar_is_the_health_sum, test_row_hover, test_rows_footer, test_collector_label_table, test_no_drop_off_label, test_collector_labels_in_a_mixed_army, test_idle_header, test_rebuild_count, test_unchanged_refresh_keeps_layout, test_refusal_line_place, test_refusal_timer_and_replace, test_accepted_answer_clears, test_placement_refusal_after_the_click_only, test_local_hints_on_the_line, test_esc_placement_layer, test_esc_attack_move_layer, test_esc_sub_grid_layer, test_esc_selection_layer, test_esc_inspection_layer, test_esc_layers_in_order, test_esc_in_the_frame_of_a_card_key, test_esc_and_back_in_one_frame, test_esc_during_a_drag_with_the_sub_grid_open, test_esc_as_the_builder_dies, test_ping_key_then_click_pings, test_ping_button_then_click_pings, test_armed_ping_esc_disarms, test_alt_click_ground_pings, test_alt_double_click_unit_sends_no_ping, test_ping_replaces_own_older, test_enemy_ping_not_shown, test_ping_expires_30s, test_edge_arrow_click_jumps, test_edge_arrow_outside_edge_band, test_ping_button_only_with_teammate, test_ping_full_frame_refusal_silent, test_ping_invalid_target_silent, test_ping_hud_layout, test_ping_in_dock_band_gets_arrow, test_accepted_ping_keeps_refusal_line, test_ping_hidden_after_teammate_left, test_alt_double_click_ground_pings_once, test_ping_in_leave_tick_applies, test_ping_esc_backs_out_one_layer, test_modes_disarm_ping, test_ping_chip_key_follows_layout, test_edge_arrow_jumps_on_release, test_own_ping_silent_teammate_heard, test_tier_pips_on_the_panel, test_tier_pips_on_kind_rows, test_ability_line_on_the_cell_card, test_building_lines, test_building_line_on_the_cell_card, test_salvage_line_on_the_cell_card, test_tier_flash_housekeeping]
 
 # The match scene's economy column as skirmish.tscn has it; the Hud adds the rest.
 static func _economy() -> VBoxContainer:
@@ -434,7 +434,7 @@ func _forecast_follows_the_placement(runner) -> void:
 	main.hud._process(0.0)
 	var card: Control = main.get_node("HUD/Hud/CellCard")
 	var said: Array = card.find_children("*", "Label", true, false).filter(func(label: Label) -> bool: return label.is_visible_in_tree()).map(func(label: Label) -> String: return label.text)
-	runner.check(card.visible and _forecasting(main.hud) and said == ["Power Plant", "800 · 10s"], "TS2 no forecast on the cell card (3-4): the strip forecasts, the card reads its name and cost · time alone, got %s" % [said])
+	runner.check(card.visible and _forecasting(main.hud) and said == ["Power Plant", "800 · 10s", "Gives 5 power\nLow power slows production"], "TS2 no forecast on the cell card (3-4): the strip forecasts, the card reads its name, cost · time and its F75 line alone, got %s" % [said])
 	_cell(main, "usa_power_plant").mouse_exited.emit()
 	helper.build_key(main, "usa_power_plant")
 	runner.check(_forecasting(main.hud), "TS2 arming a building shows the preview")
@@ -3137,7 +3137,7 @@ func test_cell_card_lines(runner) -> bool:
 		await _frames(runner)
 		main.hud.now_msec = func() -> int: return 0
 		var card: Control = main.get_node("HUD/Hud/CellCard")
-		for case: Array in [["usa_power_plant", "Power Plant", "800 · 10s", ""], ["usa_supply_center", "Supply Depot", "2000 · 10s", "Needs Power Plant"], ["usa_factory", "Vehicle Factory", "2000 · 15s", "Needs Supply Depot"], ["usa_defence", "Missile Battery", "1000 · 25s", "Needs Power Plant"]]:
+		for case: Array in [["usa_power_plant", "Power Plant", "800 · 10s", "", 2], ["usa_supply_center", "Supply Depot", "2000 · 10s", "Needs Power Plant", 2], ["usa_factory", "Vehicle Factory", "2000 · 15s", "Needs Supply Depot", 1], ["usa_defence", "Missile Battery", "1000 · 25s", "Needs Power Plant", 2]]:
 			var label: String = "%s at %s" % [case[1], size]
 			var cell: Button = _cell(main, case[0])
 			cell.mouse_entered.emit()
@@ -3147,13 +3147,13 @@ func test_cell_card_lines(runner) -> bool:
 			var lines: Array = card.find_child("Lines", true, false).get_children().filter(func(line: Control) -> bool: return line.visible).map(func(line: Control) -> String: return str(line.name))
 			var reason: Label = card.find_child("Reason", true, false)
 			var numbers: Label = card.find_child("Numbers", true, false)
-			runner.check(lines == (["Head", "Reason"] if not case[3].is_empty() else ["Head"]), "CC2 %s: the lines in order, got %s" % [label, lines])
+			runner.check(lines == (["Head", "Reason", "Ability"] if not case[3].is_empty() else ["Head", "Ability"]), "CC2 %s: the lines in order, got %s" % [label, lines])
 			runner.check((card.find_child("Name", true, false) as Label).text == case[1] and numbers.text == case[2] and _colour(numbers) == _token("muted"), "CC2 %s: line 1 '%s' then muted '%s', got '%s'" % [label, case[1], case[2], numbers.text])
 			if not case[3].is_empty(): runner.check(reason.text == case[3] and _colour(reason) == _token("warn"), "CC2 %s: line 2 '%s' in warn, got '%s'" % [label, case[3], reason.text])
 			var at: Rect2 = card.get_global_rect()
 			var slab: Rect2 = _rect(main, "HUD/Economy")
 			var left: float = clampf(cell.get_global_rect().position.x, 8.0, size.x - 8.0 - 248.0)
-			var high: float = 36.0 if case[3].is_empty() else 56.0
+			var high: float = 16.0 + 20.0 * (1 + int(not case[3].is_empty()) + case[4])
 			var checklist: Rect2 = _rect(main, "HUD/Playtest/Checklist")
 			if Rect2(left, slab.position.y - 8.0 - high, 248.0, high).intersects(checklist): left = checklist.position.x - 8.0 - 248.0
 			runner.check(at.size == Vector2(248, high) and is_equal_approx(at.position.x, left) and is_equal_approx(at.end.y, slab.position.y - 8.0), "CC2 %s: 248 x %.0f, x %.0f (its cell's, else 8 left of the checklist), 8 above the slab, got %s" % [label, high, left, at])
@@ -5307,6 +5307,64 @@ func test_ability_line_on_the_cell_card(runner) -> bool:
 		var wide: Array = [line, counter].filter(func(label: Label) -> bool: return label.visible and Array(label.text.split("\n")).any(func(part: String) -> bool: return Hud._text_width(label, part) > Hud.CELL_CARD_WIDTH - 16.0))
 		runner.check(at.size.x == Hud.CELL_CARD_WIDTH and outside.is_empty() and wide.is_empty() and Rect2(Vector2.ZERO, made[0].size).encloses(at), "TC1 %s: 248 wide, every line inside the card and the view, none wider than the card's text room, got %s outside, %s too wide" % [case[1], outside.map(func(control: Control) -> String: return str(control.name)), wide.map(func(label: Label) -> String: return label.text)])
 		cell.mouse_exited.emit()
+	made[0].free()
+	return true
+
+static func _buildable_kinds() -> Array[String]:
+	var kinds: Array[String] = []
+	for faction: String in GuideModel.FACTIONS: kinds.append_array(Registry.kind(Registry.faction(faction).start_unit).builds)
+	return kinds
+
+# F75: every buildable kind's card line says what the finished building gives you, true to its definition.
+func test_building_lines(runner) -> bool:
+	var kinds: Array[String] = _buildable_kinds()
+	runner.check(kinds.size() == 17, "BW1 six USA, six China and five FRC buildable kinds, got %d" % kinds.size())
+	for kind: String in kinds:
+		var line: String = HudModel.ABILITY_LINES.get(kind, "")
+		var row: Dictionary = Registry.kind(kind)
+		runner.check(not line.is_empty() and not line.contains("Needs"), "BW1 %s has a line that never repeats the Needs reason, got '%s'" % [kind, line])
+		if row.power > 0: runner.check(line.begins_with("Gives %d power · Low power slows production" % row.power), "BW1 %s gives its %d power and says what low power costs, got '%s'" % [kind, row.power, line])
+		for spawn: String in row.get("spawns_on_complete", []): runner.check(line.contains("Comes with") and line.contains(Registry.kind(spawn).display_name), "BW1 %s names the %s it comes with, got '%s'" % [kind, spawn, line])
+		runner.check(line.contains("Stops on low power") == row.get("powered", false), "BW1 %s says it stops on low power exactly when it is powered, got '%s'" % [kind, line])
+		if not row.get("weapon", "").is_empty(): runner.check(line.contains("enemies") or line.contains("Good against"), "BW1 armed %s says that it shoots, got '%s'" % [kind, line])
+	var tower: Dictionary = Shared.WEAPONS[Registry.kind("china_defence").weapon]
+	var claim: String = HudModel.ABILITY_LINES.get("china_defence", "").get_slice(" · ", 0)
+	var unit_armour: Array = ["human", "light_vehicle", "tank"]
+	var best: String = unit_armour.reduce(func(top: String, armour: String) -> String: return armour if Shared.ARMOR[armour][tower.damage_type] > Shared.ARMOR[top][tower.damage_type] else top)
+	runner.check(claim == "Good against infantry at full spin" and HudModel.COUNTER_LINES.china_tank.begins_with(claim) and tower.has("ramp") and best == "human", "BW1 the Rotary Gun Tower's claim is the Rotary Gun Tank's, its ramping gun hits infantry hardest, got '%s', best against %s" % [claim, best])
+	return true
+
+# F75 layout: every buildable kind's card shows its line in text under the reason, each row inside the card's text room.
+func test_building_line_on_the_cell_card(runner) -> bool:
+	var made: Array = _slab_hud(runner)
+	var hud = made[1]
+	var card: Control = hud.get_node("CellCard")
+	var room: float = Hud.CELL_CARD_WIDTH - 16.0
+	for faction: String in GuideModel.FACTIONS:
+		var sim = Fixture.make_world()
+		var builder_kind: String = Registry.faction(faction).start_unit
+		var selection: Dictionary = _bare_selection([sim.spawn(1, Vector2(8.5, 8.5), builder_kind)])
+		selection.sub_grid = true
+		hud.update_hud(sim.view_state(), selection, 1, 1)
+		for kind: String in Registry.kind(builder_kind).builds:
+			var cell: Button = made[2].get_node("Card").get_children().filter(func(button: Button) -> bool: return button.get_meta("action") == kind)[0]
+			hud.now_msec = func() -> int: return 0
+			cell.mouse_entered.emit()
+			hud.now_msec = func() -> int: return 1000
+			hud._process(0.0)
+			await _frames(runner)
+			var line: Label = card.find_child("Ability", true, false)
+			var reason: Label = card.find_child("Reason", true, false)
+			var rows: Array = Array(line.text.split("\n"))
+			var wide: Array = rows.filter(func(part: String) -> bool: return Hud._text_width(line, part) > room)
+			runner.check(line.is_visible_in_tree() and line.text.replace("\n", " · ") == HudModel.ABILITY_LINES.get(kind, "") and _colour(line) == _token("text") and wide.is_empty(), "BW2 %s: its line in text, every row within %.0f px, got '%s', too wide %s" % [kind, room, line.text, wide])
+			if reason.visible: runner.check(reason.get_global_rect().end.y <= line.get_global_rect().position.y, "BW2 %s: the line sits under the reason" % kind)
+			var at: Rect2 = card.get_global_rect()
+			var shown: Array = card.find_child("Lines", true, false).get_children().filter(func(control: Control) -> bool: return control.visible)
+			var outside: Array = shown.filter(func(control: Control) -> bool: return not at.encloses(control.get_global_rect()))
+			var high: float = 16.0 + 20.0 * (1 + int(reason.visible) + rows.size())
+			runner.check(at.size == Vector2(Hud.CELL_CARD_WIDTH, high) and outside.is_empty() and Rect2(Vector2.ZERO, made[0].size).encloses(at), "BW2 %s: 248 x %.0f, every line inside the card and the view, got %s, %s outside" % [kind, high, at, outside.map(func(control: Control) -> String: return str(control.name))])
+			cell.mouse_exited.emit()
 	made[0].free()
 	return true
 

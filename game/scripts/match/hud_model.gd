@@ -143,10 +143,19 @@ const COUNTER_LINES := {
 	"usa_light_vehicle": "Weak against tanks", "frc_light_vehicle": "Weak against tanks", "china_tank": "Good against infantry at full spin · Weak against tanks",
 	"usa_tank": "Beats light vehicles", "china_light_vehicle": "Beats light vehicles", "frc_tank": "Beats light vehicles",
 	"usa_heavy_tank": "Beats light vehicles · Weak against infantry", "china_heavy_tank": "Beats light vehicles · Weak against infantry", "frc_heavy_tank": "Beats light vehicles · Weak against infantry"}
-# What a new unit does that its counter line cannot say, on the cell card and in the faction guide (user, 2026-12-01).
+# What a new unit does that its counter line cannot say, on the cell card and in the faction guide (user, 2026-12-01); what a finished building gives you (F75).
 const ABILITY_LINES := {
 	"usa_heavy_tank": "Shoots down rockets fired near it", "china_heavy_tank": "Two shells a volley · Slow and very tough",
-	"frc_suicide_infantry": "Blows up beside its target · Hurts your own units nearby"}
+	"frc_suicide_infantry": "Blows up beside its target · Hurts your own units nearby",
+	"usa_power_plant": "Gives 5 power · Low power slows production", "usa_supply_center": "Build near a Supply Pile to gather · Comes with a Supply Helicopter",
+	"usa_barracks": "Trains Riflemen and Rocket Troopers", "usa_factory": "Builds Scout Cars and Battle Tanks", "usa_heavy_factory": "Builds Heavy Tanks",
+	"usa_defence": "Fires missiles at nearby enemies · Stops on low power",
+	"china_power_plant": "Gives 10 power · Low power slows production", "china_supply_center": "Build near a Supply Pile to gather · Comes with a Supply Truck",
+	"china_barracks": "Trains Militia and Anti-Tank Troopers", "china_factory": "Builds Rotary Gun and Medium Tanks", "china_heavy_factory": "Builds Twin-Gun Tanks",
+	"china_defence": "Good against infantry at full spin · Stops on low power",
+	"frc_supply_center": "Build near a Supply Pile to gather · Comes with a Laborer", "frc_barracks": "Trains Insurgents and Rocket Fighters · Also trains Sappers",
+	"frc_factory": "Builds Armed Pickups and Light Tanks", "frc_heavy_factory": "Builds Scrap Tanks",
+	"frc_defence": "Shoots at nearby enemies · Units inside heal, exit at any hub · Comes with two Rocket Fighters"}
 
 const SLAB_WIDTH: float = 432.0
 const SLAB_CONTENT: float = SLAB_WIDTH - 20.0

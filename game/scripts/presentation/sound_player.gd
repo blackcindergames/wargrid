@@ -10,6 +10,8 @@ const UI_VOICES := 2
 # Godot's 2D gain is pow(1 - d / max, a); a = 0.5 fits the -6 dB per doubling target between 7 and 28 cells (docs/reference/sound-spike.md).
 const ATTENUATION := 0.5
 const MAX_DISTANCE_PX := 1145.0
+# F59: on the announcer's own player, since the Voice bus also carries the unit voices.
+const ANNOUNCER_DB := -3.0
 
 var director: SoundDirector
 var _world: Array[AudioStreamPlayer2D] = []
@@ -30,6 +32,7 @@ func _init(local_player: int) -> void:
 func _ready() -> void:
 	AudioSettings.apply(AudioSettings.load_volumes())
 	_voice.bus = &"Voice"
+	_voice.volume_db = ANNOUNCER_DB
 	add_child(_voice)
 	_unit_voice.name = "UnitVoice"
 	_unit_voice.bus = &"Voice"
