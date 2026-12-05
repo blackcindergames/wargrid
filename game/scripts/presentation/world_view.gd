@@ -33,6 +33,7 @@ var _hints: Array[Dictionary] = []
 var _hovered_id: int = -1
 var _biome: int = Palette.DEFAULT_BIOME
 var _terrain: Node2D = Terrain.new()
+var water: Array = Terrain.NO_WATER
 var _structures: Node2D = StructureLayer.new()
 var _bodies: Node2D = BodyLayer.new()
 var fog := FogLayer.new()
@@ -216,7 +217,7 @@ func set_view(view: Dictionary, selected_ids: Array[int]) -> void:
 	_rows = view.units
 	_selection = {}
 	for id in selected_ids: _selection[id] = true
-	_terrain.set_map(_state.get("map", {}))
+	_terrain.set_map(_state.get("map", {}), water)
 	var zone: int = Profiler.begin()
 	if _state.has("map"): fog.set_mask(WorldBatch.mask_of(_state), Vector2i(_state.map.size[0], _state.map.size[1]))
 	Profiler.end(&"view.fog", zone)

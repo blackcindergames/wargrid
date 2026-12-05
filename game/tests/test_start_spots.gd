@@ -5,9 +5,11 @@ const MapData = preload("res://scripts/simulation/map_data.gd")
 const StartSpots = preload("res://scripts/simulation/start_spots.gd")
 
 const SS6_PINNED := "8-4,2-6,3-7,5-1,6-2,2-6,7-3,4-8,1-5,3-7,2-6,6-2,6-2,8-4,6-2,5-1"
+const FLASHPOINT_RING: Array[int] = [1, 2, 5, 3, 4, 6]
+const FLASHPOINT_FIRST_TRIOS := "614,463,532,162,463,614,532,614,354,162,463,251,614,463,614,162,532,251,162,162,463,251,162,614,162,614,251,162,614,251,614,532,614,162,354,532,251,162,354,532,162,251,614,162,532,251,532,614,463,162"
 
 func cases() -> Array[Callable]:
-	return [test_first_random, test_farthest, test_summed, test_teammates, test_chosen, test_pinned, test_ties, test_no_team, test_summed_not_nearest, test_allies_start_together]
+	return [test_first_random, test_farthest, test_summed, test_teammates, test_chosen, test_pinned, test_ties, test_no_team, test_summed_not_nearest, test_allies_start_together, test_flashpoint_teams_hold_a_ring_arc, test_flashpoint_first_trios_pinned, test_breakwater_pairs_are_neighbours]
 
 func _ashfall() -> Dictionary:
 	return MapData.load("res://data/maps/ashfall.json")
@@ -35,7 +37,7 @@ func test_first_random(runner) -> bool:
 	return true
 
 func test_farthest(runner) -> bool:
-	var tables := {"ashfall": {1: 5, 2: 6, 3: 7, 4: 8, 5: 1, 6: 2, 7: 3, 8: 4}, "broken_crown": {1: 3, 2: 4, 3: 1, 4: 2}, "dry_wells": {1: 2, 2: 1}}
+	var tables := {"ashfall": {1: 5, 2: 6, 3: 7, 4: 8, 5: 1, 6: 2, 7: 3, 8: 4}, "broken_crown": {1: 3, 2: 4, 3: 1, 4: 2}, "dry_wells": {1: 2, 2: 1}, "flashpoint": {1: 3, 2: 4, 3: 1, 4: 2, 5: 6, 6: 5}, "breakwater": {1: 3, 2: 4, 3: 1, 4: 2}}
 	var ok := true
 	for id: String in tables:
 		var map := MapData.load("res://data/maps/%s.json" % id)
@@ -109,4 +111,49 @@ func test_allies_start_together(runner) -> bool:
 	var ok := true
 	for s in 32: ok = ok and StartSpots.assign(crown, s, _ints([1, 1, 2]), _ints([1, 0, 0])) == _ints([1, 4, 2])
 	runner.check(ok, "SS10 the host picks 1, the unpicked guest on its team lands next to it on 4, not across on 3")
+	return true
+
+func _flashpoint_teams() -> Array[int]:
+	return _ints([1, 1, 1, 2, 2, 2])
+
+func _ring_arc(trio: Array) -> bool:
+	var neighbours := 0
+	for seat: int in trio:
+		var next: int = FLASHPOINT_RING[(FLASHPOINT_RING.find(seat) + 1) % FLASHPOINT_RING.size()]
+		if trio.has(next): neighbours += 1
+	return neighbours == 2
+
+func _trios(placed: Array[int]) -> Array:
+	return [placed.slice(0, 3), placed.slice(3, 6)]
+
+func test_flashpoint_teams_hold_a_ring_arc(runner) -> bool:
+	var map := MapData.load("res://data/maps/flashpoint.json")
+	var runs: Array[Dictionary] = []
+	for s in 50: runs.append({"seed": s, "first": 0})
+	for first in range(1, 7): runs.append({"seed": 0, "first": first})
+	var split: Array[String] = []
+	for run in runs:
+		var placed := StartSpots.assign(map, run.seed, _flashpoint_teams(), _ints([run.first, 0, 0, 0, 0, 0]))
+		if not _trios(placed).all(_ring_arc): split.append("seed %d first %d: %s" % [run.seed, run.first, placed])
+	runner.check(split.is_empty(), "SS11 on Flashpoint's six-start ring (1-2-5-3-4-6) each team of three holds three neighbouring starts for 50 seeds and for every chosen first start, split: %s" % [split])
+	return true
+
+func test_flashpoint_first_trios_pinned(runner) -> bool:
+	var map := MapData.load("res://data/maps/flashpoint.json")
+	var parts: PackedStringArray = []
+	for s in 50:
+		var placed := StartSpots.assign(map, s, _flashpoint_teams(), _ints([0, 0, 0, 0, 0, 0]))
+		parts.append("%d%d%d" % [placed[0], placed[1], placed[2]])
+	runner.check(",".join(parts) == FLASHPOINT_FIRST_TRIOS, "SS12 the first team's three starts on Flashpoint are pinned across platforms: " + ",".join(parts))
+	return true
+
+func test_breakwater_pairs_are_neighbours(runner) -> bool:
+	var map := MapData.load("res://data/maps/breakwater.json")
+	var ok := true
+	for s in 50:
+		var placed := StartSpots.assign(map, s, _ints([1, 1, 2, 2]), _ints([0, 0, 0, 0]))
+		var first := [placed[0], placed[1]]
+		first.sort()
+		ok = ok and (first == [1, 4] or first == [2, 3]) and placed[2] + placed[3] == 5 and placed[0] + placed[1] == 5
+	runner.check(ok, "SS13 on Breakwater a team of two holds starts 1 and 4 or 2 and 3, the neighbours along the island's ring")
 	return true

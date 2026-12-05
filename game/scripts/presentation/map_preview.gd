@@ -14,11 +14,14 @@ var _size := Vector2.ONE
 var _starts: Array[Vector2] = []
 var _seats: Array[int] = []
 var _sources: Array[Vector2] = []
+var _water: Array[Rect2i] = []
 var _colours: Dictionary = {}
 var _tips: Dictionary = {}
 var _asking: Dictionary = {}
 var _hovered: int = 0
 var _next := LIGHT
+# Tests swap in a recorder: the engine has no getter for what a canvas item drew.
+var server: Object = RenderingServer
 
 # The map file's size, start cells and supply origins, drawn as the isometric diamond the match shows.
 func show_map(data: Dictionary) -> void:
@@ -26,7 +29,32 @@ func show_map(data: Dictionary) -> void:
 	_starts.assign(data.starts.map(func(start: Dictionary) -> Vector2: return Vector2(start.cell[0], start.cell[1])))
 	_seats.assign(data.starts.map(func(start: Dictionary) -> int: return int(start.seat)))
 	_sources.assign(data.sources.map(func(source: Dictionary) -> Vector2: return Vector2(source.origin[0], source.origin[1])))
+	_water = _water_runs(data.cells)
 	queue_redraw()
+
+func _water_runs(rows: Array) -> Array[Rect2i]:
+	var runs: Array[Rect2i] = []
+	for y in rows.size():
+		var row: String = rows[y]
+		var x: int = row.find("~")
+		while x != -1:
+			var end: int = x
+			while end < row.length() and row[end] == "~": end += 1
+			runs.append(Rect2i(x, y, end - x, 1))
+			x = row.find("~", end)
+	return runs
+
+# One quad per run, so a half-water map stays a few hundred quads at the preview's redraws.
+func water_triangles() -> Dictionary:
+	var points := PackedVector2Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	for run in _water:
+		var base: int = points.size()
+		points.append_array([_point(run.position), _point(Vector2(run.end.x, run.position.y)), _point(run.end), _point(Vector2(run.position.x, run.end.y))])
+		for i in 4: colors.append(Palette.WATER)
+		indices.append_array([base, base + 1, base + 2, base, base + 2, base + 3])
+	return {"points": points, "colors": colors, "indices": indices}
 
 # colours: start seat -> the colour of the player there; pending: a start asked for but not yet in the host's settings.
 # next: the colour of whoever a click on a free start would place.
@@ -89,6 +117,8 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), BACK)
 	var corners: Array[Vector2] = [Vector2.ZERO, Vector2(_size.x, 0), _size, Vector2(0, _size.y)]
 	draw_colored_polygon(PackedVector2Array(corners.map(_point)), Palette.SAND)
+	var water: Dictionary = water_triangles()
+	if not water.points.is_empty(): server.canvas_item_add_triangle_array(get_canvas_item(), water.indices, water.points, water.colors)
 	for source: Vector2 in _sources:
 		var at: Vector2 = _point(source)
 		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -3), at + Vector2(4, 0), at + Vector2(0, 3), at + Vector2(-4, 0)]), Palette.NEUTRAL)

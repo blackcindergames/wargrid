@@ -1,12 +1,16 @@
 # Map notice
 
-`ashfall.json`, `dry_wells.json` and `broken_crown.json` are converted by `tools/zh_map/convert.py` from Electronic Arts map sources and are modified versions, not the original maps. Wargrid's names for them are Ashfall, Dry Wells and Broken Crown.
+`ashfall.json`, `dry_wells.json`, `broken_crown.json`, `flashpoint.json` and `breakwater.json` are converted by `tools/zh_map/convert.py` from Electronic Arts map sources and are modified versions, not the original maps. Wargrid's names for them are Ashfall, Dry Wells, Broken Crown, Flashpoint and Breakwater.
 
 - Copyright 2025 Electronic Arts Inc.
 - Sources, all in https://github.com/ElectronicArts/CnC_Modding_Support at revision `3aad8e4`:
   - Ashfall: `Zero Hour/Maps/official/Twilight Flame/Twilight Flame.map`
   - Dry Wells: `Zero Hour/Maps/official/Tournament Desert/Tournament Desert.map`
   - Broken Crown: `Zero Hour/Maps/official/Fallen Empire/Fallen Empire.map`
+  - Flashpoint: `Zero Hour/Maps/official/Defcon6/Defcon6.map`, converted 2026-12-05
+  - Breakwater: `Zero Hour/Maps/official/Tournament Island/Tournament Island.map`, converted 2026-12-05
+- Conversion dates of the first three: first committed 2026-11-05 (Ashfall) and 2026-11-07 (Dry Wells, Broken Crown), last regenerated 2026-12-01 (heavy factory slot). Their map files keep their earlier notice strings, since editing a map file changes its hash.
+- EA's release sentence, from that repository's `LICENSE.md`: "Electronic Arts Inc. has released the contents of this repository (https://github.com/ElectronicArts/CnC_Modding_Support) under the GPL V3 license below, with additional terms at the bottom."
 - License: GNU GPL v3, with the additional terms below, as released by Electronic Arts in that repository's `LICENSE.md`.
 
 ## ADDITIONAL TERMS per GNU GPL Section 7

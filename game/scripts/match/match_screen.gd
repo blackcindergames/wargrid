@@ -690,6 +690,7 @@ func _show(state: Dictionary, fresh: bool = true) -> void:
 	orders.show_preview(driver.preview_answer())
 	Profiler.end(&"refresh.selection", zone)
 	_view.view_player = view_player
+	_view.water = driver.first_note.water
 	_view.set_view(state, orders.view_selection())
 	zone = Profiler.begin()
 	_ensure_sound()

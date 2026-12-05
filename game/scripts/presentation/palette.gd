@@ -25,6 +25,8 @@ const NEUTRAL := Color("f7c871")
 const CRATE_OWNER: int = -2
 const CRATE := [Color("b4c0c7"), Color("ffffff"), OWNER_SIDE, OWNER_SIDE_DARK, MACHINE, SMOKE, Color("ffffff"), SKIN]
 const SAND := Color("a88e5c")
+# Default water, pending the owner's advisory round: dark enough to read as low ground beside sand.
+const WATER := Color("2b5d6f")
 const DEFAULT_BIOME := 1
 const HEALTH_GREEN := Color("5cc85a")
 const HEALTH_YELLOW := Color("e0d060")
