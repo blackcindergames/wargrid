@@ -511,7 +511,7 @@ func test_hud_layout_in_the_window(runner) -> bool:
 	var card: Control = probe.get_node_or_null("HUD/Economy/Card")
 	var filled: Array = card.get_children().filter(func(cell: Control) -> bool: return cell.is_visible_in_tree() and not str(cell.get_meta("action", "")).is_empty()) if card != null else []
 	runner.check(card != null and card.is_visible_in_tree() and not filled.is_empty(), "BH2 the 120 selected units show their command card, got %d filled cells" % filled.size())
-	runner.check(probe._view.drawn_selection_lines == 120 * 8, "BH2 the view drew 8 line points per selected unit, got %d" % probe._view.drawn_selection_lines)
+	runner.check(probe._view.drawn_selection_lines == 120 * 16, "BH2 the view drew 16 line points per selected unit, got %d" % probe._view.drawn_selection_lines)
 	runner.check(probe._sample_ticks > 0 and probe._hud_drawn_ticks > 0 and probe._hud_ids.size() == 120, "BH2 sampled ticks ran against a drawn frame")
 	runner.check(probe._simulation.view_state().match == null, "BH2 the match stays unstarted")
 	var minimap: Control = probe.get_node("HUD/Hud/Minimap")
@@ -522,8 +522,8 @@ func test_hud_layout_in_the_window(runner) -> bool:
 	await runner.process_frame
 	runner.check(probe._view.drawn_selection_lines == 0, "BH2 a view without the selection submits no lines")
 	runner.check(MovementBenchmark.hud_failure(header, 0, 120, false) != "", "BH2 the guard fails when the lines are missing")
-	runner.check(MovementBenchmark.hud_failure("0 selected", 960, 120, false) != "", "BH2 the guard fails when the panel shows no selection")
-	runner.check(MovementBenchmark.hud_failure(header, 960, 120, true) != "", "BH2 the guard fails when a match started")
+	runner.check(MovementBenchmark.hud_failure("0 selected", 1920, 120, false) != "", "BH2 the guard fails when the panel shows no selection")
+	runner.check(MovementBenchmark.hud_failure(header, 1920, 120, true) != "", "BH2 the guard fails when a match started")
 	probe._hud_drawn_ticks = 0
 	probe._finish_hud()
 	runner.check(probe.last_failure.contains("no selection lines"), "BH2 a run with no drawn frame fails, got '%s'" % probe.last_failure)
@@ -532,7 +532,7 @@ func test_hud_layout_in_the_window(runner) -> bool:
 	probe.set_physics_process(true)
 	for i in 3: await runner.physics_frame
 	runner.check(probe.last_failure.contains("not 0 selected"), "BH2 the tick fails when the panel header and the selection disagree, got '%s'" % probe.last_failure)
-	runner.check(MovementBenchmark.hud_failure(header, 960, 120, false) == "" and MovementBenchmark.hud_failure(header, -1, 120, false) == "", "BH2 the guard passes a drawn selection and a frame not yet drawn")
+	runner.check(MovementBenchmark.hud_failure(header, 1920, 120, false) == "" and MovementBenchmark.hud_failure(header, -1, 120, false) == "", "BH2 the guard passes a drawn selection and a frame not yet drawn")
 	probe.free()
 	return true
 
