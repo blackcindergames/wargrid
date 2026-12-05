@@ -60,6 +60,7 @@ var _flashed: Dictionary = {}
 var _dragging: bool = false
 var _colours: Dictionary = {}
 var _colour_key: Array = []
+var _water: bool = false
 static var _disc: ImageTexture
 
 func _init() -> void:
@@ -116,6 +117,7 @@ func set_map(cells_size: Vector2i, cells: Array = []) -> void:
 	_fog.position = _to_map.origin
 	_fog.scale = Vector2.ONE * scale_by / 32.0
 	_ground = ImageTexture.create_from_image(ground_image(cells_size, cells))
+	_water = cells.any(func(row: String) -> bool: return row.contains("~"))
 	queue_redraw()
 
 static func ground_image(cells_size: Vector2i, cells: Array) -> Image:
@@ -214,37 +216,38 @@ static func teams_of(view: Dictionary) -> Dictionary:
 	for row: Dictionary in view.players: teams[row.id] = row.team
 	return teams
 
-# The world's owner colour, lifted toward white in 5 % steps only until it reads at 3:1 on ground and water, seen and fogged (hud-v5-layout "Owner colour").
-static func legible(colour: Color) -> Color:
+# The world's owner colour, lifted toward white in 5 % steps only until it reads at 3:1 on the ground, and on water where the map has some (hud-v5-layout "Owner colour").
+static func legible(colour: Color, water: bool = false) -> Color:
 	var lifted: Color = colour
 	var step: int = 0
-	while _worst_contrast(lifted) < MIN_CONTRAST and step < 20:
+	while _worst_contrast(lifted, water) < MIN_CONTRAST and step < 20:
 		step += 1
 		lifted = colour.lerp(Color.WHITE, step * 0.05)
 	return lifted
 
-static func _worst_contrast(colour: Color) -> float:
-	var worst: float = INF
-	for back: Color in [GROUND, _fogged(GROUND), Palette.WATER, _fogged(Palette.WATER)]: worst = minf(worst, contrast(colour, back))
+# Fogged backgrounds are left out: fog only darkens, and a dot at 3:1 on a background is lighter than it.
+static func _worst_contrast(colour: Color, water: bool) -> float:
+	var worst: float = contrast(colour, GROUND)
+	if water: worst = minf(worst, contrast(colour, Palette.WATER))
 	return worst
 
 static func contrast(a: Color, b: Color) -> float:
-	var la: float = _luminance(a)
-	var lb: float = _luminance(b)
+	var la: float = luminance(a)
+	var lb: float = luminance(b)
 	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
 
-static func _luminance(c: Color) -> float:
+static func luminance(c: Color) -> float:
 	return 0.2126 * _linear(c.r) + 0.7152 * _linear(c.g) + 0.0722 * _linear(c.b)
 
 static func _linear(v: float) -> float:
 	return v / 12.92 if v <= 0.04045 else pow((v + 0.055) / 1.055, 2.4)
 
 func owner_colour(owner_id: int) -> Color:
-	var key: Array = [_bright, Palette.colour_version]
+	var key: Array = [_bright, Palette.colour_version, _water]
 	if key != _colour_key:
 		_colour_key = key
 		_colours = {}
-	if not _colours.has(owner_id): _colours[owner_id] = legible(Palette.owner_colors(owner_id, _bright)[0])
+	if not _colours.has(owner_id): _colours[owner_id] = legible(Palette.owner_colors(owner_id, _bright)[0], _water)
 	return _colours[owner_id]
 
 # The screen area above the dock, in the world view's plane.

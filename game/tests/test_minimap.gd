@@ -16,7 +16,7 @@ const PATH: String = "HUD/Hud/Minimap"
 const RIFLE: String = "usa_rifle_infantry"
 
 func cases() -> Array[Callable]:
-	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons, test_water_on_the_ground, test_family_colours_read_on_the_ground, test_ally_bot_offline_on_breakwater, test_fogged_ground_keeps_the_map, test_out_seat_follows_the_team]
+	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons, test_water_on_the_ground, test_family_colours_read_on_the_ground, test_ally_bot_offline_on_breakwater, test_fogged_ground_keeps_the_map, test_out_seat_follows_the_team, test_lift_follows_the_map_water]
 
 func _match(runner, size: Array = BaseScene.HUD_SIZES[0]) -> Array:
 	var overlays = OverlayTests.new()
@@ -377,27 +377,37 @@ func test_overlay_redraws_without_a_new_view(runner) -> bool:
 	_end(scene)
 	return true
 
-# Breakwater's sea: dots sit on water as well as ground, seen and under the minimap fog.
-static func _backgrounds() -> Array[Color]:
+# On a map with water, such as Breakwater's sea, dots sit on water as well as ground, seen and under the minimap fog.
+static func _backgrounds(water: bool) -> Array[Color]:
 	var dim: float = Minimap.FOG_BRIGHTNESS
-	return [Minimap.GROUND, Minimap.fogged_ground(), Palette.WATER, Color(Palette.WATER.r * dim, Palette.WATER.g * dim, Palette.WATER.b * dim)]
+	var backs: Array[Color] = [Minimap.GROUND, Minimap.fogged_ground()]
+	if water: backs.append_array([Palette.WATER, Color(Palette.WATER.r * dim, Palette.WATER.g * dim, Palette.WATER.b * dim)])
+	return backs
 
-static func _worst(colour: Color) -> float:
-	return _backgrounds().map(func(back: Color) -> float: return Minimap.contrast(colour, back)).min()
+static func _worst(colour: Color, water: bool) -> float:
+	return _backgrounds(water).map(func(back: Color) -> float: return Minimap.contrast(colour, back)).min()
 
-func test_dot_colours_read_on_the_ground(runner) -> bool:
+static func _dot_colours() -> Array[Color]:
 	var colours: Array[Color] = []
 	for bright: bool in [false, true]:
 		for owner_id in range(1, 9): colours.append(Palette.owner_colors(owner_id, bright)[0])
 	for pair: Array in Palette.team_colours([3, 4]).values(): colours.append_array(pair)
-	for colour: Color in colours:
-		var shown: Color = Minimap.legible(colour)
-		runner.check(_worst(shown) >= 3.0, "MM12 %s reads at 3:1 or more on ground and water, seen and fogged, got %.2f" % [colour.to_html(false), _worst(shown)])
-		if _worst(colour) >= 3.0: runner.check(shown == colour, "MM12 %s already reads and stays as the world draws it" % colour.to_html(false))
+	for family: Array in Palette.ALLY_HUES + Palette.ENEMY_HUES: colours.append_array(family)
+	return colours
+
+func test_dot_colours_read_on_the_ground(runner) -> bool:
+	for water: bool in [false, true]:
+		var where: String = "ground and water" if water else "ground"
+		for colour: Color in _dot_colours():
+			var shown: Color = Minimap.legible(colour, water)
+			runner.check(_worst(shown, water) >= 3.0, "MM12 %s reads at 3:1 or more on %s, seen and fogged, got %.2f" % [colour.to_html(false), where, _worst(shown, water)])
+			if _worst(colour, water) >= 3.0: runner.check(shown == colour, "MM12 %s already reads on %s and stays as the world draws it" % [colour.to_html(false), where])
+		for colour: Color in [Color("d6120c"), Color("7242fe")]:
+			var steps: Array = range(1, 21).filter(func(k: int) -> bool: return Minimap.legible(colour, water) == colour.lerp(Color.WHITE, k * 0.05))
+			runner.check(steps.size() == 1 and _worst(colour.lerp(Color.WHITE, (steps[0] - 1) * 0.05), water) < 3.0, "MM12 %s is lifted on %s in 5 %% steps, the first that reads, got steps %s" % [colour.to_html(false), where, steps])
 	runner.check(absf(Minimap.contrast(Color("d6120c"), Minimap.GROUND) - 2.37) < 0.01 and Minimap.legible(Color("d6120c")) != Color("d6120c"), "MM12 palette A red (2.37:1) is lifted")
-	for colour: Color in [Color("d6120c"), Color("7242fe")]:
-		var steps: Array = range(1, 21).filter(func(k: int) -> bool: return Minimap.legible(colour) == colour.lerp(Color.WHITE, k * 0.05))
-		runner.check(steps.size() == 1 and _worst(colour.lerp(Color.WHITE, (steps[0] - 1) * 0.05)) < 3.0, "MM12 %s is lifted in 5 %% steps, the first that reads, got steps %s" % [colour.to_html(false), steps])
+	runner.check(Minimap.legible(Color("d6120c")).to_html(false) == "e04d49", "MM12 on a land map red keeps the ground-only lift #e04d49, got #%s" % Minimap.legible(Color("d6120c")).to_html(false))
+	runner.check(Minimap.legible(Color("d6120c"), true).to_html(false) == "ed9492", "MM12 on a map with water red lifts further, to #ed9492, got #%s" % Minimap.legible(Color("d6120c"), true).to_html(false))
 	return true
 
 func test_offline_reasons(runner) -> bool:
@@ -429,15 +439,16 @@ func test_family_colours_read_on_the_ground(runner) -> bool:
 	var teams: Array[int] = [1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2]
 	for bright: bool in [false, true]:
 		var minimap: Minimap = _standalone(runner)
+		minimap.set_map(Vector2i(40, 40), ["~"])
 		minimap.show_view(_view([], [], [{"id": 1, "team": 1}]), 1, bright)
 		var before: Color = minimap.owner_colour(2)
 		Palette.set_relation_colours(1, teams)
 		for owner_id in range(1, teams.size() + 1):
 			var world: Color = Palette.owner_colors(owner_id, bright)[0]
 			var shown: Color = minimap.owner_colour(owner_id)
-			for back: Color in _backgrounds():
-				runner.check(shown == Minimap.legible(world) and Minimap.contrast(shown, back) >= 3.0, "MM15 P%d %s draws its world colour %s lifted to 3:1 on #%s, got %s at %.2f" % [owner_id, "bright" if bright else "base", world.to_html(false), back.to_html(false), shown.to_html(false), Minimap.contrast(shown, back)])
-			if _worst(world) >= 3.0: runner.check(shown == world, "MM15 P%d %s already reads and stays as the world draws it" % [owner_id, world.to_html(false)])
+			for back: Color in _backgrounds(true):
+				runner.check(shown == Minimap.legible(world, true) and Minimap.contrast(shown, back) >= 3.0, "MM15 P%d %s draws its world colour %s lifted to 3:1 on #%s, got %s at %.2f" % [owner_id, "bright" if bright else "base", world.to_html(false), back.to_html(false), shown.to_html(false), Minimap.contrast(shown, back)])
+			if _worst(world, true) >= 3.0: runner.check(shown == world, "MM15 P%d %s already reads and stays as the world draws it" % [owner_id, world.to_html(false)])
 		runner.check(minimap.owner_colour(2) != before and _same(Palette.owner_colors(2, bright)[0], Palette.ALLY_HUES[0][1 if bright else 0]), "MM15 the family colours replace the cached slot colour at once")
 		Palette.clear_team_colours()
 		minimap.free()
@@ -458,7 +469,7 @@ func test_ally_bot_offline_on_breakwater(runner) -> bool:
 	var drawn: Array = Array(minimap.drawn_ids)
 	runner.check(not ally.is_empty() and Minimap.side(2, main.local_player, Minimap.teams_of(view)) == Minimap.ALLY, "MM16 fixture: the ally bot's base is in your view and on your side")
 	runner.check(drawn.slice(0, ally.size()) == ally, "MM16 the ally bot's objects are drawn first, as discs under yours, got %s against %s" % [drawn.slice(0, ally.size()), ally])
-	runner.check(minimap.owner_colour(2) == Minimap.legible(Palette.ALLY_HUES[0][0]) and minimap.owner_colour(3) == Minimap.legible(Palette.ENEMY_HUES[0][0]), "MM16 the ally bot is its cool family hue and the enemy its warm one")
+	runner.check(minimap.owner_colour(2) == Minimap.legible(Palette.ALLY_HUES[0][0], true) and minimap.owner_colour(3) == Minimap.legible(Palette.ENEMY_HUES[0][0], true), "MM16 the ally bot is its cool family hue and the enemy its warm one")
 	var rows: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/breakwater.json")).cells
 	var ground: Image = minimap.ground_texture().get_image()
 	var wet: int = 0
@@ -481,10 +492,12 @@ func test_fogged_ground_keeps_the_map(runner) -> bool:
 	var mockup := Color("252a24")
 	runner.check(absi(fogged.r8 - mockup.r8) <= 2 and absi(fogged.g8 - mockup.g8) <= 2 and absi(fogged.b8 - mockup.b8) <= 2, "MM17 fogged ground near the HUD v5 mock-up's #252a24, got #%s" % fogged.to_html(false))
 	runner.check(Minimap.contrast(Minimap.GROUND, fogged) >= 1.1, "MM17 seen and fogged ground stay apart, got %.2f" % Minimap.contrast(Minimap.GROUND, fogged))
-	for bright: bool in [false, true]:
-		for owner_id in range(1, 9):
-			var shown: Color = Minimap.legible(Palette.owner_colors(owner_id, bright)[0])
-			runner.check(Minimap.contrast(shown, fogged) >= 3.0, "MM17 %s reads at 3:1 on fogged ground, got %.2f" % [shown.to_html(false), Minimap.contrast(shown, fogged)])
+	# Fog only darkens, so a dot lighter than every background it sits on reads at least as well fogged as seen.
+	for water: bool in [false, true]:
+		for colour: Color in _dot_colours():
+			var shown: Color = Minimap.legible(colour, water)
+			for back: Color in _backgrounds(water):
+				runner.check(Minimap.luminance(shown) > Minimap.luminance(back), "MM17 %s lifted from %s is lighter than #%s" % [shown.to_html(false), colour.to_html(false), back.to_html(false)])
 	runner.check(Minimap.remembered_colours(Color.RED)[1] == fogged, "MM17 a remembered building's inner diamond is fogged ground, got %s" % [Minimap.remembered_colours(Color.RED)])
 	minimap.free()
 	return true
@@ -506,5 +519,18 @@ func test_out_seat_follows_the_team(runner) -> bool:
 	await runner.process_frame
 	runner.check(minimap.reason == "" and minimap.get_node("Dots").visible and not minimap.get_node("Offline").visible, "MM18 the minimap shows the team's dots, got reason '%s'" % minimap.reason)
 	runner.check(Array(minimap.drawn_ids).has(10), "MM18 the ally's unit has a dot")
+	minimap.free()
+	return true
+
+func test_lift_follows_the_map_water(runner) -> bool:
+	var minimap: Minimap = _standalone(runner)
+	var red: Color = Palette.owner_colors(2)[0]
+	runner.check(Minimap.legible(red) != Minimap.legible(red, true), "MM19 fixture: water changes the red's lift")
+	minimap.show_view(_view([], [], [{"id": 1, "team": 1}]), 1, false)
+	runner.check(minimap.owner_colour(2) == Minimap.legible(red), "MM19 a land map lifts for the ground only, got #%s" % minimap.owner_colour(2).to_html(false))
+	minimap.set_map(Vector2i(40, 40), [".~"])
+	runner.check(minimap.owner_colour(2) == Minimap.legible(red, true), "MM19 a map with water recomputes the cached colour, got #%s" % minimap.owner_colour(2).to_html(false))
+	minimap.set_map(Vector2i(40, 40), ["..#"])
+	runner.check(minimap.owner_colour(2) == Minimap.legible(red), "MM19 back on land the cache drops the water lift, got #%s" % minimap.owner_colour(2).to_html(false))
 	minimap.free()
 	return true
