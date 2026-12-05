@@ -6,6 +6,8 @@ Small task, not a milestone; merged to `main` at `4c98b9a` (2026-11-08). Two mor
 |---|---|---|---|---|
 | Dry Wells | `Tournament Desert/Tournament Desert.map` | 81 × 108 | 2 | 4 docks of 400 + 12 small piles of 50 |
 | Broken Crown | `Fallen Empire/Fallen Empire.map` | 112 × 100 | 4 | 8 docks of 400 |
+| Flashpoint (P13, 2026-12-05) | `Defcon6/Defcon6.map` | 150 × 130 | 6 | 8 docks of 400 + 33 small piles of 50 |
+| Breakwater (P13, 2026-12-05) | `Tournament Island/Tournament Island.map` | 140 × 141 | 4 | 4 docks of 400 + 12 small piles of 50 |
 
 ## Converter changes
 
@@ -32,11 +34,17 @@ Dry Wells: route 1-2 1525.0 (source grid 1524.1, ratio 1.001), width t = 10; bui
 
 Broken Crown: routes 1-2 1850.0, 1-3 2512.7, 1-4 1600.0, 2-3 1600.0, 2-4 2512.7, 3-4 1850.0 (ratios 0.985 to 0.995); widths t = 13 to 15; buildable within 12: 625 each; supply Chebyshev 13 to 16.
 
+Flashpoint: route lengths 1305.7 to 3130.6 (ratios 0.991 to 1.008), ring 1-2-5-3-4-6 with neighbour routes 1305 to 1646; widths t = 7 to 9; buildable within 12: 617 to 625; supply Chebyshev 4 to 9; 2.8 % cliff, no water. Converted with `convert.py <map> <out.json> Flashpoint 2026-12-05` (the new optional fourth argument puts the conversion date into the map's notice string).
+
+Breakwater: routes 1-2 1620.7, 1-3 2281.7, 1-4 1597.5, 2-3 1557.8, 2-4 2215.3, 3-4 1728.6 (ratios 0.999 to 1.015); widths t = 3 to 4; buildable within 12: 625 each; supply Chebyshev 13 to 17; 47.1 % water (`~`), 2.3 % cliff. Island ring 1-2-3-4.
+
 Skipped objects (the converter prints a fourth table, "skipped objects: template, count"; road = flags & 0x06, bridge = flags & 0x30, per `MapObject.h:63-69` at GeneralsGameCode afc2a103f; map JSON unchanged, byte-identical on regeneration):
 
 - Ashfall: 612 objects, 33 templates; TreeDogwood8 155, TreeDogwood3 121, 73 waypoints, 18 road pieces, 4 KandaharBridge (bridge, dropped with a warning).
 - Dry Wells: 766 objects, 63 templates; 176 road pieces, TreeDogwood3 74, Bush11 58, TreeMaple06 54, 26 waypoints; no bridges.
 - Broken Crown: 411 objects, 27 templates; TreeBamboo01 71, TreeBirch01 63, TreeBamboo02 52, TreeBirch03 52, 24 waypoints; no bridges.
+- Flashpoint: TreePine 63, TreeSpruce05 58, TreeSpruce2 58, TreePine3 55, 54 waypoints, SandBagWall02 28, 12 `TechOilDerrick`, rocks, bunkers and towers; no bridge needed for connectivity.
+- Breakwater: 154 waypoints, TreePalm1 101, TreePalm03 75, TreePalm1short 59, 8 `TechOilDerrick`, 5 bridges dropped with a warning (EuropeanBridge, Industrial, KandaharBridge, SimpleUrbanFixed, WoodenSectional); one navigation component holds every start and source without them.
 
 ## Dry Wells was the play map (user, 2026-11-07; superseded by map choice)
 
