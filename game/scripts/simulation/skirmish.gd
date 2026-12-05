@@ -968,7 +968,7 @@ static func _defend(ctx: Dictionary, state: Dictionary, buildings: Array) -> Dic
 	var groups := {}
 	var waving: Dictionary = _waving(bot)
 	for unit: Dictionary in state.entities:
-		if unit.owner != ctx.player or _is_sapper(unit.kind) or waving.has(unit.id) or not (_idle(unit) or bot.homing.has(unit.id)): continue
+		if unit.owner != ctx.player or _is_sapper(unit.kind) or waving.has(unit.id) or not (_idle(unit) or bot.homing.get(unit.id, ctx.tick) < ctx.tick): continue
 		var target: Variant = _nearest(unit, intruders)
 		if not groups.has(target): groups[target] = []
 		groups[target].append(unit.id)
@@ -1092,12 +1092,12 @@ static func _blast_row(field: Dictionary, row: Dictionary, weight: float) -> voi
 	field.r.append(CombatDefinitions.radius(row.kind))
 	field.value.append(weight * unit_cost(row.kind) * minf(1.0, dealt / maxf(float(row.hp), 1.0)))
 
-# Ties go to the lower id; a target another Sapper holds, a rebuild hole and a soldier whatever they pay are passed over. -1 when nothing pays at least twice the Sapper's cost.
-static func _blast_pick(sapper: Dictionary, seen: Array, area: Array, field: Dictionary, claimed: Dictionary) -> int:
+# `strikes` holds only vehicles and buildings that are no rebuild hole; ties go to the lower id, and a target another Sapper took earlier in the loop is passed over. -1 when nothing pays at least twice the Sapper's cost.
+static func _blast_pick(sapper: Dictionary, seen: Array, strikes: Array, field: Dictionary, claimed: Dictionary) -> int:
 	var best: int = -1
 	var best_pay: float = 0.0
-	for index: int in area:
-		if claimed.has(seen[index].id) or seen[index].has("rebuild") or not (_is_building(seen[index]) or _is_vehicle(seen[index].kind)): continue
+	for index: int in strikes:
+		if claimed.has(seen[index].id): continue
 		var pay: float = _blast_pay(sapper, index, field)
 		if pay < 2.0 * unit_cost(sapper.kind): continue
 		if best < 0 or pay > best_pay or (pay == best_pay and seen[index].id < seen[best].id):
@@ -1163,7 +1163,7 @@ static func _recall(ctx: Dictionary, state: Dictionary, buildings: Array) -> voi
 			if not home.has(id): home.append(id)
 	var rally: Vector2 = _rally(ctx.sim, ctx.player)
 	if home.is_empty() or not _send(ctx, {"type": "move", "entity_ids": home, "target": [rally.x, rally.y]}): return
-	for id: int in home: bot.homing[id] = true
+	for id: int in home: bot.homing[id] = ctx.tick
 
 # Zero Hour's guard return rescans on the way home (AIGuardReturnState::update); a walking-home unit stays eligible for _defend until it stops walking.
 static func _forget_homing(bot: Dictionary, mine: Dictionary) -> void:

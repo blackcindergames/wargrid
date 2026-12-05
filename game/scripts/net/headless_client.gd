@@ -15,7 +15,7 @@ const PlaytestSettings = preload("res://scripts/playtest/playtest_settings.gd")
 const UNCAPPED_STEPS: int = 64
 const CAPPED_STEPS: int = 2
 const CLOSE_WAIT_MSEC: int = 1000
-const ORACLE_MAX_TICKS: int = 60000
+const ORACLE_MAX_TICKS: int = 40000
 
 var _args: Dictionary = {}
 var _transport: RefCounted
