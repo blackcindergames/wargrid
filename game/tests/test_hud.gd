@@ -2620,14 +2620,13 @@ func test_production_panel_layout(runner) -> bool:
 		var main = await overlays._scene(runner, Skirmish, port)
 		var ids: Dictionary = _queue_world(main)
 		_add_hq(main, ids)
-		var refusal := Rect2((408.0 + size.x - 432.0) / 2.0 - 208.0, size.y - 36.0, 416.0, 28.0)
 		var rally_tops: Array = []
 		for state: Array in _production_states(ids):
 			await _show_state(runner, port, main, state)
 			var at: String = "%s at %s" % [state[0], size]
 			var panel: Rect2 = _rect(main, "HUD/Hud/SelectionPanel")
-			runner.check(absf(panel.position.x) <= 0.5 and is_equal_approx(panel.size.x, 408.0) and absf(panel.end.y - size.y) <= 0.5 and absf(panel.size.y - 198.0) <= 1.0 and view.encloses(panel), "PL1 %s: x 0, 408 wide, bottom on H, 198 high, got %s" % [at, panel])
-			for other: Array in [["the slab", _rect(main, "HUD/Economy")], ["the strip", _rect(main, "HUD/Hud/TopStrip")], ["the refusal line", refusal]]: runner.check(not panel.intersects(other[1]), "PL1 %s: clear of %s" % [at, other[0]])
+			runner.check(absf(panel.position.x - 176.0) <= 0.5 and is_equal_approx(panel.size.x, 408.0) and absf(panel.end.y - size.y) <= 0.5 and absf(panel.size.y - 198.0) <= 1.0 and view.encloses(panel), "PL1 %s: x 176, 408 wide, bottom on H, 198 high, got %s" % [at, panel])
+			for other: Array in [["the slab", _rect(main, "HUD/Economy")], ["the strip", _rect(main, "HUD/Hud/TopStrip")], ["the minimap", _rect(main, "HUD/Hud/Minimap")]]: runner.check(not panel.intersects(other[1]), "PL1 %s: clear of %s" % [at, other[0]])
 			runner.check(is_equal_approx(_panel_part(main, "HealthBar").size.x, 160.0), "PL1 %s: the health bar keeps 160" % at)
 			var production: Control = main.get_node_or_null(PRODUCTION_PATH)
 			runner.check(production != null and production.is_visible_in_tree(), "PL1 %s: the production area shows" % at)
@@ -2645,7 +2644,12 @@ func test_production_panel_layout(runner) -> bool:
 				var list: Rect2 = _after_next(main).get_global_rect()
 				runner.check(_after_next(main).is_visible_in_tree() and view.encloses(list) and list.position.x >= panel.end.x, "PL2 %s: AFTER NEXT beside the panel, inside the view, got %s" % [at, list])
 				runner.check(main.hud.blocks(list.get_center()), "PL2 %s: AFTER NEXT blocks the map under it" % at)
-				for other: Array in [["the slab", _rect(main, "HUD/Economy")], ["the strip", _rect(main, "HUD/Hud/TopStrip")], ["the refusal line", refusal]]: runner.check(not list.intersects(other[1]), "PL2 %s: AFTER NEXT clear of %s" % [at, other[0]])
+				for other: Array in [["the slab", _rect(main, "HUD/Economy")], ["the strip", _rect(main, "HUD/Hud/TopStrip")], ["the minimap", _rect(main, "HUD/Hud/Minimap")]]: runner.check(not list.intersects(other[1]), "PL2 %s: AFTER NEXT clear of %s" % [at, other[0]])
+				# Short, so beside the panel only AFTER NEXT can lift it.
+				main.refuse("No", "")
+				await _frames(runner)
+				var line: Rect2 = _refusal_line(main).get_global_rect()
+				runner.check(_line_shown(main) and _after_next(main).is_visible_in_tree() and absf(line.end.y - _line_floor(main, line)) <= 0.5 and not line.intersects(list), "PL2 %s: a short refusal line sits 8 above AFTER NEXT where it overlaps it, else H - 8, got %s over %s" % [at, line, list])
 			_move(port, Vector2(size.x / 2.0, 200.0))
 			await _frames(runner)
 		runner.check(rally_tops.size() == 2 and is_equal_approx(rally_tops[0], rally_tops[1]), "PL3 the one-entry rally line sits on the idle footer's line at %s, got %s" % [size, rally_tops])
@@ -3591,7 +3595,6 @@ func test_panel_states_layout(runner) -> bool:
 		var port: SubViewport = BaseScene.sized_port(runner, pair[0], size)
 		var main = await overlays._scene(runner, Skirmish, port)
 		var ids: Dictionary = _panel_world(main)
-		var refusal := Rect2((408.0 + size.x - 432.0) / 2.0 - 208.0, size.y - 36.0, 416.0, 28.0)
 		for case: Array in _panel_cases(ids):
 			_panel_select(main, case)
 			await _frames(runner)
@@ -3600,8 +3603,8 @@ func test_panel_states_layout(runner) -> bool:
 			runner.check(panel_node != null and panel_node.is_visible_in_tree(), "SP1 %s: the panel shows" % at)
 			if panel_node == null: break
 			var panel: Rect2 = panel_node.get_global_rect()
-			runner.check(absf(panel.position.x) <= 0.5 and is_equal_approx(panel.size.x, 408.0) and absf(panel.end.y - size.y) <= 0.5 and absf(panel.size.y - case[4]) <= 1.0 and view.encloses(panel), "SP1 %s: x 0, 408 wide, bottom on H, %d high, inside the view, got %s" % [at, case[4], panel])
-			var others: Dictionary = {"the strip": _rect(main, "HUD/Hud/TopStrip"), "the refusal line": refusal}
+			runner.check(absf(panel.position.x - 176.0) <= 0.5 and is_equal_approx(panel.size.x, 408.0) and absf(panel.end.y - size.y) <= 0.5 and absf(panel.size.y - case[4]) <= 1.0 and view.encloses(panel), "SP1 %s: x 176, 408 wide, bottom on H, %d high, inside the view, got %s" % [at, case[4], panel])
+			var others: Dictionary = {"the strip": _rect(main, "HUD/Hud/TopStrip"), "the minimap": _rect(main, "HUD/Hud/Minimap")}
 			if main.get_node("HUD/Economy").is_visible_in_tree(): others["the slab"] = _rect(main, "HUD/Economy")
 			for other: String in others: runner.check(not panel.intersects(others[other]), "SP1 %s: clear of %s" % [at, other])
 			_panel_contained(runner, main, panel, at)
@@ -3930,7 +3933,6 @@ func test_roster_fits(runner) -> bool:
 		var view := Rect2(Vector2.ZERO, Vector2(size))
 		var port: SubViewport = BaseScene.sized_port(runner, pair[0], size)
 		var main = await overlays._scene(runner, Skirmish, port)
-		var refusal := Rect2((408.0 + size.x - 432.0) / 2.0 - 208.0, size.y - 36.0, 416.0, 28.0)
 		for faction: String in ROSTERS:
 			var roster: Array = ROSTERS[faction]
 			var groups: Array = roster.map(func(kind: String) -> Array: return [kind, 120 if kind.ends_with("rifle_infantry") else (2 if not Registry.collects(kind).is_empty() else 1)])
@@ -3942,7 +3944,7 @@ func test_roster_fits(runner) -> bool:
 			runner.check(header != null and header.text.ends_with(" · 2 idle collectors"), "KR2 %s: the header counts two idle collectors, got '%s'" % [at, header.text if header != null else "none"])
 			if header == null: break
 			runner.check(absf(panel.size.y - _rows_height(roster.size())) <= 1.0 and view.encloses(panel) and _many(main, "Footer").is_visible_in_tree(), "KR2 %s: %d kinds make %.0f high with the footer, inside the view, got %s" % [at, roster.size(), _rows_height(roster.size()), panel])
-			runner.check(not panel.intersects(refusal) and not panel.intersects(_rect(main, "HUD/Economy")), "KR2 %s: clear of the refusal line and the slab" % at)
+			runner.check(not panel.intersects(_rect(main, "HUD/Hud/Minimap")) and not panel.intersects(_rect(main, "HUD/Economy")), "KR2 %s: clear of the minimap and the slab" % at)
 			_rows_contained(runner, main, at)
 		port.free()
 	overlays._end(saved)
@@ -4430,6 +4432,16 @@ static func _line_text(main) -> String:
 	var line: Control = _refusal_line(main)
 	return (line.find_child("Text", true, false) as Label).text if line != null and _line_shown(main) else ""
 
+# hud-v5-layout "Refusal line": H - 8, or 8 above the highest bottom panel the line overlaps sideways.
+static func _line_floor(main, rect: Rect2) -> float:
+	var floor_y: float = main.get_viewport().get_visible_rect().end.y - 8.0
+	for path: String in ["HUD/Hud/SelectionPanel", "HUD/Hud/AfterNext", "HUD/Economy", "HUD/Hud/CellCard", "HUD/Hud/PingChip", "HUD/Hud/Minimap"]:
+		var panel: Control = main.get_node_or_null(path)
+		if panel == null or not panel.is_visible_in_tree(): continue
+		var at: Rect2 = panel.get_global_rect()
+		if at.position.x < rect.end.x and at.end.x > rect.position.x: floor_y = minf(floor_y, at.position.y - 8.0)
+	return floor_y
+
 func test_refusal_line_place(runner) -> bool:
 	var overlays = OverlayTests.new()
 	var skirmish = SkirmishTests.new()
@@ -4449,8 +4461,8 @@ func test_refusal_line_place(runner) -> bool:
 			port.free()
 			break
 		var rect: Rect2 = line.get_global_rect()
-		var centre: float = (408.0 + size.x - 432.0) / 2.0
-		runner.check(absf(rect.get_center().x - centre) <= 1.0 and absf(rect.end.y - (size.y - 8.0)) <= 0.5 and absf(rect.size.y - 28.0) <= 0.5, "RN1 spot B (gate B, user 2026-11-20): centred between the panel and the slab at %.0f, bottom H-8, 28 high%s, got %s" % [centre, at, rect])
+		var centre: float = size.x / 2.0 - 12.0
+		runner.check(absf(rect.get_center().x - centre) <= 1.0 and absf(rect.end.y - _line_floor(main, rect)) <= 0.5 and absf(rect.size.y - 28.0) <= 0.5, "RN1 spot B (gate B, user 2026-11-20): centred at W/2 - 12 = %.0f, bottom H-8 or 8 above a panel it overlaps, 28 high%s, got %s" % [centre, at, rect])
 		var square: ColorRect = line.find_child("Square", true, false)
 		var text: Label = line.find_child("Text", true, false)
 		runner.check(square != null and text != null and square.color == _token("warn") and square.size == Vector2(8, 8) and _colour(text) == _token("warn") and text.get_theme_font_size("font_size") == 13, "RN1 an 8x8 warn square and 13 px warn text%s" % at)
@@ -4470,11 +4482,17 @@ func test_refusal_line_place(runner) -> bool:
 		main.refuse("Footprint covers ground unit or destination", "")
 		await _frames(runner)
 		rect = line.get_global_rect()
-		var tallest := Rect2(0, size.y - 158.0, 408.0, 158.0)
-		runner.check(_line_text(main) == "Footprint covers ground unit or destination" and rect.size.x <= 416.0 and view.encloses(rect) and not rect.intersects(tallest), "RN1 the longest command text fits 416, inside the view and clear of the tallest panel%s, got %s" % [at, rect])
+		runner.check(_line_text(main) == "Footprint covers ground unit or destination" and rect.size.x <= 416.0 and view.encloses(rect), "RN1 the longest command text fits 416, inside the view%s, got %s" % [at, rect])
 		var slab: Control = main.get_node("HUD/Economy")
 		runner.check(slab.is_visible_in_tree() and not rect.intersects(slab.get_global_rect()), "RN1 the longest line clears the slab%s, slab %s" % [at, slab.get_global_rect()])
-		runner.check(Rect2(408.0, 0.0, size.x - 432.0 - 408.0, size.y).encloses(rect) and absf(rect.get_center().x - centre) <= 1.0, "RN1 the longest line stays between the panel's 408 and the slab's W-432%s, got %s" % [at, rect])
+		runner.check(Rect2(168.0, 0.0, size.x - 432.0 - 168.0, size.y).encloses(rect) and absf(rect.get_center().x - centre) <= 1.0, "RN1 the longest line stays between the minimap's 168 and the slab's W-432%s, got %s" % [at, rect])
+		BaseScene.select_own_unit(main)
+		main._refresh()
+		await _frames(runner)
+		var panel: Rect2 = _rect(main, "HUD/Hud/SelectionPanel")
+		rect = line.get_global_rect()
+		var over: bool = rect.position.x < panel.end.x
+		runner.check(main.get_node("HUD/Hud/SelectionPanel").is_visible_in_tree() and absf(rect.end.y - (panel.position.y - 8.0 if over else size.y - 8.0)) <= 0.5 and absf(rect.get_center().x - centre) <= 1.0, "RN1 hud-v5-layout: a line over the selection panel lifts 8 above it, else stays grounded%s, got %s beside %s" % [at, rect, panel])
 		port.free()
 	overlays._end(saved)
 	return true

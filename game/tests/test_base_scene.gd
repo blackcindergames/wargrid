@@ -12,7 +12,7 @@ const HudModel = preload("res://scripts/match/hud_model.gd")
 # [window, logical]: what the match's stretch caps lay each window out at
 const HUD_SIZES: Array[Array] = [[Vector2i(1280, 720), Vector2i(1280, 720)], [Vector2i(1280, 800), Vector2i(1280, 800)], [Vector2i(1920, 1080), Vector2i(1280, 720)], [Vector2i(3440, 1440), Vector2i(1720, 720)]]
 
-const HUD_PANELS: Array[String] = ["HUD/Economy", "HUD/Hud/TopStrip", "HUD/Hud/ProductionStrip", "HUD/MenuChip", "HUD/Hud/Notice", "HUD/Hud/RefusalLine", "HUD/Hud/GroupLine", "HUD/Hud/AlertLine", "HUD/Hud/SelectionPanel"]
+const HUD_PANELS: Array[String] = ["HUD/Economy", "HUD/Hud/TopStrip", "HUD/Hud/ProductionStrip", "HUD/MenuChip", "HUD/Hud/Notice", "HUD/Hud/RefusalLine", "HUD/Hud/GroupLine", "HUD/Hud/AlertLine", "HUD/Hud/SelectionPanel", "HUD/Hud/Minimap"]
 
 # The no-overlap lists: each shown HUD panel by path, sized as the layout tests always read them.
 static func hud_panels(main) -> Dictionary:
@@ -299,7 +299,7 @@ func test_execution_feedback(runner) -> bool:
 	main.driver.flush()
 	Fixture.steps(main.driver.pump.live(),3)
 	publish(main)
-	runner.check(hud_text(main).contains("Insufficient credits") and main.hud.refusal == "Insufficient credits","Bs5 due rejection visible")
+	runner.check(hud_text(main).contains("Not enough credits") and main.hud.refusal == "Insufficient credits","Bs5 due rejection visible")
 	main._submit({"type":"stop","entity_ids":[999]})
 	tick(main)
 	var error: String = main.hud.refusal
@@ -524,7 +524,7 @@ func test_rejection_survives_two_steps(runner) -> bool:
 	tick(main)
 	await runner.process_frame
 	await runner.process_frame
-	runner.check(hud_text(main).contains("Insufficient credits"),"RF8 a rejection from the first of two steps reaches the HUD")
+	runner.check(hud_text(main).contains("Not enough credits"),"RF8 a rejection from the first of two steps reaches the HUD")
 	main.free()
 	return true
 
@@ -546,7 +546,7 @@ func test_sb1_repaint_keeps_step_pending(runner) -> bool:
 	runner.check(director.collected_ticks() == [1,2] and not director.consumed_ticks().has(1) and not director.consumed_ticks().has(2),"RB5 a repaint leaves the step's sound pending, got %s and %s" % [director.collected_ticks(),director.consumed_ticks()])
 	await runner.process_frame
 	await runner.process_frame
-	runner.check(hud_text(main).contains("Insufficient credits"),"RB5 the rejection still reaches the HUD after a repaint")
+	runner.check(hud_text(main).contains("Not enough credits"),"RB5 the rejection still reaches the HUD after a repaint")
 	runner.check(director.consumed_ticks().count(1) == 1 and director.consumed_ticks().count(2) == 1,"RB5 each step's sound plays once, got %s" % [director.consumed_ticks()])
 	runner.check(main._view._state.tick == main.driver.pump.live().tick(),"RB5 the deferred refresh shows the new tick")
 	main.free()

@@ -30,8 +30,7 @@ var _tick: int = 0
 var _view: Dictionary = {}
 var _own_hit: Dictionary = {}
 var _allied_hit: Dictionary = {}
-var _alert: String = ""
-var _alert_tick: int = -1
+var _caption: Dictionary = {}
 # Ids with a death in the step being consumed: only they may be read from the last view.
 var _died: Dictionary = {}
 var announcer := Announcer.new()
@@ -86,7 +85,7 @@ func update(state: Dictionary) -> Array[Dictionary]:
 		if _consumed.size() > MAX_CONSUMED: _consumed = _consumed.slice(-MAX_CONSUMED)
 		_placements(current, status, requests)
 		_triggers(state, current, status)
-	if _funds_rejected: announcer.request("insufficient_funds", _tick)
+	if _funds_rejected: _announce("insufficient_funds", _tick)
 	_funds_rejected = false
 	_was_low_power = _low_power(state)
 	_pending.clear()
@@ -118,8 +117,7 @@ func reset() -> void:
 	_last_play.clear()
 	_own_hit = {}
 	_allied_hit = {}
-	_alert = ""
-	_alert_tick = -1
+	_caption = {}
 	_tick = 0
 	_view = {}
 	announcer.clear()
@@ -169,7 +167,7 @@ func _consume(step: Dictionary, current: Dictionary, teams: Dictionary, requests
 		elif event.type == "salvage": _salvage(event, current, requests)
 	for result: Dictionary in step.results:
 		if result.player != _local_player or result.ok: continue
-		if result.error == FUNDS_ERROR: announcer.request("insufficient_funds", result.tick)
+		if result.error == FUNDS_ERROR: _announce("insufficient_funds", result.tick)
 		else: requests.append(ui_request("error"))
 
 # Any building that is not a rebuild hole, defences included (not `counts_for_victory`); an ally is on the local team.
@@ -189,15 +187,9 @@ func _alert_for(target: Dictionary, tick: int, teams: Dictionary) -> void:
 	var own: bool = _base_hit(target, teams, false)
 	if not own and not _base_hit(target, teams, true): return
 	var hit := {"tick": tick, "position": target.position}
-	if own:
-		announcer.request("base_under_attack", tick)
-		_own_hit = hit
-	else:
-		announcer.request("allied_base_under_attack", tick)
-		_allied_hit = hit
-	if tick > _alert_tick or (own and tick == _alert_tick):
-		_alert = "Base under attack" if own else "Allied base under attack"
-		_alert_tick = tick
+	if own: _own_hit = hit
+	else: _allied_hit = hit
+	_announce("base_under_attack" if own else "allied_base_under_attack", tick, target.position)
 
 # Where Space jumps: the own base while its voice is still fresh, else the newest hit, any age; null before the first.
 func last_attack() -> Variant:
@@ -205,11 +197,24 @@ func last_attack() -> Variant:
 	var newest: Dictionary = _own_hit if _allied_hit.is_empty() or (not _own_hit.is_empty() and _own_hit.tick >= _allied_hit.tick) else _allied_hit
 	return newest.get("position")
 
-func take_alert() -> String:
-	var text: String = _alert
-	_alert = ""
-	_alert_tick = -1
-	return text
+# The caption for the top-left feed since the last take: {line, text, priority, spot}, spot null when Space has nowhere to go.
+func take_alert() -> Dictionary:
+	var caption: Dictionary = _caption
+	_caption = {}
+	return caption
+
+# A teammate's ping, so its tone gets a caption and Space a spot.
+func ping(target: Vector2, tick: int) -> void:
+	_announce("ping", tick, target)
+
+# Within one refresh a caption gives way only to an equal or higher priority, as the feed does across refreshes.
+func _announce(line: String, tick: int, spot: Variant = null, kind: String = "") -> void:
+	announcer.request(line, tick)
+	var priority: int = Announcer.PRIORITY[line]
+	if not _caption.is_empty() and priority < _caption.priority: return
+	var text: String = Announcer.CAPTIONS[line]
+	if not kind.is_empty(): text += " · " + Registry.kind(kind).display_name
+	_caption = {"line": line, "text": text, "priority": priority, "spot": spot}
 
 # A travelling shot's impact sound and base alert wait for its `impact`; a hidden shooter's lands there too (P22 spec, Presentation).
 func _shot(event: Dictionary, current: Dictionary, teams: Dictionary, requests: Array[Dictionary]) -> void:
@@ -253,7 +258,7 @@ func _salvage(event: Dictionary, current: Dictionary, requests: Array[Dictionary
 func _death(event: Dictionary, current: Dictionary, requests: Array[Dictionary]) -> void:
 	var dead: Dictionary = _lookup(event.object_id, current)
 	if dead.is_empty(): return
-	if _own_base(event.object_id, current): announcer.request("building_lost", event.tick)
+	if _own_base(event.object_id, current): _announce("building_lost", event.tick, dead.position, dead.kind)
 	var cue: String = Cues.death_cue(dead.kind, dead.building)
 	var request: Dictionary = _world(cue, dead.position)
 	if dead.building: request.sound = Cues.building_sound(dead.kind)
@@ -292,19 +297,20 @@ func _triggers(state: Dictionary, current: Dictionary, status: String) -> void:
 		announcer.request("victory" if state.match.winner == _teams(state).get(_local_player) else "defeat", tick)
 		return
 	if _previous_status != "ongoing": return
-	if _low_power(state) and not _was_low_power: announcer.request("low_power", tick)
+	if _low_power(state) and not _was_low_power: _announce("low_power", tick)
 	for id: Variant in current:
 		var record: Dictionary = current[id]
 		if not record.building or record.owner != _local_player or not _previous.has(id): continue
 		var before: Dictionary = _previous[id]
-		if record.completed and not before.completed: announcer.request("construction_complete", tick)
-		if _unit_ready(before, record): announcer.request("unit_ready", tick)
+		if record.completed and not before.completed: _announce("construction_complete", tick, record.position, record.kind)
+		var ready: String = _ready_kind(before, record)
+		if not ready.is_empty(): _announce("unit_ready", tick, null, ready)
 
-func _unit_ready(before: Dictionary, record: Dictionary) -> bool:
-	if before.queue.is_empty(): return false
+func _ready_kind(before: Dictionary, record: Dictionary) -> String:
+	if before.queue.is_empty(): return ""
 	var head: Dictionary = before.queue[0]
 	for entry: Dictionary in record.queue:
-		if entry.id == head.id: return false
+		if entry.id == head.id: return ""
 	for i: int in _rows.size():
-		if _rows.owner[i] == _local_player and _rows.kinds[_rows.kind[i]] == head.kind and _previous_rows.index_of(_rows.id[i]) == -1: return true
-	return false
+		if _rows.owner[i] == _local_player and _rows.kinds[_rows.kind[i]] == head.kind and _previous_rows.index_of(_rows.id[i]) == -1: return head.kind
+	return ""

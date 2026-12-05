@@ -110,7 +110,7 @@ static func controls(web: bool = OS.has_feature("web"), mac: bool = OS.has_featu
 			["pan", "Arrows", "Pan", [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]],
 			["", "Screen edge", "Pan with the pointer", []],
 			_key_row("home", KEY_H, "Centre on your Headquarters, again to go back"),
-			_key_row("last_attack", KEY_SPACE, "Jump to your or an ally's base under attack")]],
+			_key_row("last_attack", KEY_SPACE, "Jump to the latest alert")]],
 		["Commands", [
 			["grid", " · ".join(cards), "The button in that spot of the card; Shift: five", grid],
 			_key_row("build", HudModel.BUILD_KEY, "Build, with one builder selected"),
