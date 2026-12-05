@@ -188,7 +188,6 @@ static func _engage(sim: Simulation, unit: Dictionary, target: Dictionary, held:
 		if sim._chases.has(unit.id) and unit.status != "idle": _halt(sim, unit)
 		return
 	if not sim._chases.has(unit.id):
-		if unit.status == "blocked": unit.status = "idle"
 		sim._chases[unit.id] = unit.destination.duplicate() if unit.combat.mode == "attack_move" and unit.destination != null else null
 	_approach(sim, unit, target, held)
 

@@ -22,6 +22,8 @@ F83 green is tagged `f83-done` on the branch.
 
 If only P29 is not green after two fix rounds, the branch goes back to `f83-done` and P29 parks alone.
 
+Cost of the F83 lookahead (scratch micro-benchmark, 274 A* routes on 128x128 random grids, 4/12/20% blocked, radii 0.28/0.6/0.835, routes straightened per radius): main 149-220 ms, probing past every failure 313-315 ms, probing only past a waypoint that hugs a building (`_pinned`) 236 ms, with 5% fewer segments than main. In game the straightener took 0.014-0.019 ms per tick before this change.
+
 ## Pins
 
 Pins that may move: the terminal ticks, `MS15_DIGESTS`, `LONE_DEPOSITS`, the `DUO_*` values, `TEAM_PIN` in `tools/run_netplay.sh`. Every pin that moves is recorded old and new, per fix, for the owner's sign-off.
