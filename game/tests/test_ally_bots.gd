@@ -59,7 +59,8 @@ func test_allies_drawn_in_cool_hues(runner) -> bool:
 	var main = await _scene(runner, TWO_V_TWO, [1, 1, 2, 2] as Array[int])
 	var got: Array = [1, 2, 3, 4].map(func(owner: int) -> String: return View.owner_color(owner).to_html(false))
 	runner.check(got == ["628ffa", "4ad49b", "d6120c", "ec8600"], "AY6 you blue, your ally green, the enemies red and orange, got %s" % [got])
-	main._leave()
+	main.change_scene = func(_path: String) -> void: pass
+	main.get_node("HUD/ResultPanel").change_setup_pressed.emit()
 	runner.check(not Palette.team_coloured(), "AY6 leaving clears the family colours")
 	main.free()
 	main = await _scene(runner, {1: "usa", 2: "china", 3: "frc"}, [1, 2, 2] as Array[int])
