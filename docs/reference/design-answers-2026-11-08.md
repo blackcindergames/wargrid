@@ -1599,7 +1599,7 @@ Plan: branch `p2-3b-build-from-the-dock`, `docs/superpowers/plans/2026-11-21-p2-
   - Edge scroll pans only on the visible picture rect; a pointer in a stretch-cap bar does not pan (the plan's "HUD panels count at every edge" holds inside the picture).
   - A group recall always disarms attack move and closes the sub-grid, even for a group with no live member (the selection then stays; Zero Hour would deselect); `Shift+Ctrl+N` is always on as a save, not only after a web check; `Alt+N` and digits during placement do nothing.
   - `H` and `Space` ignore Ctrl, Cmd and Alt (Cmd+H hides the app on macOS) and do nothing behind the open menu or a result; `H` skips construction sites and rebuild holes.
-  - The alert text follows the newest own or allied hit by event tick (own words on a tie); its voice keeps its own cooldown. `Allied base under attack.` is a new line nobody has listened to yet.
+  - The alert text follows the newest own or allied hit by event tick (own words on a tie); its voice keeps its own cooldown. Superseded on 2026-12-05 by P3: a caption gives way only to an equal or higher `Announcer.PRIORITY`. `Allied base under attack.` is a new line nobody has listened to yet.
   - A shot event carries `target_building` (the building's row copied by the pump) so a building hit and gone between two shown views still voices, alerts and sets `Space`; a building killed in the step it was hit stays unresolved.
   - The Controls list shows beside the Esc menu's buttons whenever the menu is open, and lists `M` and `F3`.
   - Counter lines: a table by unit kind in `HudModel`, one rule checked by a test; the Rotary Gun Tank names its ramp (`Good against infantry at full spin · Weak against tanks`); rifle infantry have none. The mismatches are STATUS F44.
@@ -1962,3 +1962,15 @@ Selector rounds on the Zero Hour weapons study's decision list (private, 2026-12
 Advisory War Room round `p22-fog-looks`; both looks stay as P22 built them.
 - Ghost panel: keep the LAST SEEN time and the grey health bar on a ghost's selection panel.
 - Start note: A, "Grey = fog", the note bottom centre between the selection panel and the command card.
+
+## Day run 2026-12-05 (user, 2026-12-05)
+
+Decisions for the day run that built six lanes on one integration branch, `day-2026-12-05`. What each lane decided for the owner is on its one page (`docs/superpowers/specs/2026-12-05-*`); package states are in [STATUS](../STATUS.md).
+
+- **Lanes:** one run with P3 minimap, P13 maps, bot allies offline (the Later item Team up with a bot, the seat only), P2.3a3 marks as a stretch lane, F83 and a small findings batch (F61, F75, F30, F59) (user, 2026-12-05). After the P25 merge, P29 Stuck units still shoot joins the F83 lane as its second fix, and P30 Bots that counter your tanks stays out of the run as the candidate for the next night run (user, 2026-12-05). New units are not in it; the run ends by preparing the artillery package (minimum range plus one artillery unit per faction: a one page, failing tests, a blocking War Room silhouette round) (user, 2026-12-05).
+- **Maps:** P13 ships Defcon 6 as Flashpoint and Tournament Island as Breakwater, bare (no decoration, no biome); Alpine Assault is not in it, and decoration and biomes become their own later package (user, 2026-12-05).
+- **Water:** drawn flat on every map, Dry Wells and Broken Crown included; the builder picks the default colour and an advisory War Room round lets the owner change it (user, 2026-12-05). Built default (agent): `Palette.WATER` `#2b5d6f` with a 1 px shore line; it sits at about 2:1 against the owner side colour, which the advisory round shows with an aircraft over water.
+- **Flashpoint teams:** Flashpoint is a 3v3 map under the shipped "teammates start side by side" rule, which answers P13's first design question of 2026-11-17; the run measures the teams `StartSpots.assign` gives over 50 seeds first, and a team split across the ring is reported, not shipped (user, 2026-12-05). Measured: no team split ([more maps](more-maps.md#p13-flashpoint-and-breakwater-2026-12-05)).
+- **One gate for the day:** one integration branch, the owner's matches cover all lanes, one hardening pass; each lane still lands on `main` as its own squash commit with its own tip tag, and a lane that is not green parks without blocking the rest (user, 2026-12-05).
+- **Per-lane review:** through the CI review workflow (`wargrid-review`) (user, 2026-12-05). As run, the workflow failed at its own checkout, so every lane got an in-session Opus review instead ([F84](../STATUS.md#findings-list)).
+- **Team colours offline:** in an offline match of more than two players, hue families: you blue, each ally its own cool hue, each enemy its own warm hue; the minimap's shapes are the cue beside colour. A plain self/ally/enemy switch with editable colours is not built now; it rides on the Later item Play it your way (user, 2026-12-05).
