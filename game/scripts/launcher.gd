@@ -68,6 +68,7 @@ const GAME_FULL := "That game is full or has already started. Ask your friend to
 const BIGGER_MAP := "a bigger map fits more bots"
 const ONLINE_BOTS := "online games take up to %d bots"
 const NO_BOT := "Add a bot to play against."
+const MOVE_BOT := "Move a bot to the opponents to play."
 const YOUR_TEAM := "Your team"
 const OPPONENTS := "Opponents"
 const ADD_ALLY := "+ Add ally bot"
@@ -471,10 +472,14 @@ func _refresh_footer(guest: bool) -> void:
 func _play_status(guest: bool) -> String:
 	if guest: return WAITING_FOR_HOST if _room_msec < 0 else _timed(WAITING_FOR_HOST, _room_deadline(), _now_msec())
 	if mode == "join": return ""
-	if mode == "skirmish": return _summary() if _has_opponent() else NO_BOT
+	if mode == "skirmish": return _summary() if _has_opponent() else _no_opponent()
 	if _code.is_empty(): return ""
 	if _asked: return STARTING
 	return _timed(READY if _friend_in() else FRIEND_WAIT, _room_deadline(), _now_msec())
+
+# A full map hides the add buttons, so only the row's side toggle is left.
+func _no_opponent() -> String:
+	return MOVE_BOT if lobby_bots.size() >= _bot_cap() else NO_BOT
 
 func _grey_maps() -> void:
 	var map: OptionButton = $Pages/Play/Body/MapColumn/Map
