@@ -1049,7 +1049,8 @@ func _sb3_preview_answer(runner, mode: String) -> void:
 	var preview: Dictionary = note.preview
 	var expected: Dictionary = pump.live().preview_build(1, builder, "usa_power_plant", origin)
 	runner.check(origin.x >= 0 and note.issued[0].ok and not expected.ok, "SB3 the job's build takes the previewed footprint")
-	runner.check(preview.keys() == ["kind", "origin", "ok", "error", "tick"], "SB3 preview answer shape")
+	runner.check(preview.keys() == ["kind", "origin", "ok", "error", "blocked", "site_error", "tick"], "SB3 preview answer shape")
+	runner.check(preview.site_error == "ground" and preview.blocked.size() == 4, "SB3 the answer names the cells the new foundation blocks, got %s" % [preview])
 	runner.check(preview.kind == "usa_power_plant" and preview.origin == origin and preview.ok == expected.ok and preview.error == expected.error and preview.tick == 1, "SB3 preview answered after the step")
 	pump.post(_job())
 	runner.check(_drain(pump)[0].preview == {}, "SB3 no preview, no answer")
