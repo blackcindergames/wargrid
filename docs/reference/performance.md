@@ -8,12 +8,12 @@ Current numbers and rules on one page. Old measurements and the dated History ro
 | Area | Status | Budget used | vs last run | As of |
 | --- | --- | --- | --- | --- |
 | **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 231% | ➖ same | 2026-12-06 |
-| **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 195% | 🔺 2% worse | 2026-12-06 |
+| **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 195% | 🔺 5% worse | 2026-12-06 |
 | **Combat, huge battles** | 🔴 Over | ██████████▶ 176% | ➖ same | 2026-12-06 |
 | **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 161% | ➖ same | 2026-12-06 |
 | **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 159% | ➖ same | 2026-12-06 |
 | **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 129% | ➖ same | 2026-12-06 |
-| **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 110% | 🔺 4% worse | 2026-12-06 |
+| **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 110% | 🔺 6% worse | 2026-12-06 |
 | **3v3 match, background upkeep (real 3v3)** | 🔴 Over | ██████████▶ 101% | ➖ same | 2026-12-06 |
 | Drawing the screen, big map (Ashfall) | 🟡 Close | █████████░ 91% | 🔺 4% worse | 2026-12-02 |
 | Drawing the screen | 🟡 Close | ████████░░ 89% | 🔻 2% better | 2026-12-02 |
@@ -37,8 +37,8 @@ Details:
 - rendered tick-frame p95: 89% of budget (worker-go-blockers merge rendered, 2026-12-02), 2% faster than SB6 merge (worst vs worst); run-to-run spread not measured
 - Ashfall tick-frame p95: 91% of budget (worker-go-blockers merge rendered, 2026-12-02), 4% slower than SB6 merge (worst vs worst); run-to-run spread not measured
 - lockstep p99: 14% of budget (day 2026-12-05 merge, 2026-12-06), 4% slower than day-2026-12-05 stage F (worst vs worst); run-to-run spread not measured
-- deck frame p95: 195% of budget, exceeded (Deck frame goal day-2026-12-05, 2026-12-06), 2% slower than Deck frame goal P26 (worst vs worst); run-to-run spread not measured
-- deck frame p99: 110% of budget, exceeded (Deck frame goal day-2026-12-05, 2026-12-06), 4% slower than Deck frame goal P26 (worst vs worst); run-to-run spread not measured
+- deck frame p95: 195% of budget, exceeded (Deck frame goal day-2026-12-05, 2026-12-06), 5% slower than Deck frame goal P25 (worst vs worst); run-to-run spread not measured
+- deck frame p99: 110% of budget, exceeded (Deck frame goal day-2026-12-05, 2026-12-06), 6% slower than Deck frame goal P25 (worst vs worst); run-to-run spread not measured
 - 3v3 upkeep: 101% of budget, exceeded (day 2026-12-05 merge, 2026-12-06), unchanged vs day-2026-12-05 stage F (worst vs worst); run-to-run spread not measured
 - 3v3 sim p95: 129% of budget, exceeded (day 2026-12-05 merge, 2026-12-06), unchanged vs day-2026-12-05 stage F (worst vs worst); run-to-run spread not measured
 - 3v3 bots + sim p95: 159% of budget, exceeded (day 2026-12-05 merge, 2026-12-06), unchanged vs day-2026-12-05 stage F (worst vs worst); run-to-run spread not measured
