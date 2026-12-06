@@ -484,7 +484,7 @@ func test_ping_tone_through_announcer_cooldown(runner) -> bool:
 const SPOKEN := {"base_under_attack": "Base under attack", "allied_base_under_attack": "Allied base under attack", "building_lost": "Structure lost", "unit_ready": "Unit ready", "construction_complete": "Construction complete", "insufficient_funds": "Not enough credits", "low_power": "Low power", "victory": "Victory", "defeat": "Defeat"}
 
 func test_captions_carry_the_spoken_words(runner) -> bool:
-	var voiced: Array = Array(DirAccess.get_files_at("res://audio/voice")).filter(func(file: String) -> bool: return file.ends_with(".wav")).map(func(file: String) -> String: return file.get_basename())
+	var voiced: Array = Array(ResourceLoader.list_directory("res://audio/voice")).filter(func(file: String) -> bool: return file.ends_with(".wav")).map(func(file: String) -> String: return file.get_basename())
 	voiced.sort()
 	var scripted: Array = SPOKEN.keys()
 	scripted.sort()
