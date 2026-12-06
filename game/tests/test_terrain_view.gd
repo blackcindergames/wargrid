@@ -4,6 +4,7 @@ extends RefCounted
 const Terrain = preload("res://scripts/presentation/terrain_view.gd")
 const Palette = preload("res://scripts/presentation/palette.gd")
 const Iso = preload("res://scripts/presentation/isometric.gd")
+const SimPump = preload("res://scripts/match/sim_pump.gd")
 
 # Forwards to the real server and remembers each canvas item's parent, draw index and geometry.
 class ServerLog:
@@ -45,7 +46,7 @@ class ServerLog:
 		items.erase(rid)
 
 func cases() -> Array[Callable]:
-	return [test_map_change_rebuilds_only_changed_bands, test_bands_draw_in_the_single_pass_order, test_every_canvas_item_is_freed, test_palette_change_rebuilds_every_band, test_water_lies_flat_in_the_ground, test_ground_key_follows_water]
+	return [test_map_change_rebuilds_only_changed_bands, test_bands_draw_in_the_single_pass_order, test_every_canvas_item_is_freed, test_palette_change_rebuilds_every_band, test_water_lies_flat_in_the_ground, test_ground_key_follows_water, test_cliffs_off_the_land_are_drawn_as_water]
 
 func test_map_change_rebuilds_only_changed_bands(runner) -> bool:
 	var terrain = Terrain.new()
@@ -165,6 +166,21 @@ func test_ground_key_follows_water(runner) -> bool:
 	_show(terrain, cells)
 	runner.check(terrain.ground_builds == builds + 2, "TW2 a map without water rebuilds the ground again")
 	terrain.free()
+	return true
+
+func test_cliffs_off_the_land_are_drawn_as_water(runner) -> bool:
+	var rows: Array = ["~~~~~~", "~#~~#~", "~~~~#.", "~~~#~.", "~~~~..", "......"]
+	var got: Array[Vector2i] = SimPump.water_cells({"cells": rows})
+	var wet: Array[Vector2i] = []
+	for y in rows.size():
+		for x in rows[y].length():
+			if rows[y][x] == "~": wet.append(Vector2i(x, y))
+	var drowned: Array = got.filter(func(cell: Vector2i) -> bool: return not wet.has(cell))
+	drowned.sort()
+	runner.check(wet.all(func(cell: Vector2i) -> bool: return got.has(cell)), "TW3 every wet cell stays water")
+	runner.check(drowned == [Vector2i(1, 1), Vector2i(3, 3), Vector2i(4, 1)], "TW3 the slab in the sea, the cliff off a land-touching cliff and the cliff touching land only at a corner are water, the cliff beside land stays, got %s" % [drowned])
+	var dry: Array[Vector2i] = SimPump.water_cells({"cells": ["###", "###", "..."]})
+	runner.check(dry.is_empty(), "TW3 a cliff with no water beside it stays a cliff, got %s" % [dry])
 	return true
 
 func _ground_item(terrain, server_log: ServerLog) -> Dictionary:

@@ -180,8 +180,23 @@ static func water_cells(map: Dictionary) -> Array[Vector2i]:
 	for y: int in rows.size():
 		var row: String = rows[y]
 		for x in row.length():
-			if row[x] == "~": cells.append(Vector2i(x, y))
+			if row[x] == "~" or (row[x] == "#" and _off_shore(rows, x, y)): cells.append(Vector2i(x, y))
 	return cells
+
+# Drawn as sea, a cliff that shares no edge with land stops standing as a slab in flat water; both are impassable.
+# shortcut: a solid cliff island three or more cells thick keeps its core as a slab; none on the shipped maps.
+static func _off_shore(rows: Array, x: int, y: int) -> bool:
+	var wet: bool = false
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var cell: String = _cell_at(rows, x + dx, y + dy)
+			if cell == "." and (dx == 0 or dy == 0): return false
+			wet = wet or cell == "~"
+	return wet
+
+static func _cell_at(rows: Array, x: int, y: int) -> String:
+	if y < 0 or y >= rows.size() or x < 0 or x >= (rows[y] as String).length(): return ""
+	return (rows[y] as String)[x]
 
 func _failed_start() -> Note:
 	_current.tick = _sim.tick()
