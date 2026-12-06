@@ -1974,3 +1974,58 @@ Decisions for the day run that built six lanes on one integration branch, `day-2
 - **One gate for the day:** one integration branch, the owner's matches cover all lanes, one hardening pass; each lane still lands on `main` as its own squash commit with its own tip tag, and a lane that is not green parks without blocking the rest (user, 2026-12-05).
 - **Per-lane review:** through the CI review workflow (`ai-review.yml`) (user, 2026-12-05). As run, the workflow failed in its squash step after a dispatch checkout that leaves no `origin/main` ref, so every lane got an in-session Opus review instead ([F84](../STATUS.md#findings-list)).
 - **Team colours offline:** in an offline match of more than two players, hue families: you blue, each ally its own cool hue, each enemy its own warm hue; the minimap's shapes are the cue beside colour. A plain self/ally/enemy switch with editable colours is not built now; it rides on the Later item Play it your way (user, 2026-12-05).
+
+## Visual polish workshop (user, 2026-12-05)
+
+After day-run match 1 (Breakwater) the owner took the minimap, placement, selection, order and power-loss complaints to a design workshop (WP1 to WP8; the handoff, screenshots, the check of each WP against Wargrid and the owner's words are in the private notes, `day-2026-12-05/workshop/`). Wargrid names: WP1 to WP3 minimap and power, WP4 placement, WP5 selection, WP6 orders, WP7 "Overlord" is the Twin-Gun (`china_heavy_tank`), WP8 the Play menu. The packages cut from it are P31 to P38 in the [day lane](../packages.md#day-lane); this section holds the owner's answers, not the build detail.
+
+**Process and order**
+- **Queue:** workshop packages come next in the day lane, before P30 and artillery. P30's first step (the headless bot-lab check of the 7450 netplay loss) may run on the lab VM or as a night backup meanwhile; artillery follows its round (user, 2026-12-05).
+- **Day run:** merges as built after match 2 and the gate; the workshop packages follow as their own branches. P2.3a3's match-1 verdict is "change" for selection, move and placement marks (user, 2026-12-05).
+- **Gate:** Wargrid's flow, not the workshop's blocking stop per package: slice, owner match, then an advisory War Room round on in-engine captures; a blocking round first only where the look is the question (mark colours, Twin-Gun body) (user, 2026-12-05).
+- **Night run of 2026-12-05:** WP5 selection brackets first slice, branched from the day-2026-12-05 tip. Backups: mark-colours capture round prep, Twin-Gun round prep, the P30 bot-lab check on the lab VM (user, 2026-12-05).
+- **Day run stage F advisory round:** drops the minimap diamond/square, lobby wording and reticle/dash steps; keeps water and shore, team colours and the F30 listening step (user, 2026-12-05).
+
+**Selection (WP5, P31)**
+- **Hover:** a faint copy of the selection bracket (about 45 %); the drag preview is the same. This gives up "told apart by shape" (2026-11-15) at this one spot (user, 2026-12-05).
+- **Selected building:** brackets behind the body, on the ground, the building hides the far corner. This closes the open P2.3a3 question "outline above or under": under (user, 2026-12-05).
+- **Owner match (user, 2026-12-06):** "much better"; infantry keep the closed diamond at the default zoom (the owner looked at a minimum-mark-size capture and kept today's look).
+
+**Colour system**
+- **Mark colours:** workshop turquoise, coral and amber against the art bible's white with no red are decided on in-game captures in a blocking War Room round (`mark-colours`), on sand and grey ground with red, orange and green units in frame. It blocks P36 (placement colours) and P35 (orders) (user, 2026-12-05).
+
+**Minimap (WP1 to WP3, P33 and P34)**
+- **Projection:** one version for everyone, no setting (the owner rejected the workshop's toggle). The research and the reviewers favour B; the owner compares four variants side by side in the in-game lab first: B plain, B dressed, C plain, C dressed ("dressed" = tips or edges reach the slot edge, leftover corners in the off-map tone with a frame line), picks one and it ships. The lab build is presentation only (minimap, `map_preview.gd` and fog transform together; corner clicks clamp to the map edge) (user, 2026-12-05).
+- **Markers:** shape = owner (square own, disc ally, diamond enemy, as 2026-12-05), size = class (infantry small, vehicles larger, buildings by footprint); no fat discs (user, 2026-12-05).
+- **Reduced motion:** one Settings row for all transitions, added with whichever of radar (P34) or orders (P35) lands second (user, 2026-12-05).
+- **Sounds:** radar down and up cues plus a placement tick replacing the generic click, picked in one listening round; no extra synth per order, the unit voice stays the one acknowledgement (user, 2026-12-05).
+
+**Placement (WP4, P32 and P36)**
+- **Per cell:** only blocked cells get the strong mark; open cells of a refused footprint stay muted; fog, path and prerequisite causes still mark the whole footprint. The simulation's placement preview returns its blocked cells (query only, the same check the order uses; Opus review). Thin footprint outline, no grid beyond the footprint (no engine in the sweep draws one). This reverses the 2026-11-19 whole-footprint X for terrain and object blocks (user, 2026-12-05).
+- **Reason:** on the HUD refusal line while hovering, in player words, before any click. Credits never colour the ghost (user, 2026-12-05).
+
+**Orders (WP6, P35)**
+- **Move:** converging brackets (about 150 ms close, hold, fade, about 400 ms in all); the closing ring is the fallback if captures read the brackets as "selected there" (user, 2026-12-05).
+- **Destination:** one quiet deduplicated mark per destination while the units are selected, gone on deselect, arrival or a new order. The refused-order X lands with P2.3a2, which owns the refusal answer path (user, 2026-12-05).
+- **Waypoint and queue marks** belong to the planned queued-orders work (STATUS "Controls from a friend's playtest") (user, 2026-12-05).
+
+**Twin-Gun (WP7, P37)**
+- **Order:** the Twin-Gun pilot first, as a small package; its result re-checks P2.4's tank picks before P2.4 redraws the Battle and Rotary Gun Tanks, since the complaint covered all China tanks (user, 2026-12-05).
+- **Round:** a blocking `twin-gun-weight` round shows both a mass within today's 3.35 units and a taller heavy, against today. The same round tests a lighter lit side for all owned units (contrast bar re-measured) and vehicle shadows that scale with the hull (infantry keep 6 px); picked, this reverses "shadow size unchanged" (2026-11-15) (user, 2026-12-05).
+- **Art direction:** the workshop's text enters beside the art bible as "proposed" (FRC reworded to scrap and salvage); lines are promoted as each package passes (user, 2026-12-05).
+
+**Play menu (WP8, P38; after ally-bots is on `main`)**
+- **Bot rows:** a row menu with "Move to other team" and "Remove bot" (reverses the 2026-11-26 one-click X) (user, 2026-12-05).
+- **Numbers:** start numbers; a row shows the number of the start it holds, empty until picked (user, 2026-12-05).
+- **Start picking:** both ways (select a row, then a start; with no row selected a click places you, then each bot) (user, 2026-12-05).
+- **Predicted starts:** not now; 2026-11-27 stands (user, 2026-12-05).
+
+**Agent defaults, reversible on the owner's word (not owner decisions)**
+- Workshop tokens map onto existing Tokens (cyan to `sel`, amber to `amber`, coral to `warn`); turquoise is the only new hue and lands only if `mark-colours` adopts it. Low power keeps `warn`, not amber.
+- Selected and focused controls look different (selected = fill plus underline, focus = a separate ring).
+- WP8 team panels use a neutral accent (label plus grey bar), never the relation hue families.
+- No radar "back online" brackets (a fourth bracket meaning); the cyan sweep and a rising cue confirm.
+- Blocked-cell marks draw above the placement ghost; placement corner accents are shorter than selection brackets.
+- No UI-scale setting; captures at 1280x720, 1280x800, 1920x1080, a wide size and Retina; web build and Deck at each package gate.
+- The handoff and screenshots stay private; tracked docs cite them by file name, marked private.
+- Mock-up text ("Bulldozer", "x / 4 slots") is not a pick; Wargrid wording stays.
