@@ -143,6 +143,9 @@ func map_area() -> Rect2:
 func dragging() -> bool:
 	return _dragging
 
+func drop() -> void:
+	_dragging = false
+
 func show_view(view: Dictionary, seat: int, bright: bool) -> void:
 	_view = view
 	_seat = seat
@@ -169,9 +172,9 @@ func _set_reason(cause: String) -> void:
 	queue_redraw()
 
 # A lost Headquarters wins over low power: power alone cannot bring the radar back. FRC has no power, so never low.
-# A seat that is out while its team plays on watches through the team's radar.
+# A seat that is out while its team plays on watches through the team's radar; online setup has no Headquarters yet.
 static func offline_reason(view: Dictionary, seat: int) -> String:
-	if is_out(view, seat): return ""
+	if _status(view) == "setup" or is_out(view, seat): return ""
 	if not has_headquarters(view, seat): return HQ_LOST
 	for row: Dictionary in view.players:
 		if row.id == seat and row.get("power_demand", 0) > row.get("power_supply", 0): return LOW_POWER
@@ -183,11 +186,14 @@ static func has_headquarters(view: Dictionary, seat: int) -> bool:
 	return false
 
 static func is_out(view: Dictionary, seat: int) -> bool:
-	var match_state: Variant = view.get("match")
-	if not match_state is Dictionary or match_state.status != "ongoing": return false
+	if _status(view) != "ongoing": return false
 	for row: Dictionary in view.players:
 		if row.id == seat: return not row.get("alive", true)
 	return false
+
+static func _status(view: Dictionary) -> String:
+	var match_state: Variant = view.get("match")
+	return match_state.status if match_state is Dictionary else ""
 
 static func fogged_ground() -> Color:
 	return Color(GROUND.r * FOG_BRIGHTNESS, GROUND.g * FOG_BRIGHTNESS, GROUND.b * FOG_BRIGHTNESS)

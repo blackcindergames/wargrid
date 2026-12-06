@@ -87,6 +87,8 @@ func update(state: Dictionary) -> Array[Dictionary]:
 		_triggers(state, current, status)
 	if _funds_rejected: _announce("insufficient_funds", _tick)
 	_funds_rejected = false
+	# No caption over the result card.
+	if status in ["won", "draw"]: _caption = {}
 	_was_low_power = _low_power(state)
 	_pending.clear()
 	for id: Variant in _last_shot.keys():

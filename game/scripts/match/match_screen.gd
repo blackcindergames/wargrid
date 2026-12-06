@@ -344,6 +344,7 @@ func _notification(what: int) -> void:
 		NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT:
 			_focused = false
 			mouse_pan.drop()
+			hud.minimap.drop()
 		NOTIFICATION_WM_WINDOW_FOCUS_IN, NOTIFICATION_APPLICATION_FOCUS_IN: _focused = true
 
 func _quit() -> void:
@@ -447,7 +448,9 @@ func _present_if_due() -> bool:
 
 func _process(delta: float) -> void:
 	_show_esc_chip()
-	if menu_open() or input_over(): mouse_pan.drop()
+	if menu_open() or input_over():
+		mouse_pan.drop()
+		hud.minimap.drop()
 	_drop_stale_attack_move()
 	var drained_at: int = Time.get_ticks_usec()
 	if _drain_notes() and _auto_pending: _auto_tick_usec += Time.get_ticks_usec() - drained_at
