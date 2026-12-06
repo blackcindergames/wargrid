@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: audio
+question: How loud should the announcer be?
+why: >-
+  Finding F59: the announcer sat a little high. It is now 3 dB lower; the unit voices are unchanged. Each
+  clip is 12 s of a match (music, gunfire) with a unit reply at 1 s, "Base under attack" at 2.6 s, a unit
+  reply with "Construction complete" over it at 6.4 s, and "Unit ready" at 10 s. Only the announcer's level
+  changes. Clips stay on this machine (licensed music in the mix).
+neutral: Can't tell them apart
+view: side
+options:
+  A:
+    name: 3 dB lower (as built)
+    audio: game/audio/licensed/preview/advisory-announcer-minus3.mp3
+    level: announcer -3 dB
+    notes: The day run's default.
+  B:
+    name: As before
+    audio: game/audio/licensed/preview/advisory-announcer-zero.mp3
+    level: announcer 0 dB
+    notes: The level before the day run.

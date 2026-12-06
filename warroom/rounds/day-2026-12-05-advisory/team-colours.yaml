@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: In a 2v2, should your ally be green (A) or teal (B)?
+look: 'Breakwater 2v2 at 4x, one tank per player: you blue top right, then your ally, then the enemies red and orange.'
+why: >-
+  Your rule stands: you blue, allies cool, enemies warm (user, 2026-12-05); this step only asks about the
+  order of the two ally hues. Built: allies green, then teal; enemies red, orange, yellow. The same colours
+  show on the minimap (allies as discs, enemies as diamonds, lifted where a colour would not read on the dark
+  ground or the water) and on the result panel. Green leads because your blue and teal look alike (finding
+  F60). 1v1 keeps today's colours. A side with more players than its family has hues repeats them 35 %
+  lighter, then 35 % darker (enemies in a 1v5 on Flashpoint); say so in the note if the lighter or darker
+  repeats read badly. Minimap markers over water are not pictured: in the capture they overlapped in one
+  cluster.
+rec: A
+recWhy: >-
+  In a 2v2, B makes your only ally teal, the hue closest to your blue; A keeps that case clear and only
+  the second ally of a 3v3 gets teal.
+neutral: None of these
+pairs:
+- [your blue, '#628ffa', ally green, '#4ad49b', vs]
+- [your blue, '#628ffa', ally teal, '#0e92a7', vs]
+- [ally green, '#4ad49b', ally teal, '#0e92a7', vs]
+- [ally green, '#4ad49b', water A, '#2b5d6f']
+- [ally teal, '#0e92a7', water A, '#2b5d6f']
+- [enemy red, '#d6120c', enemy orange, '#ec8600', vs]
+- [enemy orange, '#ec8600', enemy yellow, '#f8e425', vs]
+- [enemy red, '#d6120c', red 35 % lighter, '#e46561', vs]
+- [orange 35 % lighter, '#f3b059', enemy yellow, '#f8e425', vs]
+options:
+  A:
+    name: Green first (as built)
+    img: docs/images/day-2026-12-05-advisory-round/team-tanks-2v2-x4-A.webp
+    notes: 'A 2v2 ally is green; in a 3v3 the allies are green, then teal.'
+    sees: Breakwater 2v2 tank row at 4x; the extras add aircraft over water, a Flashpoint 3v3, 1v5 and the result panel.
+    extra:
+    - label: Breakwater 2v2, aircraft over water
+      img: docs/images/day-2026-12-05-advisory-round/team-breakwater-water-A.webp
+    - label: Flashpoint 3v3, two tanks per player by seat
+      img: docs/images/day-2026-12-05-advisory-round/team-flashpoint-3v3-A.webp
+    - label: That 3v3 tank row, 3x
+      img: docs/images/day-2026-12-05-advisory-round/team-tanks-3v3-x3-A.webp
+    - label: Minimap of that 3v3, 4x
+      img: docs/images/day-2026-12-05-advisory-round/team-minimap-3v3-x4-A.webp
+    - label: 1v5 on Flashpoint, the lighter shades
+      img: docs/images/day-2026-12-05-advisory-round/team-flashpoint-1v5-A.webp
+    - label: Result panel, 3v3
+      img: docs/images/day-2026-12-05-advisory-round/team-result-3v3-A.webp
+  B:
+    name: Teal first
+    img: docs/images/day-2026-12-05-advisory-round/team-tanks-2v2-x4-B.webp
+    notes: Allies swap places, so a 2v2 ally is teal. Enemies as in A.
+    sees: The same frames with the two ally hues swapped. 1v5 has no allies, so it looks like A's.
+    extra:
+    - label: Breakwater 2v2, aircraft over water (ally teal)
+      img: docs/images/day-2026-12-05-advisory-round/team-breakwater-water-B.webp
+    - label: Flashpoint 3v3, two tanks per player by seat
+      img: docs/images/day-2026-12-05-advisory-round/team-flashpoint-3v3-B.webp
+    - label: That 3v3 tank row, 3x
+      img: docs/images/day-2026-12-05-advisory-round/team-tanks-3v3-x3-B.webp
+    - label: Minimap of that 3v3, 4x
+      img: docs/images/day-2026-12-05-advisory-round/team-minimap-3v3-x4-B.webp
+    - label: Result panel, 3v3
+      img: docs/images/day-2026-12-05-advisory-round/team-result-3v3-B.webp

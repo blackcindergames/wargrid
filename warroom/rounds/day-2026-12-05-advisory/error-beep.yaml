@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: audio
+question: How loud should the "can't do that" beep be?
+why: >-
+  Finding F30: at its old level the refusal beep got lost under the music. Each clip is 12 s of a match:
+  match music, rifles, cannons and hits, and three refused clicks at 3 s, 7 s and 10 s. The beep is
+  raised above its old level; the clips differ only in how far. Judge whether you would notice it without
+  it getting shrill. Clips stay on this machine (licensed music in the mix).
+neutral: Can't tell them apart
+view: side
+options:
+  A:
+    name: +10 dB (as built)
+    audio: game/audio/licensed/preview/advisory-error-beep-plus10.mp3
+    level: beep +10 dB
+    notes: The day run's default.
+  B:
+    name: +6 dB
+    audio: game/audio/licensed/preview/advisory-error-beep-plus6.mp3
+    level: beep +6 dB
+    notes: Quieter; closer to the old level.
+  C:
+    name: +14 dB
+    audio: game/audio/licensed/preview/advisory-error-beep-plus14.mp3
+    level: beep +14 dB
+    notes: Louder still.

@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'Day run 2026-12-05 defaults: water, team colours, sounds'
+advisory: true
+intro: >-
+  Advisory: every answer here is already built on the day run branch. Yes or A keeps it; another letter or a
+  change note goes into a follow-up. Nothing waits on this round, and an unanswered step ships as built (A).
+  Pictures are offscreen captures of the real match screen at 1280 x 720, fog on, default zoom; the
+  crops are enlarged with hard pixel edges (3x or 4x). The sound clips are mixes of game files at the game's
+  own levels (music, effects 6 dB under it, voices), with the licensed music and effects you play with, so they stay on
+  this machine: the web copy of this round has no sound on the two mix steps. Not in this round: lobby wording,
+  reticle and dash sizes.
+steps: [water, team-colours, error-beep, announcer, structure-lost, not-enough-credits]
+controls:
+  fit: true
