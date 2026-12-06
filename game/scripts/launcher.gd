@@ -22,6 +22,7 @@ const PasteShim = preload("res://scripts/presentation/paste_shim.gd")
 const ViewCaps = preload("res://scripts/presentation/view_caps.gd")
 const Palette = preload("res://scripts/presentation/palette.gd")
 const FactionGuide = preload("res://scripts/presentation/faction_guide.gd")
+const ResultPanel = preload("res://scripts/match/result_panel.gd")
 const OFFLINE_SCENE: String = "res://scenes/skirmish.tscn"
 const HEADLESS_FLAGS: Array[String] = ["--netclient", "--relay", "--replay-log", "--probe-relay"]
 const DashedPanel = preload("res://scripts/presentation/dashed_panel.gd")
@@ -534,7 +535,7 @@ func _lobby_entries() -> Array[Dictionary]:
 		else: friend.merge({"title": "Open", "meta": "Waiting for your friend…" if not _code.is_empty() else "Your friend joins with the code", "open": true})
 		entries.append(friend)
 	for i in lobby_bots.size():
-		entries.append({"name": "Bot%d" % (i + 1), "title": "Bot %d" % (i + 1), "meta": "Computer player", "player": (3 if host else 2) + i, "team": _bot_teams()[i], "bot": i})
+		entries.append({"name": "Bot%d" % (i + 1), "title": ResultPanel.bot_name(i + 1, lobby_bots[i]), "meta": "Computer player", "player": (3 if host else 2) + i, "team": _bot_teams()[i], "bot": i})
 	return entries
 
 func _guest_entries() -> Array[Dictionary]:
@@ -545,7 +546,8 @@ func _guest_entries() -> Array[Dictionary]:
 	entries.append({"name": "Host", "title": "Host", "meta": "Sets up the match", "player": 1, "team": teams[0], "text": PICKS_AT_START if host_pick.is_empty() else _faction_name(host_pick)})
 	entries.append({"name": "You", "title": "You", "meta": "", "player": _seat, "team": teams[1], "own": true})
 	for i in bots.size():
-		entries.append({"name": "Bot%d" % (i + 1), "title": "Bot %d" % (i + 1), "meta": "Computer player", "player": int(bots[i].player), "team": teams[2 + i], "text": _faction_name(RANDOM if bots[i].get("random", false) else bots[i].faction)})
+		var faction: String = RANDOM if bots[i].get("random", false) else bots[i].faction
+		entries.append({"name": "Bot%d" % (i + 1), "title": ResultPanel.bot_name(i + 1, faction), "meta": "Computer player", "player": int(bots[i].player), "team": teams[2 + i], "text": _faction_name(faction)})
 	return entries
 
 func _make_row(entry: Dictionary) -> PanelContainer:
@@ -621,6 +623,7 @@ func _bot_selector(index: int) -> OptionButton:
 	selector.item_selected.connect(func(item: int) -> void:
 		if _asked: return
 		lobby_bots[index] = selector.get_item_metadata(item)
+		(selector.get_parent().get_node("Who/Name") as Label).text = ResultPanel.bot_name(index + 1, lobby_bots[index])
 		_dirty = true
 		_play_error = false
 		_refresh_footer(false)

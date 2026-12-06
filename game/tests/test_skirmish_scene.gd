@@ -547,7 +547,7 @@ func test_result_stats_from_sim(runner) -> bool:
 		runner.check(row[1].horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT, "R7 row %d numbers are right-aligned" % i)
 	var mine: Label = cells[4]
 	var theirs: Label = cells[8]
-	runner.check(mine.text.begins_with("P1 ") and mine.text.ends_with(" (you)") and theirs.text.begins_with("P2 ") and not theirs.text.contains("(you)"), "R7 only the local row says (you), got '%s' and '%s'" % [mine.text, theirs.text])
+	runner.check(mine.text.begins_with("P1 ") and mine.text.ends_with(" (you)") and theirs.text.begins_with("Bot 1 · ") and not theirs.text.contains("(you)"), "R7 only the local row says (you), got '%s' and '%s'" % [mine.text, theirs.text])
 	runner.check(mine.get_theme_font("font") != theirs.get_theme_font("font") and cells[5].get_theme_font("font") != cells[9].get_theme_font("font"), "R7 the local row is in the bold font, all four cells")
 	runner.check(ResultPanel.length_text(0, 30) == "Match length 0:00" and ResultPanel.length_text(29, 30) == "Match length 0:00" and ResultPanel.length_text(22620, 30) == "Match length 12:34" and ResultPanel.length_text(108000, 30) == "Match length 60:00", "R7 the length rounds down to whole seconds")
 	main.free()
@@ -2598,7 +2598,7 @@ func test_offline_bot_row_marked(runner) -> bool:
 	BaseScene.tick(main)
 	var cells: Array = main.get_node(TABLE).get_children()
 	runner.check(cells.size() == 12, "T26 offline keeps one row per player and no group rows, got %d cells" % cells.size())
-	if cells.size() == 12: runner.check(cells[4].text.begins_with("P1 ") and cells[4].text.ends_with(" (you)") and cells[8].text.begins_with("P2 ") and cells[8].text.ends_with(" (bot)"), "T26 the offline bot row is marked, got '%s' and '%s'" % [cells[4].text, cells[8].text])
+	if cells.size() == 12: runner.check(cells[4].text.begins_with("P1 ") and cells[4].text.ends_with(" (you)") and cells[8].text.begins_with("Bot 1 · "), "T26 the offline bot row is marked, got '%s' and '%s'" % [cells[4].text, cells[8].text])
 	main.free()
 	return true
 

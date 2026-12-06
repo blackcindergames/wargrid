@@ -83,7 +83,7 @@ func test_rows_grouped_with_ally_mark(runner) -> bool:
 	var main = await _scene(runner, TWO_V_TWO, [1, 1, 2, 2] as Array[int])
 	BaseScene.tick(main)
 	_defeat(main, [3, 4])
-	var want: Array = ["", "Your team", "P1 USA (you)", "P2 China (ally bot)", "Enemy bots", "P3 FRC (bot)", "P4 USA (bot)"]
+	var want: Array = ["", "Your team", "P1 USA (you)", "Bot 1 · China (ally)", "Enemy bots", "Bot 2 · FRC", "Bot 3 · USA"]
 	runner.check(main.get_node("HUD/ResultPanel/Center/Card/Box/Outcome").text == "Victory" and _cells(main) == want, "AY8 grouped rows, you first, the ally bot marked, got %s" % [_cells(main)])
 	var colours: Array = main._result_rows(main.shown_state).filter(func(row: Dictionary) -> bool: return row.has("colour")).map(func(row: Dictionary) -> Color: return row.colour)
 	runner.check(colours == [1, 2, 3, 4].map(func(owner: int) -> Color: return View.owner_color(owner)), "AY8 every row carries its owner colour, got %s" % [colours])
@@ -91,7 +91,7 @@ func test_rows_grouped_with_ally_mark(runner) -> bool:
 	main = await _scene(runner, {1: "usa", 2: "china", 3: "frc"}, [1, 2, 2] as Array[int])
 	BaseScene.tick(main)
 	_defeat(main, [2, 3])
-	runner.check(_cells(main) == ["", "P1 USA (you)", "P2 China (bot)", "P3 FRC (bot)"], "AY8 without an ally the table keeps one row per player, got %s" % [_cells(main)])
+	runner.check(_cells(main) == ["", "P1 USA (you)", "Bot 1 · China", "Bot 2 · FRC"], "AY8 without an ally the table keeps one row per player, got %s" % [_cells(main)])
 	main.free()
 	_restore(before)
 	return true
@@ -123,10 +123,10 @@ func test_start_line_in_the_match(runner) -> bool:
 	var before: Array = _statics()
 	var main = await _scene(runner, TWO_V_TWO, [1, 1, 2, 2] as Array[int])
 	BaseScene.tick(main)
-	runner.check(BaseScene.hud_text(main).contains("You and P2 China vs 2 bots (FRC, USA)"), "AY10 the start line shows in the match, got %s" % BaseScene.hud_text(main))
+	runner.check(BaseScene.hud_text(main).contains("You and Bot 1 (China) vs Bot 2 (FRC), Bot 3 (USA)"), "AY10 the start line shows in the match, got %s" % BaseScene.hud_text(main))
 	main._restart()
 	BaseScene.tick(main)
-	runner.check(BaseScene.hud_text(main).contains("You and P2 China vs 2 bots (FRC, USA)"), "AY10 Play again shows it again")
+	runner.check(BaseScene.hud_text(main).contains("You and Bot 1 (China) vs Bot 2 (FRC), Bot 3 (USA)"), "AY10 Play again shows it again")
 	main.free()
 	_restore(before)
 	return true
@@ -171,7 +171,7 @@ func test_team_lines_and_panel_fit(runner) -> bool:
 		var main = await _scene(runner, china, [1, 1, 1, 2, 2, 2] as Array[int], "ashfall", port)
 		BaseScene.tick(main)
 		await runner.process_frame
-		_notice_fits(runner, main, "You, P2 China and P3 China vs 3 bots (China, China, China)", "start at %s" % size)
+		_notice_fits(runner, main, "You, Bot 1 (China) and Bot 2 (China) vs Bot 3 (China), Bot 4 (China), Bot 5 (China)", "start at %s" % size)
 		_defeat(main, [1])
 		await runner.process_frame
 		_notice_fits(runner, main, OfflineDriver.OUT_LINE_ALLIES, "out at %s" % size)
@@ -183,6 +183,12 @@ func test_team_lines_and_panel_fit(runner) -> bool:
 		for part: String in ["Outcome", "Length", "Table", "Buttons"]:
 			runner.check(card.grow(-16.0).encloses(main.get_node("HUD/ResultPanel/Center/Card/Box/" + part).get_global_rect()), "AY14 %s inside the card at %s" % [part, size])
 		runner.check(not main.get_node(TABLE).get_global_rect().intersects(main.get_node("HUD/ResultPanel/Center/Card/Box/Buttons").get_global_rect()), "AY14 buttons clear of the table at %s" % size)
+		main.free()
+		var seven: Dictionary = {1: "frc", 2: "frc", 3: "frc", 4: "frc", 5: "frc", 6: "frc", 7: "frc", 8: "frc"}
+		main = await _scene(runner, seven, [1, 2, 2, 2, 2, 2, 2, 2] as Array[int], "ashfall", port)
+		BaseScene.tick(main)
+		await runner.process_frame
+		_notice_fits(runner, main, "You vs " + ", ".join(PackedStringArray(range(1, 8).map(func(n: int) -> String: return "Bot %d (FRC)" % n))), "1v7 start at %s" % size)
 		port.queue_free()
 	_restore(before)
 	return true

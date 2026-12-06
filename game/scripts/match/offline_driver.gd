@@ -7,7 +7,6 @@ const SimPump = preload("res://scripts/match/sim_pump.gd")
 const SimSettings = preload("res://scripts/presentation/sim_settings.gd")
 const MatchSettings = preload("res://scripts/match_settings.gd")
 const ResultPanel = preload("res://scripts/match/result_panel.gd")
-const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const FREEZE_NOTICE := "Match stopped"
 const START_LINE_TICKS: int = 150
 const OUT_LINE := "You are out. Your ally plays on: watch, or leave from the menu (Esc)."
@@ -223,12 +222,13 @@ func notice() -> String:
 
 func start_line(players: Array) -> String:
 	var mates := PackedStringArray()
-	var tags := PackedStringArray()
+	var enemies := PackedStringArray()
 	for row: Dictionary in players:
 		if row.id == _player: continue
-		if allies().has(row.id): mates.append(ResultPanel.player_name(row.id, row.get("faction", "")))
-		else: tags.append(Registry.faction(row.get("faction", "")).get("short_name", "?"))
-	return "%s vs %d %s (%s)" % [_side(mates), tags.size(), "bot" if tags.size() == 1 else "bots", ", ".join(tags)]
+		var name: String = ResultPanel.bot_name(bots.find(row.id) + 1, row.get("faction", ""))
+		if allies().has(row.id): mates.append(name)
+		else: enemies.append(name)
+	return "%s vs %s" % [_side(mates), ", ".join(enemies)]
 
 static func _side(mates: PackedStringArray) -> String:
 	if mates.is_empty(): return "You"

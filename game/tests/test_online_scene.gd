@@ -2610,7 +2610,7 @@ func test_right_click_teammate_moves(runner) -> bool:
 const HOST_LEFT: String = "The host left. The match is over."
 const OUT_LINE: String = "You are out. Your teammate plays on: watch, or leave from the menu (Esc)."
 const HOST_OUT_LINE: String = "You are out. Keep this window open: it runs the bots for your teammate."
-const START_LINE: String = "You and P1 USA vs 2 bots (China, FRC)"
+const START_LINE: String = "You and P1 USA vs Bot 1 (China), Bot 2 (FRC)"
 const STALL_LINE: String = "Waiting for your teammate…"
 
 func _outcome(main) -> String:
@@ -2719,7 +2719,7 @@ func test_rows_mark_bot_and_teammate_grouped(runner) -> bool:
 	_run(main, 8)
 	_defeat_bots(main)
 	_run(main, 2)
-	var want: Array = ["", "Your team", "P2 USA (you)", "P1 USA (teammate)", "Enemy bots", "P3 China (bot)", "P4 FRC (bot)"]
+	var want: Array = ["", "Your team", "P2 USA (you)", "P1 USA (teammate)", "Enemy bots", "Bot 1 · China", "Bot 2 · FRC"]
 	runner.check(_outcome(main) == "Victory" and _first_cells(main) == want, "T26 grouped rows, you first, marks on teammate and bots, got '%s' %s" % [_outcome(main), _first_cells(main)])
 	var cells: Array = main.get_node("HUD/ResultPanel/Center/Card/Box/Table").get_children()
 	runner.check(cells.size() == 28 and [5, 6, 7, 17, 18, 19].all(func(at: int) -> bool: return cells[at].text.is_empty()), "T26 a group row holds only its title, got %d cells" % cells.size())
