@@ -11,12 +11,13 @@ const Minimap = preload("res://scripts/presentation/minimap.gd")
 const Palette = preload("res://scripts/presentation/palette.gd")
 const ViewRows = preload("res://scripts/simulation/view_rows.gd")
 const Iso = preload("res://scripts/presentation/isometric.gd")
+const MapProjection = preload("res://scripts/presentation/map_projection.gd")
 const AllyTests = preload("res://tests/test_ally_bots.gd")
 const PATH: String = "HUD/Hud/Minimap"
 const RIFLE: String = "usa_rifle_infantry"
 
 func cases() -> Array[Callable]:
-	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons, test_water_on_the_ground, test_family_colours_read_on_the_ground, test_ally_bot_offline_on_breakwater, test_fogged_ground_keeps_the_map, test_out_seat_follows_the_team, test_lost_release_ends_the_drag, test_dots_redraw_every_sixth_tick, test_overlay_redraws_every_frame, test_reset_redraws_the_next_view, test_lift_follows_the_map_water]
+	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons, test_water_on_the_ground, test_family_colours_read_on_the_ground, test_ally_bot_offline_on_breakwater, test_fogged_ground_keeps_the_map, test_out_seat_follows_the_team, test_lost_release_ends_the_drag, test_dots_redraw_every_sixth_tick, test_overlay_redraws_every_frame, test_reset_redraws_the_next_view, test_lift_follows_the_map_water, test_projections]
 
 func _match(runner, size: Array = BaseScene.HUD_SIZES[0]) -> Array:
 	var overlays = OverlayTests.new()
@@ -617,3 +618,99 @@ func test_reset_redraws_the_next_view(runner) -> bool:
 	runner.check(Array(minimap.drawn_ids) == [31, 30] and minimap.dot_draws == dots + 1, "MM18 after a reset the next view's dots draw at once, got %s after %d redraws" % [minimap.drawn_ids, minimap.dot_draws - dots])
 	minimap.free()
 	return true
+
+const PROJECTION_SIZES: Array[Vector2i] = [Vector2i(40, 40), Vector2i(81, 108), Vector2i(140, 141), Vector2i(194, 187)]
+const PROJECTION_AXES: Array = [[Vector2(2, 1), Vector2(-2, 1)], [Vector2(1, 1), Vector2(-1, 1)], [Vector2(1, 0), Vector2(0, 1)]]
+
+static func _projection_label(shape: int, dressed: bool, size: Vector2i) -> String:
+	return "%s%s %s" % ["ABC"[shape], " dressed" if dressed else "", size]
+
+static func _close(a: Vector2, b: Vector2) -> bool:
+	return a.distance_to(b) < 1e-3
+
+static func _nearest_on_outline(point: Vector2, outline: PackedVector2Array) -> Vector2:
+	var best: Vector2 = outline[0]
+	for i in outline.size():
+		var on: Vector2 = Geometry2D.get_closest_point_to_segment(point, outline[i], outline[(i + 1) % outline.size()])
+		if point.distance_to(on) < point.distance_to(best): best = on
+	return best
+
+func test_projections(runner) -> bool:
+	var minimap: Minimap = _standalone(runner)
+	var slot := Rect2(0, 0, Minimap.SLOT, Minimap.SLOT)
+	for shape: int in [MapProjection.A, MapProjection.B, MapProjection.C]:
+		for dressed: bool in [false, true]:
+			minimap.set_projection(shape, dressed)
+			for size: Vector2i in PROJECTION_SIZES:
+				minimap.set_map(size)
+				var label: String = _projection_label(shape, dressed, size)
+				_projection_shape(runner, minimap, shape, dressed, size, label)
+				_projection_round_trip(runner, minimap, size, label)
+				_projection_corner_clicks(runner, minimap, shape, size, slot, label)
+				_projection_camera_box(runner, minimap, shape, dressed, size, label)
+				var fog: Node2D = minimap.get_node("Fog")
+				for world: Vector2 in [Vector2.ZERO, Vector2(size), Vector2(size) * Vector2(0.7, 0.2)]:
+					runner.check(_close(fog.transform * Iso.world_to_plane(world), minimap.map_point(world)), "MP2 %s: the fog covers the ground at %s" % [label, world])
+				for corner: Vector2 in MapProjection.corners(Rect2(Vector2.ZERO, Vector2(size))):
+					var at: Vector2 = minimap.keep_inside(minimap.map_point(corner), Minimap.FLASH_REACH)
+					runner.check(slot.encloses(Rect2(at - Vector2.ONE * Minimap.FLASH_REACH, Vector2.ONE * Minimap.FLASH_REACH * 2.0)), "MP5 %s: a flash at the tip %s stays inside the slot, got %s" % [label, corner, at])
+				var middle: Vector2 = minimap.map_point(Vector2(size) / 2.0)
+				runner.check(minimap.keep_inside(middle, Minimap.FLASH_REACH) == middle, "MP5 %s: a mark inside the map is not moved" % label)
+	minimap.set_projection(MapProjection.DEFAULT, MapProjection.DRESSED)
+	minimap.set_map(Vector2i(40, 40))
+	runner.check(minimap.map_area() == Rect2(8, 8, 152, 152), "MP1 the default keeps today's 152 area")
+	minimap.free()
+	return true
+
+func _projection_shape(runner, minimap: Minimap, shape: int, dressed: bool, size: Vector2i, label: String) -> void:
+	var area: Rect2 = minimap.map_area()
+	var wanted := Rect2(0, 0, Minimap.SLOT, Minimap.SLOT) if dressed else Rect2(Minimap.PAD, Minimap.PAD, Minimap.SLOT - 2.0 * Minimap.PAD, Minimap.SLOT - 2.0 * Minimap.PAD)
+	runner.check(area == wanted, "MP1 %s: the map area is %s, got %s" % [label, wanted, area])
+	var outline := PackedVector2Array()
+	for corner: Vector2 in MapProjection.corners(Rect2(Vector2.ZERO, Vector2(size))): outline.append(minimap.map_point(corner))
+	var bounds := Rect2(outline[0], Vector2.ZERO)
+	for at: Vector2 in outline: bounds = bounds.expand(at)
+	var fills: bool = absf(bounds.size.x - area.size.x) < 1e-3 or absf(bounds.size.y - area.size.y) < 1e-3
+	runner.check(fills and area.grow(1e-3).encloses(bounds) and _close(bounds.get_center(), area.get_center()), "MP1 %s: the map fills its area and is centred, got %s in %s" % [label, bounds, area])
+	var x_axis: Vector2 = minimap.map_point(Vector2(1, 0)) - minimap.map_point(Vector2.ZERO)
+	var y_axis: Vector2 = minimap.map_point(Vector2(0, 1)) - minimap.map_point(Vector2.ZERO)
+	var axes: Array = PROJECTION_AXES[shape]
+	runner.check(x_axis.normalized().distance_to(axes[0].normalized()) < 1e-4 and y_axis.normalized().distance_to(axes[1].normalized()) < 1e-4, "MP1 %s: the cell axes run along %s, got %s and %s" % [label, axes, x_axis, y_axis])
+	if shape != MapProjection.A: runner.check(absf(x_axis.length() - y_axis.length()) < 1e-4, "MP1 %s: one cell is as long on both axes" % label)
+	if shape != MapProjection.C:
+		var up: Vector2 = minimap.map_point(Vector2(size) / 2.0 + Iso.plane_to_world(Vector2(0, -32))) - minimap.map_point(Vector2(size) / 2.0)
+		runner.check(absf(up.x) < 1e-4 and up.y < 0.0, "MP1 %s: up on the screen is up on the minimap, got %s" % [label, up])
+
+func _projection_round_trip(runner, minimap: Minimap, size: Vector2i, label: String) -> void:
+	for world: Vector2 in [Vector2.ZERO, Vector2(size), Vector2(size.x, 0), Vector2(0, size.y), Vector2(size) * 0.3, Vector2(size) * Vector2(0.9, 0.1)]:
+		var point: Vector2 = minimap.map_point(world)
+		runner.check(_close(minimap.world_at(point), world) and minimap.map_area().grow(0.01).has_point(point), "MP3 %s: %s maps into the area and back, got %s via %s" % [label, world, minimap.world_at(point), point])
+
+func _projection_corner_clicks(runner, minimap: Minimap, shape: int, size: Vector2i, slot: Rect2, label: String) -> void:
+	var outline := PackedVector2Array()
+	for corner: Vector2 in MapProjection.corners(Rect2(Vector2.ZERO, Vector2(size))): outline.append(minimap.map_point(corner))
+	for click: Vector2 in MapProjection.corners(slot) + MapProjection.corners(minimap.map_area()):
+		var world: Vector2 = minimap.world_at(click)
+		var on_edge: bool = minf(minf(world.x, world.y), minf(size.x - world.x, size.y - world.y)) < 1e-3
+		runner.check(Rect2(Vector2.ZERO, Vector2(size)).grow(1e-3).has_point(world) and (on_edge or Geometry2D.is_point_in_polygon(click, outline)), "MP4 %s: a click at %s lands on the map, got %s" % [label, click, world])
+		if shape == MapProjection.A: continue
+		var nearest: Vector2 = click if Geometry2D.is_point_in_polygon(click, outline) else _nearest_on_outline(click, outline)
+		runner.check(_close(minimap.map_point(world), nearest), "MP4 %s: a click at %s goes to the nearest map edge %s, got %s" % [label, click, nearest, minimap.map_point(world)])
+
+func _projection_camera_box(runner, minimap: Minimap, shape: int, dressed: bool, size: Vector2i, label: String) -> void:
+	var plane := Rect2(Iso.world_to_plane(Vector2(size) / 2.0) - Vector2(320, 180), Vector2(640, 360))
+	minimap.show_camera(plane)
+	var corners: PackedVector2Array = minimap.camera_corners()
+	var wanted: PackedVector2Array = []
+	for at: Vector2 in MapProjection.corners(plane): wanted.append(minimap.map_point(Iso.plane_to_world(at)))
+	runner.check(corners.size() == 4 and range(4).all(func(i: int) -> bool: return _close(corners[i], wanted[i])), "MP6 %s: the camera box has the screen's four corners, got %s, wanted %s" % [label, corners, wanted])
+	var top: Vector2 = wanted[1] - wanted[0]
+	var bounds := Rect2(wanted[0], Vector2.ZERO)
+	for at: Vector2 in wanted: bounds = bounds.expand(at)
+	runner.check(minimap.camera_rect().position.distance_to(bounds.position) < 1e-3 and minimap.camera_rect().size.distance_to(bounds.size) < 1e-3, "MP6 %s: the camera rect bounds the box" % label)
+	if shape == MapProjection.C: runner.check(absf(top.x) > 1.0 and absf(top.y) > 1.0, "MP6 %s: the camera box turns with the cells, top edge %s" % [label, top])
+	else: runner.check(absf(top.y) < 1e-3, "MP6 %s: the camera box stays level, top edge %s" % [label, top])
+	minimap.set_projection(MapProjection.C if shape != MapProjection.C else MapProjection.A, false)
+	var moved: Vector2 = minimap.map_point(Iso.plane_to_world(plane.position))
+	runner.check(_close(minimap.camera_corners()[0], moved), "MP6 %s: a projection switch moves the camera box with it" % label)
+	minimap.set_projection(shape, dressed)

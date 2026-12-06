@@ -6,6 +6,9 @@ const Palette = preload("res://scripts/presentation/palette.gd")
 const FogLayer = preload("res://scripts/presentation/fog_layer.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Cues = preload("res://scripts/presentation/sound_cues.gd")
+const Iso = preload("res://scripts/presentation/isometric.gd")
+const MapProjection = preload("res://scripts/presentation/map_projection.gd")
+const PLANE_TO_WORLD := Transform2D(Vector2(1.0 / 64.0, -1.0 / 64.0), Vector2(1.0 / 32.0, 1.0 / 32.0), Vector2.ZERO)
 
 const SLOT: float = 168.0
 const PAD: float = 8.0
@@ -31,6 +34,8 @@ const MIN_CONTRAST: float = 3.0
 const FLASH_TICKS: int = 300
 const BUCKET_CELLS: int = 10
 const FLASH_MSEC: int = 3000
+# The flash ring's largest radius plus half its line, so a flash at a tip stays inside the slot.
+const FLASH_REACH: float = 11.0
 # Ticks between dot redraws: Zero Hour's 5 Hz at 30 ticks per second (W3DRadar.cpp:64, :1397 @ 0a05454).
 const DOT_EVERY: int = 6
 const OWN: int = 0
@@ -43,6 +48,8 @@ var overlay_draws: int = 0
 var drawn_ids := PackedInt32Array()
 var reason: String = ""
 var flashes: Array[Dictionary] = []
+var projection: int = MapProjection.DEFAULT
+var dressed: bool = MapProjection.DRESSED
 var _map_size := Vector2i.ZERO
 var _to_map := Transform2D.IDENTITY
 var _ground: ImageTexture
@@ -56,7 +63,8 @@ var _seat: int = 1
 var _bright: bool = false
 var _dot_tick: int = -DOT_EVERY
 var _shown_tick: int = -1
-var _camera := Rect2()
+var _plane := Rect2()
+var _camera := PackedVector2Array()
 var _flashed: Dictionary = {}
 var _dragging: bool = false
 var _colours: Dictionary = {}
@@ -110,16 +118,23 @@ func _build_offline() -> void:
 # cells: the map's rows as in the map file; empty draws every cell as open ground.
 func set_map(cells_size: Vector2i, cells: Array = []) -> void:
 	_map_size = cells_size
-	var span: float = float(cells_size.x + cells_size.y)
-	var scale_by: float = (SLOT - 2.0 * PAD) / span
-	var top: float = PAD + (SLOT - 2.0 * PAD - span / 2.0 * scale_by) / 2.0
-	_to_map = Transform2D(Vector2(1.0, 0.5) * scale_by, Vector2(-1.0, 0.5) * scale_by, Vector2(PAD + cells_size.y * scale_by, top))
-	# The fog layer draws in the world's plane, 32 px per cell along each half-diagonal.
-	_fog.position = _to_map.origin
-	_fog.scale = Vector2.ONE * scale_by / 32.0
+	_fit()
 	_ground = ImageTexture.create_from_image(ground_image(cells_size, cells))
 	_water = cells.any(func(row: String) -> bool: return row.contains("~"))
 	queue_redraw()
+
+func set_projection(shape: int, dressed_map: bool) -> void:
+	projection = shape
+	dressed = dressed_map
+	if _map_size != Vector2i.ZERO: _fit()
+	queue_redraw()
+	_dots.queue_redraw()
+
+func _fit() -> void:
+	_to_map = MapProjection.fit(Vector2(_map_size), map_area(), projection)
+	# The fog layer draws in the world view's plane.
+	_fog.transform = _to_map * PLANE_TO_WORLD
+	if _plane.has_area(): show_camera(_plane)
 
 static func ground_image(cells_size: Vector2i, cells: Array) -> Image:
 	var bytes := PackedByteArray()
@@ -146,11 +161,17 @@ func ground_texture() -> ImageTexture:
 func map_point(world: Vector2) -> Vector2:
 	return _to_map * world
 
+# A click beside the map lands on its nearest edge.
 func world_at(point: Vector2) -> Vector2:
-	return _to_map.affine_inverse() * point
+	return (_to_map.affine_inverse() * point).clamp(Vector2.ZERO, Vector2(_map_size))
 
 func map_area() -> Rect2:
+	if dressed: return Rect2(0, 0, SLOT, SLOT)
 	return Rect2(PAD, PAD, SLOT - 2.0 * PAD, SLOT - 2.0 * PAD)
+
+# A mark moved in just enough that `reach` around it stays inside the slot, so marks at the tips never clip.
+func keep_inside(at: Vector2, reach: float) -> Vector2:
+	return at.clamp(Vector2.ONE * reach, Vector2.ONE * (SLOT - reach))
 
 func dragging() -> bool:
 	return _dragging
@@ -266,18 +287,21 @@ func owner_colour(owner_id: int) -> Color:
 
 # The screen area above the dock, in the world view's plane.
 func show_camera(plane: Rect2) -> void:
-	var corner_a: Vector2 = map_point(_plane_to_world(plane.position))
-	var corner_b: Vector2 = map_point(_plane_to_world(plane.end))
-	var shown := Rect2(corner_a, Vector2.ZERO).expand(corner_b)
+	_plane = plane
+	var shown: PackedVector2Array = (_to_map * PLANE_TO_WORLD) * MapProjection.corners(plane)
 	if shown == _camera: return
 	_camera = shown
 	_overlay.queue_redraw()
 
-func camera_rect() -> Rect2:
+# Clockwise from the screen's top left; a turned box under C.
+func camera_corners() -> PackedVector2Array:
 	return _camera
 
-static func _plane_to_world(plane: Vector2) -> Vector2:
-	return Vector2(plane.x / 64.0 + plane.y / 32.0, plane.y / 32.0 - plane.x / 64.0)
+func camera_rect() -> Rect2:
+	if _camera.is_empty(): return Rect2()
+	var shown := Rect2(_camera[0], Vector2.ZERO)
+	for at: Vector2 in _camera: shown = shown.expand(at)
+	return shown
 
 func reset() -> void:
 	flashes.clear()
@@ -301,7 +325,7 @@ func _hit(id: int, building: Dictionary, event: Dictionary, view: Dictionary, se
 	var victim: Array = _locate(id, building, view)
 	if victim.is_empty() or side(victim[0], seat, teams) == ENEMY: return
 	var at: Vector2 = victim[1]
-	if _camera.has_point(map_point(at)): return
+	if _plane.has_point(Iso.world_to_plane(at)): return
 	var bucket := Vector2i((at / BUCKET_CELLS).floor())
 	var key: int = (bucket.x << 16) | (bucket.y & 0xffff)
 	if event.tick - _flashed.get(key, -FLASH_TICKS) < FLASH_TICKS: return
@@ -351,7 +375,7 @@ func _gui_input(event: InputEvent) -> void:
 func _draw() -> void:
 	var area := Rect2(Vector2.ZERO, size)
 	var line: Color = get_theme_color("line", &"Tokens")
-	draw_rect(area, get_theme_color("bg", &"Tokens"))
+	draw_rect(area, Palette.CANVAS if dressed else get_theme_color("bg", &"Tokens"))
 	draw_rect(Rect2(0, 0, area.size.x, 1), line)
 	draw_rect(Rect2(area.size.x - 1, 0, 1, area.size.y), line)
 	# The plain rects first, so they share one batch before the ground's texture.
@@ -360,6 +384,10 @@ func _draw() -> void:
 		draw_set_transform_matrix(_to_map)
 		draw_texture_rect(_ground, Rect2(Vector2.ZERO, Vector2(_map_size)), false)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
+		if dressed:
+			var frame: PackedVector2Array = _to_map * MapProjection.corners(Rect2(Vector2.ZERO, Vector2(_map_size)))
+			frame.append(frame[0])
+			draw_polyline(frame, line, 1.0, true)
 
 # Ground, supply, remembered buildings, then ally, own and enemy on top; buildings under units.
 func _draw_dots() -> void:
@@ -392,7 +420,7 @@ static func _source_centre(source: Dictionary) -> Vector2:
 
 func _remembered(row: Dictionary) -> void:
 	drawn_ids.append(row.id)
-	var at: Vector2 = map_point(_centre(row))
+	var at: Vector2 = keep_inside(map_point(_centre(row)), BUILDING_DIAMOND / 2.0)
 	var colours: Array[Color] = remembered_colours(owner_colour(row.owner))
 	_diamond(at, BUILDING_DIAMOND, colours[0])
 	_diamond(at, BUILDING_DIAMOND - 4.0, colours[1])
@@ -406,15 +434,18 @@ func _mark(who: int, at: Vector2, colour: Color, building: bool) -> void:
 		ALLY: _disc_at(at, BUILDING_DISC if building else UNIT_DISC, colour)
 		_: _diamond(at, BUILDING_DIAMOND if building else UNIT_DIAMOND, colour)
 
-func _square(at: Vector2, side_px: float, colour: Color) -> void:
+func _square(point: Vector2, side_px: float, colour: Color) -> void:
+	var at: Vector2 = keep_inside(point, side_px / 2.0)
 	_dots.draw_rect(Rect2(at - Vector2.ONE * side_px / 2.0, Vector2.ONE * side_px), colour)
 
-func _diamond(at: Vector2, width: float, colour: Color) -> void:
+func _diamond(point: Vector2, width: float, colour: Color) -> void:
 	var half: float = width / 2.0
+	var at: Vector2 = keep_inside(point, half)
 	_dots.draw_primitive(PackedVector2Array([at + Vector2(0, -half), at + Vector2(half, 0), at + Vector2(0, half), at + Vector2(-half, 0)]), PackedColorArray([colour, colour, colour, colour]), PackedVector2Array())
 
 # A textured rect, so every disc joins one batch, where a circle polygon would cost a draw call each.
-func _disc_at(at: Vector2, radius: float, colour: Color) -> void:
+func _disc_at(point: Vector2, radius: float, colour: Color) -> void:
+	var at: Vector2 = keep_inside(point, radius)
 	_dots.draw_texture_rect(disc_texture(), Rect2(at - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, colour)
 
 static func disc_texture() -> ImageTexture:
@@ -432,12 +463,20 @@ static func disc_texture() -> ImageTexture:
 func _draw_overlay() -> void:
 	overlay_draws += 1
 	var area: Rect2 = map_area()
-	var shown: Rect2 = _camera.intersection(area)
-	if shown.has_area():
-		for edge: Rect2 in [Rect2(shown.position, Vector2(shown.size.x, 1)), Rect2(shown.position.x, shown.end.y - 1, shown.size.x, 1), Rect2(shown.position, Vector2(1, shown.size.y)), Rect2(shown.end.x - 1, shown.position.y, 1, shown.size.y)]:
-			_overlay.draw_rect(edge, Color.WHITE)
+	if projection == MapProjection.C: _draw_turned_camera(area)
+	else:
+		var shown: Rect2 = camera_rect().intersection(area)
+		if shown.has_area():
+			for edge: Rect2 in [Rect2(shown.position, Vector2(shown.size.x, 1)), Rect2(shown.position.x, shown.end.y - 1, shown.size.x, 1), Rect2(shown.position, Vector2(1, shown.size.y)), Rect2(shown.end.x - 1, shown.position.y, 1, shown.size.y)]:
+				_overlay.draw_rect(edge, Color.WHITE)
 	var now: int = now_msec.call()
 	for flash: Dictionary in flashes:
 		var age: float = float(now - flash.born) / FLASH_MSEC
 		var radius: float = 4.0 + 6.0 * (1.0 - fmod(age * 3.0, 1.0))
-		_overlay.draw_arc(map_point(flash.at), radius, 0.0, TAU, 24, ALLY_FLASH if flash.ally else get_theme_color("amber", &"Tokens"), 2.0)
+		_overlay.draw_arc(keep_inside(map_point(flash.at), FLASH_REACH), radius, 0.0, TAU, 24, ALLY_FLASH if flash.ally else get_theme_color("amber", &"Tokens"), 2.0)
+
+func _draw_turned_camera(area: Rect2) -> void:
+	if _camera.is_empty(): return
+	for shown: PackedVector2Array in Geometry2D.intersect_polygons(_camera, MapProjection.corners(area)):
+		shown.append(shown[0])
+		_overlay.draw_polyline(shown, Color.WHITE, 1.0, true)
