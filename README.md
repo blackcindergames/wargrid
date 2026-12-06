@@ -50,7 +50,7 @@ Early development; the latest build is on the [Releases](https://github.com/blac
 What is done and what comes next (generated from [packages](docs/packages.md) and [STATUS](docs/STATUS.md)):
 
 <!-- roadmap:begin -->
-**29 of 64 parts done**
+**34 of 65 parts done**
 
 | | What | State |
 | --- | --- | --- |
@@ -62,6 +62,7 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 | ✅ | Choose your faction | Done |
 | ✅ | Releases and sound | Done |
 | ✅ | Tell us what you see | Done |
+| ✅ | Team up with a bot (the seat) | Done |
 | ✅ | Laborers that pay | Done |
 | ✅ | You clicked, we heard | Done |
 | ✅ | New launcher | Done |
@@ -91,16 +92,16 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 | 📋 | A Twin-Gun with weight | Planned |
 | 📋 | A roster for the lobby | Planned |
 | 📋 | Bots that counter your tanks | Planned |
-| 📋 | Stuck units still shoot | Planned |
+| ✅ | Stuck units still shoot | Done |
 | ✅ | Fog of war | Done |
 | ✅ | A camera like Zero Hour | Done |
-| 📋 | See the whole map | Planned |
+| ✅ | See the whole map | Done |
 | 📋 | Hear the whole battlefield | Planned |
 | 📋 | Know why an order failed | Planned |
-| 📋 | Read the battlefield | Planned |
+| ✅ | Read the battlefield | Done |
 | 📋 | You and two friends vs three bots | Planned |
 | 📋 | Reconnect after a drop | Planned |
-| 📋 | More maps | Planned |
+| ✅ | More maps | Done |
 | 📋 | Desync reports that send themselves | Planned |
 | 📋 | Keep your teammate's base | Planned |
 | 📋 | Units that find their way | Planned |
