@@ -81,7 +81,7 @@ Voice "c1n": channel vocoder, Kristin raw render as modulator, a single 110 Hz s
 | `unit_ready` | "Unit ready" | an own production queue item finishes (not `spawns_on_complete`) | none |
 | `construction_complete` | "Construction complete" | an own building turns `completed` (rebuilt FRC buildings included) | none |
 | `insufficient_funds` | "Not enough credits" | own command result with the insufficient-credits error | none |
-| `low_power` | "Power low" | own power turns negative (never for FRC, which has no power) | 120 s |
+| `low_power` | "Low power" | own power turns negative (never for FRC, which has no power) | 120 s |
 | `victory` / `defeat` | "Victory" / "Defeat" | match status | — |
 
 "Victory" / "Defeat" play only when the match is won, judged against the local player's team; a draw, a left opponent or a lost relay play nothing (assistant's call). Hitting rubble is not "base under attack" (assistant's call). Wording is a default the user iterates after playtests. No "unit lost" line. Unit ready / construction complete are a deliberate departure from Zero Hour (unit voices there). Cooldowns and the 5 s expiry are Zero Hour's (EVA).
