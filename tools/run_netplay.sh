@@ -219,8 +219,8 @@ team_oracle() {
 [ -z "$remote" ] || [ "$scenario" = match ] || fail "WARGRID_RELAY_URL supports only match"
 match_wait=${WARGRID_MATCH_WAIT:-180}
 # Moves with every simulation tune that changes a 2v2 match; re-read it from the oracle line, never edit it to pass.
-# P22 fog plus P23 movement, P15 heavy buildings after wave 0 (2026-11-30), then P15 salvage crates (2026-12-01), P27 shots that fly (2026-12-03), then P28 units leaving through the door (2026-12-03), then P25 bots that fight back (2026-12-04), then P26 routes that try the goal first (2026-12-04).
-TEAM_PIN=9dfccee728d851de
+# P22 fog plus P23 movement, P15 heavy buildings after wave 0 (2026-11-30), then P15 salvage crates (2026-12-01), P27 shots that fly (2026-12-03), then P28 units leaving through the door (2026-12-03), then P25 bots that fight back (2026-12-04), then P26 routes that try the goal first (2026-12-04), then F83 routes that probe past a waypoint they cannot reach (2026-12-05).
+TEAM_PIN=b20ec2578414cd9e
 
 case $scenario in
   match|proxy-clean|proxy-burst)
