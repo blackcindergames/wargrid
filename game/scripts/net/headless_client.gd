@@ -53,6 +53,7 @@ func _ready() -> void:
 	if arg_error == "": arg_error = _controller_error()
 	if arg_error == "": arg_error = _bots_error()
 	if arg_error == "": arg_error = _lobby_error()
+	if arg_error == "": arg_error = _teams_error()
 	if arg_error == "": arg_error = _pump_error()
 	if arg_error != "":
 		printerr(arg_error)
@@ -255,11 +256,11 @@ func _oracle_sim() -> Simulation:
 	var match_seed: int = int(_args.get("seed", "0"))
 	var bots: Dictionary = _bot_factions(_bots_arg())
 	if not _args.has("factions"): return _match_sim(id, _oracle_starts(id, match_seed, MatchSettings.teams(2, bots.size())), 2, bots)
-	# An offline record lists every seat: you, then the bots on team 2.
+	# An offline record lists every seat: you, then the bots; --teams gives their teams, else every bot is on team 2.
 	var names: PackedStringArray = str(_args["factions"]).split(",")
 	var factions: Dictionary = {}
 	for i in names.size(): factions[i + 1] = names[i]
-	var teams: Array[int] = MatchSettings.teams(1, names.size() - 1)
+	var teams: Array[int] = _teams_arg() if _args.has("teams") else MatchSettings.teams(1, names.size() - 1)
 	return Skirmish.create(true, str(_args.get("controller", "ai")), factions, MatchSettings.map_path(id), _oracle_starts(id, match_seed, teams), names.size(), teams)
 
 # --starts A,B,... replays a record's starts as played; records from before start pick have none and follow the rule.
@@ -522,6 +523,19 @@ func _lobby_error() -> String:
 	var seats: int = str(_args.factions).split(",").size() if _args.has("factions") else 2 + _bots_arg().size()
 	if starts.size() != seats or Array(starts).any(func(seat: String) -> bool: return not seat.is_valid_int() or seat.to_int() < 1):
 		return "Bad --starts '%s'; expected %d start seats above 0, one per seat" % [_args.starts, seats]
+	return ""
+
+func _teams_arg() -> Array[int]:
+	var teams: Array[int] = []
+	for team: String in str(_args.teams).split(","): teams.append(team.to_int())
+	return teams
+
+func _teams_error() -> String:
+	if not _args.has("teams"): return ""
+	if not _args.has("factions"): return "--teams needs --factions: only an offline record names its teams"
+	var teams: PackedStringArray = str(_args.teams).split(",")
+	if teams.size() != str(_args.factions).split(",").size() or Array(teams).any(func(team: String) -> bool: return not team.is_valid_int() or team.to_int() < 1):
+		return "Bad --teams '%s'; expected one team above 0 per --factions seat" % _args.teams
 	return ""
 
 # --pump hooks read the live simulation between steps, which a worker would own.

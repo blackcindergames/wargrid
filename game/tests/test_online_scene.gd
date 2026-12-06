@@ -967,7 +967,7 @@ func test_online_start_saves_picks(runner) -> bool:
 		launcher._seat = seat
 		launcher._start(_start_message("ashfall", 3))
 		var picks: Dictionary = LauncherSettings.load_picks()
-		var expected: Dictionary = {"faction": "frc", "bots": ["china"], "map": "ashfall" if seat == 1 else "dry_wells"}
+		var expected: Dictionary = {"faction": "frc", "bots": ["china"], "bot_teams": [2], "map": "ashfall" if seat == 1 else "dry_wells"}
 		runner.check(picks == expected, "L9e seat %d start saves %s, got %s" % [seat, expected, picks])
 		runner.root.get_tree().current_scene.free()
 		await runner.process_frame
@@ -989,7 +989,7 @@ func test_offline_uses_chosen_map(runner) -> bool:
 	var labels: Array = MatchSettings.PLAY_MAPS.values()
 	runner.check(map_row.item_count == 5 and launcher._map_id() == "dry_wells", "N11 five maps, Dry Wells selected by default")
 	for i in map_row.item_count:
-		runner.check(map_row.get_item_text(i) == labels[i], "N11 dropdown item %d is %s" % [i, labels[i]])
+		runner.check(map_row.get_item_text(i).begins_with(labels[i] + " · "), "N11 dropdown item %d is %s and its player count, got %s" % [i, labels[i], map_row.get_item_text(i)])
 	for i in map_row.item_count:
 		map_row.select(i)
 		var id: String = launcher._map_id()
@@ -2506,13 +2506,14 @@ static func _restore_match_statics(before: Array) -> void:
 	SkirmishMain.match_seed = before[2]
 	SkirmishMain.factions = before[3]
 	SkirmishMain.placement = before[4]
+	SkirmishMain.teams = before[5]
 
 static func _restore_statics(before: Array) -> void:
 	_restore_match_statics(before)
 	Palette.clear_team_colours()
 
 static func _statics() -> Array:
-	return [SkirmishMain.map_path, SkirmishMain.starts, SkirmishMain.match_seed, SkirmishMain.factions, SkirmishMain.placement]
+	return [SkirmishMain.map_path, SkirmishMain.starts, SkirmishMain.match_seed, SkirmishMain.factions, SkirmishMain.placement, SkirmishMain.teams]
 
 func test_four_seat_create_teams(runner) -> bool:
 	var before: Array = _statics()
@@ -2609,7 +2610,7 @@ func test_right_click_teammate_moves(runner) -> bool:
 const HOST_LEFT: String = "The host left. The match is over."
 const OUT_LINE: String = "You are out. Your teammate plays on: watch, or leave from the menu (Esc)."
 const HOST_OUT_LINE: String = "You are out. Keep this window open: it runs the bots for your teammate."
-const START_LINE: String = "You and P1 USA vs 2 bots (China, FRC)"
+const START_LINE: String = "You and P1 USA vs Bot 1 (China), Bot 2 (FRC)"
 const STALL_LINE: String = "Waiting for your teammate…"
 
 func _outcome(main) -> String:
@@ -2718,8 +2719,8 @@ func test_rows_mark_bot_and_teammate_grouped(runner) -> bool:
 	_run(main, 8)
 	_defeat_bots(main)
 	_run(main, 2)
-	var want: Array = ["", "Your team", "P2 USA (you)", "P1 USA (teammate)", "Enemy bots", "P3 China (bot)", "P4 FRC (bot)"]
-	runner.check(_outcome(main) == "Victory" and _first_cells(main) == want, "T26 grouped rows, you first, marks on teammate and bots, got '%s' %s" % [_outcome(main), _first_cells(main)])
+	var want: Array = ["", "Your team", "P2 USA (you)", "P1 USA (teammate)", "Enemy bots", "Bot 1 (China)", "Bot 2 (FRC)"]
+	runner.check(_outcome(main) == "Victory" and _first_cells(main) == want, "T26 grouped rows, you first, the teammate marked, bots by their lobby names, got '%s' %s" % [_outcome(main), _first_cells(main)])
 	var cells: Array = main.get_node("HUD/ResultPanel/Center/Card/Box/Table").get_children()
 	runner.check(cells.size() == 28 and [5, 6, 7, 17, 18, 19].all(func(at: int) -> bool: return cells[at].text.is_empty()), "T26 a group row holds only its title, got %d cells" % cells.size())
 	var colours: Array = main._result_rows(main.shown_state).filter(func(row: Dictionary) -> bool: return row.has("name")).map(func(row: Dictionary) -> Color: return row.get("colour", Color.BLACK))

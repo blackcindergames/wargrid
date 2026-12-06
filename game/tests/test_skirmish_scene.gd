@@ -474,7 +474,7 @@ func test_result_panel_layout(runner) -> bool:
 		var real_table: GridContainer = main.get_node(TABLE)
 		var real_cells: Array = real_table.get_children().map(func(cell: Label) -> String: return cell.text)
 		runner.check(real_table.visible and real_table.columns == 4 and real_cells.size() == 12 and real_cells.slice(0, 4) == ["", "Units built", "Units lost", "Buildings lost"], "R1 the table has its headers and two player rows at %s, got %s" % [size, real_cells])
-		runner.check(main.get_node(LENGTH).visible and main.get_node(LENGTH).text == ResultPanel.length_text(main.driver.pump.live().tick(), 30), "R1 the length reads the match ticks at %s, got '%s'" % [size, main.get_node(LENGTH).text])
+		runner.check(main.get_node(LENGTH).visible and main.get_node(LENGTH).text == ResultPanel.length_text(main.driver.pump.live().tick(), 30) + ResultPanel.lost_text(main.driver.pump.live().match_stats()[1].units_lost), "R1 the length reads the match ticks and the enemy's lost units (F61) at %s, got '%s'" % [size, main.get_node(LENGTH).text])
 		runner.check(real_card.grow(-16.0).encloses(real_table.get_global_rect()) and real_card.grow(-16.0).encloses(main.get_node(LENGTH).get_global_rect()), "R1 table and length inside the card at %s" % size)
 		var real_buttons: Rect2 = main.get_node("HUD/ResultPanel/Center/Card/Box/Buttons").get_global_rect()
 		runner.check(absf(real_buttons.get_center().x - real_card.get_center().x) <= 1.0, "R1 the button row is centred on the card at %s" % size)
@@ -547,7 +547,7 @@ func test_result_stats_from_sim(runner) -> bool:
 		runner.check(row[1].horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT, "R7 row %d numbers are right-aligned" % i)
 	var mine: Label = cells[4]
 	var theirs: Label = cells[8]
-	runner.check(mine.text.begins_with("P1 ") and mine.text.ends_with(" (you)") and theirs.text.begins_with("P2 ") and not theirs.text.contains("(you)"), "R7 only the local row says (you), got '%s' and '%s'" % [mine.text, theirs.text])
+	runner.check(mine.text.begins_with("P1 ") and mine.text.ends_with(" (you)") and theirs.text.begins_with("Bot 1 (") and not theirs.text.contains("(you)"), "R7 only the local row says (you), got '%s' and '%s'" % [mine.text, theirs.text])
 	runner.check(mine.get_theme_font("font") != theirs.get_theme_font("font") and cells[5].get_theme_font("font") != cells[9].get_theme_font("font"), "R7 the local row is in the bold font, all four cells")
 	runner.check(ResultPanel.length_text(0, 30) == "Match length 0:00" and ResultPanel.length_text(29, 30) == "Match length 0:00" and ResultPanel.length_text(22620, 30) == "Match length 12:34" and ResultPanel.length_text(108000, 30) == "Match length 60:00", "R7 the length rounds down to whole seconds")
 	main.free()
@@ -2598,7 +2598,7 @@ func test_offline_bot_row_marked(runner) -> bool:
 	BaseScene.tick(main)
 	var cells: Array = main.get_node(TABLE).get_children()
 	runner.check(cells.size() == 12, "T26 offline keeps one row per player and no group rows, got %d cells" % cells.size())
-	if cells.size() == 12: runner.check(cells[4].text.begins_with("P1 ") and cells[4].text.ends_with(" (you)") and cells[8].text.begins_with("P2 ") and cells[8].text.ends_with(" (bot)"), "T26 the offline bot row is marked, got '%s' and '%s'" % [cells[4].text, cells[8].text])
+	if cells.size() == 12: runner.check(cells[4].text.begins_with("P1 ") and cells[4].text.ends_with(" (you)") and cells[8].text.begins_with("Bot 1 ("), "T26 the offline bot row carries its lobby name, got '%s' and '%s'" % [cells[4].text, cells[8].text])
 	main.free()
 	return true
 

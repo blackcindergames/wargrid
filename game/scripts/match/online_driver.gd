@@ -9,7 +9,6 @@ const MatchSettings = preload("res://scripts/match_settings.gd")
 const SimPump = preload("res://scripts/match/sim_pump.gd")
 const SimSettings = preload("res://scripts/presentation/sim_settings.gd")
 const ResultPanel = preload("res://scripts/match/result_panel.gd")
-const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const CATCH_UP_STEPS: int = 2
 const MAX_CATCH_UP_CREDIT: int = 4
 const DESYNC_DIR: String = "user://desync"
@@ -463,8 +462,9 @@ func notice() -> String:
 
 func _start_line() -> String:
 	if _start_tick < 0 or current().tick >= _start_tick + START_LINE_TICKS: return ""
-	var tags := PackedStringArray(bot_players().map(func(bot: int) -> String: return Registry.faction(_faction(bot)).get("short_name", "?")))
-	return "You and %s vs %d bots (%s)" % [ResultPanel.player_name(teammate(), _faction(teammate())), tags.size(), ", ".join(tags)]
+	var bots: Array[int] = bot_players()
+	var names := PackedStringArray(bots.map(func(bot: int) -> String: return ResultPanel.bot_name(bots.find(bot) + 1, _faction(bot))))
+	return "You and %s vs %s" % [ResultPanel.player_name(teammate(), _faction(teammate())), ", ".join(names)]
 
 func _faction(player: int) -> String:
 	for row: Dictionary in current().view.players:

@@ -35,9 +35,12 @@ static func bot_players(settings: Dictionary) -> Array[int]:
 		if row is Dictionary and typeof(row.get("player")) in [TYPE_INT, TYPE_FLOAT]: players.append(int(row.player))
 	return players
 
-static func teams(seats: int, bot_count: int = 0) -> Array[int]:
+# Offline bots may sit on either team (`bot_teams`, one per bot); without it every bot plays against the seats.
+static func teams(seats: int, bot_count: int = 0, bot_teams: Array[int] = []) -> Array[int]:
 	var result: Array[int] = []
 	for seat in seats + bot_count: result.append(seat + 1 if bot_count == 0 else (1 if seat < seats else 2))
+	if bot_teams.size() == bot_count:
+		for i in bot_count: result[seats + i] = bot_teams[i]
 	return result
 
 static func refusal(settings: Dictionary, seat_count: int = 2) -> String:
