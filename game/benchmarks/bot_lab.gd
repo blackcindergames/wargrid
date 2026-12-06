@@ -72,7 +72,7 @@ func _play(args: Dictionary) -> Dictionary:
 	for seat: int in bots: _seats[seat] = _seat_row(seat, factions[seat - 1], teams[seat - 1])
 	if args.has("tower") and not _place_tower(map, int(args.tower), factions[int(args.tower) - 1]): return {}
 	_loop(bots, int(args.get("cap", "45000")))
-	return _row(args, map, factions, teams, bots)
+	return _row(args, factions, teams, bots)
 
 func _seat_row(seat: int, faction: String, team: int) -> Dictionary:
 	return {"seat": seat, "faction": faction, "team": team, "waves": [], "cred_sum": 0, "cred_n": 0, "cred_min_sum": {}, "cred_min_n": {},
@@ -182,7 +182,7 @@ func _units_by_id() -> Dictionary:
 	for unit: Dictionary in _sim.bot_state().entities: units[unit.id] = unit
 	return units
 
-func _row(args: Dictionary, map: Dictionary, factions: PackedStringArray, teams: Array[int], bots: Array[int]) -> Dictionary:
+func _row(args: Dictionary, factions: PackedStringArray, teams: Array[int], bots: Array[int]) -> Dictionary:
 	var end: Dictionary = _sim.snapshot()
 	var won: bool = end.match.status == "won"
 	var idle: Array[Dictionary] = []
