@@ -624,6 +624,7 @@ func _enter_placement(kind: String) -> void:
 	selected_building_id = -1
 	_preview_key = []
 	_answer = {}
+	_screen.hud.show_placement_reason("")
 	_screen.driver.request_preview({})
 	_update_preview(_screen._view.get_local_mouse_position())
 	_screen._reshow()
@@ -637,6 +638,7 @@ func camera_moved() -> void:
 func _clear_placement() -> void:
 	_placement_kind = ""
 	_build_refused = false
+	_screen.hud.show_placement_reason("")
 	_screen.driver.request_preview({})
 	var empty: Array[Vector2i] = []
 	_screen._view.set_build_preview(empty,false)
@@ -669,6 +671,8 @@ func show_preview(answer: Dictionary) -> void:
 	if _placement_kind.is_empty(): return
 	if answer.get("kind") == _placement_kind:
 		_answer = answer
+		# Any answer of this kind, so a sweep keeps the last reason until the new spot's answer instead of flickering.
+		_screen.hud.show_placement_reason(HudModel.placement_reason(answer.site_error))
 		if answer.origin == _preview_origin: _show_ghost()
 	# A still mouse asks again each tick, so a click is judged against the shown tick.
 	if _preview_key.size() == 3 and _preview_key[2] != _screen.shown_state.tick:

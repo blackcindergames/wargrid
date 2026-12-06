@@ -110,6 +110,12 @@ static func _builder_kinds(view: Dictionary, ids: Array[int], seat: int) -> Arra
 const SELECT_ONE_BUILDER := "Select one builder"
 const QUEUE_LIMIT: int = 9
 
+# The placement part of the player wording table P2.3a2 extends; fog and prerequisite keep the simulation's words.
+const PLACEMENT_REASONS := {"ground": "The ground there is blocked", "edge": "Too close to the map edge", "supply": "Too close to a supply pile", "own_unit": "Your unit is in the way", "unit": "A unit is in the way", "heading": "A unit is heading there", "hidden": "Can't build there right now", "No reachable builder approach": "Your builder can't reach that spot"}
+
+static func placement_reason(site_error: String) -> String:
+	return PLACEMENT_REASONS.get(site_error, site_error)
+
 # Why a shown cell cannot be pressed, in the simulation's order (prerequisite, queue, credits); a unit cell takes its producer's prerequisite.
 static func blocked(view: Dictionary, selection: Dictionary, seat: int, action: String) -> Dictionary:
 	if action == "build": return {"cause": "builders", "reason": SELECT_ONE_BUILDER, "sound": ""} if _builder_kinds(view, selection.ids, seat).size() > 1 else {}

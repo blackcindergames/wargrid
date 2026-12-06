@@ -74,6 +74,7 @@ const LINE_HEIGHT: float = 28.0
 const WARN_CAPTIONS: Array[String] = ["building_lost", "base_under_attack", "allied_base_under_attack", "insufficient_funds", "low_power"]
 
 var refusal: String = ""
+var placement_reason: String = ""
 # The newest shown caption with a spot, kept after its line hides: where Space goes.
 var space_alert: Dictionary = {}
 var now_msec: Callable = Time.get_ticks_msec
@@ -462,17 +463,27 @@ func show_note(text: String, duration_msec: int = 2000) -> void:
 func refuse(raw_error: String) -> void:
 	refusal = raw_error
 	_refused_at = now_msec.call()
-	# The announcer's words, so the line and the voice agree; the simulation keeps its own.
-	_refusal_text.text = SoundDirector.Announcer.CAPTIONS.insufficient_funds if raw_error == SoundDirector.FUNDS_ERROR else raw_error
-	_refusal_line.visible = true
+	_show_line()
 
 func clear_refusal() -> void:
 	refusal = ""
-	_refusal_line.visible = false
+	_show_line()
+
+# Silent and never the refusal, so a click's refusal keeps its own sound and 3 s, and this returns after it.
+func show_placement_reason(reason: String) -> void:
+	placement_reason = reason
+	_show_line()
+
+func _show_line() -> void:
+	var refusing: bool = not refusal.is_empty() and now_msec.call() - _refused_at < 3000
+	# The announcer's words, so the line and the voice agree; the simulation keeps its own.
+	var words: String = (SoundDirector.Announcer.CAPTIONS.insufficient_funds if refusal == SoundDirector.FUNDS_ERROR else refusal) if refusing else placement_reason
+	if not words.is_empty(): _refusal_text.text = words
+	_refusal_line.visible = not words.is_empty()
 
 # The timer only hides the line; `refusal` keeps the words until replaced, cleared or reset.
 func _process(_delta: float) -> void:
-	if _refusal_line.visible and now_msec.call() - _refused_at >= 3000: _refusal_line.visible = false
+	_show_line()
 	if _group_line.visible and now_msec.call() - _grouped_at >= _note_msec: _group_line.visible = false
 	if _alert_line.visible and now_msec.call() - _alerted_at >= 4000: _alert_line.visible = false
 	_lift_lines()
@@ -514,6 +525,7 @@ func setup(economy: VBoxContainer) -> void:
 	block(economy)
 
 func reset() -> void:
+	placement_reason = ""
 	clear_refusal()
 	_group_line.visible = false
 	_alert_line.visible = false
