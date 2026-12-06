@@ -22,13 +22,17 @@ const ALLY_FLASH := Color("69ceaa")
 const OFFLINE: String = "RADAR OFFLINE"
 const LOW_POWER: String = "Low power"
 const HQ_LOST: String = "Headquarters lost"
-const UNIT_SQUARE: float = 5.0
-const UNIT_DIAMOND: float = 7.0
-const UNIT_DISC: float = 3.5
-const BUILDING_SQUARE: float = 8.0
-const BUILDING_DIAMOND: float = 11.0
-const BUILDING_DISC: float = 5.5
+const INFANTRY_SIZE: float = 3.0
+const VEHICLE_SIZE: float = 5.0
+# Above the vehicle size: a 3x3 footprint spans under 5 px on every shipped map, so a base would read as a tank.
+const BUILDING_FLOOR: float = 7.0
+const BUILDING_CEILING: float = 12.0
+# A diamond 1.4 times a square's side covers about the square's area.
+const DIAMOND_WIDTH: float = 1.4
 const SOURCE_SQUARE: float = 4.0
+const SQUARE: int = 0
+const DISC: int = 1
+const DIAMOND: int = 2
 const MIN_CONTRAST: float = 3.0
 # Zero Hour Radar.cpp:1302-1303 (CnC_Generals_Zero_Hour @ 0a05454): one event per 250 units per 10 s; 25 units per cell.
 const FLASH_TICKS: int = 300
@@ -46,6 +50,9 @@ var now_msec: Callable = Time.get_ticks_msec
 var dot_draws: int = 0
 var overlay_draws: int = 0
 var drawn_ids := PackedInt32Array()
+# Shape and width of every shape drawn, since headless draws leave no pixels to measure.
+var drawn_shapes := PackedByteArray()
+var drawn_widths := PackedFloat32Array()
 var draw_order := PackedStringArray()
 var reason: String = ""
 var flashes: Array[Dictionary] = []
@@ -398,58 +405,83 @@ func _draw() -> void:
 func _draw_dots() -> void:
 	dot_draws += 1
 	drawn_ids.clear()
+	drawn_shapes.clear()
+	drawn_widths.clear()
 	if _view.is_empty(): return
 	var teams: Dictionary = teams_of(_view)
 	var muted: Color = get_theme_color("muted", &"Tokens")
+	var cell: float = cell_pixels()
 	for source: Dictionary in _view.get("sources", []):
 		_square(map_point(_source_centre(source)), SOURCE_SQUARE, muted)
 	var sides: Array = [[], [], []]
 	for row: Dictionary in _view.buildings:
-		if row.has("ghost"): _remembered(row)
+		if row.has("ghost"): _remembered(row, cell)
 		else: sides[side(row.owner, _seat, teams)].append(row)
 	var units: RefCounted = _view.units
+	var unit_sizes := PackedFloat32Array()
+	for kind: String in units.kinds: unit_sizes.append(unit_size(kind))
 	var by_side: Array = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
 	for i: int in units.size():
 		if units.container[i] == -1: by_side[side(units.owner[i], _seat, teams)].append(i)
 	for who: int in [ALLY, OWN, ENEMY]:
 		for row: Dictionary in sides[who]:
 			drawn_ids.append(row.id)
-			_mark(who, map_point(_centre(row)), owner_colour(row.owner), true)
+			_mark(who, map_point(_centre(row)), owner_colour(row.owner), building_size(row.kind, cell))
 		for i: int in by_side[who]:
 			drawn_ids.append(units.id[i])
-			_mark(who, map_point(Vector2(units.x[i], units.y[i])), owner_colour(units.owner[i]), false)
+			_mark(who, map_point(Vector2(units.x[i], units.y[i])), owner_colour(units.owner[i]), unit_sizes[units.kind[i]])
 
 static func _source_centre(source: Dictionary) -> Vector2:
 	var footprint: Vector2 = Vector2(source.footprint[0], source.footprint[1]) if source.has("footprint") else Vector2(Registry.SOURCE_FOOTPRINT)
 	return Vector2(source.origin[0], source.origin[1]) + footprint / 2.0
 
-func _remembered(row: Dictionary) -> void:
+func _remembered(row: Dictionary, cell: float) -> void:
 	drawn_ids.append(row.id)
-	var at: Vector2 = keep_inside(map_point(_centre(row)), BUILDING_DIAMOND / 2.0)
+	var width: float = building_size(row.kind, cell) * DIAMOND_WIDTH
+	var at: Vector2 = keep_inside(map_point(_centre(row)), width / 2.0)
 	var colours: Array[Color] = remembered_colours(owner_colour(row.owner))
-	_diamond(at, BUILDING_DIAMOND, colours[0])
-	_diamond(at, BUILDING_DIAMOND - 4.0, colours[1])
+	_diamond(at, width, colours[0])
+	_diamond(at, width - 4.0, colours[1])
 
 static func remembered_colours(colour: Color) -> Array[Color]:
 	return [colour.lerp(GROUND, 0.4), fogged_ground()]
 
-func _mark(who: int, at: Vector2, colour: Color, building: bool) -> void:
+# `air`, the Supply Helicopter, reads as a vehicle.
+static func unit_size(kind: String) -> float:
+	return INFANTRY_SIZE if Registry.kind(kind).get("class", "") == "infantry" else VEHICLE_SIZE
+
+func building_size(kind: String, cell: float) -> float:
+	var footprint := Vector2(Registry.kind(kind).get("footprint", Vector2i.ONE))
+	return clampf(maxf(footprint.x, footprint.y) * cell, BUILDING_FLOOR, BUILDING_CEILING)
+
+# The side of a square with one cell's area on the minimap, so every projection scales buildings alike.
+func cell_pixels() -> float:
+	return sqrt(absf(_to_map.determinant()))
+
+func _mark(who: int, at: Vector2, colour: Color, size_px: float) -> void:
 	match who:
-		OWN: _square(at, BUILDING_SQUARE if building else UNIT_SQUARE, colour)
-		ALLY: _disc_at(at, BUILDING_DISC if building else UNIT_DISC, colour)
-		_: _diamond(at, BUILDING_DIAMOND if building else UNIT_DIAMOND, colour)
+		OWN: _square(at, size_px, colour)
+		ALLY: _disc_at(at, size_px / 2.0, colour)
+		_: _diamond(at, size_px * DIAMOND_WIDTH, colour)
+
+func _record(shape: int, width: float) -> void:
+	drawn_shapes.append(shape)
+	drawn_widths.append(width)
 
 func _square(point: Vector2, side_px: float, colour: Color) -> void:
+	_record(SQUARE, side_px)
 	var at: Vector2 = keep_inside(point, side_px / 2.0)
 	_dots.draw_rect(Rect2(at - Vector2.ONE * side_px / 2.0, Vector2.ONE * side_px), colour)
 
 func _diamond(point: Vector2, width: float, colour: Color) -> void:
+	_record(DIAMOND, width)
 	var half: float = width / 2.0
 	var at: Vector2 = keep_inside(point, half)
 	_dots.draw_primitive(PackedVector2Array([at + Vector2(0, -half), at + Vector2(half, 0), at + Vector2(0, half), at + Vector2(-half, 0)]), PackedColorArray([colour, colour, colour, colour]), PackedVector2Array())
 
 # A textured rect, so every disc joins one batch, where a circle polygon would cost a draw call each.
 func _disc_at(point: Vector2, radius: float, colour: Color) -> void:
+	_record(DISC, radius * 2.0)
 	var at: Vector2 = keep_inside(point, radius)
 	_dots.draw_texture_rect(disc_texture(), Rect2(at - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, colour)
 

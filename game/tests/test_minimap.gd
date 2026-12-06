@@ -17,7 +17,7 @@ const PATH: String = "HUD/Hud/Minimap"
 const RIFLE: String = "usa_rifle_infantry"
 
 func cases() -> Array[Callable]:
-	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons, test_water_on_the_ground, test_family_colours_read_on_the_ground, test_ally_bot_offline_on_breakwater, test_fogged_ground_keeps_the_map, test_out_seat_follows_the_team, test_lost_release_ends_the_drag, test_dots_redraw_every_sixth_tick, test_overlay_redraws_every_frame, test_reset_redraws_the_next_view, test_lift_follows_the_map_water, test_projections]
+	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons, test_water_on_the_ground, test_family_colours_read_on_the_ground, test_ally_bot_offline_on_breakwater, test_fogged_ground_keeps_the_map, test_out_seat_follows_the_team, test_lost_release_ends_the_drag, test_dots_redraw_every_sixth_tick, test_overlay_redraws_every_frame, test_reset_redraws_the_next_view, test_lift_follows_the_map_water, test_projections, test_marker_sizes_by_class, test_dots_stay_batched]
 
 func _match(runner, size: Array = BaseScene.HUD_SIZES[0]) -> Array:
 	var overlays = OverlayTests.new()
@@ -160,8 +160,59 @@ func test_draw_order_and_shapes(runner) -> bool:
 	await runner.process_frame
 	runner.check(Array(minimap.drawn_ids) == [21, 22, 12, 20, 11, 23, 10], "MM3 remembered, then ally, own and enemy on top, buildings under units, a passenger not drawn, got %s" % [minimap.drawn_ids])
 	runner.check([Minimap.side(1, 1, {1: 1, 2: 1, 3: 2}), Minimap.side(2, 1, {1: 1, 2: 1, 3: 2}), Minimap.side(3, 1, {1: 1, 2: 1, 3: 2}), Minimap.side(3, 1, {1: 0, 3: 0})] == [Minimap.OWN, Minimap.ALLY, Minimap.ENEMY, Minimap.ENEMY], "MM3 own, same team, other team; team 0 has no allies")
-	runner.check(Minimap.BUILDING_SQUARE > Minimap.UNIT_SQUARE and Minimap.BUILDING_DIAMOND > Minimap.UNIT_DIAMOND and Minimap.BUILDING_DISC > Minimap.UNIT_DISC, "MM3 buildings larger than units")
+	var cell: float = _cell_pixels(minimap)
+	var wanted: Array = [["diamond", 7.0 * 1.4], ["diamond", 7.0 * 1.4 - 4.0], ["disc", 7.0], ["disc", 5.0], ["square", 3.0 * cell], ["square", 5.0], ["diamond", 7.0 * 1.4], ["diamond", 5.0 * 1.4]]
+	runner.check(_marks_match(minimap, wanted), "MM3 marks sized by class: tanks 5 px, a 2x2 Barracks at the 7 px floor, a 3x3 Headquarters by its footprint (%.2f px), got %s" % [3.0 * cell, _marks(minimap)])
 	minimap.free()
+	return true
+
+# The side of a square with one cell's area on the minimap.
+static func _cell_pixels(minimap: Minimap) -> float:
+	var x_axis: Vector2 = minimap.map_point(Vector2(1, 0)) - minimap.map_point(Vector2.ZERO)
+	var y_axis: Vector2 = minimap.map_point(Vector2(0, 1)) - minimap.map_point(Vector2.ZERO)
+	return sqrt(absf(x_axis.cross(y_axis)))
+
+static func _marks(minimap: Minimap) -> Array:
+	var names: Array[String] = ["square", "disc", "diamond"]
+	return range(minimap.drawn_shapes.size()).map(func(i: int) -> Array: return [names[minimap.drawn_shapes[i]], minimap.drawn_widths[i]])
+
+static func _marks_match(minimap: Minimap, wanted: Array) -> bool:
+	var drawn: Array = _marks(minimap)
+	return drawn.size() == wanted.size() and range(wanted.size()).all(func(i: int) -> bool: return drawn[i][0] == wanted[i][0] and absf(drawn[i][1] - wanted[i][1]) < 1e-3)
+
+func test_marker_sizes_by_class(runner) -> bool:
+	var minimap: Minimap = _standalone(runner)
+	var units: Array = [_unit(10, 1, Vector2(5, 5), -1, RIFLE), _unit(11, 1, Vector2(6, 6)), _unit(12, 1, Vector2(7, 7), -1, "usa_collector"), _unit(13, 2, Vector2(8, 8), -1, RIFLE), _unit(14, 3, Vector2(9, 9), -1, RIFLE), _unit(15, 3, Vector2(10, 10))]
+	var buildings: Array = [_building(20, 1, "usa_defence", Vector2i(20, 20)), _building(21, 1, "usa_command_center", Vector2i(25, 25)), _building(22, 3, "usa_command_center", Vector2i(30, 10)), _building(23, 3, "usa_command_center", Vector2i(10, 30), {"ghost": true})]
+	minimap.show_view(_view(units, buildings), 1, false)
+	await runner.process_frame
+	var cell: float = _cell_pixels(minimap)
+	runner.check(3.0 * cell > 7.0 and 3.0 * cell < 12.0, "MM20 fixture: a 3x3 footprint lies between the floor and the ceiling on a 40x40 map, got %.2f px" % (3.0 * cell))
+	var hq: float = 3.0 * cell
+	var wanted: Array = [["diamond", hq * 1.4], ["diamond", hq * 1.4 - 4.0], ["disc", 3.0], ["square", 7.0], ["square", hq], ["square", 3.0], ["square", 5.0], ["square", 5.0], ["diamond", hq * 1.4], ["diamond", 3.0 * 1.4], ["diamond", 5.0 * 1.4]]
+	runner.check(Array(minimap.drawn_ids) == [23, 13, 20, 21, 10, 11, 12, 22, 14, 15], "MM20 fixture: draw order, got %s" % [minimap.drawn_ids])
+	runner.check(_marks_match(minimap, wanted), "MM20 infantry 3 px, vehicles and the Supply Helicopter 5 px, a 1x1 building at the 7 px floor, a 3x3 by its footprint; square own, disc ally, diamond enemy and remembered; got %s" % [_marks(minimap)])
+	var marks: Array = _marks(minimap)
+	runner.check(marks[0] == marks[8], "MM20 a remembered building is as large as a seen one, got %s and %s" % [marks[0], marks[8]])
+	var small: Dictionary = _view([], [buildings[1], buildings[2], buildings[3]])
+	small.map.size = [10, 10]
+	minimap.reset()
+	minimap.show_view(small, 1, false)
+	await runner.process_frame
+	runner.check(3.0 * _cell_pixels(minimap) > 12.0 and _marks_match(minimap, [["diamond", 12.0 * 1.4], ["diamond", 12.0 * 1.4 - 4.0], ["square", 12.0], ["diamond", 12.0 * 1.4]]), "MM20 on a 10x10 map buildings stop at the 12 px ceiling, remembered too, got %s" % [_marks(minimap)])
+	minimap.free()
+	return true
+
+# Headless draw calls read 0, so batching is checked on the source: discs share one texture, no per-marker polygons or circles.
+func test_dots_stay_batched(runner) -> bool:
+	var source: String = FileAccess.get_file_as_string("res://scripts/presentation/minimap.gd")
+	var start: int = source.find("func _draw_dots")
+	var dots: String = source.substr(start, source.find("func _draw_overlay") - start)
+	runner.check(start != -1 and not dots.is_empty(), "MM21 fixture: the dots code is found")
+	for drawn: String in ["draw_circle(", "draw_polygon(", "draw_colored_polygon(", "draw_arc(", "draw_polyline(", "draw_line(", "draw_multiline("]:
+		runner.check(not dots.contains(drawn), "MM21 the dots layer has no %s call" % drawn)
+	runner.check(dots.count("draw_texture_rect(") == 1 and dots.contains("draw_texture_rect(disc_texture()"), "MM21 the one textured draw is the shared disc texture")
+	runner.check(source.count("_dots.draw_") == dots.count("_dots.draw_"), "MM21 the dots layer draws only from its own code")
 	return true
 
 static func _shot(tick: int, attacker: int, target: int) -> Dictionary:
