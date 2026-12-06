@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: audio
+question: Does the new "Not enough credits." line sound right?
+why: >-
+  The voice now says the caption's words (your call, 2026-12-06): "Not enough credits." replaces
+  "Insufficient funds.", rendered with the same synthetic voice and treatment as the other announcer lines.
+  Nobody has listened to it yet. Listen for clipped words, odd stress or a sound that does not match the
+  other lines. Step 4's clips have "Construction complete" and "Unit ready" in the same voice, for
+  comparison.
+options:
+  A:
+    name: Not enough credits.
+    audio: game/audio/voice/insufficient_funds.wav
+    level: as shipped
+    notes: Plays when you order something you cannot afford.

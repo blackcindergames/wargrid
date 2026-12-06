@@ -61,6 +61,7 @@ var _flashed: Dictionary = {}
 var _dragging: bool = false
 var _colours: Dictionary = {}
 var _colour_key: Array = []
+var _water: bool = false
 static var _disc: ImageTexture
 
 func _init() -> void:
@@ -116,21 +117,31 @@ func set_map(cells_size: Vector2i, cells: Array = []) -> void:
 	# The fog layer draws in the world's plane, 32 px per cell along each half-diagonal.
 	_fog.position = _to_map.origin
 	_fog.scale = Vector2.ONE * scale_by / 32.0
-	_ground = _bake(cells_size, cells)
+	_ground = ImageTexture.create_from_image(ground_image(cells_size, cells))
+	_water = cells.any(func(row: String) -> bool: return row.contains("~"))
 	queue_redraw()
 
-static func _bake(cells_size: Vector2i, cells: Array) -> ImageTexture:
+static func ground_image(cells_size: Vector2i, cells: Array) -> Image:
 	var bytes := PackedByteArray()
 	bytes.resize(cells_size.x * cells_size.y * 3)
 	for y in cells_size.y:
 		var row: String = cells[y] if y < cells.size() else ""
 		for x in cells_size.x:
-			var colour: Color = GROUND if x >= row.length() or row[x] == "." else CLIFF
+			var colour: Color = _cell_colour(row[x] if x < row.length() else ".")
 			var at: int = (y * cells_size.x + x) * 3
 			bytes[at] = colour.r8
 			bytes[at + 1] = colour.g8
 			bytes[at + 2] = colour.b8
-	return ImageTexture.create_from_image(Image.create_from_data(cells_size.x, cells_size.y, false, Image.FORMAT_RGB8, bytes))
+	return Image.create_from_data(cells_size.x, cells_size.y, false, Image.FORMAT_RGB8, bytes)
+
+static func _cell_colour(cell: String) -> Color:
+	match cell:
+		".": return GROUND
+		"~": return Palette.WATER
+		_: return CLIFF
+
+func ground_texture() -> ImageTexture:
+	return _ground
 
 func map_point(world: Vector2) -> Vector2:
 	return _to_map * world
@@ -204,7 +215,10 @@ static func _status(view: Dictionary) -> String:
 	return match_state.status if match_state is Dictionary else ""
 
 static func fogged_ground() -> Color:
-	return Color(GROUND.r * FOG_BRIGHTNESS, GROUND.g * FOG_BRIGHTNESS, GROUND.b * FOG_BRIGHTNESS)
+	return _fogged(GROUND)
+
+static func _fogged(colour: Color) -> Color:
+	return Color(colour.r * FOG_BRIGHTNESS, colour.g * FOG_BRIGHTNESS, colour.b * FOG_BRIGHTNESS)
 
 static func side(owner_id: int, seat: int, teams: Dictionary) -> int:
 	if owner_id == seat: return OWN
@@ -216,32 +230,38 @@ static func teams_of(view: Dictionary) -> Dictionary:
 	for row: Dictionary in view.players: teams[row.id] = row.team
 	return teams
 
-# The world's owner colour, lifted toward white in 5 % steps only until it reads at 3:1 on the ground (hud-v5-layout "Owner colour").
-static func legible(colour: Color) -> Color:
+# The world's owner colour, lifted toward white in 5 % steps only until it reads at 3:1 on the ground, and on water where the map has some (hud-v5-layout "Owner colour").
+static func legible(colour: Color, water: bool = false) -> Color:
 	var lifted: Color = colour
 	var step: int = 0
-	while contrast(lifted, GROUND) < MIN_CONTRAST and step < 20:
+	while _worst_contrast(lifted, water) < MIN_CONTRAST and step < 20:
 		step += 1
 		lifted = colour.lerp(Color.WHITE, step * 0.05)
 	return lifted
 
+# Fogged backgrounds are left out: fog only darkens, and a dot at 3:1 on a background is lighter than it.
+static func _worst_contrast(colour: Color, water: bool) -> float:
+	var worst: float = contrast(colour, GROUND)
+	if water: worst = minf(worst, contrast(colour, Palette.WATER))
+	return worst
+
 static func contrast(a: Color, b: Color) -> float:
-	var la: float = _luminance(a)
-	var lb: float = _luminance(b)
+	var la: float = luminance(a)
+	var lb: float = luminance(b)
 	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
 
-static func _luminance(c: Color) -> float:
+static func luminance(c: Color) -> float:
 	return 0.2126 * _linear(c.r) + 0.7152 * _linear(c.g) + 0.0722 * _linear(c.b)
 
 static func _linear(v: float) -> float:
 	return v / 12.92 if v <= 0.04045 else pow((v + 0.055) / 1.055, 2.4)
 
 func owner_colour(owner_id: int) -> Color:
-	var key: Array = [_bright, Palette.colour_version]
+	var key: Array = [_bright, Palette.colour_version, _water]
 	if key != _colour_key:
 		_colour_key = key
 		_colours = {}
-	if not _colours.has(owner_id): _colours[owner_id] = legible(Palette.owner_colors(owner_id, _bright)[0])
+	if not _colours.has(owner_id): _colours[owner_id] = legible(Palette.owner_colors(owner_id, _bright)[0], _water)
 	return _colours[owner_id]
 
 # The screen area above the dock, in the world view's plane.
