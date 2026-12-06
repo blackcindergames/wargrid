@@ -6,12 +6,13 @@ const MinimapLab = preload("res://scripts/lab/minimap_lab.gd")
 const MatchScreen = preload("res://scripts/match/match_screen.gd")
 const MatchSettings = preload("res://scripts/match_settings.gd")
 const MapProjection = preload("res://scripts/presentation/map_projection.gd")
+const Palette = preload("res://scripts/presentation/palette.gd")
 const OverlayTests = preload("res://tests/test_playtest_overlay.gd")
 const BaseScene = preload("res://tests/test_base_scene.gd")
 const CAPTURE: String = "res://scripts/lab/minimap_capture.gd"
 
 func cases() -> Array[Callable]:
-	return [test_lab_loads_a_match_on_a_shipped_map, test_tab_steps_the_variants, test_brackets_step_the_maps, test_lab_seats_face_each_other, test_capture_script_and_shots]
+	return [test_lab_loads_a_match_on_a_shipped_map, test_tab_steps_the_variants, test_brackets_step_the_maps, test_lab_seats_face_each_other, test_capture_script_and_shots, test_team_seats]
 
 static func _key(code: Key, shift: bool = false) -> InputEventKey:
 	var event := InputEventKey.new()
@@ -128,4 +129,37 @@ func test_capture_script_and_shots(runner) -> bool:
 	for shot: Dictionary in shots: maps[shot.map] = true
 	runner.check(maps.keys() == ["dry_wells", "breakwater", "ashfall"], "ML5 the round's three maps, got %s" % [maps.keys()])
 	for id: String in script.MAPS: runner.check(MinimapLab.maps().has(id), "ML5 %s is a shipped map the lab can open" % id)
+	runner.check(shots.all(func(shot: Dictionary) -> bool: return shot.per_side == 0), "ML5 without flags every shot keeps the lab's two facing seats")
+	var plain: Dictionary = script.options(PackedStringArray())
+	runner.check(plain.tick == MinimapLab.SETTLE_TICKS and not plain.default_only and plain.per_side.is_empty(), "ML6 no flags keep today's tick and every variant: %s" % [plain])
+	var night: Dictionary = script.options(PackedStringArray(["--tick=14400", "--default-only", "--per-side=1,2,3"]))
+	runner.check(night.tick == 14400 and night.default_only and night.per_side == [1, 2, 3], "ML6 the flags set tick, default look and players per side: %s" % [night])
+	for bad: String in ["--tick=soon", "--per-side=1,x", "--per-side=-1", "--wide"]:
+		runner.check(script.options(PackedStringArray([bad])).is_empty(), "ML6 %s is refused" % bad)
+	var teams: Array = script.shots(true, night.per_side as Array[int])
+	var team_names: Array = teams.map(func(shot: Dictionary) -> String: return shot.name)
+	runner.check(team_names == ["dry_wells-1v1-default-1x", "dry_wells-1v1-default-2x", "breakwater-2v2-default-1x", "breakwater-2v2-default-2x", "ashfall-3v3-default-1x", "ashfall-3v3-default-2x"], "ML6 one default shot per map and scale, named by scene: %s" % [team_names])
+	runner.check(teams.all(func(shot: Dictionary) -> bool: return shot.variant == MinimapLab.default_variant()), "ML6 the default-only shots show the tree's default projection")
+	var default: Dictionary = MinimapLab.VARIANTS[MinimapLab.default_variant()]
+	runner.check(default.projection == MapProjection.DEFAULT and default.dressed == MapProjection.DRESSED, "ML6 the default variant is %s" % default.name)
+	return true
+
+func test_team_seats(runner) -> bool:
+	runner.check(MinimapLab.team_seats("dry_wells", 1) == [1, 2], "ML7 a Dry Wells 1v1 seats 1 against 2, got %s" % [MinimapLab.team_seats("dry_wells", 1)])
+	runner.check(MinimapLab.team_seats("breakwater", 2) == [1, 4, 3, 2], "ML7 a Breakwater 2v2 seats 1 with its nearest start 4 against 3 and 2, got %s" % [MinimapLab.team_seats("breakwater", 2)])
+	runner.check(MinimapLab.team_factions(4) == {1: "usa", 2: "china", 3: "frc", 4: "usa"}, "ML7 the factions cycle over the players")
+	var before: Array[int] = MatchScreen.teams.duplicate()
+	var parts: Array = await _lab(runner)
+	var lab = parts[1]
+	lab.per_side = 2
+	lab.settle_ticks = 1200
+	lab.show_map(MinimapLab.maps().find("breakwater"))
+	await runner.process_frame
+	runner.check(MatchScreen.starts == [1, 4, 3, 2] and MatchScreen.teams == [1, 1, 2, 2], "ML7 the match screen gets the 2v2's starts and teams, %s %s" % [MatchScreen.starts, MatchScreen.teams])
+	runner.check(lab.screen().shown_state.players.size() == 4, "ML7 four players run the settled match, got %d" % lab.screen().shown_state.players.size())
+	var third: Array = lab.screen().driver.pump.live().snapshot().buildings.filter(func(building: Dictionary) -> bool: return building.owner == 3)
+	runner.check(third.size() > 1, "ML7 player 3 builds past its start by the settle tick, owns %d buildings" % third.size())
+	_close(parts)
+	Palette.clear_team_colours()
+	runner.check(MatchScreen.teams == before, "ML7 the lab gives the match screen's teams back, got %s" % [MatchScreen.teams])
 	return true

@@ -20,6 +20,7 @@ const VARIANTS: Array[Dictionary] = [
 	{"name": "C dressed", "projection": MapProjection.C, "dressed": true},
 ]
 const FACTIONS := {1: "usa", 2: "china"}
+const TEAM_FACTIONS: Array[String] = ["usa", "china", "frc"]
 const SESSION_SIZE := Vector2i(1280, 800)
 # Four minutes in: both bases stand and the first wave (Skirmish.FIRST_WAVE_TICK) is out on the map.
 const SETTLE_TICKS: int = 7200
@@ -27,6 +28,8 @@ const SETTLE_TICKS: int = 7200
 const PLAYTESTS: String = "user://minimap_lab_playtests"
 
 var settle_ticks: int = SETTLE_TICKS
+# 0 keeps the two seats facing each other; N seats N against N as the launcher fills a team match.
+var per_side: int = 0
 # Off in captures and tests: the match stands still at the settled tick.
 var live: bool = true
 var variant_index: int = 0
@@ -51,8 +54,23 @@ static func seats(id: String) -> Array[int]:
 		if Vector2(start.cell[0], start.cell[1]).distance_to(home) > Vector2(far.cell[0], far.cell[1]).distance_to(home): far = start
 	return [int(starts[0].seat), int(far.seat)]
 
+# Player 1 on the map's first start, the rest by the launcher's fill rule: allies beside it, the other side farthest.
+static func team_seats(id: String, side: int) -> Array[int]:
+	var first: int = int(map_data(id).starts[0].seat)
+	return MatchSettings.starts(id, 0, MatchSettings.teams(side, side), {"chosen": [{"player": 1, "start": first}]})
+
+static func team_factions(count: int) -> Dictionary:
+	var result := {}
+	for player in range(1, count + 1): result[player] = TEAM_FACTIONS[(player - 1) % TEAM_FACTIONS.size()]
+	return result
+
+static func default_variant() -> int:
+	for i in VARIANTS.size():
+		if VARIANTS[i].projection == MapProjection.DEFAULT and VARIANTS[i].dressed == MapProjection.DRESSED: return i
+	return -1
+
 func _ready() -> void:
-	_saved = [MatchScreen.map_path, MatchScreen.starts, MatchScreen.factions, PlaytestSession.dir, PlaytestSession.current]
+	_saved = [MatchScreen.map_path, MatchScreen.starts, MatchScreen.factions, PlaytestSession.dir, PlaytestSession.current, MatchScreen.teams]
 	PlaytestSession.dir = PLAYTESTS
 	PlaytestSession.current = null
 	if get_tree().current_scene == self: _start_session()
@@ -64,6 +82,7 @@ func _exit_tree() -> void:
 	MatchScreen.factions = _saved[2]
 	PlaytestSession.dir = _saved[3]
 	PlaytestSession.current = _saved[4]
+	MatchScreen.teams = _saved[5]
 	if not DirAccess.dir_exists_absolute(PLAYTESTS): return
 	for file: String in DirAccess.get_files_at(PLAYTESTS): DirAccess.remove_absolute(PLAYTESTS.path_join(file))
 	DirAccess.remove_absolute(PLAYTESTS)
@@ -88,10 +107,13 @@ func map_id() -> String:
 
 func show_map(index: int) -> void:
 	map_index = posmod(index, maps().size())
-	var chosen: Array[int] = seats(map_id())
+	var chosen: Array[int] = seats(map_id()) if per_side == 0 else team_seats(map_id(), per_side)
 	MatchScreen.map_path = MatchSettings.map_path(map_id())
 	MatchScreen.starts = chosen
-	MatchScreen.factions = FACTIONS
+	MatchScreen.factions = FACTIONS if per_side == 0 else team_factions(chosen.size())
+	var teams: Array[int] = []
+	if per_side > 0: teams = MatchSettings.teams(per_side, per_side)
+	MatchScreen.teams = teams
 	# Freed at once: a screen left waiting would still answer the viewport's resize.
 	if _screen != null: _screen.free()
 	_screen = SkirmishScene.instantiate()
@@ -108,14 +130,18 @@ func show_map(index: int) -> void:
 	_screen.get_node("HUD/Hud/GroupLine").visible = false
 	minimap().show_camera(_screen.visible_plane())
 	_preview.show_map(map_data(map_id()))
-	_preview.show_starts({chosen[0]: Palette.owner_colors(1, false)[0], chosen[1]: Palette.owner_colors(2, false)[0]}, {})
+	var colours := {}
+	for i in chosen.size(): colours[chosen[i]] = Palette.owner_colors(i + 1, false)[0]
+	_preview.show_starts(colours, {})
 	apply_variant()
 
-# Both seats run the skirmish bot up to the settle tick; from there the match screen's own bot plays player 2.
+# Every seat runs the skirmish bot up to the settle tick; from there the match screen's own bots play the others.
 func _settled(chosen: Array[int]) -> Simulation:
-	var sim: Simulation = Skirmish.create(true, "human", FACTIONS, MatchScreen.map_path, chosen)
+	var sim: Simulation = Skirmish.create(true, "human", MatchScreen.factions, MatchScreen.map_path, chosen, chosen.size(), MatchScreen.teams)
+	var players: Array[int] = []
+	for player in range(1, chosen.size() + 1): players.append(player)
 	while sim.tick() < settle_ticks:
-		Skirmish.issue_opponents(sim, [1, 2])
+		Skirmish.issue_opponents(sim, players)
 		sim.step()
 	return sim
 
