@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=57 format=3]
+[gd_resource type="Theme" load_steps=61 format=3]
 
 [ext_resource type="FontFile" path="res://fonts/PublicSans-Regular.ttf" id="font_regular"]
 [ext_resource type="FontFile" path="res://fonts/PublicSans-SemiBold.ttf" id="font_semibold"]
@@ -538,6 +538,42 @@ color = Color(0.180392161, 0.247058824, 0.294117659, 1)
 thickness = 1
 
 
+[sub_resource type="StyleBoxFlat" id="scroll_track"]
+content_margin_left = 3.0
+content_margin_right = 3.0
+bg_color = Color(0.0470588244, 0.0784313753, 0.101960786, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="scroll_grabber"]
+content_margin_left = 3.0
+content_margin_right = 3.0
+bg_color = Color(0.180392161, 0.247058824, 0.294117659, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="scroll_grabber_hover"]
+content_margin_left = 3.0
+content_margin_right = 3.0
+bg_color = Color(0.250980407, 0.333333343, 0.388235301, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="scroll_grabber_pressed"]
+content_margin_left = 3.0
+content_margin_right = 3.0
+bg_color = Color(0.576470613, 0.647058845, 0.690196097, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
 [sub_resource type="FontVariation" id="label_bold"]
 base_font = ExtResource("font_bold")
 spacing_glyph = 1
@@ -566,6 +602,7 @@ Button/fonts/font = ExtResource("font_semibold")
 OptionButton/styles/disabled = SubResource("well")
 OptionButton/styles/focus = SubResource("focus_ring")
 OptionButton/styles/hover = SubResource("well_hover")
+OptionButton/styles/hover_pressed = SubResource("well_hover")
 OptionButton/styles/normal = SubResource("well")
 OptionButton/styles/pressed = SubResource("well_hover")
 OptionButton/colors/font_color = Color(0.933333337, 0.952941179, 0.960784316, 1)
@@ -602,6 +639,12 @@ CheckButton/styles/hover_pressed = SubResource("switch_hover")
 CheckButton/styles/normal = SubResource("switch_idle")
 CheckButton/styles/pressed = SubResource("switch_idle")
 HSeparator/styles/separator = SubResource("rule")
+ScrollContainer/constants/scrollbar_h_separation = 8
+VScrollBar/styles/scroll = SubResource("scroll_track")
+VScrollBar/styles/scroll_focus = SubResource("scroll_track")
+VScrollBar/styles/grabber = SubResource("scroll_grabber")
+VScrollBar/styles/grabber_highlight = SubResource("scroll_grabber_hover")
+VScrollBar/styles/grabber_pressed = SubResource("scroll_grabber_pressed")
 PopupMenu/styles/panel = SubResource("popup")
 PopupMenu/styles/hover = SubResource("popup_hover")
 PopupMenu/colors/font_color = Color(0.933333337, 0.952941179, 0.960784316, 1)

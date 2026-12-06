@@ -779,7 +779,7 @@ func _result_rows(state: Dictionary) -> Array[Dictionary]:
 	for player: Dictionary in state.players:
 		var row: Dictionary = stats.filter(func(entry: Dictionary) -> bool: return entry.player == player.id)[0]
 		var you: bool = player.id == local_player
-		var shown: Dictionary = {"name": ResultPanel.player_name(player.id, player.get("faction", "")) + _mark(player, own), "you": you, "built": row.units_built, "units_lost": row.units_lost, "buildings_lost": row.buildings_lost}
+		var shown: Dictionary = {"name": _row_name(player) + _mark(player, own), "you": you, "built": row.units_built, "units_lost": row.units_lost, "buildings_lost": row.buildings_lost}
 		if Palette.team_coloured(): shown.colour = Palette.owner_colors(player.id, _view.bright_owners())[0]
 		if not grouped or player.team != own: rows.append(shown)
 		elif you: ours.insert(1, shown)
@@ -789,10 +789,16 @@ func _result_rows(state: Dictionary) -> Array[Dictionary]:
 	ours.append_array(rows)
 	return ours
 
+func _row_name(player: Dictionary) -> String:
+	var bot: int = driver.bot_players().find(player.id)
+	if bot < 0: return ResultPanel.player_name(player.id, player.get("faction", ""))
+	return ResultPanel.bot_row_name(bot + 1, player.get("faction", ""))
+
+# The bot's name already says it is a bot, so only an ally bot needs a mark.
 func _mark(player: Dictionary, own: int) -> String:
 	if player.id == local_player: return " (you)"
 	if not driver.bot_players().has(player.id): return " (teammate)" if player.team == own else ""
-	return " (ally bot)" if player.team == own else " (bot)"
+	return " (ally)" if player.team == own else ""
 
 # F61: kills per player do not exist in the simulation, so the opposing team's own losses stand in (exact in 1v1).
 func _enemy_units_lost() -> int:
