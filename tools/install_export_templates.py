@@ -1,6 +1,6 @@
 """Installs the release export templates CI needs, after checking the pinned SHA-256.
 
-usage: install_export_templates.py EXPECTED_SHA256 VERSION   (VERSION like 4.7.2-stable)
+usage: install_export_templates.py EXPECTED_SHA256 VERSION   (VERSION like 4.8-rc1)
 """
 
 import hashlib
@@ -20,6 +20,7 @@ WANTED = (
     "windows_release_x86_64_console.exe",
     "macos.zip",
     "web_nothreads_release.zip",
+    "web_release.zip",
 )
 STAMP = ".installed.json"  # archive pin plus the SHA-256 of each installed file
 

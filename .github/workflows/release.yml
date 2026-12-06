@@ -8,11 +8,11 @@ concurrency:
   group: release
   cancel-in-progress: false
 env:
-  GODOT_VERSION: 4.7.2-stable
-  GODOT_ZIP: Godot_v4.7.2-stable_linux.x86_64.zip
-  GODOT_SHA256: cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4
-  GODOT_EXECUTABLE: Godot_v4.7.2-stable_linux.x86_64
-  TEMPLATES_SHA256: f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011
+  GODOT_VERSION: 4.8-rc1
+  GODOT_ZIP: Godot_v4.8-rc1_linux.x86_64.zip
+  GODOT_SHA256: 6c388a62dc899d1cf37334fd28733d4277aeea99d71918b9a5810af50cd38eba
+  GODOT_EXECUTABLE: Godot_v4.8-rc1_linux.x86_64
+  TEMPLATES_SHA256: eacde194977d101849d283f58bae8cdabbf138eebf010c7d6ef265f9682be134
   FLYCTL_VERSION: 0.5.5
   FLYCTL_SHA256: 2c64e1c7f320fafed0452fbce9adff57fcaf733619f0faa315ae883ec03d7ef6
 jobs:
@@ -57,7 +57,7 @@ jobs:
         run: python3 tools/install_godot.py
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: ~/.local/share/godot/export_templates/4.7.2.stable
+          path: ~/.local/share/godot/export_templates/4.8.rc1
           key: export-templates-desktop-web-${{ runner.os }}-${{ env.TEMPLATES_SHA256 }}
       - name: Install pinned export templates
         run: python3 tools/install_export_templates.py "$TEMPLATES_SHA256" "$GODOT_VERSION"

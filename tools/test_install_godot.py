@@ -65,6 +65,29 @@ class InstallGodot(unittest.TestCase):
         )
 
 
+class DownloadSource(unittest.TestCase):
+    def first_url(self, version: str, name: str) -> str:
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            mock.patch.object(install_godot.urllib.request, "urlretrieve") as fetch,
+        ):
+            install_godot.download(version, Path(temp) / name)
+        return fetch.call_args_list[0].args[0]
+
+    def test_stable_comes_from_the_godot_releases(self) -> None:
+        self.assertEqual(
+            self.first_url("4.7.2-stable", ZIP),
+            f"https://github.com/godotengine/godot/releases/download/4.7.2-stable/{ZIP}",
+        )
+
+    def test_a_release_candidate_comes_from_godot_builds(self) -> None:
+        name = "Godot_v4.8-rc1_linux.x86_64.zip"
+        self.assertEqual(
+            self.first_url("4.8-rc1", name),
+            f"https://github.com/godotengine/godot-builds/releases/download/4.8-rc1/{name}",
+        )
+
+
 class DownloadErrors(unittest.TestCase):
     def test_connection_reset_falls_back_to_godot_mirror(self) -> None:
         def fetch(url: str, path: Path) -> None:

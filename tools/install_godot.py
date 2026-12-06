@@ -19,8 +19,9 @@ def download(version: str, archive: Path) -> None:
     urllib.request.install_opener(opener)
     socket.setdefaulttimeout(60)  # a stalled GitHub must fail fast enough to reach the mirror
     try:
+        repository = "godot" if version.endswith("-stable") else "godot-builds"  # betas and candidates live there
         urllib.request.urlretrieve(
-            f"https://github.com/godotengine/godot/releases/download/{version}/{archive.name}", archive
+            f"https://github.com/godotengine/{repository}/releases/download/{version}/{archive.name}", archive
         )
     except (OSError, http.client.HTTPException) as error:  # URLError is an OSError
         # Godot's own mirror serves the same files; GitHub returned 504 for them on 2026-11-08.
