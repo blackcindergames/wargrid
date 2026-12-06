@@ -40,7 +40,7 @@ const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1920, 1080), Vecto
 const STRETCHED: Array[Array] = [[Vector2i(1920, 1080), Vector2i(1280, 720)], [Vector2i(2576, 1145), Vector2i(1620, 720)]]
 
 func cases() -> Array[Callable]:
-	return [test_picks_defaults, test_picks_fallback_per_field, test_picks_keep_other_sections, test_picks_bot_list_and_old_files, test_fullscreen_target, test_fullscreen_switch, test_this_build_line, test_graphics_group, test_graphics_shows_stored, test_graphics_mirror_esc_menu, test_no_selection_colour_on_switches, test_primary_button_is_amber_with_dark_ink, test_mute_is_a_switch, test_public_sans_font, test_launcher_effective_sizes, test_font_rendering, test_dropdown_arrow, test_hover_pressed_keeps_margins, test_control_heights, test_round4_minors, test_long_dropdown_text_keeps_a_gap, test_footer_error_hugs_text, test_waiting_bold_codes_and_dashed_slots, test_sidebar_switches_pages, test_aspect_expand_and_restore, test_layout_every_page, test_opens_on_bot_with_picks, test_toggle_friend, test_map_info_and_summary, test_own_faction_shared, test_start_saves_picks, test_offline_setup_seats_extra_bots, test_relay_in_settings, test_link_opens_join, test_lock_while_connecting, test_waiting_view, test_join_error_footer, test_join_takes_a_pasted_line, test_join_needs_code, test_relay_fields_follow, test_column_widths, test_player_rows_padded, test_footer_status_style, test_vertical_rhythm, test_waiting_two_columns, test_enter_submits_join_code, test_enter_joins_after_link, test_connecting_footers_fit, test_connecting_elapsed_and_cancel, test_lobby_countdown_and_expiry, test_hidden_host_survives_lobby, test_ticking_texts_through_process, test_default_focus, test_stray_enter_does_nothing, test_enter_after_faction_pick, test_click_targets_32, test_quit_button, test_invite_label, test_focus_differs_from_hover, test_focus_ring_fits, test_mode_row_two_modes, test_team_mode_shows_bot_rows, test_team_bot_factions_remembered, test_team_hello_carries_bots, test_team_changes_while_connecting, test_waiting_lists_bot_slots, test_waiting_edges_neon, test_start_sets_bot_factions_and_teams, test_version_mismatch_plain_line, test_team_layout_hud_sizes, test_guest_start_matches_host, test_lobby_one_click_bot_match, test_lobby_add_bot_up_to_starts, test_lobby_host_caps_bots, test_lobby_remove_bot, test_lobby_guide, test_lobby_random_faction, test_lobby_code_at_host_game, test_lobby_settings_coalesced, test_lobby_friend_joins_and_leaves, test_lobby_start_request_when_full, test_lobby_guest_live_view, test_lobby_guest_change_lines, test_lobby_host_left, test_lobby_stop_hosting, test_lobby_countdown_resets, test_lobby_hour_cap, test_lobby_expiry_texts, test_lobby_changes_wait_for_open_lists, test_lobby_picks_both_ways, test_relay_reasons, test_prerelease_build_in_hello, test_join_lookalike_letters, test_lobby_guest_team_move_line, test_lobby_small_px, test_lobby_guest_random_resolved, test_lobby_copy_turns_copied, test_launcher_theme_stays_in_the_launcher, test_lobby_layout_sizes, test_join_card_placement, test_lobby_look_lines_up, test_start_pick_offline, test_start_pick_host_folds_guest, test_start_pick_guest_view, test_start_pick_guest_repicks, test_start_pick_bots_stay_in_skirmish, test_start_pick_host_removes_bot, test_start_pick_rejoin_adopts_nothing, test_start_pick_offline_refuses_overflow, test_start_pick_hint, test_start_pick_hover, test_every_mode_leaves, test_start_pick_ask_follows_the_room, test_host_trusts_only_the_guest_seat, test_own_faction_before_welcome, test_lobby_ally_bots, test_lobby_full_map_without_opponent, test_lobby_ally_picks_kept, test_lobby_maps_name_player_counts, test_lobby_colours_by_family]
+	return [test_picks_defaults, test_picks_fallback_per_field, test_picks_keep_other_sections, test_picks_bot_list_and_old_files, test_fullscreen_target, test_fullscreen_switch, test_this_build_line, test_graphics_group, test_graphics_shows_stored, test_graphics_mirror_esc_menu, test_no_selection_colour_on_switches, test_primary_button_is_amber_with_dark_ink, test_mute_is_a_switch, test_public_sans_font, test_launcher_effective_sizes, test_font_rendering, test_dropdown_arrow, test_hover_pressed_keeps_margins, test_control_heights, test_round4_minors, test_long_dropdown_text_keeps_a_gap, test_footer_error_hugs_text, test_waiting_bold_codes_and_dashed_slots, test_sidebar_switches_pages, test_aspect_expand_and_restore, test_layout_every_page, test_opens_on_bot_with_picks, test_toggle_friend, test_map_info_and_summary, test_own_faction_shared, test_start_saves_picks, test_offline_setup_seats_extra_bots, test_relay_in_settings, test_link_opens_join, test_lock_while_connecting, test_waiting_view, test_join_error_footer, test_join_takes_a_pasted_line, test_join_needs_code, test_relay_fields_follow, test_column_widths, test_player_rows_padded, test_footer_status_style, test_vertical_rhythm, test_waiting_two_columns, test_enter_submits_join_code, test_enter_joins_after_link, test_connecting_footers_fit, test_connecting_elapsed_and_cancel, test_lobby_countdown_and_expiry, test_hidden_host_survives_lobby, test_ticking_texts_through_process, test_default_focus, test_stray_enter_does_nothing, test_enter_after_faction_pick, test_click_targets_32, test_quit_button, test_invite_label, test_focus_differs_from_hover, test_focus_ring_fits, test_mode_row_two_modes, test_team_mode_shows_bot_rows, test_team_bot_factions_remembered, test_team_hello_carries_bots, test_team_changes_while_connecting, test_waiting_lists_bot_slots, test_waiting_edges_neon, test_start_sets_bot_factions_and_teams, test_version_mismatch_plain_line, test_team_layout_hud_sizes, test_guest_start_matches_host, test_lobby_one_click_bot_match, test_lobby_add_bot_up_to_starts, test_lobby_host_caps_bots, test_lobby_remove_bot, test_lobby_guide, test_lobby_random_faction, test_lobby_code_at_host_game, test_lobby_settings_coalesced, test_lobby_friend_joins_and_leaves, test_lobby_start_request_when_full, test_lobby_guest_live_view, test_lobby_guest_change_lines, test_lobby_host_left, test_lobby_stop_hosting, test_lobby_countdown_resets, test_lobby_hour_cap, test_lobby_expiry_texts, test_lobby_changes_wait_for_open_lists, test_lobby_picks_both_ways, test_relay_reasons, test_prerelease_build_in_hello, test_join_lookalike_letters, test_lobby_guest_team_move_line, test_lobby_small_px, test_lobby_guest_random_resolved, test_lobby_copy_turns_copied, test_launcher_theme_stays_in_the_launcher, test_lobby_layout_sizes, test_join_card_placement, test_lobby_look_lines_up, test_start_pick_offline, test_start_pick_host_folds_guest, test_start_pick_guest_view, test_start_pick_guest_repicks, test_start_pick_bots_stay_in_skirmish, test_start_pick_host_removes_bot, test_start_pick_rejoin_adopts_nothing, test_start_pick_offline_refuses_overflow, test_start_pick_hint, test_start_pick_hover, test_every_mode_leaves, test_start_pick_ask_follows_the_room, test_host_trusts_only_the_guest_seat, test_own_faction_before_welcome, test_lobby_ally_bots, test_lobby_full_map_without_opponent, test_lobby_ally_picks_kept, test_lobby_maps_name_player_counts, test_lobby_colours_by_family, test_lobby_team_list_fits]
 
 func _picked(selector: OptionButton) -> String:
 	return selector.get_item_metadata(selector.selected)
@@ -3244,6 +3244,7 @@ func test_lobby_ally_bots(runner) -> bool:
 	var start: Button = launcher.get_node("Pages/Play/Footer/Start")
 	runner.check(_rows(launcher, 1) == ["You", "Bot1", "Bot2"] and _rows(launcher, 2).is_empty() and launcher.get_node(PLAYERS + "/Teams/List/Team2").visible, "AY15 the toggle moves the bot; Opponents stays with its add button, got %s" % [_rows(launcher, 1)])
 	runner.check(start.disabled and launcher.get_node("Pages/Play/Footer/Status").text == LauncherScript.NO_BOT and not launcher._offline_setup(), "AY15 no bot against you: Start is refused and says why")
+	runner.check(_focused(launcher) == launcher.get_node(PLAYERS + "/Teams/List/Team2/AddEnemy"), "AY15 a refused Start hands the focus to the + Add enemy bot the footer names, got %s" % _focused(launcher))
 	_side(launcher, 1, "Bot2").toggled.emit(false)
 	runner.check(not start.disabled and launcher._offline_setup(), "AY15 one opponent is enough to start")
 	runner.check(SkirmishMain.teams == ([1, 1, 2] as Array[int]) and SkirmishMain.factions.size() == 3, "AY15 the match gets the lobby's teams, got %s" % [SkirmishMain.teams])
@@ -3266,6 +3267,7 @@ func test_lobby_full_map_without_opponent(runner) -> bool:
 	_side(launcher, 2, "Bot1").toggled.emit(true)
 	var status: String = launcher.get_node("Pages/Play/Footer/Status").text
 	runner.check(launcher.get_node("Pages/Play/Footer/Start").disabled and not launcher.get_node(PLAYERS + "/Teams/List/Team2/AddEnemy").visible and status == LauncherScript.MOVE_BOT, "AY15 a full map with no opponent names the side toggle, not an add button, got '%s'" % status)
+	runner.check(_focused(launcher) == _side(launcher, 1, "Bot1"), "AY15 with no add button shown the focus goes to the side toggle the footer names, got %s" % _focused(launcher))
 	launcher.free()
 	_restore(saved)
 	OnlineTests._restore_statics(before)
@@ -3307,6 +3309,10 @@ func test_lobby_colours_by_family(runner) -> bool:
 	var saved: String = AudioSettings.path
 	var launcher = await _launcher_with(runner, "lobby-colours", {"map": "broken_crown", "faction": "usa", "bots": ["china"]})
 	runner.check(launcher._hue(2) == Palette.OWNER_BASE[1], "AY18 a 1v1 lobby keeps the slot colours")
+	_side(launcher, 2, "Bot1").toggled.emit(true)
+	var ally: String = (_row(launcher, 1, "Bot1").get_node("Swatch") as ColorRect).color.to_html(false)
+	runner.check(ally == "4ad49b", "AY18 a lone bot moved to your team takes the first ally hue, got %s" % ally)
+	_side(launcher, 1, "Bot1").toggled.emit(false)
 	launcher._add_bot(1)
 	launcher._add_bot(2)
 	var swatches: Array = [[1, "You"], [1, "Bot2"], [2, "Bot1"], [2, "Bot3"]].map(func(at: Array) -> String: return (_row(launcher, at[0], at[1]).get_node("Swatch") as ColorRect).color.to_html(false))
@@ -3315,5 +3321,39 @@ func test_lobby_colours_by_family(runner) -> bool:
 	_click_start(launcher, 2)
 	runner.check(launcher.get_node(MAP_COLUMN + "/Preview")._colours.get(2) == Color("d6120c"), "AY18 a placed start takes its player's colour, got %s" % [launcher.get_node(MAP_COLUMN + "/Preview")._colours])
 	launcher.free()
+	_restore(saved)
+	return true
+
+# The owner saw a 2v2 scroll with room to spare: the list scrolls only once its rows outgrow the column.
+func test_lobby_team_list_fits(runner) -> bool:
+	var saved: String = AudioSettings.path
+	AudioSettings.path = scratch_for("team-list-fits")
+	var setups: Dictionary = {"2v2": ["broken_crown", [1, 2, 2]], "3v3": ["ashfall", [1, 1, 2, 2, 2]], "1v7": ["ashfall", [2, 2, 2, 2, 2, 2, 2]]}
+	for pair: Array in [BaseScene.HUD_SIZES[0], BaseScene.HUD_SIZES[2], LARGE_WINDOW]:
+		for setup: String in setups:
+			var sides: Array = setups[setup][1]
+			LauncherSettings.save_picks({"map": setups[setup][0], "faction": "usa", "bots": sides.map(func(_team: int) -> String: return "china"), "bot_teams": sides})
+			var built: Array = _port_with_launcher(runner, pair[0], pair[1])
+			var launcher = built[1]
+			runner.check(launcher._bot_teams() == sides,"LF1 fixture: the relaunch seats %s, got %s" % [setup, launcher._bot_teams()])
+			await runner.process_frame
+			await runner.process_frame
+			var label := "%s at %s" % [setup, pair[0]]
+			var teams: ScrollContainer = launcher.get_node(PLAYERS + "/Teams")
+			var list: Control = launcher.get_node(PLAYERS + "/Teams/List")
+			var bar: VScrollBar = teams.get_v_scroll_bar()
+			var players: Control = launcher.get_node(PLAYERS)
+			var last: Control = players.get_children().filter(func(child: Control) -> bool: return child.visible).back()
+			var spare: float = launcher.get_node("Pages/Play/Body").get_global_rect().end.y - last.get_global_rect().end.y
+			if setup == "2v2": runner.check(not bar.visible, "LF1 a 2v2 lists every row without a scrollbar, %s" % label)
+			if setup == "3v3" and pair == LARGE_WINDOW: runner.check(not bar.visible, "LF1 a 3v3 lists every row on a tall window, %s" % label)
+			if setup == "1v7" and pair != LARGE_WINDOW: runner.check(bar.visible, "LF1 a 1v7 that cannot fit still scrolls, %s" % label)
+			if bar.visible: runner.check(spare <= 1.0, "LF1 the list scrolls only when the column is full, %s: %.1f px spare" % [label, spare])
+			else: runner.check(teams.size.y >= list.get_combined_minimum_size().y - 0.5, "LF1 a list that fits shows whole, %s" % label)
+			runner.check(players.get_global_rect().end.y <= launcher.get_node("Pages/Play/Divider").get_global_rect().position.y + 0.5, "LF1 the list never runs into the footer, %s" % label)
+			if bar.visible:
+				runner.check(bar.get_global_rect().position.x - list.get_global_rect().end.x >= 6.0, "LF1 the scrollbar keeps a gap from the rows, %s: %s vs %s" % [label, bar.get_global_rect(), list.get_global_rect()])
+				runner.check(bar.get_theme_stylebox("grabber") == launcher.theme.get_stylebox("grabber", "VScrollBar") and launcher.theme.has_stylebox("grabber", "VScrollBar"), "LF1 the scrollbar takes the launcher theme, %s" % label)
+			built[0].free()
 	_restore(saved)
 	return true

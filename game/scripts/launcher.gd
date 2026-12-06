@@ -29,8 +29,6 @@ const PAGES: Array[String] = ["Play", "Settings", "Credits"]
 const SHELL: Array[String] = ["SidebarBg", "ContentBg", "Sidebar", "Pages"]
 const PLAYERS := "Pages/Play/Body/Players"
 const TEAMS := PLAYERS + "/Teams/List"
-# Rows the team list shows before it scrolls: the most that leave the footer on a 720 px high window.
-const ROWS_SHOWN := 5
 const MAP_COLUMN := "Pages/Play/Body/MapColumn"
 const ONLINE := "Pages/Settings/Body/Playtest/Online"
 const RELAY_FIELD := ONLINE + "/RelayUrl"
@@ -202,6 +200,8 @@ func _ready() -> void:
 		quit.call())
 	$Pages/Play/Footer/Start.pressed.connect(_on_start)
 	_connect_play_controls()
+	# A cue, a wrapped count line or a resized window changes the room the list has.
+	get_node(PLAYERS).sort_children.connect(_fit_teams)
 	_connect_join_page()
 	$Pages/Play/Footer/CancelConnect.pressed.connect(_cancel)
 	$Pages/Play/Footer/TryAgain.pressed.connect(_host)
@@ -505,8 +505,7 @@ func _build_rows() -> void:
 	if offline:
 		get_node(TEAMS + "/Team1").add_child(_team_add_button("AddAlly", ADD_ALLY, 1))
 		get_node(TEAMS + "/Team2").add_child(_team_add_button("AddEnemy", ADD_ENEMY, 2))
-	# An add button takes about a row's height, so it counts as one before the list scrolls.
-	_fit_teams(entries.size() + (2 if offline else 0))
+	_fit_teams()
 
 func _team_add_button(button_name: String, text: String, team: int) -> Button:
 	var button := Button.new()
@@ -516,12 +515,15 @@ func _team_add_button(button_name: String, text: String, team: int) -> Button:
 	button.pressed.connect(_add_bot.bind(team))
 	return button
 
-func _fit_teams(rows: int) -> void:
-	var list: Control = get_node(TEAMS)
-	var height: float = list.get_combined_minimum_size().y
-	var row: Control = get_node(TEAMS + "/Team1").get_child(1)
-	if rows > ROWS_SHOWN: height -= (rows - ROWS_SHOWN) * (row.get_combined_minimum_size().y + get_node(TEAMS + "/Team1").get_theme_constant("separation"))
-	get_node(PLAYERS + "/Teams").custom_minimum_size.y = height
+# The list takes the window height the rest of the page leaves, and scrolls only past it.
+func _fit_teams() -> void:
+	var teams: Control = get_node(PLAYERS + "/Teams")
+	var body: Control = $Pages/Play/Body
+	if not body.visible: return
+	var inner: float = size.y - $Pages.get_theme_constant("margin_top") - $Pages.get_theme_constant("margin_bottom")
+	var page_rest: float = $Pages/Play.get_combined_minimum_size().y - body.get_combined_minimum_size().y
+	var column_rest: float = get_node(PLAYERS).get_combined_minimum_size().y - teams.get_combined_minimum_size().y
+	teams.custom_minimum_size.y = maxf(0.0, minf(get_node(TEAMS).get_combined_minimum_size().y, floorf(inner - page_rest - column_rest)))
 
 func _lobby_entries() -> Array[Dictionary]:
 	var host: bool = mode == "host"
@@ -695,7 +697,7 @@ func _hue(player: int) -> Color:
 	var neon: bool = GraphicsSettings.load_neon()
 	var online: bool = mode == "host" or _is_guest()
 	var team: Dictionary = Palette.team_colours(_bot_players()) if online and not _bot_players().is_empty() else {}
-	if not online and lobby_bots.size() > 1: team = Palette.relation_colours(1, _offline_teams())
+	if not online and (lobby_bots.size() > 1 or _bot_teams().has(1)): team = Palette.relation_colours(1, _offline_teams())
 	if team.has(player): return team[player][1 if neon else 0]
 	return (Palette.OWNER_BRIGHT if neon else Palette.OWNER_BASE)[player - 1]
 
@@ -842,9 +844,18 @@ func _focus_primary() -> void:
 func _play_focus() -> Control:
 	if _is_guest(): return _own_selector()
 	if mode == "join": return _join_focus()
+	if mode == "skirmish" and not _has_opponent(): return _opponent_way()
 	if mode == "skirmish" or _friend_in(): return $Pages/Play/Footer/Start
 	if not _code.is_empty(): return get_node(MODE_BAR + "/Invite/Box/Copy")
 	return $Pages/Play/Footer/CancelConnect if _transport != null else $Pages/Play/Footer/TryAgain
+
+# The control the footer's no-opponent line names, so a refused Start keeps no focus ring.
+func _opponent_way() -> Control:
+	var add: Control = get_node_or_null(TEAMS + "/Team2/AddEnemy")
+	if add != null and add.visible: return add
+	# Before the first rows are built there is nothing else to hold the focus.
+	var side: Control = get_node_or_null(TEAMS + "/Team1/Bot1/Row/Side")
+	return side if side != null else $Pages/Play/Footer/Start
 
 func _join_focus() -> Control:
 	var code: LineEdit = get_node(JOIN + "/Row/Code")
