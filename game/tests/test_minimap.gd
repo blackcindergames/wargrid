@@ -16,7 +16,7 @@ const PATH: String = "HUD/Hud/Minimap"
 const RIFLE: String = "usa_rifle_infantry"
 
 func cases() -> Array[Callable]:
-	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons, test_water_on_the_ground, test_family_colours_read_on_the_ground, test_ally_bot_offline_on_breakwater, test_fogged_ground_keeps_the_map, test_out_seat_follows_the_team, test_lift_follows_the_map_water]
+	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons, test_water_on_the_ground, test_family_colours_read_on_the_ground, test_ally_bot_offline_on_breakwater, test_fogged_ground_keeps_the_map, test_out_seat_follows_the_team, test_lost_release_ends_the_drag, test_lift_follows_the_map_water]
 
 func _match(runner, size: Array = BaseScene.HUD_SIZES[0]) -> Array:
 	var overlays = OverlayTests.new()
@@ -422,6 +422,8 @@ func test_offline_reasons(runner) -> bool:
 	var frc: Array = [{"id": 1, "team": 1, "power_supply": 0, "power_demand": 0}]
 	runner.check(Minimap.offline_reason(_view([], [_building(1, 1, "frc_command_center", Vector2i(2, 2))], frc), 1) == "", "MM13 FRC has no power, so only the Headquarters counts")
 	runner.check(Minimap.offline_reason(_view([], [_building(1, 1, "china_command_center", Vector2i(2, 2))], fine), 1) == "", "MM13 China's Headquarters counts")
+	var setup: Dictionary = _view([], [], fine).merged({"match": {"status": "setup"}})
+	runner.check(Minimap.offline_reason(setup, 1) == "", "MM13 during the online faction setup no seat has a Headquarters yet: no reason, got '%s'" % Minimap.offline_reason(setup, 1))
 	return true
 
 static func _same(a: Color, b: Color) -> bool:
@@ -533,4 +535,27 @@ func test_lift_follows_the_map_water(runner) -> bool:
 	minimap.set_map(Vector2i(40, 40), ["..#"])
 	runner.check(minimap.owner_colour(2) == Minimap.legible(red), "MM19 back on land the cache drops the water lift, got #%s" % minimap.owner_colour(2).to_html(false))
 	minimap.free()
+	return true
+
+# A release the minimap never gets (focus lost, menu or card over the match) must not leave the drag held.
+func test_lost_release_ends_the_drag(runner) -> bool:
+	var scene: Array = await _match(runner)
+	var port: SubViewport = scene[0]
+	var main = scene[1]
+	var minimap: Minimap = _minimap(main)
+	var at: Vector2 = minimap.get_global_rect().position + minimap.map_point(main.map_size * 0.5)
+	SkirmishTests._push_button(port, at, MOUSE_BUTTON_LEFT, true)
+	runner.check(minimap.dragging(), "MM16 fixture: the press starts a drag")
+	main.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	runner.check(not minimap.dragging(), "MM16 losing focus ends the drag")
+	main.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
+	SkirmishTests._push_button(port, at, MOUSE_BUTTON_LEFT, true)
+	main._pause.open()
+	main._process(0.016)
+	runner.check(not minimap.dragging(), "MM16 the open menu ends the drag")
+	main._pause.close()
+	var camera: Vector2 = _camera(main)
+	SkirmishTests._push_move(port, minimap.get_global_rect().position + minimap.map_point(_far_point(main)))
+	runner.check(_camera(main) == camera, "MM16 hovering after the lost release moves no camera, got %s from %s" % [_camera(main), camera])
+	_end(scene)
 	return true

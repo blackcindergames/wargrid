@@ -281,6 +281,15 @@ func test_match_end_drops_queued_lines(runner) -> bool:
 	director.update(_state(2, [], [], {"match": {"status": "won", "winner": 2}}))
 	var lines: Array = _lines(director, 2)
 	runner.check(lines == ["defeat"], "AN18 nothing queued plays after defeat, got %s" % [lines])
+	runner.check(director.take_alert().is_empty(), "AN18 the last building's caption does not show over the result card")
+	director = _director(_state(1, [], [_building(7, "usa_factory", 1)]))
+	_step(director, 2, [{"type": "death", "tick": 2, "object_id": 7}])
+	director.update(_state(2, [], [], {"match": {"status": "draw", "winner": null}}))
+	runner.check(director.take_alert().is_empty(), "AN18 the last building's caption does not show over the draw card")
+	director = _director(_state(1, [], []))
+	director.rejected("funds")
+	director.update(_state(2, [], [], {"match": {"status": "won", "winner": 2}}))
+	runner.check(director.take_alert().is_empty(), "AN18 a funds refusal in the final frame shows no caption over the result card")
 	return true
 
 func test_funds_line_from_results_and_rejections(runner) -> bool:

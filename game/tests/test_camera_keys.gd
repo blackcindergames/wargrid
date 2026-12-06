@@ -21,7 +21,7 @@ const AWAY := Vector2(192, 544) # world (20, 14), inside the camera limit at eve
 const ABOVE: float = 84.0
 
 func cases() -> Array[Callable]:
-	return [test_camera_stops_a_quarter_screen_past_the_map, test_zoom_keeps_the_cursor_point, test_zoom_stops_clamp_and_restart_resets, test_zoom_changes_reach_the_record, test_h_glides_to_the_headquarters, test_h_again_returns_to_where_you_were, test_arrival_ring, test_h_lands_above_the_dock, test_zoom_mid_glide_keeps_the_landing,test_h_centres_on_the_headquarters, test_h_without_one, test_space_without_an_event, test_open_menu_holds_h_and_space, test_space_jumps_to_the_last_hit, test_space_prefers_own_and_survives_the_target, test_space_after_a_click_presses_nothing, test_keys_in_placement_and_sub_grid, test_alert_line_text_and_timer, test_alert_line_layout, test_alert_line_gives_way_only_upward, test_space_goes_to_the_latest_alert_and_falls_back]
+	return [test_camera_stops_a_quarter_screen_past_the_map, test_zoom_keeps_the_cursor_point, test_zoom_stops_clamp_and_restart_resets, test_zoom_changes_reach_the_record, test_h_glides_to_the_headquarters, test_h_again_returns_to_where_you_were, test_arrival_ring, test_h_lands_above_the_dock, test_zoom_mid_glide_keeps_the_landing,test_h_centres_on_the_headquarters, test_h_without_one, test_space_without_an_event, test_open_menu_holds_h_and_space, test_space_jumps_to_the_last_hit, test_space_prefers_own_and_survives_the_target, test_space_after_a_click_presses_nothing, test_keys_in_placement_and_sub_grid, test_alert_line_text_and_timer, test_alert_line_layout, test_alert_line_gives_way_only_upward, test_space_goes_to_the_latest_alert_and_falls_back, test_alert_colour_by_meaning]
 
 func _world(runner) -> Array:
 	var main = await SkirmishTests.new()._setup(runner)
@@ -609,5 +609,23 @@ func test_space_goes_to_the_latest_alert_and_falls_back(runner) -> bool:
 	camera.position = AWAY
 	_key(main, KEY_SPACE)
 	runner.check(camera.position == AWAY, "CK12 reset forgets the spot, got %s" % camera.position)
+	main.free()
+	return true
+
+# Good news in the row colour, so the warn colour keeps meaning trouble.
+func test_alert_colour_by_meaning(runner) -> bool:
+	var world: Array = await _world(runner)
+	var main = world[0]
+	var now: Array = [0]
+	main.hud.now_msec = func() -> int: return now[0]
+	var text: Label = main.get_node(LINE).find_child("Text", true, false)
+	var warn: Color = main.hud.get_theme_color("warn", &"Tokens")
+	var plain: Color = main.hud.get_theme_color("text", &"Tokens")
+	var lines: Dictionary = {"building_lost": warn, "construction_complete": plain, "low_power": warn, "ping": plain, "insufficient_funds": warn, "unit_ready": plain, "allied_base_under_attack": warn, "base_under_attack": warn}
+	for line: String in lines:
+		now[0] += 5000
+		main.hud._process(0.0)
+		main.hud.alert(_caption(line, null, "", Announcer.PRIORITY[line]))
+		runner.check(text.get_theme_color("font_color") == lines[line], "CK13 '%s' shows in %s, got %s" % [line, lines[line].to_html(false), text.get_theme_color("font_color").to_html(false)])
 	main.free()
 	return true

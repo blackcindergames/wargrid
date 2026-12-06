@@ -70,6 +70,8 @@ const PANEL_WIDTH: float = 408.0
 # Gate B's centre (user, 2026-11-20), kept when the panel moved right: a wider line then lifts over the panel, never over the slab and its cell card.
 const LINE_CENTRE: float = -12.0
 const LINE_HEIGHT: float = 28.0
+# Trouble only, so routine news never looks like an alarm.
+const WARN_CAPTIONS: Array[String] = ["building_lost", "base_under_attack", "allied_base_under_attack", "insufficient_funds", "low_power"]
 
 var refusal: String = ""
 # The newest shown caption with a spot, kept after its line hides: where Space goes.
@@ -400,7 +402,6 @@ func _build_alert_line() -> void:
 	_flat(_alert_line, 28)
 	var row: BoxContainer = _box(_alert_line, "Row", HBoxContainer.new(), 8)
 	_alert_text = _label(row, "Text", &"HudRow")
-	_alert_text.add_theme_color_override("font_color", get_theme_color("warn", &"Tokens"))
 	_alert_key = _label(row, "Key", &"HudKey", HudModel.key_label(KEY_SPACE))
 	_alert_key.custom_minimum_size.y = 18
 	_alert_key.size_flags_vertical = SIZE_SHRINK_CENTER
@@ -444,6 +445,7 @@ func alert(caption: Dictionary) -> void:
 	_alerted_at = now_msec.call()
 	_alert_priority = caption.priority
 	_alert_text.text = caption.text
+	_alert_text.add_theme_color_override("font_color", get_theme_color("warn" if WARN_CAPTIONS.has(caption.line) else "text", &"Tokens"))
 	_alert_key.visible = caption.spot != null
 	_alert_line.visible = true
 	if caption.spot != null: space_alert = caption
@@ -483,7 +485,7 @@ func _lift_lines() -> void:
 	var height: float = size.y
 	var bottom: float = -8.0
 	for line: Control in [_refusal_line, _group_line, _ping_hint]:
-		bottom = minf(bottom, _clear_top(line) - height - 8.0)
+		if line.visible: bottom = minf(bottom, _clear_top(line) - height - 8.0)
 		line.offset_bottom = bottom
 		line.offset_top = bottom - LINE_HEIGHT
 		bottom -= LINE_HEIGHT + 4.0
