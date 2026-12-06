@@ -472,7 +472,7 @@ func test_ping_tone_through_announcer_cooldown(runner) -> bool:
 	return true
 
 # The voice script: sound spike design spec section 4, Text column; the allied line in sound-spike.md (P2.3b).
-const SPOKEN := {"base_under_attack": "Base under attack", "allied_base_under_attack": "Allied base under attack", "building_lost": "Structure lost", "unit_ready": "Unit ready", "construction_complete": "Construction complete", "insufficient_funds": "Not enough credits", "low_power": "Power low", "victory": "Victory", "defeat": "Defeat"}
+const SPOKEN := {"base_under_attack": "Base under attack", "allied_base_under_attack": "Allied base under attack", "building_lost": "Structure lost", "unit_ready": "Unit ready", "construction_complete": "Construction complete", "insufficient_funds": "Not enough credits", "low_power": "Low power", "victory": "Victory", "defeat": "Defeat"}
 
 func test_captions_carry_the_spoken_words(runner) -> bool:
 	var voiced: Array = Array(DirAccess.get_files_at("res://audio/voice")).filter(func(file: String) -> bool: return file.ends_with(".wav")).map(func(file: String) -> String: return file.get_basename())
@@ -503,7 +503,7 @@ func test_every_line_raises_its_caption(runner) -> bool:
 	runner.check(_caption_of(director) == ["Unit ready · Rifleman", null], "AC2 a finished unit names itself, no Space spot")
 	director = _director(_state(1, [], []))
 	director.update(_state(2, [], [], {"players": [_player(1, 1, 1, 3), _player(2, 2)]}))
-	runner.check(_caption_of(director) == ["Power low", null], "AC2 low power, no Space spot")
+	runner.check(_caption_of(director) == ["Low power", null], "AC2 low power, no Space spot")
 	director = _director(_state(1, [], [_building(7, "usa_power_plant", 1)]))
 	_step(director, 2, [{"type": "death", "tick": 2, "object_id": 7}])
 	director.update(_state(2, [], []))
