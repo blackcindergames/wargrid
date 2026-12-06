@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Should vehicle shadows grow with the hull?
+look: Look under the tanks in the groups. Does B set them on the ground? Riflemen keep today's shadow.
+why: >-
+  Today every ground unit gets the same 12 x 12 px shadow at zoom 1 (High quality only), so the Twin-Gun's
+  shadow is a rifleman's and hides under its hull. B gives each vehicle a flat shadow as far as its hull
+  reaches, in the 2:1 ground shape already decided for P2.4 (user, 2026-11-15): Twin-Gun 68 x 34 px,
+  Rotary Gun Tank 44 x 22, Battle Tank 39 x 20; riflemen keep 12 x 12; same darkness. B is one cheap form,
+  a diamond aligned to the grid; a shadow that turns with the hull would look different, so judge whether
+  a bigger shadow helps, not this exact drawing. Zero Hour casts tank shadows from the model, so they grow
+  with the body. Picking B reverses "shadow size unchanged" (user, 2026-11-15).
+neutral: None of these
+folds:
+- label: All three together (not a pick)
+  text: More mass, the lighter lit side and the hull shadow at once, so you can judge a mix. Pick per step.
+  pics:
+  - label: 'All three: more mass, lighter sides, hull shadow'
+    render: {state: weight-all}
+ref:
+  label: 'Today in the game: Twin-Gun, Rotary Gun Tank, Battle Tank, zoom 1, sand'
+  img: docs/images/twin-gun-weight/today-sand-z1.webp
+options:
+  A:
+    name: Fixed, today
+    notes: The same 12 x 12 px shadow under every unit.
+    render: {state: weight-today}
+  B:
+    name: Grows with the hull
+    notes: A flat 2:1 shadow as far as each vehicle's hull reaches; riflemen keep 12 x 12 px.
+    render: {state: weight-shadow}

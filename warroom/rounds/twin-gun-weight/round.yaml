@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'Twin-Gun weight: body, side shade and shadow'
+intro: >-
+  Blocking: the Twin-Gun pilot waits for this round. Three steps, each one change against today, so you
+  can tell which helps; any mix may win ("All three together" in each step shows the mix). Each picture:
+  the Twin-Gun, the Rotary Gun Tank and the Battle Tank at eight headings at zoom 2 in blue, red, green
+  and gold, then one group per colour with a Power Plant (Group zoom: 1 or 0.63, where a match starts).
+  Judge on the groups at True 100 % (View, then Fit 100). The page draws the game's
+  shapes, colours and light; the line tanks are today's, which P2.4 redraws later. The reference picture
+  is the game itself. Units are unselected. The pictures cannot show motion, turrets turning, fog, health
+  bars, selection marks or how it plays. Decided for you: B's lit-side colour, B's shadow size and its
+  2:1 shape. None of these, with a note, records no change.
+steps: [body, sides, shadow]
+render:
+  page: docs/images/map-art/source/heavies.html
+  w: 1280
+  h: 720
+  hash: pic={state}
+  pass: {ground: ground}
+controls:
+  ground: true
+  fit: true
+  cvd: true
+  extra:
+  - id: gzoom
+    label: Group zoom
+    key: j
+    param: zoom
+    values:
+    - v: '1'
+      label: Zoom 1
+    - v: '0.63'
+      label: Zoom 0.63, farthest
