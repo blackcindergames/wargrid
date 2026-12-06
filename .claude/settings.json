@@ -28,9 +28,7 @@
       "Bash(flyctl:*)",
       "Bash(sh tools/run_game.sh:*)",
       "Bash(gh release:*)",
-      "Bash(git tag:*)",
-      "Bash(git commit --amend*)",
-      "Bash(git reset:*)"
+      "Bash(git reset --hard*)"
     ],
     "deny": [
       "Agent(pr-review-toolkit:code-reviewer)",
