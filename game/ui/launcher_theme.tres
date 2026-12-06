@@ -639,7 +639,6 @@ CheckButton/styles/hover_pressed = SubResource("switch_hover")
 CheckButton/styles/normal = SubResource("switch_idle")
 CheckButton/styles/pressed = SubResource("switch_idle")
 HSeparator/styles/separator = SubResource("rule")
-ScrollContainer/constants/scrollbar_h_separation = 8
 VScrollBar/styles/scroll = SubResource("scroll_track")
 VScrollBar/styles/scroll_focus = SubResource("scroll_track")
 VScrollBar/styles/grabber = SubResource("scroll_grabber")
