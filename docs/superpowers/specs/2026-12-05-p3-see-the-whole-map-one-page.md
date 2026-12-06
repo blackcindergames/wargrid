@@ -59,7 +59,7 @@ Layout test per state at 1280x720, 1280x800 and 1920x1080 (`test_hud.gd` pattern
 ## Decided for you
 
 - Dots through canvas rect and primitive calls in one `_draw` (tied cheapest with the image variant in a cost probe, and it draws diamonds and discs directly).
-- Redraw cadence a constant, starting at every presented tick; the Deck check decides 1 or 6.
+- Dots redraw every 6 ticks (user, 2026-12-06, after the Deck check: redrawing every tick cost about a third of a 10 frames per second drop on the Steam Deck), Zero Hour's 5 Hz (`W3DRadar.cpp:64`, `:1397` @ `0a05454`); the view rectangle and the flash still redraw every frame. Image-based dots were measured and dropped: 20 to 30 % slower than the canvas path, since most of a redraw is the pass over the view, not the painting.
 - The `hud_select` benchmark row caps draw calls at 30 against a baseline of 20 (`movement_benchmark.gd:19`): the minimap's calls are counted there, with one triangle array as the fallback if it goes over.
 - Dot colours are the world's player colours (owned by the ally-bots lane; the minimap defines none), lifted toward white in 5 % steps only where a colour is under 3:1 on the minimap ground, as the layout reference does for panel edges (line 50); today's red and purple are 2.37 and 2.35 on `#2f352e`.
 - The look joins the day's advisory War Room round, with the question how often a teammate's flash fires in 3v3.
