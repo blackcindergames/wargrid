@@ -792,13 +792,13 @@ func _result_rows(state: Dictionary) -> Array[Dictionary]:
 func _row_name(player: Dictionary) -> String:
 	var bot: int = driver.bot_players().find(player.id)
 	if bot < 0: return ResultPanel.player_name(player.id, player.get("faction", ""))
-	return ResultPanel.bot_row_name(bot + 1, player.get("faction", ""))
+	return ResultPanel.bot_name(bot + 1, player.get("faction", ""))
 
-# The bot's name already says it is a bot, so only an ally bot needs a mark.
+# An ally bot only exists in a grouped table, whose Your team heading already names its side.
 func _mark(player: Dictionary, own: int) -> String:
 	if player.id == local_player: return " (you)"
-	if not driver.bot_players().has(player.id): return " (teammate)" if player.team == own else ""
-	return " (ally)" if player.team == own else ""
+	if driver.bot_players().has(player.id): return ""
+	return " (teammate)" if player.team == own else ""
 
 # F61: kills per player do not exist in the simulation, so the opposing team's own losses stand in (exact in 1v1).
 func _enemy_units_lost() -> int:

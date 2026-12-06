@@ -2719,8 +2719,8 @@ func test_rows_mark_bot_and_teammate_grouped(runner) -> bool:
 	_run(main, 8)
 	_defeat_bots(main)
 	_run(main, 2)
-	var want: Array = ["", "Your team", "P2 USA (you)", "P1 USA (teammate)", "Enemy bots", "Bot 1 · China", "Bot 2 · FRC"]
-	runner.check(_outcome(main) == "Victory" and _first_cells(main) == want, "T26 grouped rows, you first, marks on teammate and bots, got '%s' %s" % [_outcome(main), _first_cells(main)])
+	var want: Array = ["", "Your team", "P2 USA (you)", "P1 USA (teammate)", "Enemy bots", "Bot 1 (China)", "Bot 2 (FRC)"]
+	runner.check(_outcome(main) == "Victory" and _first_cells(main) == want, "T26 grouped rows, you first, the teammate marked, bots by their lobby names, got '%s' %s" % [_outcome(main), _first_cells(main)])
 	var cells: Array = main.get_node("HUD/ResultPanel/Center/Card/Box/Table").get_children()
 	runner.check(cells.size() == 28 and [5, 6, 7, 17, 18, 19].all(func(at: int) -> bool: return cells[at].text.is_empty()), "T26 a group row holds only its title, got %d cells" % cells.size())
 	var colours: Array = main._result_rows(main.shown_state).filter(func(row: Dictionary) -> bool: return row.has("name")).map(func(row: Dictionary) -> Color: return row.get("colour", Color.BLACK))

@@ -304,10 +304,6 @@ static func bot_name(number: int, faction: String) -> String:
 	var tag: String = Registry.faction(faction).get("short_name", "")
 	return "Bot %d (%s)" % [number, tag] if not tag.is_empty() else "Bot %d" % number
 
-static func bot_row_name(number: int, faction: String) -> String:
-	var tag: String = Registry.faction(faction).get("short_name", "")
-	return "Bot %d · %s" % [number, tag] if not tag.is_empty() else "Bot %d" % number
-
 static func length_text(ticks: int, rate: int) -> String:
 	var seconds: int = floori(float(ticks) / rate)
 	return "Match length %d:%02d" % [floori(seconds / 60.0), seconds % 60]

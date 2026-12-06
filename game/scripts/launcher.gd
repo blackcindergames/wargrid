@@ -292,6 +292,8 @@ func set_mode(kind: String) -> void:
 func _fit_bots() -> void:
 	lobby_bots.resize(mini(lobby_bots.size(), maxi(0, _bot_cap())))
 	if mode == "skirmish" and lobby_bots.is_empty(): lobby_bots.append(LauncherSettings.load_picks().bots[0])
+	bot_teams = _stored_teams()
+	if mode == "skirmish" and not bot_teams.has(2): bot_teams[-1] = 2
 
 func _stored_teams() -> Array[int]:
 	var teams: Array[int] = []
