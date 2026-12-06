@@ -31,8 +31,8 @@ const MIN_CONTRAST: float = 3.0
 const FLASH_TICKS: int = 300
 const BUCKET_CELLS: int = 10
 const FLASH_MSEC: int = 3000
-# The Deck check decides between 1 and Zero Hour's 6 (W3DRadar.cpp:64).
-const DOT_EVERY: int = 1
+# Ticks between dot redraws: Zero Hour's 5 Hz at 30 ticks per second (W3DRadar.cpp:64, :1397 @ 0a05454).
+const DOT_EVERY: int = 6
 const OWN: int = 0
 const ALLY: int = 1
 const ENEMY: int = 2
@@ -54,7 +54,8 @@ var _cause: Label
 var _view: Dictionary = {}
 var _seat: int = 1
 var _bright: bool = false
-var _shows: int = 0
+var _dot_tick: int = -DOT_EVERY
+var _shown_tick: int = -1
 var _camera := Rect2()
 var _flashed: Dictionary = {}
 var _dragging: bool = false
@@ -167,8 +168,15 @@ func show_view(view: Dictionary, seat: int, bright: bool) -> void:
 	var fog: Variant = view.get("fog")
 	_fog.set_mask(fog if fog is PackedByteArray else PackedByteArray(), _map_size)
 	_fog.visible = reason.is_empty() and fog is PackedByteArray
-	_shows += 1
-	if _shows % DOT_EVERY == 0: _dots.queue_redraw()
+	var tick: int = view.tick
+	if _dots_due(tick):
+		_dot_tick = tick
+		_dots.queue_redraw()
+	_shown_tick = tick
+
+# Counted in ticks, not views, so a catch-up drain cannot stretch the lag; a tick shown again (a frozen screen) catches up once.
+func _dots_due(tick: int) -> bool:
+	return tick < _dot_tick or tick - _dot_tick >= DOT_EVERY or (tick == _shown_tick and tick != _dot_tick)
 
 func _set_reason(cause: String) -> void:
 	if cause == reason: return
@@ -275,6 +283,8 @@ func reset() -> void:
 	flashes.clear()
 	_flashed = {}
 	_dragging = false
+	_dot_tick = -DOT_EVERY
+	_shown_tick = -1
 	_overlay.queue_redraw()
 
 # Own and allied victims off screen, one flash per bucket per FLASH_TICKS; an ally's own fire never flashes.

@@ -16,7 +16,7 @@ const PATH: String = "HUD/Hud/Minimap"
 const RIFLE: String = "usa_rifle_infantry"
 
 func cases() -> Array[Callable]:
-	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons, test_water_on_the_ground, test_family_colours_read_on_the_ground, test_ally_bot_offline_on_breakwater, test_fogged_ground_keeps_the_map, test_out_seat_follows_the_team, test_lost_release_ends_the_drag, test_lift_follows_the_map_water]
+	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons, test_water_on_the_ground, test_family_colours_read_on_the_ground, test_ally_bot_offline_on_breakwater, test_fogged_ground_keeps_the_map, test_out_seat_follows_the_team, test_lost_release_ends_the_drag, test_dots_redraw_every_sixth_tick, test_overlay_redraws_every_frame, test_reset_redraws_the_next_view, test_lift_follows_the_map_water]
 
 func _match(runner, size: Array = BaseScene.HUD_SIZES[0]) -> Array:
 	var overlays = OverlayTests.new()
@@ -113,6 +113,10 @@ func test_dots_follow_the_fogged_view(runner) -> bool:
 	var view: Dictionary = main.driver.current().view
 	runner.check(view.has("fog"), "MM2 fixture: the match publishes a fogged view")
 	await HudTests._frames(runner)
+	# Dots redraw every few ticks, so draw exactly the captured view.
+	_minimap(main).reset()
+	_minimap(main).show_view(view, main.view_player, false)
+	await runner.process_frame
 	var drawn: Array = Array(_minimap(main).drawn_ids)
 	var shown: Array = view.buildings.map(func(row: Dictionary) -> int: return row.id)
 	for i in view.units.size():
@@ -558,4 +562,58 @@ func test_lost_release_ends_the_drag(runner) -> bool:
 	SkirmishTests._push_move(port, minimap.get_global_rect().position + minimap.map_point(_far_point(main)))
 	runner.check(_camera(main) == camera, "MM16 hovering after the lost release moves no camera, got %s from %s" % [_camera(main), camera])
 	_end(scene)
+	return true
+
+func test_dots_redraw_every_sixth_tick(runner) -> bool:
+	var minimap: Minimap = _standalone(runner)
+	var view: Dictionary = _view([_unit(10, 1, Vector2(5, 5)), _unit(11, 3, Vector2(9, 9))], [_building(20, 1, "usa_command_center", Vector2i(20, 20))])
+	runner.check(await _dot_redraws(runner, minimap, view, [1, 2, 3, 4, 5, 6, 7, 8, 12, 13]) == [1, 7, 13], "MM17 one view per tick: dots redraw at ticks 1, 7 and 13")
+	runner.check(Array(minimap.drawn_ids) == [20, 10, 11], "MM17 a redraw draws the view's dots, got %s" % [minimap.drawn_ids])
+	minimap.reset()
+	runner.check(await _dot_redraws(runner, minimap, view, [1, 3, 5, 7]) == [1, 7], "MM17 a catch-up drain that skips ticks still redraws 6 ticks on")
+	minimap.reset()
+	runner.check(await _dot_redraws(runner, minimap, view, [1, 2, 3, 4, 4, 4]) == [1, 4], "MM17 a tick shown again redraws once, so a frozen screen ends on its last tick")
+	runner.check(await _dot_redraws(runner, minimap, view, [10, 0]) == [10, 0], "MM17 a tick going back (a new match) redraws at once")
+	minimap.free()
+	return true
+
+# The ticks whose view redrew the dots, one view per frame.
+func _dot_redraws(runner, minimap: Minimap, view: Dictionary, ticks: Array) -> Array:
+	var redrawn: Array = []
+	for tick: int in ticks:
+		var dots: int = minimap.dot_draws
+		minimap.show_view(view.merged({"tick": tick}, true), 1, false)
+		await runner.process_frame
+		if minimap.dot_draws > dots: redrawn.append(tick)
+	return redrawn
+
+func test_overlay_redraws_every_frame(runner) -> bool:
+	var minimap: Minimap = _standalone(runner)
+	minimap.show_view(_view([_unit(10, 1, Vector2(5, 5))], [_building(20, 1, "usa_command_center", Vector2i(20, 20))]), 1, false)
+	await runner.process_frame
+	for shown in range(2, 5):
+		var overlay: int = minimap.overlay_draws
+		minimap.show_camera(Rect2(shown * 64.0, 0.0, 640.0, 360.0))
+		await runner.process_frame
+		runner.check(minimap.overlay_draws > overlay, "MM17 a camera move redraws the view rectangle without a flash, frame %d" % shown)
+	minimap.flashes.append({"at": Vector2(20, 20), "ally": false, "born": minimap.now_msec.call()})
+	for frame in 2:
+		var overlay: int = minimap.overlay_draws
+		await runner.process_frame
+		runner.check(minimap.overlay_draws > overlay, "MM17 a live flash redraws the overlay without a camera move, frame %d" % frame)
+	minimap.free()
+	return true
+
+func test_reset_redraws_the_next_view(runner) -> bool:
+	var minimap: Minimap = _standalone(runner)
+	var before: Dictionary = _view([_unit(10, 1, Vector2(5, 5)), _unit(11, 3, Vector2(9, 9))], [_building(20, 1, "usa_command_center", Vector2i(20, 20))])
+	for tick in [1, 2, 3]:
+		minimap.show_view(before.merged({"tick": tick}, true), 1, false)
+		await runner.process_frame
+	var dots: int = minimap.dot_draws
+	minimap.reset()
+	minimap.show_view(_view([_unit(30, 1, Vector2(15, 15))], [_building(31, 1, "usa_command_center", Vector2i(30, 30))]).merged({"tick": 4}, true), 1, false)
+	await runner.process_frame
+	runner.check(Array(minimap.drawn_ids) == [31, 30] and minimap.dot_draws == dots + 1, "MM18 after a reset the next view's dots draw at once, got %s after %d redraws" % [minimap.drawn_ids, minimap.dot_draws - dots])
+	minimap.free()
 	return true

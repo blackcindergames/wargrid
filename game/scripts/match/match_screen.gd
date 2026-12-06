@@ -842,6 +842,7 @@ func fog_key(code: Key) -> bool:
 			driver.set_view_team(_team_of(enemies[0]) if driver.view_team() == own else own)
 			# The other team's buildings appearing at once must not read as a burst of placements.
 			_sound.director.reset()
+			hud.minimap.reset()
 			hud.show_note("Fog view: " + ("your team" if driver.view_team() == own else "bot team"))
 	return true
 
