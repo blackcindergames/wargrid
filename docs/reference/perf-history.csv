@@ -3275,3 +3275,9 @@ date,commit,label,machine,metric,scenario,run,p95_ms,p99_ms,mean_ms,method,load,
 2026-12-06,c69afb00,day-2026-12-05 stage F,dev,plumbing,team_match_fog:profile,1,,,0.6796,P1,1.21,log sha256:c40d4a0d2240
 2026-12-06,c69afb00,day-2026-12-05 stage F,dev,team_tick,team_match:profile,1,2.9,,1.2274,P1,1.21,log sha256:c40d4a0d2240
 2026-12-06,c69afb00,day-2026-12-05 stage F,dev,step,team_match:profile,1,2.346,,1.1057,P1,1.21,log sha256:c40d4a0d2240
+2026-12-06,c665f3bb,Deck frame goal day-2026-12-05,deck-firefox,frame_cpu,team,1,32.38,36.22,,match-bench,0.95,frame-goal day-2026-12-05 (private)
+2026-12-06,c665f3bb,Deck frame goal day-2026-12-05,deck-firefox,frame_cpu,team,2,32.62,36.42,,match-bench,1.36,frame-goal day-2026-12-05 (private)
+2026-12-06,c665f3bb,Deck frame goal day-2026-12-05,deck-firefox,frame_cpu,team,3,32.46,35.64,,match-bench,1.16,frame-goal day-2026-12-05 (private)
+2026-12-06,c665f3bb,Deck frame goal day-2026-12-05,deck-firefox,frame_cpu,team,4,32.36,35.96,,match-bench,1.04,frame-goal day-2026-12-05 (private)
+2026-12-06,c665f3bb,Deck frame goal day-2026-12-05,deck-firefox,frame_cpu,team,5,32.44,36.42,,match-bench,0.87,frame-goal day-2026-12-05 (private)
+2026-12-06,c665f3bb,Deck frame goal day-2026-12-05,deck-firefox,frame_cpu,team,6,32.46,36.48,,match-bench,1,frame-goal day-2026-12-05 (private)
