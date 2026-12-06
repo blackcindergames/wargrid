@@ -98,10 +98,10 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 | 📋 | Hear the whole battlefield | Planned |
 | 📋 | Know why an order failed | Planned |
 | 📋 | Read the battlefield | Planned |
+| 📋 | You and two friends vs three bots | Planned |
 | 📋 | Reconnect after a drop | Planned |
 | 📋 | More maps | Planned |
 | 📋 | Desync reports that send themselves | Planned |
-| 📋 | You and two friends vs three bots | Planned |
 | 📋 | Keep your teammate's base | Planned |
 | 📋 | Units that find their way | Planned |
 | 📋 | Three armies | Planned |
