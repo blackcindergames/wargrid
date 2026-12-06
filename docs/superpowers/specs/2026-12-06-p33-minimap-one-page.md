@@ -18,8 +18,8 @@ Existing data first: the B1c captures already show every shape with today's mark
 ## First playable slice
 
 1. The default projection becomes PICK in `map_projection.gd`; minimap, `map_preview.gd` and the fog layer follow it (B1a wired them together). Today's minimap tests are re-pinned only where they pin shape A's geometry; each re-pin names old, new, why.
-2. Marker size by class: infantry, vehicle and building sizes from definitions data (a unit's kind), buildings scaled from their footprint by the minimap's cells-to-pixels factor with the vehicle size as the floor and a ceiling so a building never covers a neighbouring cell's marker on Dry Wells. Tests: per class the drawn size, the floor, the ceiling, and that shapes per owner are unchanged.
-3. Captures, base (`main`) against slice, on Dry Wells, Breakwater and Ashfall at 1280x800 and 2x, team load at minute 8, with the lab's capture script.
+2. Marker size by class: infantry, vehicle and building sizes from definitions data (the published view's kind and the definition's `class`; `air` counts as a vehicle), buildings scaled from their footprint by the minimap's cells-to-pixels factor between a floor above the vehicle size and a ceiling; remembered buildings use the same size as seen ones. Tests: per class the drawn size, the floor, the ceiling, and that shapes per owner are unchanged.
+3. Captures, base (this branch before the slice: shape A, today's markers) against slice, one 1v1 on Dry Wells, one 2v2 on Breakwater, one 3v3 on Ashfall at minute 8, at 1280x800 and 2x, with the lab's capture script.
 4. Focus card `p33-minimap` first in `game/data/playtest/focus.json`, questions from the refuting observations: find your base at a glance, infantry against tanks, corner clicks.
 
 ## Out
@@ -28,5 +28,5 @@ The removal of the other projections and of the lab switch (after the owner's ma
 
 ## Decided for you (reversible on the owner's word)
 
-- Starting sizes: infantry 3 px, vehicle 5 px, building floor 5 px and ceiling 12 px (diamond widths 1.4 times these, disc radius half), at 1x; the captures may move them once against a plainly refuting observation, recorded as a ruling.
+- Starting sizes: infantry 3 px, vehicle 5 px, building floor 7 px and ceiling 12 px (diamond widths 1.4 times these, disc radius half), at 1x. The floor sits above the vehicle size because a 3x3 footprint spans under 5 px on every shipped map in every shape, so without it a base would read as a tank. The captures may move the sizes once against a plainly refuting observation, recorded as a ruling.
 - Supply sources keep today's muted 4 px square.
