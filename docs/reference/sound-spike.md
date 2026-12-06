@@ -136,10 +136,10 @@ sfx/click lufs -34.3 peak -22.6 dBFS
 sfx/error lufs -34.3 peak -24.6 dBFS
 voice/base_under_attack lufs -24.0 peak -7.0 dBFS
 voice/allied_base_under_attack lufs -24.0 peak -8.7 dBFS
-voice/building_lost lufs -24.0 peak -10.2 dBFS
+voice/building_lost lufs -24.0 peak -6.2 dBFS
 voice/unit_ready lufs -24.0 peak -8.6 dBFS
 voice/construction_complete lufs -24.0 peak -7.2 dBFS
-voice/insufficient_funds lufs -24.0 peak -8.1 dBFS
+voice/insufficient_funds lufs -24.0 peak -8.4 dBFS
 voice/low_power lufs -24.0 peak -8.8 dBFS
 voice/victory lufs -24.0 peak -4.3 dBFS
 voice/defeat lufs -24.0 peak -9.5 dBFS
@@ -148,6 +148,8 @@ music size bytes: stay_the_course 2458259, conflict 2508577, enemy_spotted 19789
 ```
 
 `voice/allied_base_under_attack` joined in P2.3b (2026-11-23): "Allied base under attack." through the same Piper settings and `synth.py`; a full `synth.py` run left the other 30 files byte-identical to the committed ones (`cmp`). Nobody has heard it yet (owner's rendered batch).
+
+`voice/building_lost` and `voice/insufficient_funds` re-rendered in P3 (2026-12-06) so the voice says the caption words (user, 2026-12-06): "Structure lost." and "Not enough credits." through the same Piper settings and `synth.py`; the November raws had said "Building lost." and "Insufficient funds." (kept beside the new ones as `<line>.old.wav`), and `low_power` already said "Low power.". A full `synth.py` run left the other 30 files byte-identical (`cmp`). A spectrogram match (DTW) against fresh renders of both wordings places each new raw on the new words. Nobody has heard them yet.
 
 ## Import and size (Task 3)
 
