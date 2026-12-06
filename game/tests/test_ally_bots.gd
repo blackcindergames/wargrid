@@ -15,7 +15,7 @@ const LENGTH: String = "HUD/ResultPanel/Center/Card/Box/Length"
 const TWO_V_TWO: Dictionary = {1: "usa", 2: "china", 3: "frc", 4: "usa"}
 
 func cases() -> Array[Callable]:
-	return [test_allies_drawn_in_cool_hues, test_one_v_one_keeps_slot_colours, test_rows_grouped_with_ally_mark, test_enemy_units_lost_sums_the_other_team, test_start_line_in_the_match, test_out_line_while_an_ally_plays_on, test_fog_key_shows_the_enemy_team, test_no_pings_offline, test_team_lines_and_panel_fit]
+	return [test_allies_drawn_in_cool_hues, test_one_v_one_keeps_slot_colours, test_rows_grouped_by_side, test_enemy_units_lost_sums_the_other_team, test_start_line_in_the_match, test_out_line_while_an_ally_plays_on, test_fog_key_shows_the_enemy_team, test_no_pings_offline, test_team_lines_and_panel_fit]
 
 func _statics() -> Array:
 	return [SkirmishMain.factions, SkirmishMain.map_path, SkirmishMain.starts, SkirmishMain.match_seed, SkirmishMain.teams]
@@ -78,20 +78,20 @@ func test_one_v_one_keeps_slot_colours(runner) -> bool:
 	_restore(before)
 	return true
 
-func test_rows_grouped_with_ally_mark(runner) -> bool:
+func test_rows_grouped_by_side(runner) -> bool:
 	var before: Array = _statics()
 	var main = await _scene(runner, TWO_V_TWO, [1, 1, 2, 2] as Array[int])
 	BaseScene.tick(main)
 	_defeat(main, [3, 4])
-	var want: Array = ["", "Your team", "P1 USA (you)", "Bot 1 · China (ally)", "Enemy bots", "Bot 2 · FRC", "Bot 3 · USA"]
-	runner.check(main.get_node("HUD/ResultPanel/Center/Card/Box/Outcome").text == "Victory" and _cells(main) == want, "AY8 grouped rows, you first, the ally bot marked, got %s" % [_cells(main)])
+	var want: Array = ["", "Your team", "P1 USA (you)", "Bot 1 (China)", "Enemy bots", "Bot 2 (FRC)", "Bot 3 (USA)"]
+	runner.check(main.get_node("HUD/ResultPanel/Center/Card/Box/Outcome").text == "Victory" and _cells(main) == want, "AY8 grouped rows, you first, the ally bot under Your team with its lobby name, got %s" % [_cells(main)])
 	var colours: Array = main._result_rows(main.shown_state).filter(func(row: Dictionary) -> bool: return row.has("colour")).map(func(row: Dictionary) -> Color: return row.colour)
 	runner.check(colours == [1, 2, 3, 4].map(func(owner: int) -> Color: return View.owner_color(owner)), "AY8 every row carries its owner colour, got %s" % [colours])
 	main.free()
 	main = await _scene(runner, {1: "usa", 2: "china", 3: "frc"}, [1, 2, 2] as Array[int])
 	BaseScene.tick(main)
 	_defeat(main, [2, 3])
-	runner.check(_cells(main) == ["", "P1 USA (you)", "Bot 1 · China", "Bot 2 · FRC"], "AY8 without an ally the table keeps one row per player, got %s" % [_cells(main)])
+	runner.check(_cells(main) == ["", "P1 USA (you)", "Bot 1 (China)", "Bot 2 (FRC)"], "AY8 without an ally the table keeps one row per player, got %s" % [_cells(main)])
 	main.free()
 	_restore(before)
 	return true
