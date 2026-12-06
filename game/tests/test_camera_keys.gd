@@ -14,13 +14,14 @@ const Scene = preload("res://scenes/skirmish.tscn")
 const Skirmish = preload("res://scripts/simulation/skirmish.gd")
 const SimPump = preload("res://scripts/match/sim_pump.gd")
 const MatchScreen = preload("res://scripts/match/match_screen.gd")
+const Announcer = preload("res://scripts/presentation/announcer.gd")
 const LINE: String = "HUD/Hud/AlertLine"
 const AWAY := Vector2(192, 544) # world (20, 14), inside the camera limit at every stop
 # Half the 168 px dock below the dock line (hud-v5-layout.md), in HUD px.
 const ABOVE: float = 84.0
 
 func cases() -> Array[Callable]:
-	return [test_camera_stops_a_quarter_screen_past_the_map, test_zoom_keeps_the_cursor_point, test_zoom_stops_clamp_and_restart_resets, test_zoom_changes_reach_the_record, test_h_glides_to_the_headquarters, test_h_again_returns_to_where_you_were, test_arrival_ring, test_h_lands_above_the_dock, test_zoom_mid_glide_keeps_the_landing,test_h_centres_on_the_headquarters, test_h_without_one, test_space_without_an_event, test_open_menu_holds_h_and_space, test_space_jumps_to_the_last_hit, test_space_prefers_own_and_survives_the_target, test_space_after_a_click_presses_nothing, test_keys_in_placement_and_sub_grid, test_alert_line_text_and_timer, test_alert_line_layout]
+	return [test_camera_stops_a_quarter_screen_past_the_map, test_zoom_keeps_the_cursor_point, test_zoom_stops_clamp_and_restart_resets, test_zoom_changes_reach_the_record, test_h_glides_to_the_headquarters, test_h_again_returns_to_where_you_were, test_arrival_ring, test_h_lands_above_the_dock, test_zoom_mid_glide_keeps_the_landing,test_h_centres_on_the_headquarters, test_h_without_one, test_space_without_an_event, test_open_menu_holds_h_and_space, test_space_jumps_to_the_last_hit, test_space_prefers_own_and_survives_the_target, test_space_after_a_click_presses_nothing, test_keys_in_placement_and_sub_grid, test_alert_line_text_and_timer, test_alert_line_layout, test_alert_line_gives_way_only_upward, test_space_goes_to_the_latest_alert_and_falls_back, test_alert_colour_by_meaning]
 
 func _world(runner) -> Array:
 	var main = await SkirmishTests.new()._setup(runner)
@@ -437,15 +438,22 @@ func test_alert_line_layout(runner) -> bool:
 		runner.check(rect.position.is_equal_approx(Vector2(8, 48)) and rect.size.y == 28.0, "CK9 the line sits at (8, 48), 28 high%s, got %s" % [at, rect])
 		for path: String in panels:
 			if path != LINE: runner.check(not rect.intersects(panels[path]), "CK9 the line clears %s%s" % [path, at])
-		main.hud.alert("Allied base under attack")
+		main.hud.alert(_caption("allied_base_under_attack", Vector2.ONE))
 		await HudTests._frames(runner)
 		var longer: Rect2 = HudTests._rect(main, LINE)
 		runner.check(longer.position.is_equal_approx(Vector2(8, 48)) and longer.size.y == 28.0 and longer.size.x > rect.size.x, "CK9 the allied text keeps the line's place and height and widens it%s, got %s then %s" % [at, rect, longer])
 		for path: String in panels:
 			if path != LINE: runner.check(not longer.intersects(panels[path]), "CK9 the allied line clears %s%s" % [path, at])
-		main.hud.alert("Base under attack")
+		main.hud.alert(_caption("base_under_attack", Vector2.ONE))
 		await HudTests._frames(runner)
 		runner.check(HudTests._rect(main, LINE) == rect, "CK9 the shorter text shrinks the line back%s, got %s want %s" % [at, HudTests._rect(main, LINE), rect])
+		main.hud.alert(_caption("construction_complete", Vector2.ONE, _longest_building()))
+		await HudTests._frames(runner)
+		var named: Rect2 = HudTests._rect(main, LINE)
+		var text: Label = main.get_node(LINE).find_child("Text", true, false)
+		runner.check(text.text.ends_with(_longest_building()) and named.size.y == 28.0 and named.end.x <= size.x - 8 and text.get_minimum_size().x <= text.size.x, "CK9 the longest named caption fits whole on one line%s, got %s '%s'" % [at, named, text.text])
+		for path: String in panels:
+			if path != LINE: runner.check(not named.intersects(panels[path]), "CK9 the longest named caption clears %s%s" % [path, at])
 		port.free()
 	return true
 
@@ -541,3 +549,83 @@ func test_zoom_changes_reach_the_record(runner) -> bool:
 	main.free()
 	return true
 
+
+# Priority 9 so a layout check never meets the priority rule.
+static func _caption(line: String, spot: Variant, name: String = "", priority: int = 9) -> Dictionary:
+	return {"line": line, "text": Announcer.CAPTIONS[line] + ("" if name.is_empty() else " · " + name), "priority": priority, "spot": spot}
+
+static func _longest_building() -> String:
+	var longest: String = ""
+	for id: String in Registry.buildings():
+		var name: String = Registry.kind(id).display_name
+		if name.length() > longest.length(): longest = name
+	return longest
+
+func test_alert_line_gives_way_only_upward(runner) -> bool:
+	var world: Array = await _world(runner)
+	var main = world[0]
+	var now: Array = [0]
+	main.hud.now_msec = func() -> int: return now[0]
+	var line: Control = main.get_node(LINE)
+	var text: Label = line.find_child("Text", true, false)
+	var key: Label = line.find_child("Key", true, false)
+	main.hud.alert(_caption("building_lost", Vector2(3, 3), "Barracks", Announcer.PRIORITY.building_lost))
+	runner.check(line.visible and text.text == "Structure lost · Barracks" and key.visible and key.text == HudModel.key_label(KEY_SPACE), "CK11 a caption with a spot shows the Space key cap, got '%s' '%s' %s" % [text.text, key.text, key.visible])
+	now[0] = 1000
+	main.hud.alert(_caption("unit_ready", null, "Rifleman", Announcer.PRIORITY.unit_ready))
+	runner.check(text.text == "Structure lost · Barracks", "CK11 a lower caption leaves the shown one, got '%s'" % text.text)
+	main.hud.alert(_caption("building_lost", Vector2(5, 5), "Power Plant", Announcer.PRIORITY.building_lost))
+	runner.check(text.text == "Structure lost · Power Plant", "CK11 an equal caption replaces it, got '%s'" % text.text)
+	now[0] = 5000
+	main.hud._process(0.0)
+	main.hud.alert(_caption("unit_ready", null, "Rifleman", Announcer.PRIORITY.unit_ready))
+	runner.check(line.visible and text.text == "Unit ready · Rifleman" and not key.visible, "CK11 once the line is gone a lower caption shows, without the Space key, got '%s' %s" % [text.text, key.visible])
+	main.free()
+	return true
+
+func test_space_goes_to_the_latest_alert_and_falls_back(runner) -> bool:
+	var world: Array = await _world(runner)
+	var main = world[0]
+	var ids: Dictionary = world[1]
+	var now: Array = [0]
+	main.hud.now_msec = func() -> int: return now[0]
+	var camera: Camera2D = main.get_node("Camera2D")
+	main._sound.director.ping(Vector2(12, 14), main.shown_state.tick)
+	main._refresh()
+	var pinged: Vector2 = _plane(main, Vector2(12, 14))
+	_key(main, KEY_SPACE)
+	runner.check(camera.position.is_equal_approx(pinged) and pinged != AWAY, "CK12 Space goes to a teammate's ping, wanted %s, got %s" % [pinged, camera.position])
+	now[0] = 5000
+	main.hud._process(0.0)
+	main.hud.alert(_caption("unit_ready", null, "Rifleman", Announcer.PRIORITY.unit_ready))
+	camera.position = AWAY
+	_key(main, KEY_SPACE)
+	runner.check(camera.position.is_equal_approx(pinged), "CK12 a caption without a spot leaves Space on the last known position, got %s" % camera.position)
+	_hit(main, ids.factory, ids.enemy)
+	camera.position = AWAY
+	_key(main, KEY_SPACE)
+	runner.check(camera.position.is_equal_approx(_plane(main, Vector2(15.5, 15.5))), "CK12 a newer attack takes Space, got %s" % camera.position)
+	main.hud.reset()
+	camera.position = AWAY
+	_key(main, KEY_SPACE)
+	runner.check(camera.position == AWAY, "CK12 reset forgets the spot, got %s" % camera.position)
+	main.free()
+	return true
+
+# Good news in the row colour, so the warn colour keeps meaning trouble.
+func test_alert_colour_by_meaning(runner) -> bool:
+	var world: Array = await _world(runner)
+	var main = world[0]
+	var now: Array = [0]
+	main.hud.now_msec = func() -> int: return now[0]
+	var text: Label = main.get_node(LINE).find_child("Text", true, false)
+	var warn: Color = main.hud.get_theme_color("warn", &"Tokens")
+	var plain: Color = main.hud.get_theme_color("text", &"Tokens")
+	var lines: Dictionary = {"building_lost": warn, "construction_complete": plain, "low_power": warn, "ping": plain, "insufficient_funds": warn, "unit_ready": plain, "allied_base_under_attack": warn, "base_under_attack": warn}
+	for line: String in lines:
+		now[0] += 5000
+		main.hud._process(0.0)
+		main.hud.alert(_caption(line, null, "", Announcer.PRIORITY[line]))
+		runner.check(text.get_theme_color("font_color") == lines[line], "CK13 '%s' shows in %s, got %s" % [line, lines[line].to_html(false), text.get_theme_color("font_color").to_html(false)])
+	main.free()
+	return true

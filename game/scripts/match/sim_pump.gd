@@ -63,6 +63,8 @@ class Note:
 	var preview: Dictionary = {}
 	var starts: Dictionary = {}
 	var water: Array = []
+	# The map file's rows, job zero only: the minimap's ground.
+	var cells: Array = []
 	var stats: Array[Dictionary] = []
 
 class Slot:
@@ -170,6 +172,7 @@ func start(with_digest: bool = false) -> Note:
 	if not map.is_empty():
 		for player: Dictionary in _current.view.players: note.starts[player.id] = MapData.start_cell(map, player.id)
 		note.water = water_cells(map)
+		note.cells = map.cells.duplicate()
 	if _mode == "worker": _spawn()
 	return note
 

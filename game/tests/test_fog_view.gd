@@ -257,7 +257,10 @@ func test_dev_keys(runner) -> bool:
 		runner.check(main.driver.view_team() == own, "FV7 F7 does nothing in a release export: the view stays your team's")
 		main.free()
 		return true
+	main.hud.minimap.flashes.append({"at": Vector2(20, 20), "ally": false, "born": 0})
 	_key(main, KEY_F7)
+	# The switch keeps the tick, so only a reset makes the next view redraw its dots at once.
+	runner.check(main.hud.minimap.flashes.is_empty(), "FV7 F7 resets the minimap")
 	runner.check(main.driver.view_team() == main._team_of(main.driver.bot_players()[0]) and own != main.driver.view_team() and _note(main) == "Fog view: bot team", "FV7 F7 shows the bot team's fog")
 	BaseScene.publish(main)
 	var owners: Array = Array(main.shown_state.units.owner)
