@@ -1,0 +1,135 @@
+extends RefCounted
+
+const Iso = preload("res://scripts/presentation/isometric.gd")
+
+# White over a dark under-stroke 2 px wider, told apart by shape (user, 2026-11-15 and 2026-11-19).
+const UNDER := Color(14.0 / 255.0, 18.0 / 255.0, 22.0 / 255.0, 0.78)
+const UNDER_EXTRA: float = 2.0
+const UNIT_LINE: float = 1.25
+const BUILDING_LINE: float = 1.5
+const TICK_LINE: float = 1.5
+const TICK_SHARE: float = 0.32
+# Reticle and dash sizes are agent proposals for the advisory round.
+const RETICLE_RADIUS: float = 6.0
+const RETICLE_TICK: float = 3.0
+const RETICLE_LINE: float = 1.5
+const RETICLE_LIFT: float = 8.0
+const DASH: float = 6.0
+const GAP: float = 4.0
+const TARGET_LINE: float = 1.25
+const TARGET_LIFT: float = 8.0
+const ORDER_RING_FROM: float = 18.0
+const ORDER_RING_TO: float = 4.0
+const ORDER_RING_USEC: int = 400000
+const ORDER_RING_LINE: float = 1.5
+const CELL_LINE: float = 1.25
+const CROSS_LINE: float = 1.5
+const CROSS_FROM: float = 0.22
+const CROSS_TO: float = 0.78
+const RALLY_LINE: float = 1.25
+const POLE: float = 24.0
+const POLE_LINE: float = 1.5
+const FLAG := Vector2(10, 9)
+const FLAG_EDGE: float = 1.5
+const FOOT := Vector2(4, 2)
+const FOOT_LINE: float = 1.0
+const RING_STEPS: int = 24
+
+var _strokes := {}
+var _fills: Array[PackedVector2Array] = []
+
+func add(segments: PackedVector2Array, width: float) -> void:
+	if segments.is_empty(): return
+	var held: PackedVector2Array = _strokes.get(width, PackedVector2Array())
+	held.append_array(segments)
+	_strokes[width] = held
+
+func fill(polygon: PackedVector2Array) -> void:
+	_fills.append(polygon)
+
+func stroke(width: float) -> PackedVector2Array:
+	return _strokes.get(width, PackedVector2Array())
+
+func fills() -> Array[PackedVector2Array]:
+	return _fills
+
+func clear() -> void:
+	_strokes.clear()
+	_fills.clear()
+
+func draw(canvas: CanvasItem, zoom: float) -> void:
+	for line: Array in passes(zoom):
+		if line[2] == 0.0: canvas.draw_colored_polygon(line[0], line[1])
+		else: canvas.draw_multiline(line[0], line[1], line[2], true)
+	clear()
+
+# [points, colour, world width] in draw order, width 0 for a filled polygon. Every under-stroke comes before any white,
+# so one mark's dark edge never cuts another's line.
+func passes(zoom: float) -> Array:
+	var lines: Array = []
+	for width: float in _strokes: lines.append([_strokes[width], UNDER, (width + UNDER_EXTRA) / zoom])
+	for polygon in _fills: lines.append([outline(polygon), UNDER, FLAG_EDGE / zoom])
+	for polygon in _fills: lines.append([polygon, Color.WHITE, 0.0])
+	for width: float in _strokes: lines.append([_strokes[width], Color.WHITE, width / zoom])
+	return lines
+
+static func outline(polygon: PackedVector2Array) -> PackedVector2Array:
+	var segments := PackedVector2Array()
+	for i in polygon.size(): segments.append_array([polygon[i], polygon[(i + 1) % polygon.size()]])
+	return segments
+
+static func corner_ticks(polygon: PackedVector2Array) -> PackedVector2Array:
+	var ticks := PackedVector2Array()
+	var count: int = polygon.size()
+	for i in count:
+		var corner: Vector2 = polygon[i]
+		ticks.append_array([corner.lerp(polygon[(i + count - 1) % count], TICK_SHARE), corner, corner, corner.lerp(polygon[(i + 1) % count], TICK_SHARE)])
+	return ticks
+
+# Godot's dashed line has equal dash and gap, so the 6/4 segments are cut here, in screen px.
+static func dashed(from: Vector2, to: Vector2, zoom: float) -> PackedVector2Array:
+	var segments := PackedVector2Array()
+	var length: float = from.distance_to(to)
+	if length == 0.0: return segments
+	var step: Vector2 = (to - from) / length
+	var at: float = 0.0
+	while at < length:
+		segments.append_array([from + step * at, from + step * minf(at + DASH / zoom, length)])
+		at += (DASH + GAP) / zoom
+	return segments
+
+static func dashed_outline(polygon: PackedVector2Array, zoom: float) -> PackedVector2Array:
+	var segments := PackedVector2Array()
+	for i in polygon.size(): segments.append_array(dashed(polygon[i], polygon[(i + 1) % polygon.size()], zoom))
+	return segments
+
+static func ellipse(centre: Vector2, radii: Vector2) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for i in RING_STEPS: points.append(centre + Vector2(cos(TAU * i / RING_STEPS) * radii.x, sin(TAU * i / RING_STEPS) * radii.y))
+	return outline(points)
+
+static func reticle(centre: Vector2) -> PackedVector2Array:
+	var segments: PackedVector2Array = ellipse(centre, Vector2.ONE * RETICLE_RADIUS)
+	for direction: Vector2 in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
+		segments.append_array([centre + direction * RETICLE_RADIUS, centre + direction * (RETICLE_RADIUS - RETICLE_TICK)])
+	return segments
+
+static func cell_cross(cell: Vector2) -> PackedVector2Array:
+	return PackedVector2Array([
+		Iso.world_to_plane(cell + Vector2(0.5, CROSS_FROM)), Iso.world_to_plane(cell + Vector2(0.5, CROSS_TO)),
+		Iso.world_to_plane(cell + Vector2(CROSS_FROM, 0.5)), Iso.world_to_plane(cell + Vector2(CROSS_TO, 0.5))])
+
+# Ground-plane radius of the closing order ring, -1 once it has closed.
+static func order_ring_radius(age_usec: int) -> float:
+	if age_usec < 0 or age_usec >= ORDER_RING_USEC: return -1.0
+	return lerpf(ORDER_RING_FROM, ORDER_RING_TO, float(age_usec) / ORDER_RING_USEC)
+
+static func flag(foot: Vector2) -> PackedVector2Array:
+	var top: Vector2 = foot + Vector2(0, -POLE)
+	return PackedVector2Array([top, top + Vector2(FLAG.x, 0), top + FLAG, top + Vector2(0, FLAG.y)])
+
+func add_rally(door: Vector2, foot: Vector2) -> void:
+	add(PackedVector2Array([door, foot]), RALLY_LINE)
+	add(PackedVector2Array([foot, foot + Vector2(0, -POLE)]), POLE_LINE)
+	add(ellipse(foot, FOOT), FOOT_LINE)
+	fill(flag(foot))

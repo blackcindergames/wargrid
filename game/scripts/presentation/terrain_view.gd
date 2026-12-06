@@ -4,6 +4,7 @@ const Iso = preload("res://scripts/presentation/isometric.gd")
 const Profiler = preload("res://scripts/debug/profiler.gd")
 const Palette = preload("res://scripts/presentation/palette.gd")
 const CLIFF_HEIGHT: float = 8.0
+const EDGE_HEIGHT: float = 24.0
 # Diagonals (x + y) per cliff band: a placement rebuilds only the bands whose cells changed.
 const BAND: int = 16
 const NO_WATER: Array = []
@@ -100,7 +101,17 @@ func _build_ground(size: Vector2) -> Dictionary:
 			var shade: float = float(((x * 73856093) ^ (y * 19349663)) & 15) / 15.0 - 0.5
 			var color: Color = _colors.ground.lightened(shade * 0.08) if shade > 0.0 else _colors.ground.darkened(-shade * 0.08)
 			_add_quad(points, colors, indices, _corners(Vector2(x, y), Vector2.ONE), color)
+	_add_edge(points, colors, indices, size)
 	return {"points": points, "colors": colors, "indices": indices}
+
+# The two camera-facing map edges hang a face straight down, with no lit top line.
+func _add_edge(points: PackedVector2Array, colors: PackedColorArray, indices: PackedInt32Array, size: Vector2) -> void:
+	var drop := Vector2(0, EDGE_HEIGHT)
+	var west: Vector2 = Iso.world_to_plane(Vector2(0, size.y))
+	var south: Vector2 = Iso.world_to_plane(size)
+	var east: Vector2 = Iso.world_to_plane(Vector2(size.x, 0))
+	_add_quad(points, colors, indices, PackedVector2Array([west, south, south + drop, west + drop]), Palette.EDGE_LIT)
+	_add_quad(points, colors, indices, PackedVector2Array([south, east, east + drop, south + drop]), Palette.EDGE_SHADED)
 
 func _draw_bands(cells: Array, size: Vector2) -> void:
 	var bands: Array = _split_bands(cells, floori((size.x + size.y - 2.0) / BAND) + 1)

@@ -1,0 +1,282 @@
+@warning_ignore_start("untyped_declaration")
+extends RefCounted
+
+const View = preload("res://scripts/presentation/world_view.gd")
+const MapMarks = preload("res://scripts/presentation/map_marks.gd")
+const Terrain = preload("res://scripts/presentation/terrain_view.gd")
+const Palette = preload("res://scripts/presentation/palette.gd")
+const Iso = preload("res://scripts/presentation/isometric.gd")
+const Simulation = preload("res://scripts/simulation/simulation.gd")
+const Fixture = preload("res://tests/economy_fixture.gd")
+const Scene = preload("res://scenes/skirmish.tscn")
+const SelectionBox = preload("res://scripts/match/selection_box.gd")
+
+func cases() -> Array[Callable]:
+	return [test_unit_selection_is_white_diamond, test_inspected_and_selected_footprints, test_hover_ticks_on_any_object, test_hover_leaves_a_boarded_unit, test_drag_preview_ticks, test_attack_reticle, test_placement_cells, test_rally_pole_and_flag, test_dashed_target_line, test_resume_footprint_dashed, test_dashes_keep_screen_length, test_line_widths_keep_screen_size, test_order_ring_closes_on_its_own, test_map_edge_faces, test_canvas_colour_follows_the_match, test_selection_box_is_white]
+
+func _world() -> Array:
+	var sim = Simulation.new([], Vector2i(32, 32))
+	sim.add_player(1, 10000)
+	sim.add_player(2, 10000)
+	Fixture.reveal(sim)
+	var own: int = sim.spawn(1, Vector2(6.5, 7.5), "usa_tank")
+	var foe: int = sim.spawn(2, Vector2(12.5, 7.5), "usa_tank")
+	var factory: int = Fixture.add_completed(sim, 1, "usa_factory", Vector2i(16, 16))
+	return [sim, own, foe, factory]
+
+func _marks(view) -> MapMarks:
+	return view.collect_marks()
+
+func _count(marks: MapMarks, width: float) -> int:
+	return marks.stroke(width).size() >> 1
+
+func _all_empty(marks: MapMarks) -> bool:
+	for width: float in [MapMarks.UNIT_LINE, MapMarks.BUILDING_LINE, MapMarks.TICK_LINE, MapMarks.CROSS_LINE, MapMarks.FOOT_LINE]:
+		if not marks.stroke(width).is_empty(): return false
+	return marks.fills().is_empty()
+
+func test_unit_selection_is_white_diamond(runner) -> bool:
+	var world: Array = _world()
+	var view = View.new()
+	view.set_state(world[0].snapshot(), [])
+	runner.check(_all_empty(_marks(view)), "MM1 nothing selected or hovered draws no mark")
+	var picked: Array[int] = [world[1]]
+	view.set_state(world[0].snapshot(), picked)
+	var marks: MapMarks = _marks(view)
+	runner.check(_count(marks, MapMarks.UNIT_LINE) == 4 and marks.stroke(MapMarks.UNIT_LINE) == view.selected_unit_lines(), "MM1 a selected unit is one diamond at 1.25")
+	runner.check(MapMarks.UNDER == Color(14.0 / 255.0, 18.0 / 255.0, 22.0 / 255.0, 0.78) and MapMarks.UNDER_EXTRA == 2.0, "MM1 under-stroke rgba(14,18,22,0.78), 2 px wider")
+	view.free()
+	return true
+
+func test_inspected_and_selected_footprints(runner) -> bool:
+	var world: Array = _world()
+	var state: Dictionary = world[0].snapshot()
+	state.sources = [{"id": 900, "origin": [2, 20], "boxes": 10, "active_collector_id": null}]
+	var view = View.new()
+	view.set_state(state, [])
+	view.set_inspected(world[2])
+	var marks: MapMarks = _marks(view)
+	runner.check(_count(marks, MapMarks.UNIT_LINE) == 4 and _count(marks, MapMarks.BUILDING_LINE) == 0, "MM2 an inspected enemy unit takes the white diamond, no red box")
+	view.set_inspected(900)
+	marks = _marks(view)
+	runner.check(_count(marks, MapMarks.BUILDING_LINE) == 4 and marks.stroke(MapMarks.BUILDING_LINE)[0] == Iso.world_to_plane(Vector2(2, 20)), "MM2 an inspected pile takes its white footprint at 1.5")
+	view.set_inspected(-1)
+	var building: Array[int] = [world[3]]
+	view.set_state(state, building)
+	marks = _marks(view)
+	runner.check(_count(marks, MapMarks.BUILDING_LINE) == 4 and _count(marks, MapMarks.UNIT_LINE) == 0, "MM2 a selected building is its white footprint at 1.5")
+	view.free()
+	return true
+
+func test_hover_ticks_on_any_object(runner) -> bool:
+	var world: Array = _world()
+	var view = View.new()
+	view.set_state(world[0].snapshot(), [])
+	for id: int in [world[1], world[2], world[3]]:
+		view.set_hovered(id)
+		runner.check(_count(_marks(view), MapMarks.TICK_LINE) == 8, "MM3 hovering %d draws eight corner ticks" % id)
+	view.set_hovered(world[1])
+	var ticks: PackedVector2Array = _marks(view).stroke(MapMarks.TICK_LINE)
+	var diamond: PackedVector2Array = view._diamond_corners("usa_tank", Vector2(6.5, 7.5))
+	var edge: float = diamond[0].distance_to(diamond[1])
+	runner.check(is_equal_approx(ticks[0].distance_to(ticks[1]), edge * MapMarks.TICK_SHARE) and ticks[1] == diamond[0], "MM3 a tick runs 0.32 of the edge from its corner")
+	view.set_hovered(-1)
+	runner.check(_all_empty(_marks(view)), "MM3 nothing hovered, no ticks")
+	view.free()
+	return true
+
+func test_hover_leaves_a_boarded_unit(runner) -> bool:
+	var sim = Fixture.make_world(10000, Vector2i(48, 48))
+	var car: int = sim.spawn(1, Vector2(10.5, 10.5), "usa_light_vehicle")
+	var rider: int = sim.spawn(1, Vector2(12.5, 10.5), "usa_rifle_infantry")
+	var view = View.new()
+	view.set_state(sim.snapshot(), [])
+	view.set_hovered(rider)
+	runner.check(_count(_marks(view), MapMarks.TICK_LINE) == 8, "MM3 fixture: the rider outside is ticked")
+	Fixture.load_unit(runner, sim, rider, car)
+	view.set_state(sim.snapshot(), [])
+	runner.check(_count(_marks(view), MapMarks.TICK_LINE) == 0, "MM3 a hovered unit that boards loses its ticks with its body")
+	view.free()
+	return true
+
+func test_drag_preview_ticks(runner) -> bool:
+	var world: Array = _world()
+	var view = View.new()
+	view.set_state(world[0].snapshot(), [])
+	var ids: Array[int] = [world[1]]
+	view.set_drag_preview(ids)
+	runner.check(_count(_marks(view), MapMarks.TICK_LINE) == 8 and view.drag_preview() == ids, "MM4 the drag preview ticks the unit the release would pick")
+	var none: Array[int] = []
+	view.set_drag_preview(none)
+	runner.check(_count(_marks(view), MapMarks.TICK_LINE) == 0, "MM4 a cleared preview draws no ticks")
+	view.free()
+	return true
+
+func test_attack_reticle(runner) -> bool:
+	var world: Array = _world()
+	var sim = world[0]
+	Fixture.send(sim, {"type": "attack", "entity_ids": [world[1]], "target_id": world[2]})
+	sim.step()
+	var view = View.new()
+	view.set_state(sim.snapshot(), [])
+	runner.check(_count(_marks(view), MapMarks.RETICLE_LINE) == 0, "MM5 an unselected attacker draws no reticle")
+	var picked: Array[int] = [world[1]]
+	view.set_state(sim.snapshot(), picked)
+	runner.check(view.focus_targets().has(world[2]), "MM5 fixture: the target is a focus target")
+	var segments: PackedVector2Array = _marks(view).stroke(MapMarks.RETICLE_LINE)
+	runner.check(segments.size() == 2 * (MapMarks.RING_STEPS + 4), "MM5 one ring and four ticks, got %d points" % segments.size())
+	var foe: Dictionary = sim.snapshot().entities.filter(func(unit: Dictionary) -> bool: return unit.id == world[2])[0]
+	var centre: Vector2 = Iso.world_to_plane(Vector2(foe.position[0], foe.position[1])) + Vector2(0, -8)
+	var tick: PackedVector2Array = segments.slice(MapMarks.RING_STEPS * 2, MapMarks.RING_STEPS * 2 + 2)
+	runner.check(tick[0].is_equal_approx(centre + Vector2(0, -6)) and tick[1].is_equal_approx(centre + Vector2(0, -3)), "MM5 ring 6, ticks of 3 inward, lifted 8, got %s" % tick)
+	view.free()
+	return true
+
+func test_placement_cells(runner) -> bool:
+	var world: Array = _world()
+	var view = View.new()
+	view.set_state(world[0].snapshot(), [])
+	var cells: Array[Vector2i] = [Vector2i(8, 4), Vector2i(9, 4)]
+	view.set_build_preview(cells, true)
+	var marks: MapMarks = _marks(view)
+	runner.check(_count(marks, MapMarks.CELL_LINE) == 8 and _count(marks, MapMarks.CROSS_LINE) == 0, "MM6 a valid footprint outlines every cell at 1.25, no cross")
+	view.set_build_preview(cells, false)
+	marks = _marks(view)
+	runner.check(_count(marks, MapMarks.CELL_LINE) == 8 and _count(marks, MapMarks.CROSS_LINE) == 4, "MM6 a refused footprint crosses out every cell")
+	var cross: PackedVector2Array = marks.stroke(MapMarks.CROSS_LINE)
+	runner.check(cross[0] == Iso.world_to_plane(Vector2(8.5, 4.22)) and cross[3] == Iso.world_to_plane(Vector2(8.78, 4.5)), "MM6 the X runs between the edge midpoints, 0.22 to 0.78")
+	var none: Array[Vector2i] = []
+	view.set_build_preview(none, false)
+	runner.check(_all_empty(_marks(view)), "MM6 no placement, no cells")
+	view.free()
+	return true
+
+func test_rally_pole_and_flag(runner) -> bool:
+	var world: Array = _world()
+	var state: Dictionary = world[0].snapshot()
+	var building: Dictionary = state.buildings.filter(func(row: Dictionary) -> bool: return row.id == world[3])[0]
+	building.rally = [17.5, 21.5]
+	var view = View.new()
+	view.set_state(state, [])
+	runner.check(_marks(view).fills().is_empty(), "MM7 an unselected factory shows no rally")
+	var factory: Array[int] = [world[3]]
+	view.set_state(state, factory)
+	var rally: Array = view.rally_marker()
+	runner.check(not rally.is_empty(), "MM7 fixture: the factory has a rally")
+	var foot: Vector2 = Iso.world_to_plane(Vector2(rally[0], rally[1]))
+	var marks: MapMarks = _marks(view)
+	runner.check(marks.stroke(MapMarks.RALLY_LINE) == PackedVector2Array([view.rally_door(building), foot]), "MM7 a line from the door to the rally point")
+	runner.check(view.rally_door(building) == Iso.world_to_plane(Vector2(16 + 1.5, 16 + 3)), "MM7 the door is the middle of the front edge")
+	runner.check(marks.stroke(MapMarks.POLE_LINE).slice(-2) == PackedVector2Array([foot, foot + Vector2(0, -24)]), "MM7 a pole of 24, after the factory's own footprint")
+	runner.check(marks.fills().size() == 1 and marks.fills()[0] == MapMarks.flag(foot) and marks.fills()[0][2] - marks.fills()[0][0] == Vector2(10, 9), "MM7 a filled 10 x 9 flag on the pole top")
+	runner.check(_count(marks, MapMarks.FOOT_LINE) == MapMarks.RING_STEPS, "MM7 a foot ring")
+	view.free()
+	return true
+
+func test_dashed_target_line(runner) -> bool:
+	var sim = Simulation.new([], Vector2i(32, 32))
+	Fixture.reveal(sim)
+	sim.add_player(1, 10000)
+	sim.add_player(2, 0)
+	Fixture.add_completed(sim, 1, "usa_power_plant", Vector2i(1, 1))
+	var battery: int = Fixture.add_completed(sim, 1, "usa_defence", Vector2i(10, 10))
+	sim.spawn(2, Vector2(16.5, 10.5), "usa_tank")
+	sim.step()
+	var view = View.new()
+	var picked: Array[int] = [battery]
+	view.set_state(sim.snapshot(), picked)
+	var lines: Array = view.battery_target_lines()
+	runner.check(lines.size() == 1, "MM8 fixture: the selected battery has a target line")
+	var defence: Vector2 = Iso.world_to_plane(Vector2(10, 10) + Vector2(1, 1))
+	runner.check(lines[0].from.is_equal_approx(view._last_points[battery] + Vector2(0, -28)), "MM8 the line starts MUZZLE_LIFT 20 plus 8 above the defence, got %s from %s" % [lines[0].from, defence])
+	var dashes: PackedVector2Array = _marks(view).stroke(MapMarks.TARGET_LINE)
+	runner.check(dashes.size() >= 4 and dashes[0] == lines[0].from and is_equal_approx(dashes[0].distance_to(dashes[1]), 6.0) and is_equal_approx(dashes[1].distance_to(dashes[2]), 4.0), "MM8 dashed 6 on, 4 off from the muzzle")
+	view.free()
+	return true
+
+func test_resume_footprint_dashed(runner) -> bool:
+	var sim = Fixture.make_world()
+	Fixture.send(sim, {"type": "build", "builder_id": 1, "building_kind": "usa_power_plant", "origin": [8, 4]})
+	sim.step()
+	Fixture.send(sim, {"type": "stop", "entity_ids": [1]})
+	sim.step()
+	var state: Dictionary = sim.snapshot()
+	var view = View.new()
+	var builder: Array[int] = [1]
+	view.set_state(state, builder)
+	view.set_hovered(state.buildings[0].id)
+	runner.check(view.resume_candidate() == state.buildings[0].id, "MM9 fixture: a resume candidate")
+	var footprint: PackedVector2Array = view._footprint(state.buildings[0])
+	var dashed: PackedVector2Array = MapMarks.dashed_outline(footprint, 1.0)
+	var lines: PackedVector2Array = _marks(view).stroke(MapMarks.BUILDING_LINE)
+	runner.check(dashed.size() > 8 and is_equal_approx(dashed[0].distance_to(dashed[1]), 6.0) and lines.slice(lines.size() - dashed.size()) == dashed, "MM9 the paused site's footprint is dashed 6/4, over its hover ticks")
+	var none: Array[int] = []
+	view.set_state(state, none)
+	runner.check(_marks(view).stroke(MapMarks.BUILDING_LINE) == MapMarks.corner_ticks(footprint), "MM9 without a builder selected only the hover ticks remain")
+	view.free()
+	return true
+
+func test_dashes_keep_screen_length(runner) -> bool:
+	var near: PackedVector2Array = MapMarks.dashed(Vector2.ZERO, Vector2(100, 0), 2.0)
+	runner.check(is_equal_approx(near[1].x - near[0].x, 3.0) and is_equal_approx(near[2].x - near[1].x, 2.0), "MM10 at zoom 2 a dash is 3 world px, 6 on screen")
+	var far: PackedVector2Array = MapMarks.dashed(Vector2.ZERO, Vector2(100, 0), 0.5)
+	runner.check(is_equal_approx(far[1].x - far[0].x, 12.0) and far[far.size() - 1].x <= 100.0, "MM10 at zoom 0.5 a dash is 12 world px, the last one stops at the end")
+	return true
+
+func test_line_widths_keep_screen_size(runner) -> bool:
+	var marks := MapMarks.new()
+	for zoom: float in [0.5, 1.0, 2.0]:
+		marks.add(PackedVector2Array([Vector2.ZERO, Vector2(10, 0)]), MapMarks.UNIT_LINE)
+		marks.fill(MapMarks.flag(Vector2.ZERO))
+		var passes: Array = marks.passes(zoom)
+		var widths: Array = passes.map(func(line: Array) -> float: return line[2] * zoom)
+		var colors: Array = passes.map(func(line: Array) -> Color: return line[1])
+		runner.check(widths == [MapMarks.UNIT_LINE + MapMarks.UNDER_EXTRA, MapMarks.FLAG_EDGE, 0.0, MapMarks.UNIT_LINE], "MM14 at zoom %.1f the under, flag edge and white widths stay the same on screen, got %s" % [zoom, widths])
+		runner.check(colors == [MapMarks.UNDER, MapMarks.UNDER, Color.WHITE, Color.WHITE], "MM14 at zoom %.1f every dark pass comes before any white, got %s" % [zoom, colors])
+		marks.clear()
+	return true
+
+func test_order_ring_closes_on_its_own(runner) -> bool:
+	var world: Array = _world()
+	var view = View.new()
+	runner.root.add_child(view)
+	view.set_state(world[0].snapshot(), [])
+	view.add_hint(Vector2(5, 5), Time.get_ticks_usec() + 10000000)
+	await runner.process_frame
+	runner.check(view.hints().size() == 1, "MM15 fixture: a ring not yet started stays")
+	view._hints[0].started = Time.get_ticks_usec() - 1000000
+	view.advance_frame()
+	await runner.process_frame
+	runner.check(view.hints().is_empty(), "MM15 a closed ring leaves on the next frame without any other redraw")
+	view.free()
+	return true
+
+func test_map_edge_faces(runner) -> bool:
+	var terrain = Terrain.new()
+	terrain._colors = Palette.ground(Palette.DEFAULT_BIOME)
+	var ground: Dictionary = terrain._build_ground(Vector2(4, 3))
+	var points: PackedVector2Array = ground.points
+	var colors: PackedColorArray = ground.colors
+	var lit: PackedVector2Array = points.slice(points.size() - 8, points.size() - 4)
+	var shaded: PackedVector2Array = points.slice(points.size() - 4)
+	runner.check(lit[0] == Iso.world_to_plane(Vector2(0, 3)) and lit[1] == Iso.world_to_plane(Vector2(4, 3)) and lit[2] == lit[1] + Vector2(0, 24), "MM11 the lit face hangs 24 from the south-west edge")
+	runner.check(shaded[0] == Iso.world_to_plane(Vector2(4, 3)) and shaded[1] == Iso.world_to_plane(Vector2(4, 0)) and shaded[2] == shaded[1] + Vector2(0, 24), "MM11 the shaded face hangs 24 from the south-east edge")
+	runner.check(colors[colors.size() - 8] == Color("425463") and colors[colors.size() - 1] == Color("2e3b45"), "MM11 faces #425463 and #2E3B45")
+	terrain.free()
+	return true
+
+func test_canvas_colour_follows_the_match(runner) -> bool:
+	var main = Scene.instantiate()
+	runner.root.add_child(main)
+	await runner.process_frame
+	runner.check(RenderingServer.get_default_clear_color() == Color("08090a"), "MM12 the match clears to the canvas #08090A")
+	main.free()
+	runner.check(RenderingServer.get_default_clear_color() == ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color"), "MM12 leaving the match restores the project clear colour")
+	return true
+
+func test_selection_box_is_white(runner) -> bool:
+	var main = Scene.instantiate()
+	var box: ReferenceRect = main.get_node("HUD/SelectionBox")
+	runner.check(box.get_script() == SelectionBox and box.editor_only, "MM13 the drag box draws its own white line, not the green ReferenceRect border")
+	main.free()
+	return true
