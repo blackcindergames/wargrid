@@ -18,9 +18,9 @@ static func straighten(navigation: Navigation, from_x: float, from_y: float, rou
 		next = last + 1
 	return kept
 
-# The goal is tried first. Otherwise the next waypoint is accepted untested and later ones are probed at doubling steps, then bisected, so a long straight stretch costs a few tests, not one per waypoint. Waypoints hugging a building cannot be reached, so a few waypoints past the first one that fails are probed too, nearest the goal first.
+# The goal is tried first. Otherwise the next waypoint is accepted untested and later ones are probed at doubling steps, then bisected, so a long straight stretch costs a few tests, not one per waypoint. Waypoints hugging a building cannot be reached, so when the first one that fails is such a waypoint, a few waypoints past it are probed too, nearest the goal first.
 static func _farthest(navigation: Navigation, ax: float, ay: float, route: Array, next: int, radius: float) -> int:
-	if _pinned(navigation, ax, ay, radius):
+	if pinned(navigation, ax, ay, radius):
 		return next
 	var goal: int = route.size() - 1
 	if goal > next and _clear(navigation, ax, ay, route[goal], radius):
@@ -45,13 +45,15 @@ static func _farthest(navigation: Navigation, ax: float, ay: float, route: Array
 
 static func _beyond(navigation: Navigation, ax: float, ay: float, route: Array, passed: int, radius: float) -> int:
 	var first: int = passed + 2
+	if first >= route.size() or not pinned(navigation, route[passed + 1][0], route[passed + 1][1], radius):
+		return passed
 	for probe in range(mini(passed + 1 + LOOKAHEAD, route.size() - 1), first - 1, -1):
 		if _clear(navigation, ax, ay, route[probe], radius):
 			return probe
 	return passed
 
 # A body centred here already overlaps a blocked cell, and the capsule holds the disc around each end, so every segment from or to this point fails.
-static func _pinned(navigation: Navigation, px: float, py: float, radius: float) -> bool:
+static func pinned(navigation: Navigation, px: float, py: float, radius: float) -> bool:
 	if radius >= 2.5 or px - floorf(px) != 0.5 or py - floorf(py) != 0.5:
 		return false
 	return navigation.clearance_squared(floori(px), floori(py)) < radius * radius - 1e-9
@@ -59,7 +61,7 @@ static func _pinned(navigation: Navigation, px: float, py: float, radius: float)
 static func _clear(navigation: Navigation, ax: float, ay: float, end: Array, radius: float) -> bool:
 	var bx: float = end[0]
 	var by: float = end[1]
-	if _pinned(navigation, bx, by, radius):
+	if pinned(navigation, bx, by, radius):
 		return false
 	var reach: float = radius * radius
 	var dx: float = bx - ax
