@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'P33 Minimap shape: one look for everyone'
+intro: >-
+  The minimap package waits for this round. Today (A) squeezes the map into a flat diamond that fills
+  about a quarter of the minimap square. Step 1 picks the shape, step 2 whether the map reaches the
+  edges of its square. The minimap, its fog and the launcher's map preview always change together, one
+  map drawing (user, 2026-11-15). Every picture is an offscreen capture of the minimap lab: the real
+  match screen at 1280 x 800, drawn at 2x (a Retina screen) unless it says 1x, USA (blue) against China
+  (red) four minutes into a bot match. Each option's first picture is a close-up, top to bottom Dry
+  Wells (81 x 108 cells), Breakwater (140 x 141) and Ashfall (194 x 187): the minimap on the left, the
+  launcher's map preview on the right, enlarged to fit the stage; the extras show the whole screen,
+  and the 1x extra shows the real size at True 100 % (View, then Fit 100). The four amber rings are test
+  flashes at the map's tips, drawn at their widest, to show nothing is cut off at the edge; in a match
+  a ring marks an event. The white outline is your camera's view. In the whole-screen pictures the
+  dark box top right is the lab's copy of the launcher preview, headed with the lab's name for the look
+  (A today, B or C, plain or dressed). Same in every option: today's dot sizes (a later package sets
+  them), and a click outside the map moves the camera to the nearest map edge. None of these in step 1
+  picks no shape and the package waits for your note; "Neither (or kept A)" in step 2 is the answer
+  when step 1 kept today's shape.
+steps: [shape, corners]
+controls:
+  fit: true
