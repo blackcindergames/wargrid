@@ -17,6 +17,8 @@ FLOORS: dict[str, int] = {
     "Ashfall 3,7": 10314,
     "Broken Crown 1v1": 7887,
     "Broken Crown 1v2": 7413,
+    "Flashpoint 1v1": 10136,
+    "Breakwater 1v1": 9162,
 }
 FACTIONS = ("usa", "china", "frc")
 
@@ -45,6 +47,9 @@ def load_rows(folder: Path) -> tuple[list[Row], list[str]]:
 def group_of(row: Row) -> str:
     if row["map"] == "ashfall":
         return f"Ashfall {row['starts']}"
+    if row["map"] in ("flashpoint", "breakwater"):
+        seats = len(row["teams"])
+        return f"{row['map'].title()} 1v1" if seats == 2 else f"{row['map'].title()} {seats} seats"
     if row["map"] == "broken_crown":
         return "Broken Crown 1v1" if len(row["teams"]) == 2 else "Broken Crown 1v2"
     return "Dry Wells"

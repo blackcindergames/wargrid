@@ -16,6 +16,7 @@ static func load_picks() -> Dictionary:
 	return {
 		"faction": _valid(config, "faction", factions, Registry.Factions.DEFAULT_FACTION),
 		"bots": _valid_bots(config, factions),
+		"bot_teams": _valid_bot_teams(config, _valid_bots(config, factions).size()),
 		"map": _valid(config, "map", MatchSettings.PLAY_MAPS, default_map),
 	}
 
@@ -25,6 +26,16 @@ static func _valid_bots(config: ConfigFile, factions: Dictionary) -> Array[Strin
 	var stored: Variant = config.get_value(SECTION, "bots", [])
 	if stored is Array and not stored.is_empty() and stored.all(func(id: Variant) -> bool: return id is String and factions.has(id)): bots.assign(stored)
 	return bots
+
+# One team per remembered bot, 1 or 2; anything else puts every bot against you.
+static func _valid_bot_teams(config: ConfigFile, count: int) -> Array[int]:
+	var teams: Array[int] = []
+	var stored: Variant = config.get_value(SECTION, "bot_teams", [])
+	if stored is Array and stored.size() == count and stored.all(func(team: Variant) -> bool: return typeof(team) == TYPE_INT and team in [1, 2]): teams.assign(stored)
+	else:
+		teams.resize(count)
+		teams.fill(2)
+	return teams
 
 static func save_picks(picks: Dictionary) -> void:
 	var config := ConfigFile.new()

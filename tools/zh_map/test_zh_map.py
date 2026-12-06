@@ -243,6 +243,19 @@ class PlaceTest(unittest.TestCase):
                 nearest = min(math.dist((x + 1.5, y + 1.5), c) for c in centres)
                 self.assertLess(nearest, limit, f"{name} seat {start['seat']}")
 
+    def test_new_maps_supply_centers_sit_at_their_docks(self):
+        measured = {"flashpoint": [4.5] * 6, "breakwater": [4.9, 4.9, 5.6, 5.4]}
+        maps = os.path.join(os.path.dirname(__file__), "..", "..", "game", "data", "maps")
+        for name, distances in measured.items():
+            with open(os.path.join(maps, name + ".json")) as f:
+                data = json.load(f)
+            docks = [(s["origin"][0] + 2, s["origin"][1] + 2.5) for s in data["sources"] if s["boxes"] == 400]
+            self.assertEqual(len(data["starts"]), len(distances), name)
+            for start, expected in zip(data["starts"], distances, strict=True):
+                x, y = start["slots"]["supply_center"]
+                nearest = min(math.dist((x + 1.5, y + 1.5), c) for c in docks)
+                self.assertAlmostEqual(nearest, expected, delta=0.05, msg=f"{name} seat {start['seat']}")
+
     def test_small_piles_are_separate_sources(self):
         raw = raw_map(80, 30, starts=[(10, 15), (70, 15)], sources=[(16, 15), (64, 15)], piles=[(40, 5), (41, 6)])
         out = convert.convert(raw, "T", "n")
@@ -297,6 +310,18 @@ class MainTest(unittest.TestCase):
             self.assertEqual(convert.main(["convert.py", "in.map", out, "Dry Wells"]), 0)
             with open(out) as f:
                 self.assertEqual(json.load(f)["name"], "Dry Wells")
+
+    def test_conversion_date_goes_into_the_notice_only_when_given(self):
+        raw = raw_map(80, 30, starts=[(10, 15), (70, 15)], sources=[(16, 15), (64, 15)])
+        notices = []
+        for extra in ([], ["2026-12-05"]):
+            with tempfile.TemporaryDirectory() as directory, mock.patch.object(convert, "load", return_value=raw):
+                out = os.path.join(directory, "m.json")
+                self.assertEqual(convert.main(["convert.py", "in.map", out, "Flashpoint", *extra]), 0)
+                with open(out) as f:
+                    notices.append(json.load(f)["notice"])
+        self.assertEqual(notices[0], convert.NOTICE)
+        self.assertIn("Converted 2026-12-05.", notices[1])
 
 
 class RouteTest(unittest.TestCase):

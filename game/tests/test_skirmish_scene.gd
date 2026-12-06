@@ -37,7 +37,7 @@ const SimPump = preload("res://scripts/match/sim_pump.gd")
 var freeze_sessions: String = "user://test-freeze-playtests-%d" % OS.get_process_id()
 
 func cases() -> Array[Callable]:
-	return [test_skirmish_ready_and_tick, test_far_view_picks_a_rifleman, test_combat_context_input, test_match_hud_and_restart, test_combat_view, test_hud_layout_and_focus, test_hud_build_line, test_enemy_selection_read_only, test_rally_input_and_marker, test_supply_pile_labels, test_attack_move_hint_and_rejection, test_selection_prunes_dead, test_order_marks_own_only, test_health_bar_clear_of_boxes, test_result_panel_layout, test_result_stats_from_sim, test_result_panel_focus, test_result_panel_keys, test_enter_in_text_field_keeps_match, test_change_setup_leaves, test_result_panel_unit, test_play_again_routes_by_driver, test_silent_keys_explain, test_hud_strings_use_display_names, test_hud_font_size_is_shared, test_defence_attack_scene, test_enter_unload_scene, test_right_click_pile_gathers, test_right_click_pile_in_launcher_flow, test_frc_laborer_right_click_pile, test_one_snapshot_per_refresh, test_refresh_waits_for_next_frame, test_auto_pick_samples_present_time, test_hud_summaries_are_pinned, test_input_script_offline, test_offline_driver_stamps_like_the_scene, test_sb1_submit_takes_no_snapshot, test_sb1_economy_input_reads_shown, test_sb1_combat_input_reads_shown, test_sb1_pick_of_unit_dead_since_shown, test_sb1_result_uses_shown_team, test_sb1_setup_shown_allows_input, test_sb1_idle_offline_ticks_take_no_snapshot, test_offline_driver_bot_memory_on_simulation, test_offline_driver_no_tick_hash_rows_after_the_end, test_orders_turn_input_into_payloads, test_hud_reads_only_state_and_orders, test_sb2_refusal_next_step, test_sb2_refusal_survives_accepted_result, test_one_line_one_beep_per_drain, test_due_failure_beeps_once, test_no_refusal_over_a_card, test_sb2_restart_drops_held_answer, test_sb2_answer_waits_for_unpause, test_sb3_submit_queues, test_sb3_match_log_equals_recorder, test_sb3_restart_drops_old_notes, test_sb3_paused_posts_nothing, test_sb3_over_stops_refreshing, test_sb3_process_drains, test_sb3_refusal_waits_in_queue, test_sb3_one_view_per_tick, test_sb3_record_reads_live_without_queue, test_ph_refused_post_keeps_queue_and_preview, test_freeze_card_on_a_failed_pump, test_freeze_leave_reaches_the_launcher, test_failure_first_met_while_leaving, test_freeze_card_copy_and_layout, test_freeze_card_keeps_the_focus, test_freeze_flush_keeps_the_queue, test_hover_equals_click, test_click_results, test_shift_toggles_on_the_map, test_hud_blocks_the_map, test_entering_the_hud_clears_hover, test_drag_across_a_panel, test_card_takes_a_click_after_a_drag, test_releases_on_a_panel_are_the_huds, test_view_player_changes_display_reads_only, test_slab_buttons_take_no_focus, test_drag_box_ends_with_the_match, test_match_starts_with_builder_selected, test_offline_bot_row_marked, test_sb5a_header_names_mode, test_sb5a_offline_log_equals_inline_in_worker_mode, test_sb5a_exit_tree_stops_worker, test_sb5a_offline_waits_for_room, test_sb5a_job_zero_null_ends_match, test_sb5a_failure_clears_pending_build, test_sb5a_pause_posts_nothing, test_sb6_playtest_record_once]
+	return [test_skirmish_ready_and_tick, test_far_view_picks_a_rifleman, test_combat_context_input, test_match_hud_and_restart, test_combat_view, test_hud_layout_and_focus, test_hud_build_line, test_enemy_selection_read_only, test_rally_input_and_marker, test_supply_pile_labels, test_attack_move_hint_and_rejection, test_selection_prunes_dead, test_order_marks_own_only, test_health_bar_clear_of_boxes, test_result_panel_layout, test_result_stats_from_sim, test_result_panel_focus, test_result_panel_keys, test_enter_in_text_field_keeps_match, test_change_setup_leaves, test_result_panel_unit, test_play_again_routes_by_driver, test_silent_keys_explain, test_hud_strings_use_display_names, test_hud_font_size_is_shared, test_defence_attack_scene, test_enter_unload_scene, test_right_click_pile_gathers, test_right_click_pile_in_launcher_flow, test_frc_laborer_right_click_pile, test_one_snapshot_per_refresh, test_refresh_waits_for_next_frame, test_auto_pick_samples_present_time, test_hud_summaries_are_pinned, test_input_script_offline, test_offline_driver_stamps_like_the_scene, test_sb1_submit_takes_no_snapshot, test_sb1_economy_input_reads_shown, test_sb1_combat_input_reads_shown, test_sb1_pick_of_unit_dead_since_shown, test_sb1_result_uses_shown_team, test_sb1_setup_shown_allows_input, test_sb1_idle_offline_ticks_take_no_snapshot, test_offline_driver_bot_memory_on_simulation, test_offline_driver_no_tick_hash_rows_after_the_end, test_orders_turn_input_into_payloads, test_hud_reads_only_state_and_orders, test_sb2_refusal_next_step, test_sb2_refusal_survives_accepted_result, test_one_line_one_beep_per_drain, test_due_failure_beeps_once, test_no_refusal_over_a_card, test_sb2_restart_drops_held_answer, test_sb2_answer_waits_for_unpause, test_sb3_submit_queues, test_sb3_match_log_equals_recorder, test_sb3_restart_drops_old_notes, test_sb3_paused_posts_nothing, test_sb3_over_stops_refreshing, test_sb3_process_drains, test_sb3_refusal_waits_in_queue, test_sb3_one_view_per_tick, test_sb3_record_reads_live_without_queue, test_ph_refused_post_keeps_queue_and_preview, test_freeze_card_on_a_failed_pump, test_freeze_leave_reaches_the_launcher, test_failure_first_met_while_leaving, test_freeze_card_copy_and_layout, test_freeze_card_keeps_the_focus, test_freeze_flush_keeps_the_queue, test_hover_equals_click, test_click_results, test_shift_toggles_on_the_map, test_hud_blocks_the_map, test_entering_the_hud_clears_hover, test_drag_across_a_panel, test_drag_preview_follows_moving_units, test_card_takes_a_click_after_a_drag, test_releases_on_a_panel_are_the_huds, test_view_player_changes_display_reads_only, test_slab_buttons_take_no_focus, test_drag_box_ends_with_the_match, test_match_starts_with_builder_selected, test_offline_bot_row_marked, test_sb5a_header_names_mode, test_sb5a_offline_log_equals_inline_in_worker_mode, test_sb5a_exit_tree_stops_worker, test_sb5a_offline_waits_for_room, test_sb5a_job_zero_null_ends_match, test_sb5a_failure_clears_pending_build, test_sb5a_pause_posts_nothing, test_sb6_playtest_record_once, test_adopted_map_water_reaches_the_terrain]
 
 func _setup(runner):
 	var main = Scene.instantiate()
@@ -406,7 +406,7 @@ func test_attack_move_hint_and_rejection(runner) -> bool:
 	helper.right_click(main, Iso.world_to_plane(Vector2(8.5, 8.5)))
 	runner.check(view.hints().size() == before, "H3 a second command replaces the marker, still one")
 	main.orders.selected_ids.clear()
-	view.add_hint(Vector2(1, 1), 0)
+	view.add_hint(Vector2(1, 1))
 	helper.right_click(main, Iso.world_to_plane(Vector2(9.5, 9.5)))
 	runner.check(view.hints().size() == 1 and view.hints()[0].point == Vector2(1, 1), "H3 a right click with no movable selection adds no marker")
 	main.free()
@@ -474,7 +474,7 @@ func test_result_panel_layout(runner) -> bool:
 		var real_table: GridContainer = main.get_node(TABLE)
 		var real_cells: Array = real_table.get_children().map(func(cell: Label) -> String: return cell.text)
 		runner.check(real_table.visible and real_table.columns == 4 and real_cells.size() == 12 and real_cells.slice(0, 4) == ["", "Units built", "Units lost", "Buildings lost"], "R1 the table has its headers and two player rows at %s, got %s" % [size, real_cells])
-		runner.check(main.get_node(LENGTH).visible and main.get_node(LENGTH).text == ResultPanel.length_text(main.driver.pump.live().tick(), 30), "R1 the length reads the match ticks at %s, got '%s'" % [size, main.get_node(LENGTH).text])
+		runner.check(main.get_node(LENGTH).visible and main.get_node(LENGTH).text == ResultPanel.length_text(main.driver.pump.live().tick(), 30) + ResultPanel.lost_text(main.driver.pump.live().match_stats()[1].units_lost), "R1 the length reads the match ticks and the enemy's lost units (F61) at %s, got '%s'" % [size, main.get_node(LENGTH).text])
 		runner.check(real_card.grow(-16.0).encloses(real_table.get_global_rect()) and real_card.grow(-16.0).encloses(main.get_node(LENGTH).get_global_rect()), "R1 table and length inside the card at %s" % size)
 		var real_buttons: Rect2 = main.get_node("HUD/ResultPanel/Center/Card/Box/Buttons").get_global_rect()
 		runner.check(absf(real_buttons.get_center().x - real_card.get_center().x) <= 1.0, "R1 the button row is centred on the card at %s" % size)
@@ -547,7 +547,7 @@ func test_result_stats_from_sim(runner) -> bool:
 		runner.check(row[1].horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT, "R7 row %d numbers are right-aligned" % i)
 	var mine: Label = cells[4]
 	var theirs: Label = cells[8]
-	runner.check(mine.text.begins_with("P1 ") and mine.text.ends_with(" (you)") and theirs.text.begins_with("P2 ") and not theirs.text.contains("(you)"), "R7 only the local row says (you), got '%s' and '%s'" % [mine.text, theirs.text])
+	runner.check(mine.text.begins_with("P1 ") and mine.text.ends_with(" (you)") and theirs.text.begins_with("Bot 1 (") and not theirs.text.contains("(you)"), "R7 only the local row says (you), got '%s' and '%s'" % [mine.text, theirs.text])
 	runner.check(mine.get_theme_font("font") != theirs.get_theme_font("font") and cells[5].get_theme_font("font") != cells[9].get_theme_font("font"), "R7 the local row is in the bold font, all four cells")
 	runner.check(ResultPanel.length_text(0, 30) == "Match length 0:00" and ResultPanel.length_text(29, 30) == "Match length 0:00" and ResultPanel.length_text(22620, 30) == "Match length 12:34" and ResultPanel.length_text(108000, 30) == "Match length 60:00", "R7 the length rounds down to whole seconds")
 	main.free()
@@ -2306,8 +2306,10 @@ func test_drag_across_a_panel(runner) -> bool:
 		for step in range(1, 6): _push_move(port, start.lerp(end, step / 5.0))
 		var box: ReferenceRect = main.get_node("HUD/SelectionBox")
 		runner.check(box.visible and Rect2(box.position, box.size).is_equal_approx(Rect2(start, end - start).abs()), "MR3 %s: the box follows over the panel, got %s" % [at, Rect2(box.position, box.size)])
+		runner.check(main.get_node("WorldView").drag_preview() == [above], "MR3 %s: the live preview ticks the tank above the panel only, got %s" % [at, main.get_node("WorldView").drag_preview()])
 		_push_button(port, end, MOUSE_BUTTON_LEFT, false)
 		await _frames(runner)
+		runner.check(main.get_node("WorldView").drag_preview().is_empty(), "MR3 %s: the release clears the preview" % at)
 		runner.check(main.orders.selected_ids == [above] and not box.visible, "MR3 %s: the release on the panel applies the box, the tank under the panel skipped, got %s (above %d, under %d)" % [at, main.orders.selected_ids, above, under])
 		port.free()
 	var scene: Array = await _routing_scene(runner, overlays, BaseScene.HUD_SIZES[0])
@@ -2324,6 +2326,29 @@ func test_drag_across_a_panel(runner) -> bool:
 	_push_button(port, press - Vector2(4, 0), MOUSE_BUTTON_LEFT, false)
 	await _frames(runner)
 	runner.check(main.orders.selected_ids == [scene[2]] and main.orders.inspected_id == -1, "MR3 a press just outside the panel released 4 px inside it selects nothing, got %s" % [main.orders.selected_ids])
+	port.free()
+	overlays._end(saved)
+	return true
+
+func test_drag_preview_follows_moving_units(runner) -> bool:
+	var overlays = OverlayTests.new()
+	var saved: String = overlays._begin()
+	var scene: Array = await _routing_scene(runner, overlays, BaseScene.HUD_SIZES[0])
+	var port: SubViewport = scene[0]
+	var main = scene[1]
+	var view = main.get_node("WorldView")
+	var start := Vector2(300, 150)
+	var end := Vector2(500, 300)
+	runner.check(not main.hud.blocks(start) and not main.hud.blocks(end), "MR4 fixture: the box lies on the map")
+	_push_button(port, start, MOUSE_BUTTON_LEFT, true)
+	_push_move(port, end)
+	runner.check(view.drag_preview().is_empty(), "MR4 fixture: the box starts empty")
+	var arrived: int = _spawn_at(runner, main, start.lerp(end, 0.5))
+	BaseScene.publish(main)
+	main._process(0.016)
+	runner.check(view.drag_preview() == [arrived], "MR4 a unit entering a still box gets its ticks without a mouse move, got %s" % [view.drag_preview()])
+	_push_button(port, end, MOUSE_BUTTON_LEFT, false)
+	runner.check(main.orders.selected_ids == [arrived], "MR4 the release picks what the preview showed, got %s" % [main.orders.selected_ids])
 	port.free()
 	overlays._end(saved)
 	return true
@@ -2598,7 +2623,7 @@ func test_offline_bot_row_marked(runner) -> bool:
 	BaseScene.tick(main)
 	var cells: Array = main.get_node(TABLE).get_children()
 	runner.check(cells.size() == 12, "T26 offline keeps one row per player and no group rows, got %d cells" % cells.size())
-	if cells.size() == 12: runner.check(cells[4].text.begins_with("P1 ") and cells[4].text.ends_with(" (you)") and cells[8].text.begins_with("P2 ") and cells[8].text.ends_with(" (bot)"), "T26 the offline bot row is marked, got '%s' and '%s'" % [cells[4].text, cells[8].text])
+	if cells.size() == 12: runner.check(cells[4].text.begins_with("P1 ") and cells[4].text.ends_with(" (you)") and cells[8].text.begins_with("Bot 1 ("), "T26 the offline bot row carries its lobby name, got '%s' and '%s'" % [cells[4].text, cells[8].text])
 	main.free()
 	return true
 
@@ -2773,4 +2798,16 @@ func test_sb6_playtest_record_once(runner) -> bool:
 		runner.check(main.driver.pump.queries - before == 1, "SB6 one playtest record is one record query, got %d [%s]" % [main.driver.pump.queries - before, mode])
 		main.free()
 		tests._stop_built()
+	return true
+
+func test_adopted_map_water_reaches_the_terrain(runner) -> bool:
+	var main = await _setup(runner)
+	var path := "res://data/maps/dry_wells.json"
+	var terrain = main.get_node("WorldView/Terrain")
+	runner.check(main.map_path != path and terrain._water.is_empty(), "WT1 fixture: the static map path names another map, and it has no water")
+	main.driver.adopt(Skirmish.create(false, "human", Registry.Factions.DEFAULT_SKIRMISH, path))
+	main._refresh()
+	var want: Array[Vector2i] = SimPump.water_cells(MapData.load(path))
+	runner.check(want.size() > 0 and terrain._water == want, "WT1 the adopted map's water cells reach the terrain view, got %d of %d" % [terrain._water.size(), want.size()])
+	main.free()
 	return true

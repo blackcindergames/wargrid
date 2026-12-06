@@ -50,6 +50,19 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(lab.group_of(one_v_two), "Broken Crown 1v2")
         self.assertEqual(lab.group_of(match("broken_crown", "1,2", [])), "Broken Crown 1v1")
 
+    def test_new_maps_group_by_seat_count(self) -> None:
+        self.assertEqual(lab.group_of(match("flashpoint", "1,3", [])), "Flashpoint 1v1")
+        self.assertEqual(
+            lab.group_of(match("flashpoint", "1,2,5,3,4,6", [], teams=[1, 1, 1, 2, 2, 2])), "Flashpoint 6 seats"
+        )
+        self.assertEqual(lab.group_of(match("breakwater", "1,3", [])), "Breakwater 1v1")
+        self.assertEqual(lab.group_of(match("breakwater", "1,4,2,3", [], teams=[1, 1, 2, 2])), "Breakwater 4 seats")
+
+    def test_new_map_floors_hold_at_the_measured_minimum(self) -> None:
+        for map_, floor in (("flashpoint", 10136), ("breakwater", 9162)):
+            self.assertTrue(lab.summarise([match(map_, "1,3", [], idle_tick=floor)], [])[1], map_)
+            self.assertFalse(lab.summarise([match(map_, "1,3", [], idle_tick=floor - 1)], [])[1], map_)
+
     def test_vehicle_waves_split_by_factory_standing(self) -> None:
         waves = [wave(0, 0), wave(1, 0, up=True), wave(2, 0, up=False), wave(3, 500)]
         text, _ = lab.summarise([match("dry_wells", "1,2", [seat("usa", waves)])], [])

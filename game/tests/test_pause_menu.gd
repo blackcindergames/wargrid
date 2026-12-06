@@ -493,7 +493,7 @@ static func _shown_texts(list: Control) -> Array:
 # Written apart from controls(), so dropping a gesture or a qualifier from the table fails here.
 const REQUIRED_MOUSE: Array = [["Left-click", "Select a unit"], ["Left-drag", "box"], ["Shift+click", "Add or remove"], ["Double-click", "on screen"], ["Alt+double-click", "on the map"], ["Right-click", "Move, attack"], ["Right-click", "Set the rally point"], ["Right-click", "Cancel the last queued of that unit (on its button)"], ["Click or right-click", "Cancel the unit in production"], ["Left-click", "right-click cancels"], ["Right-drag", "faster the farther"], ["Middle-drag", "Drag the map"], ["Middle-click", "Zoom back out to the start view"], ["Wheel", "Zoom toward the pointer"], ["Screen edge", "Pan"], ["Top-right production icons", "Click: select its building"]]
 static var mac_mouse: Array = (WEB_PAD_ROWS if OS.has_feature("web") else PAD_ROWS) if OS.has_feature("macos") or OS.has_feature("web_macos") else []
-const REQUIRED_WORDS := {"attack_move": "armed units", "last_attack": "your or an ally's base", "esc": "then the menu"}
+const REQUIRED_WORDS := {"attack_move": "armed units", "last_attack": "Jump to the latest alert", "esc": "then the menu"}
 
 func test_controls_list_shows_every_row(runner) -> bool:
 	var menu = PauseMenu.new(false)

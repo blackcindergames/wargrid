@@ -9,10 +9,12 @@ const COMPONENTS: Array = [
 	{"name": "Foo Lib", "parts": [{"files": ["a.c"], "copyright": ["2020, Foo", "2021, Bar"], "license": "Expat"}, {"files": ["b.c"], "copyright": ["2020, Foo"], "license": "Zlib"}]},
 	{"name": "Baz Lib", "parts": [{"files": ["c.c"], "copyright": ["2019, Baz"], "license": "Expat"}]},
 ]
+const EA_RELEASE_SENTENCE: String = "Electronic Arts Inc. has released the contents of this repository (https://github.com/ElectronicArts/CnC_Modding_Support) under the GPL V3 license below, with additional terms at the bottom."
+const CONVERTED: String = "2026-12-05"
 const LICENSES: Dictionary = {"Expat": "EXPAT-LICENCE-TEXT", "Zlib": "ZLIB-LICENCE-TEXT"}
 
 func cases() -> Array[Callable]:
-	return [test_every_music_row, test_new_row_appears, test_macleod_block, test_licensed_block, test_voice_line, test_allied_voice_row, test_unit_voice_rows, test_maps_notice, test_godot_license, test_wargrid_line, test_third_party_components, test_third_party_engine_data, test_macleod_ignores_earlier_fence, test_crlf_credits, test_public_sans_notice, test_exports_ship_the_font_licence]
+	return [test_every_music_row, test_new_row_appears, test_macleod_block, test_licensed_block, test_voice_line, test_allied_voice_row, test_unit_voice_rows, test_maps_notice, test_maps_notice_ip_rider, test_godot_license, test_wargrid_line, test_third_party_components, test_third_party_engine_data, test_macleod_ignores_earlier_fence, test_crlf_credits, test_public_sans_notice, test_exports_ship_the_font_licence]
 
 func _credits() -> String:
 	return FileAccess.get_file_as_string(CREDITS_PATH).replace("\r\n", "\n")
@@ -94,6 +96,15 @@ func test_unit_voice_rows(runner) -> bool:
 func test_maps_notice(runner) -> bool:
 	var panel := _panel(_credits())
 	runner.check("Copyright 2025 Electronic Arts Inc." in panel and "ADDITIONAL TERMS per GNU GPL Section 7" in panel, "CR5 EA's notice")
+	return true
+
+func test_maps_notice_ip_rider(runner) -> bool:
+	var panel := _panel(_credits())
+	runner.check(EA_RELEASE_SENTENCE in panel, "CR5b the panel quotes EA's release sentence word for word")
+	runner.check(CONVERTED in _notice(), "CR5b NOTICE.md names the conversion date of the new maps")
+	for id: String in ["flashpoint", "breakwater"]:
+		var notice: String = JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/%s.json" % id)).notice
+		runner.check(("Converted " + CONVERTED) in notice, "CR5b the %s file names its conversion date, got '%s'" % [id, notice])
 	return true
 
 func test_godot_license(runner) -> bool:

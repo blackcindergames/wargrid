@@ -156,3 +156,67 @@ tower-dw-china-b1-s0 map=dry_wells starts=1,2 factions=china,china bots=1 tower=
 tower-dw-china-b2-s0 map=dry_wells starts=1,2 factions=china,china bots=2 tower=1 seed=0 cap=45000 label=tower
 tower-dw-frc-b1-s0 map=dry_wells starts=1,2 factions=frc,china bots=1 tower=2 seed=0 cap=45000 label=tower
 tower-dw-frc-b2-s0 map=dry_wells starts=1,2 factions=china,frc bots=2 tower=1 seed=0 cap=45000 label=tower
+
+# Bot against bot, Flashpoint starts 1,3
+bvb-fp-usa-usa-s0 map=flashpoint starts=1,3 factions=usa,usa bots=1,2 seed=0 cap=45000 label=bvb
+bvb-fp-usa-china-s0 map=flashpoint starts=1,3 factions=usa,china bots=1,2 seed=0 cap=45000 label=bvb
+bvb-fp-usa-frc-s0 map=flashpoint starts=1,3 factions=usa,frc bots=1,2 seed=0 cap=45000 label=bvb
+bvb-fp-china-usa-s0 map=flashpoint starts=1,3 factions=china,usa bots=1,2 seed=0 cap=45000 label=bvb
+bvb-fp-china-china-s0 map=flashpoint starts=1,3 factions=china,china bots=1,2 seed=0 cap=45000 label=bvb
+bvb-fp-china-frc-s0 map=flashpoint starts=1,3 factions=china,frc bots=1,2 seed=0 cap=45000 label=bvb
+bvb-fp-frc-usa-s0 map=flashpoint starts=1,3 factions=frc,usa bots=1,2 seed=0 cap=45000 label=bvb
+bvb-fp-frc-china-s0 map=flashpoint starts=1,3 factions=frc,china bots=1,2 seed=0 cap=45000 label=bvb
+bvb-fp-frc-frc-s0 map=flashpoint starts=1,3 factions=frc,frc bots=1,2 seed=0 cap=45000 label=bvb
+# Idle seat, Flashpoint starts 1,3, bot on seat 1 or 2
+idle-fp-usa-usa-b1-s0 map=flashpoint starts=1,3 factions=usa,usa bots=1 seed=0 cap=45000 label=idle
+idle-fp-usa-usa-b2-s0 map=flashpoint starts=1,3 factions=usa,usa bots=2 seed=0 cap=45000 label=idle
+idle-fp-usa-china-b1-s0 map=flashpoint starts=1,3 factions=china,usa bots=1 seed=0 cap=45000 label=idle
+idle-fp-usa-china-b2-s0 map=flashpoint starts=1,3 factions=usa,china bots=2 seed=0 cap=45000 label=idle
+idle-fp-usa-frc-b1-s0 map=flashpoint starts=1,3 factions=frc,usa bots=1 seed=0 cap=45000 label=idle
+idle-fp-usa-frc-b2-s0 map=flashpoint starts=1,3 factions=usa,frc bots=2 seed=0 cap=45000 label=idle
+idle-fp-china-usa-b1-s0 map=flashpoint starts=1,3 factions=usa,china bots=1 seed=0 cap=45000 label=idle
+idle-fp-china-usa-b2-s0 map=flashpoint starts=1,3 factions=china,usa bots=2 seed=0 cap=45000 label=idle
+idle-fp-china-china-b1-s0 map=flashpoint starts=1,3 factions=china,china bots=1 seed=0 cap=45000 label=idle
+idle-fp-china-china-b2-s0 map=flashpoint starts=1,3 factions=china,china bots=2 seed=0 cap=45000 label=idle
+idle-fp-china-frc-b1-s0 map=flashpoint starts=1,3 factions=frc,china bots=1 seed=0 cap=45000 label=idle
+idle-fp-china-frc-b2-s0 map=flashpoint starts=1,3 factions=china,frc bots=2 seed=0 cap=45000 label=idle
+idle-fp-frc-usa-b1-s0 map=flashpoint starts=1,3 factions=usa,frc bots=1 seed=0 cap=45000 label=idle
+idle-fp-frc-usa-b2-s0 map=flashpoint starts=1,3 factions=frc,usa bots=2 seed=0 cap=45000 label=idle
+idle-fp-frc-china-b1-s0 map=flashpoint starts=1,3 factions=china,frc bots=1 seed=0 cap=45000 label=idle
+idle-fp-frc-china-b2-s0 map=flashpoint starts=1,3 factions=frc,china bots=2 seed=0 cap=45000 label=idle
+idle-fp-frc-frc-b1-s0 map=flashpoint starts=1,3 factions=frc,frc bots=1 seed=0 cap=45000 label=idle
+idle-fp-frc-frc-b2-s0 map=flashpoint starts=1,3 factions=frc,frc bots=2 seed=0 cap=45000 label=idle
+# Bot against bot, Breakwater starts 1,3
+bvb-bw-usa-usa-s0 map=breakwater starts=1,3 factions=usa,usa bots=1,2 seed=0 cap=45000 label=bvb
+bvb-bw-usa-china-s0 map=breakwater starts=1,3 factions=usa,china bots=1,2 seed=0 cap=45000 label=bvb
+bvb-bw-usa-frc-s0 map=breakwater starts=1,3 factions=usa,frc bots=1,2 seed=0 cap=45000 label=bvb
+bvb-bw-china-usa-s0 map=breakwater starts=1,3 factions=china,usa bots=1,2 seed=0 cap=45000 label=bvb
+bvb-bw-china-china-s0 map=breakwater starts=1,3 factions=china,china bots=1,2 seed=0 cap=45000 label=bvb
+bvb-bw-china-frc-s0 map=breakwater starts=1,3 factions=china,frc bots=1,2 seed=0 cap=45000 label=bvb
+bvb-bw-frc-usa-s0 map=breakwater starts=1,3 factions=frc,usa bots=1,2 seed=0 cap=45000 label=bvb
+bvb-bw-frc-china-s0 map=breakwater starts=1,3 factions=frc,china bots=1,2 seed=0 cap=45000 label=bvb
+bvb-bw-frc-frc-s0 map=breakwater starts=1,3 factions=frc,frc bots=1,2 seed=0 cap=45000 label=bvb
+# Idle seat, Breakwater starts 1,3, bot on seat 1 or 2
+idle-bw-usa-usa-b1-s0 map=breakwater starts=1,3 factions=usa,usa bots=1 seed=0 cap=45000 label=idle
+idle-bw-usa-usa-b2-s0 map=breakwater starts=1,3 factions=usa,usa bots=2 seed=0 cap=45000 label=idle
+idle-bw-usa-china-b1-s0 map=breakwater starts=1,3 factions=china,usa bots=1 seed=0 cap=45000 label=idle
+idle-bw-usa-china-b2-s0 map=breakwater starts=1,3 factions=usa,china bots=2 seed=0 cap=45000 label=idle
+idle-bw-usa-frc-b1-s0 map=breakwater starts=1,3 factions=frc,usa bots=1 seed=0 cap=45000 label=idle
+idle-bw-usa-frc-b2-s0 map=breakwater starts=1,3 factions=usa,frc bots=2 seed=0 cap=45000 label=idle
+idle-bw-china-usa-b1-s0 map=breakwater starts=1,3 factions=usa,china bots=1 seed=0 cap=45000 label=idle
+idle-bw-china-usa-b2-s0 map=breakwater starts=1,3 factions=china,usa bots=2 seed=0 cap=45000 label=idle
+idle-bw-china-china-b1-s0 map=breakwater starts=1,3 factions=china,china bots=1 seed=0 cap=45000 label=idle
+idle-bw-china-china-b2-s0 map=breakwater starts=1,3 factions=china,china bots=2 seed=0 cap=45000 label=idle
+idle-bw-china-frc-b1-s0 map=breakwater starts=1,3 factions=frc,china bots=1 seed=0 cap=45000 label=idle
+idle-bw-china-frc-b2-s0 map=breakwater starts=1,3 factions=china,frc bots=2 seed=0 cap=45000 label=idle
+idle-bw-frc-usa-b1-s0 map=breakwater starts=1,3 factions=usa,frc bots=1 seed=0 cap=45000 label=idle
+idle-bw-frc-usa-b2-s0 map=breakwater starts=1,3 factions=frc,usa bots=2 seed=0 cap=45000 label=idle
+idle-bw-frc-china-b1-s0 map=breakwater starts=1,3 factions=china,frc bots=1 seed=0 cap=45000 label=idle
+idle-bw-frc-china-b2-s0 map=breakwater starts=1,3 factions=frc,china bots=2 seed=0 cap=45000 label=idle
+idle-bw-frc-frc-b1-s0 map=breakwater starts=1,3 factions=frc,frc bots=1 seed=0 cap=45000 label=idle
+idle-bw-frc-frc-b2-s0 map=breakwater starts=1,3 factions=frc,frc bots=2 seed=0 cap=45000 label=idle
+# Team matches, all seats bots: Flashpoint 3v3 on the ring 1-2-5-3-4-6, Breakwater 2v2 on the ring 1-2-3-4
+bvb-fp3v3-a-s0 map=flashpoint starts=1,2,5,3,4,6 teams=1,1,1,2,2,2 factions=usa,china,frc,frc,usa,china bots=1,2,3,4,5,6 seed=0 cap=45000 label=bvb
+bvb-fp3v3-b-s0 map=flashpoint starts=1,2,5,3,4,6 teams=1,1,1,2,2,2 factions=china,china,usa,usa,frc,frc bots=1,2,3,4,5,6 seed=0 cap=45000 label=bvb
+bvb-bw2v2-a-s0 map=breakwater starts=1,4,2,3 teams=1,1,2,2 factions=usa,china,frc,usa bots=1,2,3,4 seed=0 cap=45000 label=bvb
+bvb-bw2v2-b-s0 map=breakwater starts=1,4,2,3 teams=1,1,2,2 factions=china,frc,china,usa bots=1,2,3,4 seed=0 cap=45000 label=bvb

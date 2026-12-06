@@ -299,9 +299,17 @@ static func player_name(id: int, faction: String) -> String:
 	var tag: String = Registry.faction(faction).get("short_name", "")
 	return "P%d %s" % [id, tag] if not tag.is_empty() else "P%d" % id
 
+# Lobby Bot N stays Bot N in the match (user, 2026-12-06); a random pick names no faction.
+static func bot_name(number: int, faction: String) -> String:
+	var tag: String = Registry.faction(faction).get("short_name", "")
+	return "Bot %d (%s)" % [number, tag] if not tag.is_empty() else "Bot %d" % number
+
 static func length_text(ticks: int, rate: int) -> String:
 	var seconds: int = floori(float(ticks) / rate)
 	return "Match length %d:%02d" % [floori(seconds / 60.0), seconds % 60]
+
+static func lost_text(units: int) -> String:
+	return " · Enemy units lost %d" % units
 
 func takes_enter(event: InputEvent) -> bool:
 	if not visible or _play_again.disabled or _change_setup.has_focus(): return false

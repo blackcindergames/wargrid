@@ -229,6 +229,7 @@ theme_override_constants/separation = 8
 layout_mode = 2
 horizontal_scroll_mode = 0
 follow_focus = true
+theme_override_constants/scrollbar_h_separation = 6
 
 [node name="List" type="VBoxContainer" parent="Pages/Play/Body/Players/Teams"]
 layout_mode = 2

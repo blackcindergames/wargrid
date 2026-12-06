@@ -62,8 +62,20 @@ const MousePan = preload("res://scripts/match/mouse_pan.gd")
 const UnitGlyphs = preload("res://scripts/presentation/unit_glyphs.gd")
 const DashedPanel = preload("res://scripts/presentation/dashed_panel.gd")
 const ProductionStrip = preload("res://scripts/match/production_strip.gd")
+const Minimap = preload("res://scripts/presentation/minimap.gd")
+const SoundDirector = preload("res://scripts/presentation/sound_director.gd")
+# hud-v5-layout "Selection panel": 8 right of the minimap.
+const PANEL_LEFT: float = Minimap.SLOT + 8.0
+const PANEL_WIDTH: float = 408.0
+# Gate B's centre (user, 2026-11-20), kept when the panel moved right: a wider line then lifts over the panel, never over the slab and its cell card.
+const LINE_CENTRE: float = -12.0
+const LINE_HEIGHT: float = 28.0
+# Trouble only, so routine news never looks like an alarm.
+const WARN_CAPTIONS: Array[String] = ["building_lost", "base_under_attack", "allied_base_under_attack", "insufficient_funds", "low_power"]
 
 var refusal: String = ""
+# The newest shown caption with a spot, kept after its line hides: where Space goes.
+var space_alert: Dictionary = {}
 var now_msec: Callable = Time.get_ticks_msec
 var rebuilds: int = 0
 var _economy: VBoxContainer
@@ -92,6 +104,8 @@ var _grouped_at: int = 0
 var _note_msec: int = 2000
 var _alert_line: PanelContainer
 var _alert_text: Label
+var _alert_key: Label
+var _alert_priority: int = 0
 var _alerted_at: int = 0
 var _esc: Label
 var _ping: Button
@@ -140,6 +154,7 @@ var _tier_ups: Dictionary = {}
 var _tier_row: Dictionary = {}
 var _blockers: Array[Control] = []
 var _producers: ProductionStrip
+var minimap: Minimap
 # The playtest helper's surfaces draw above the cell card and the strip's cards, so those step left of them.
 var helpers: Array[Control] = []:
 	set(surfaces):
@@ -167,7 +182,9 @@ func _init() -> void:
 	_build_ping()
 	_build_looks()
 	_build_panel()
-	for surface: Control in [_top_strip, _producers, _menu, _panel, _ping]: block(surface)
+	minimap = Minimap.new()
+	add_child(minimap)
+	for surface: Control in [_top_strip, _producers, _menu, _panel, _ping, minimap]: block(surface)
 
 # The spec's HUD blocks: a click, drag release or wheel on a panel never reaches the map.
 func block(surface: Control) -> void:
@@ -350,9 +367,8 @@ func _build_refusal_line() -> void:
 	_flat(_refusal_line, 28)
 	_refusal_line.set_anchors_preset(PRESET_CENTER_BOTTOM)
 	_refusal_line.grow_horizontal = GROW_DIRECTION_BOTH
-	# Centred between the selection panel's 408 and the slab's W - 432, 8 above the screen bottom (gate B, user 2026-11-20).
-	_refusal_line.offset_left = -12
-	_refusal_line.offset_right = -12
+	_refusal_line.offset_left = LINE_CENTRE
+	_refusal_line.offset_right = LINE_CENTRE
 	_refusal_line.offset_top = -36
 	_refusal_line.offset_bottom = -8
 	var row: BoxContainer = _box(_refusal_line, "Row", HBoxContainer.new(), 8)
@@ -373,8 +389,8 @@ func _build_group_line() -> void:
 	_flat(_group_line, 28)
 	_group_line.set_anchors_preset(PRESET_CENTER_BOTTOM)
 	_group_line.grow_horizontal = GROW_DIRECTION_BOTH
-	_group_line.offset_left = -12
-	_group_line.offset_right = -12
+	_group_line.offset_left = LINE_CENTRE
+	_group_line.offset_right = LINE_CENTRE
 	_group_line.offset_top = -68
 	_group_line.offset_bottom = -40
 	_group_text = _label(_group_line, "Text", &"HudRow")
@@ -384,8 +400,11 @@ func _build_group_line() -> void:
 func _build_alert_line() -> void:
 	_alert_line = _slab("AlertLine", Vector2(8, 48))
 	_flat(_alert_line, 28)
-	_alert_text = _label(_alert_line, "Text", &"HudRow")
-	_alert_text.add_theme_color_override("font_color", get_theme_color("warn", &"Tokens"))
+	var row: BoxContainer = _box(_alert_line, "Row", HBoxContainer.new(), 8)
+	_alert_text = _label(row, "Text", &"HudRow")
+	_alert_key = _label(row, "Key", &"HudKey", HudModel.key_label(KEY_SPACE))
+	_alert_key.custom_minimum_size.y = 18
+	_alert_key.size_flags_vertical = SIZE_SHRINK_CENTER
 	_alert_line.visible = false
 
 # Mock-up: docs/images/p7 `match-armed`.
@@ -404,8 +423,8 @@ func _build_ping() -> void:
 	_flat(_ping_hint, 28)
 	_ping_hint.set_anchors_preset(PRESET_CENTER_BOTTOM)
 	_ping_hint.grow_horizontal = GROW_DIRECTION_BOTH
-	_ping_hint.offset_left = -12
-	_ping_hint.offset_right = -12
+	_ping_hint.offset_left = LINE_CENTRE
+	_ping_hint.offset_right = LINE_CENTRE
 	_ping_hint.offset_top = -100
 	_ping_hint.offset_bottom = -72
 	_label(_ping_hint, "Text", &"HudRow", "Click a spot to ping · Esc cancels").add_theme_color_override("font_color", get_theme_color("muted", &"Tokens"))
@@ -420,10 +439,16 @@ func show_ping(shown: bool, armed: bool) -> void:
 	_ping.offset_top = bottom - _ping.custom_minimum_size.y
 	_ping.offset_bottom = bottom
 
-func alert(text: String) -> void:
+# A shown caption gives way only to an equal or higher `Announcer.PRIORITY`; the Space chip only with a spot.
+func alert(caption: Dictionary) -> void:
+	if _alert_line.visible and caption.priority < _alert_priority: return
 	_alerted_at = now_msec.call()
-	_alert_text.text = text
+	_alert_priority = caption.priority
+	_alert_text.text = caption.text
+	_alert_text.add_theme_color_override("font_color", get_theme_color("warn" if WARN_CAPTIONS.has(caption.line) else "text", &"Tokens"))
+	_alert_key.visible = caption.spot != null
 	_alert_line.visible = true
+	if caption.spot != null: space_alert = caption
 
 func group_saved(slot: int, count: int) -> void:
 	show_note("Group %d · %d unit%s" % [slot, count, "" if count == 1 else "s"])
@@ -437,7 +462,8 @@ func show_note(text: String, duration_msec: int = 2000) -> void:
 func refuse(raw_error: String) -> void:
 	refusal = raw_error
 	_refused_at = now_msec.call()
-	_refusal_text.text = raw_error
+	# The announcer's words, so the line and the voice agree; the simulation keeps its own.
+	_refusal_text.text = SoundDirector.Announcer.CAPTIONS.insufficient_funds if raw_error == SoundDirector.FUNDS_ERROR else raw_error
 	_refusal_line.visible = true
 
 func clear_refusal() -> void:
@@ -449,9 +475,30 @@ func _process(_delta: float) -> void:
 	if _refusal_line.visible and now_msec.call() - _refused_at >= 3000: _refusal_line.visible = false
 	if _group_line.visible and now_msec.call() - _grouped_at >= _note_msec: _group_line.visible = false
 	if _alert_line.visible and now_msec.call() - _alerted_at >= 4000: _alert_line.visible = false
+	_lift_lines()
 	_expire_tier_ups()
 	# Only the 250 ms wait needs the frame; hover and refresh lay out an open card.
 	if _hovered_cell != null and not _cell_card.visible: _show_cell_card()
+
+# hud-v5-layout "Refusal line": each centre line sits 8 above any bottom panel it would overlap, the group line and ping hint stacked above it.
+func _lift_lines() -> void:
+	var height: float = size.y
+	var bottom: float = -8.0
+	for line: Control in [_refusal_line, _group_line, _ping_hint]:
+		if line.visible: bottom = minf(bottom, _clear_top(line) - height - 8.0)
+		line.offset_bottom = bottom
+		line.offset_top = bottom - LINE_HEIGHT
+		bottom -= LINE_HEIGHT + 4.0
+
+func _clear_top(line: Control) -> float:
+	var half: float = line.get_combined_minimum_size().x / 2.0
+	var centre: float = size.x / 2.0 + LINE_CENTRE
+	var top: float = size.y
+	for panel: Control in [_panel, _after_next, _economy, _cell_card, _ping, minimap]:
+		if panel == null or not panel.is_visible_in_tree(): continue
+		var rect: Rect2 = panel.get_global_rect()
+		if rect.position.x < centre + half and rect.end.x > centre - half: top = minf(top, rect.position.y)
+	return top
 
 # Esc's first job is to back out of a selection, placement or form; the chip shows only when Esc opens the menu, and fades so Menu keeps its width.
 func set_esc_chip(shown: bool) -> void:
@@ -470,6 +517,8 @@ func reset() -> void:
 	clear_refusal()
 	_group_line.visible = false
 	_alert_line.visible = false
+	space_alert = {}
+	minimap.reset()
 	_tier_ups = {}
 	_tier_row = {}
 	_labels = {}
@@ -643,6 +692,7 @@ static func _cell_label(cell: Button, label_name: String, variation: StringName,
 func read_keys() -> void:
 	for cell: Node in _card.get_children(): (cell.get_node("Chip") as Label).text = HudModel.key_label(HudModel.GRID_KEYS[cell.get_index()])
 	(_ping.get_node("Row/Key") as Label).text = HudModel.key_label(HudModel.PING_KEY)
+	_alert_key.text = HudModel.key_label(KEY_SPACE)
 
 func _grid(grid_name: String, columns: int) -> GridContainer:
 	var grid := GridContainer.new()
@@ -706,6 +756,7 @@ func update_hud(view: Dictionary, selection: Dictionary, view_player: int, seat:
 	_strip_args = [view, selection, view_player]
 	_show_strip(view, selection, view_player)
 	_producers.show_chips(HudModel.strip_chips(view, seat), selection.building_id, View.owner_color(seat, selection.bright_owners))
+	minimap.show_view(view, view_player, selection.bright_owners)
 	_count_rebuild(selection)
 
 # Structural changes only; values patch in place.
@@ -1213,7 +1264,7 @@ func _fill_next(runs: Array) -> void:
 		(_after_next.get_node("Lines/List") as Label).text = "\n".join(after.map(HudModel.run_name))
 	if _after_hover or _after_pinned or _after_next.visible: _show_after()
 
-# hud-v5-layout "Selection panel": x 0, 408 wide, bottom on H, height hugs; the 4 px owner edge is the style's left border.
+# hud-v5-layout "Selection panel": x 176, 408 wide, bottom on H, height hugs; the 4 px owner edge is the style's left border.
 func _build_panel() -> void:
 	_panel = _slab("SelectionPanel", Vector2.ZERO)
 	_panel_style = StyleBoxFlat.new()
@@ -1226,7 +1277,9 @@ func _build_panel() -> void:
 	_panel.add_theme_stylebox_override("panel", _panel_style)
 	_panel.set_anchors_preset(PRESET_BOTTOM_LEFT)
 	_panel.grow_vertical = GROW_DIRECTION_BEGIN
-	_panel.custom_minimum_size.x = 408
+	_panel.offset_left = PANEL_LEFT
+	_panel.offset_right = PANEL_LEFT
+	_panel.custom_minimum_size.x = PANEL_WIDTH
 	_panel.draw.connect(_draw_panel_lines)
 	_panel.mouse_exited.connect(_release_hold, CONNECT_DEFERRED)
 	# The title's line box is 18 against the page's 14, so 4 under it keeps the spec heights.

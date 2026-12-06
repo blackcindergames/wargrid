@@ -21,7 +21,7 @@ class OracleClient extends Client:
 		pass
 
 func cases() -> Array[Callable]:
-	return [test_recorder_logs_accepted_commands, test_bot_through_recorder_keeps_memory, test_log_lines_format, test_offline_scene_replays_to_same_digest, test_replay_names_first_differing_row, test_offline_record_tick_hashes, test_restart_starts_new_record, test_oracle_factions_arg, test_old_record_replays_as_ai, test_oracle_controller_arg, test_oracle_bots_arg, test_offline_record_names_teams, test_oracle_state_rows, test_oracle_ring_log]
+	return [test_recorder_logs_accepted_commands, test_bot_through_recorder_keeps_memory, test_log_lines_format, test_offline_scene_replays_to_same_digest, test_replay_names_first_differing_row, test_offline_record_tick_hashes, test_restart_starts_new_record, test_oracle_factions_arg, test_old_record_replays_as_ai, test_oracle_controller_arg, test_oracle_bots_arg, test_offline_record_names_teams, test_oracle_state_rows, test_oracle_ring_log, test_ally_match_replays, test_oracle_teams_arg]
 
 func _stop(sim, sequence: int, tick: int = 0) -> Dictionary:
 	var builder: int = sim.snapshot().entities.filter(func(unit: Dictionary) -> bool: return unit.owner == 1)[0].id
@@ -64,11 +64,12 @@ func _step_main(main, steps: int, on_step: Callable = Callable()) -> void:
 		if on_step.is_valid(): on_step.call(i)
 		BaseScene.tick(main)
 
-func _scene(runner, factions: Dictionary, map_id: String, seed_value: int):
+func _scene(runner, factions: Dictionary, map_id: String, seed_value: int, teams: Array[int] = []):
 	SkirmishMain.factions = factions
 	SkirmishMain.map_path = MatchSettings.map_path(map_id)
 	SkirmishMain.match_seed = seed_value
-	SkirmishMain.starts = MatchSettings.starts(map_id, seed_value)
+	SkirmishMain.teams = teams
+	SkirmishMain.starts = MatchSettings.starts(map_id, seed_value, teams) if not teams.is_empty() else MatchSettings.starts(map_id, seed_value)
 	var main = Scene.instantiate()
 	runner.root.add_child(main)
 	main.set_physics_process(false)
@@ -323,5 +324,39 @@ func test_oracle_ring_log(runner) -> bool:
 	runner.check(rows.size() == 5, "RP8 one ring row per tick, got %d" % rows.size())
 	runner.check(rows.size() == 5 and rows[0].begins_with("1\t") and rows[4] == client._sim.hash_ring()[-1], "RP8 rows run from tick 1 to the live ring's last row")
 	DirAccess.remove_absolute(path)
+	client.free()
+	return true
+
+# The owner's ally matches must replay: the record's teams reach the oracle through --teams.
+func test_ally_match_replays(runner) -> bool:
+	var before := [SkirmishMain.factions, SkirmishMain.map_path, SkirmishMain.starts, SkirmishMain.match_seed, SkirmishMain.teams]
+	var main = await _scene(runner, {1: "usa", 2: "china", 3: "frc", 4: "usa"}, "broken_crown", 7, [1, 1, 2, 2] as Array[int])
+	_step_main(main, STEPS, _send_move.bind(main))
+	var record: Dictionary = main.playtest_match()
+	runner.check(record.teams == [1, 1, 2, 2] and record.starts == SkirmishMain.starts, "RP13 the record names the ally layout and its starts, got %s %s" % [record.teams, record.starts])
+	var args := {"map": "broken_crown", "seed": "7", "factions": ",".join(record.factions), "teams": ",".join(record.teams.map(str)), "starts": ",".join(record.starts.map(str)), "controller": "human", "oracle-ticks": str(STEPS)}
+	var client = _replay(record.commands, args)
+	runner.check(client._sim.snapshot().players.map(func(player: Dictionary) -> int: return player.team) == [1, 1, 2, 2], "RP13 the oracle seats the ally on your team")
+	runner.check(StateHash.digest(client._sim.snapshot()) == record.end_digest, "RP13 the ally match replays to the recorded digest")
+	client.free()
+	args.erase("teams")
+	client = _replay(record.commands, args)
+	runner.check(StateHash.digest(client._sim.snapshot()) != record.end_digest, "RP13 without --teams the replay differs, so the teams matter")
+	client.free()
+	main.free()
+	SkirmishMain.factions = before[0]
+	SkirmishMain.map_path = before[1]
+	SkirmishMain.starts = before[2]
+	SkirmishMain.match_seed = before[3]
+	SkirmishMain.teams = before[4]
+	return true
+
+func test_oracle_teams_arg(runner) -> bool:
+	var client = OracleClient.new()
+	client._args = {"factions": "usa,china,frc", "teams": "1,1,2"}
+	runner.check(client._teams_error() == "", "RP14 one team per seat passes")
+	for bad: Dictionary in [{"factions": "usa,china", "teams": "1,1,2"}, {"factions": "usa,china", "teams": "1,x"}, {"factions": "usa,china", "teams": "1,0"}, {"teams": "1,2"}]:
+		client._args = bad
+		runner.check(client._teams_error() != "", "RP14 --teams is refused for %s" % [bad])
 	client.free()
 	return true

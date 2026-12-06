@@ -131,7 +131,7 @@ static func plan(sim: Simulation, unit_ids: Array[int]) -> void:
 			_end_chase(sim, unit)
 		else:
 			_engage(sim, unit, record(sim, combat.target_id), held)
-			if unit.status == "blocked":
+			if unit.status == "blocked" and sim._chases.has(unit.id):
 				combat.target_id = null
 				combat.repath_tick = sim._tick + UNREACHABLE_BACKOFF_TICKS
 				_end_chase(sim, unit)

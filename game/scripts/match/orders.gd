@@ -221,11 +221,18 @@ func _camera_key(event: InputEvent) -> bool:
 		var size := Vector2(Registry.kind(home.kind).get("footprint", Vector2i.ONE))
 		if _screen.jump_home(origin + size / 2.0): _screen._view.show_arrival(origin, size, _screen._view.ARRIVAL_HOME, _screen.glide_seconds_left())
 		return true
-	var attack: Variant = _screen._sound.director.last_attack()
-	if attack == null: return true
-	_screen.centre_camera(attack)
-	_screen._view.show_arrival(attack - SPOT_CELLS / 2.0, SPOT_CELLS, _screen._view.ARRIVAL_ATTACK, _screen.glide_seconds_left())
+	var spot: Variant = _space_spot()
+	if spot == null: return true
+	_screen.centre_camera(spot)
+	_screen._view.show_arrival(spot - SPOT_CELLS / 2.0, SPOT_CELLS, _screen._view.ARRIVAL_ATTACK, _screen.glide_seconds_left())
 	return true
+
+# The latest shown alert with a spot, kept after its line hides; attacks keep their own pick between own and allied (user, 2026-11-21).
+func _space_spot() -> Variant:
+	var alert: Dictionary = _screen.hud.space_alert
+	if alert.is_empty(): return null
+	if alert.line in ["base_under_attack", "allied_base_under_attack"]: return _screen._sound.director.last_attack()
+	return alert.spot
 
 # Units only; a building or an inspected enemy leaves the group be, nothing selected empties it.
 func _save_group(slot: int) -> void:
@@ -455,7 +462,7 @@ func _selection_input(event: InputEvent, on_hud: bool) -> void:
 	if event.is_action_pressed("deselect"):
 		selected_ids.clear()
 		_selecting = false
-		_screen._selection_box.hide()
+		end_drag_box()
 		_screen._reshow()
 	elif event is InputEventMouseMotion and _selecting:
 		_update_drag(event.position)
@@ -487,11 +494,23 @@ func _update_drag(point: Vector2) -> void:
 	_screen._selection_box.position = rect.position
 	_screen._selection_box.size = rect.size
 	_screen._selection_box.visible = _dragged
+	var preview: Array[int] = []
+	if _dragged: preview = _screen._view.pick_entities(Rect2(_start, _screen._view.make_canvas_position_local(point) - _start), _screen.hud.blocking_rects())
+	_screen._view.set_drag_preview(preview)
+
+# Units move under a still pointer, so the preview follows every frame, not only mouse motion.
+func refresh_drag() -> void:
+	if _selecting: _update_drag(_pointer)
+
+func end_drag_box() -> void:
+	_screen._selection_box.hide()
+	var none: Array[int] = []
+	_screen._view.set_drag_preview(none)
 
 func _finish_selection(point: Vector2, on_hud: bool) -> void:
 	_update_drag(point)
 	_selecting = false
-	_screen._selection_box.hide()
+	end_drag_box()
 	# A click released on a panel belongs to the HUD, even when the press was just beside it.
 	if not _dragged and on_hud:
 		_screen._reshow()
@@ -611,7 +630,7 @@ func _enter_placement(kind: String) -> void:
 
 # The camera moved under a standing pointer, so the ghost goes where the pointer now is; over a panel it stays, as it does for motion.
 func camera_moved() -> void:
-	if _selecting: _update_drag(_pointer)
+	refresh_drag()
 	if _placement_kind.is_empty() or _screen.hud.blocks(_screen.get_viewport().get_mouse_position()): return
 	_update_preview(_screen._view.get_local_mouse_position())
 
