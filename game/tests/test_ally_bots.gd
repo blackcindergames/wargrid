@@ -189,6 +189,7 @@ func test_team_lines_and_panel_fit(runner) -> bool:
 		BaseScene.tick(main)
 		await runner.process_frame
 		_notice_fits(runner, main, "You vs " + ", ".join(PackedStringArray(range(1, 8).map(func(n: int) -> String: return "Bot %d (FRC)" % n))), "1v7 start at %s" % size)
+		main.free()
 		port.queue_free()
 	_restore(before)
 	return true
