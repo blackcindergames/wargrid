@@ -655,7 +655,7 @@ func _update_preview(plane: Vector2) -> void:
 # The look follows the site, never credits; with no answer yet the ghost is refused.
 func _show_ghost() -> void:
 	var cells: Array[Vector2i] = Construction.cells(_placement_kind,_preview_origin)
-	_screen._view.set_build_preview(cells,not _answer.is_empty() and _answer.site_error.is_empty(),_crossed(cells))
+	_screen._view.set_build_preview(cells,not _answer.is_empty() and _answer.site_error.is_empty(),_crossed(cells),_placement_kind,_answer.get("site_error",""))
 
 # Every cell before the first answer and for a cause that is not about single cells; while a new answer is pending, the last answer's blocked cells inside this footprint.
 func _crossed(cells: Array[Vector2i]) -> Array[Vector2i]:

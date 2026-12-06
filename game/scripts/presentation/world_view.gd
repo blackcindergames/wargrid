@@ -21,6 +21,8 @@ const MapMarks = preload("res://scripts/presentation/map_marks.gd")
 var _preview_cells: Array[Vector2i] = []
 var _preview_valid: bool = false
 var _preview_crossed: Array[Vector2i] = []
+var _preview_bands: Array[Rect2i] = []
+var _preview_ring: Dictionary = {}
 var _state: Dictionary = {}
 var _rows: ViewRows = ViewRows.from_units([])
 var _order := PackedInt32Array()
@@ -376,6 +378,8 @@ func collect_ground_marks(now_usec: int = -1) -> MapMarks:
 	_ground_ink.add_faint(_ground_hover, MapMarks.BUILDING_LINE)
 	var ring: Dictionary = order_ring(Time.get_ticks_usec() if now_usec < 0 else now_usec)
 	if not ring.is_empty(): _ground_ink.add(MapMarks.ellipse(ring.centre, ring.radii), MapMarks.ORDER_RING_LINE)
+	for band in _preview_bands: _ground_ink.add(MapMarks.outline(_cell_polygon(Vector2(band.position), Vector2(band.size))), MapMarks.GHOST_LINE)
+	if not _preview_ring.is_empty(): _ground_ink.add(MapMarks.world_ring(_preview_ring.centre, _preview_ring.radius), MapMarks.GHOST_LINE)
 	return _ground_ink
 
 func _draw_ground_marks() -> void:
@@ -670,12 +674,8 @@ func _ink_resume() -> void:
 
 func _ink_placement() -> void:
 	if _preview_cells.is_empty(): return
-	var corner: Vector2i = _preview_cells[0]
-	var far: Vector2i = _preview_cells[0]
-	for cell in _preview_cells:
-		corner = corner.min(cell)
-		far = far.max(cell)
-	_ink.add(MapMarks.outline(_cell_polygon(Vector2(corner), Vector2(far - corner + Vector2i.ONE))), MapMarks.GHOST_LINE)
+	var footprint: Rect2i = _cells_rect(_preview_cells)
+	_ink.add(MapMarks.outline(_cell_polygon(Vector2(footprint.position), Vector2(footprint.size))), MapMarks.GHOST_LINE)
 	if _preview_valid: return
 	for cell in _preview_crossed: _ink.add(MapMarks.cell_cross(Vector2(cell)), MapMarks.CROSS_LINE)
 
@@ -843,11 +843,45 @@ func pick_object(plane_point: Vector2) -> int:
 		if point.x >= origin.x and point.y >= origin.y and point.x <= origin.x + size.x and point.y <= origin.y + size.y: return object.id
 	return -1
 
-func set_build_preview(cells: Array[Vector2i], valid: bool, crossed: Array[Vector2i] = []) -> void:
+func set_build_preview(cells: Array[Vector2i], valid: bool, crossed: Array[Vector2i] = [], kind: String = "", site_error: String = "") -> void:
 	_preview_cells = cells.duplicate()
 	_preview_valid = valid
 	_preview_crossed = crossed.duplicate()
+	_preview_bands = _supply_bands(cells, kind, site_error)
+	_preview_ring = _range_ring(cells, kind)
+	_arrival_layer.queue_redraw()
 	queue_redraw()
+
+# Clearance bands (cells within the placed kind's supply_clearance of a pile) that the footprint enters.
+func placement_bands() -> Array[Rect2i]:
+	return _preview_bands.duplicate()
+
+# {centre, radius} in world cells, empty unless the placed kind has a weapon.
+func placement_ring() -> Dictionary:
+	return _preview_ring.duplicate()
+
+func _supply_bands(cells: Array[Vector2i], kind: String, site_error: String) -> Array[Rect2i]:
+	var bands: Array[Rect2i] = []
+	if site_error != "supply" or cells.is_empty(): return bands
+	var footprint: Rect2i = _cells_rect(cells)
+	var clearance: int = Registry.kind(kind).get("supply_clearance", 0)
+	for source: Dictionary in _state.get("sources", []):
+		var band := Rect2i(Vector2i(source.origin[0], source.origin[1]), Registry.source_footprint(source)).grow(clearance)
+		if band.intersects(footprint): bands.append(band)
+	return bands
+
+# Weapon range counts edge to edge (combat.gd), so the reach from the centre adds the defence's own body radius.
+func _range_ring(cells: Array[Vector2i], kind: String) -> Dictionary:
+	if cells.is_empty() or kind.is_empty(): return {}
+	var weapon: Dictionary = CombatDefinitions.weapon(Registry.kind(kind).get("weapon", ""))
+	if weapon.is_empty(): return {}
+	var footprint: Rect2i = _cells_rect(cells)
+	return {"centre": Vector2(footprint.position) + Vector2(footprint.size) / 2.0, "radius": weapon.range + CombatDefinitions.radius(kind)}
+
+func _cells_rect(cells: Array[Vector2i]) -> Rect2i:
+	var rect := Rect2i(cells[0], Vector2i.ONE)
+	for cell in cells: rect = rect.merge(Rect2i(cell, Vector2i.ONE))
+	return rect
 
 func _draw_footprint(origin: Array, size: Vector2i, color: Color) -> void:
 	_canvas.draw_colored_polygon(_cell_polygon(Vector2(origin[0],origin[1]), Vector2(size)),color)

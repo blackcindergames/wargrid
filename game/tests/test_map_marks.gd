@@ -10,9 +10,12 @@ const Simulation = preload("res://scripts/simulation/simulation.gd")
 const Fixture = preload("res://tests/economy_fixture.gd")
 const Scene = preload("res://scenes/skirmish.tscn")
 const SelectionBox = preload("res://scripts/match/selection_box.gd")
+const Construction = preload("res://scripts/simulation/construction.gd")
+const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
+const CombatDefinitions = preload("res://scripts/simulation/combat_definitions.gd")
 
 func cases() -> Array[Callable]:
-	return [test_unit_selection_is_white_diamond, test_inspected_and_selected_footprints, test_small_infantry_keeps_a_closed_diamond, test_building_brackets_draw_under_the_bodies, test_hover_brackets_on_any_object, test_hover_is_the_selection_at_45_percent, test_building_hover_draws_under_the_bodies, test_hover_leaves_a_boarded_unit, test_drag_preview_brackets, test_attack_reticle, test_placement_cells, test_rally_pole_and_flag, test_dashed_target_line, test_resume_footprint_dashed, test_dashes_keep_screen_length, test_line_widths_keep_screen_size, test_order_ring_closes_on_its_own, test_map_edge_faces, test_canvas_colour_follows_the_match, test_selection_box_is_white]
+	return [test_unit_selection_is_white_diamond, test_inspected_and_selected_footprints, test_small_infantry_keeps_a_closed_diamond, test_building_brackets_draw_under_the_bodies, test_hover_brackets_on_any_object, test_hover_is_the_selection_at_45_percent, test_building_hover_draws_under_the_bodies, test_hover_leaves_a_boarded_unit, test_drag_preview_brackets, test_attack_reticle, test_placement_cells, test_supply_band, test_defence_ring, test_rally_pole_and_flag, test_dashed_target_line, test_resume_footprint_dashed, test_dashes_keep_screen_length, test_line_widths_keep_screen_size, test_order_ring_closes_on_its_own, test_map_edge_faces, test_canvas_colour_follows_the_match, test_selection_box_is_white]
 
 func _world() -> Array:
 	var sim = Simulation.new([], Vector2i(32, 32))
@@ -275,6 +278,49 @@ func test_placement_cells(runner) -> bool:
 	var none: Array[Vector2i] = []
 	view.set_build_preview(none, false)
 	runner.check(_all_empty(_marks(view)), "MM6 no placement, no cells")
+	view.free()
+	return true
+
+func test_supply_band(runner) -> bool:
+	var view = View.new()
+	var state: Dictionary = _world()[0].snapshot()
+	state.sources = [{"id": 900, "origin": [20, 10], "boxes": 10, "active_collector_id": null}]
+	view.set_state(state, [])
+	var kind := "usa_supply_center"
+	var near: Array[Vector2i] = Construction.cells(kind, Vector2i(17, 10))
+	var band := Rect2i(Vector2i(20, 10), Registry.SOURCE_FOOTPRINT).grow(Registry.kind(kind).supply_clearance)
+	view.set_build_preview(near, false, near, kind, "supply")
+	runner.check(view.placement_bands() == [band], "PB1 the supply cause draws the clearance band of the pile in reach, got %s" % [view.placement_bands()])
+	var corners := PackedVector2Array([Iso.world_to_plane(Vector2(band.position)), Iso.world_to_plane(Vector2(band.end.x, band.position.y)), Iso.world_to_plane(Vector2(band.end)), Iso.world_to_plane(Vector2(band.position.x, band.end.y))])
+	runner.check(view.collect_ground_marks().stroke(MapMarks.GHOST_LINE) == MapMarks.outline(corners), "PB1 the band is one thin outline on the ground, under the pieces")
+	runner.check(_count(_marks(view), MapMarks.GHOST_LINE) == 4, "PB1 the marks above the pieces keep only the ghost outline")
+	view.set_build_preview(near, false, near, kind, "edge")
+	runner.check(view.placement_bands().is_empty() and view.collect_ground_marks().stroke(MapMarks.GHOST_LINE).is_empty(), "PB2 another cause draws no band")
+	view.set_build_preview(Construction.cells(kind, Vector2i(8, 4)), false, [], kind, "supply")
+	runner.check(view.placement_bands().is_empty(), "PB2 a supply answer for a ghost moved away from every pile draws no band")
+	view.set_build_preview(near, true, [], kind, "")
+	runner.check(view.placement_bands().is_empty(), "PB2 a fine site draws no band")
+	view.free()
+	return true
+
+func test_defence_ring(runner) -> bool:
+	var view = View.new()
+	view.set_state(_world()[0].snapshot(), [])
+	for kind: String in ["usa_defence", "china_defence", "frc_defence"]:
+		var reach: float = CombatDefinitions.weapon(Registry.kind(kind).weapon).range + CombatDefinitions.radius(kind)
+		view.set_build_preview(Construction.cells(kind, Vector2i(8, 4)), true, [], kind, "")
+		var ring: Dictionary = view.placement_ring()
+		runner.check(ring.get("centre") == Vector2(Vector2i(8, 4)) + Vector2(Registry.kind(kind).footprint) / 2.0 and is_equal_approx(ring.get("radius", 0.0), reach), "PB3 %s rings the ghost's centre at weapon range plus its body radius, %.3f cells, got %s" % [kind, reach, ring])
+		var points: PackedVector2Array = view.collect_ground_marks().stroke(MapMarks.GHOST_LINE)
+		var off: int = 0
+		for point: Vector2 in points:
+			if absf(Iso.plane_to_world(point).distance_to(ring.centre) - reach) > 1e-3: off += 1
+		runner.check(points.size() >= 48 and off == 0, "PB3 %s ring is a world circle projected to the ground, %d points, %d off the circle" % [kind, points.size(), off])
+	view.set_build_preview(Construction.cells("usa_power_plant", Vector2i(8, 4)), true, [], "usa_power_plant", "")
+	runner.check(view.placement_ring().is_empty() and view.collect_ground_marks().stroke(MapMarks.GHOST_LINE).is_empty(), "PB4 a building without a weapon draws no ring")
+	var none: Array[Vector2i] = []
+	view.set_build_preview(none, false)
+	runner.check(view.placement_ring().is_empty() and view.collect_ground_marks().stroke(MapMarks.GHOST_LINE).is_empty(), "PB4 no placement, no ring")
 	view.free()
 	return true
 

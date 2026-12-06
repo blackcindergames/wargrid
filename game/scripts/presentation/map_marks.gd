@@ -38,6 +38,8 @@ const FLAG_EDGE: float = 1.5
 const FOOT := Vector2(4, 2)
 const FOOT_LINE: float = 1.0
 const RING_STEPS: int = 24
+# A defence ring spans hundreds of pixels; 24 steps would show its facets.
+const RANGE_RING_STEPS: int = 72
 
 var _strokes := {}
 var _faint := {}
@@ -131,6 +133,11 @@ static func dashed_outline(polygon: PackedVector2Array, zoom: float) -> PackedVe
 static func ellipse(centre: Vector2, radii: Vector2) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	for i in RING_STEPS: points.append(centre + Vector2(cos(TAU * i / RING_STEPS) * radii.x, sin(TAU * i / RING_STEPS) * radii.y))
+	return outline(points)
+
+static func world_ring(centre: Vector2, radius: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for i in RANGE_RING_STEPS: points.append(Iso.world_to_plane(centre + Vector2.from_angle(TAU * i / RANGE_RING_STEPS) * radius))
 	return outline(points)
 
 static func reticle(centre: Vector2) -> PackedVector2Array:
