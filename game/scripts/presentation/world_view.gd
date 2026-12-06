@@ -20,6 +20,7 @@ const FogLayer = preload("res://scripts/presentation/fog_layer.gd")
 const MapMarks = preload("res://scripts/presentation/map_marks.gd")
 var _preview_cells: Array[Vector2i] = []
 var _preview_valid: bool = false
+var _preview_crossed: Array[Vector2i] = []
 var _state: Dictionary = {}
 var _rows: ViewRows = ViewRows.from_units([])
 var _order := PackedInt32Array()
@@ -85,7 +86,6 @@ const ARRIVAL_ATTACK := Color("f5b94a")
 const ARRIVAL_UNDER := Color("0b1016")
 const ARRIVAL_USEC: int = 600000
 const ARRIVAL_GROWTH: float = 1.7
-const GRID_COLOR := Color(0, 0, 0, 0.18)
 
 func _init() -> void:
 	_terrain.name = "Terrain"
@@ -201,18 +201,6 @@ func _diamond_corners(kind: String, point: Vector2) -> PackedVector2Array:
 	var anchor: Vector2 = Iso.world_to_plane(point)
 	var rx: float = _half_width(kind) + 4.0
 	return PackedVector2Array([anchor + Vector2(0, -rx * 0.5), anchor + Vector2(rx, 0), anchor + Vector2(0, rx * 0.5), anchor + Vector2(-rx, 0)])
-
-func grid_lines() -> PackedVector2Array:
-	var lines := PackedVector2Array()
-	if _preview_cells.is_empty() or not _state.has("map"): return lines
-	var size := Vector2(_state.map.size[0], _state.map.size[1])
-	for x in range(int(size.x) + 1):
-		lines.append(Iso.world_to_plane(Vector2(x, 0)))
-		lines.append(Iso.world_to_plane(Vector2(x, size.y)))
-	for y in range(int(size.y) + 1):
-		lines.append(Iso.world_to_plane(Vector2(0, y)))
-		lines.append(Iso.world_to_plane(Vector2(size.x, y)))
-	return lines
 
 static func hp_fraction(hp: int, max_hp: int) -> float:
 	return clampf(float(hp) / float(max_hp), 0.0, 1.0) if max_hp > 0 else 1.0
@@ -545,8 +533,6 @@ func _draw_rects() -> void:
 		_draw_health(Iso.world_to_plane(Vector2(building.origin[0], building.origin[1]) + Vector2(definition.footprint) / 2.0) + Vector2(-HEALTH_BAR.x / 2.0, -WorldBatch.top_lift(building.kind) - 10.0), building)
 
 func _draw_lines() -> void:
-	var grid: PackedVector2Array = grid_lines()
-	if not grid.is_empty(): draw_multiline(grid, GRID_COLOR, 1.0)
 	var crosses := PackedVector2Array()
 	for point in order_marks():
 		crosses.append_array([point - Vector2(6, 0), point + Vector2(6, 0), point - Vector2(0, 6), point + Vector2(0, 6)])
@@ -683,9 +669,15 @@ func _ink_resume() -> void:
 		if building.id == id: _ink.add(MapMarks.dashed_outline(_footprint(building), _zoom), MapMarks.BUILDING_LINE)
 
 func _ink_placement() -> void:
+	if _preview_cells.is_empty(): return
+	var corner: Vector2i = _preview_cells[0]
+	var far: Vector2i = _preview_cells[0]
 	for cell in _preview_cells:
-		_ink.add(MapMarks.outline(_cell_polygon(Vector2(cell), Vector2.ONE)), MapMarks.CELL_LINE)
-		if not _preview_valid: _ink.add(MapMarks.cell_cross(Vector2(cell)), MapMarks.CROSS_LINE)
+		corner = corner.min(cell)
+		far = far.max(cell)
+	_ink.add(MapMarks.outline(_cell_polygon(Vector2(corner), Vector2(far - corner + Vector2i.ONE))), MapMarks.GHOST_LINE)
+	if _preview_valid: return
+	for cell in _preview_crossed: _ink.add(MapMarks.cell_cross(Vector2(cell)), MapMarks.CROSS_LINE)
 
 # It plays once the glide lands (the round's picture), so `delay` is the glide's time left.
 func show_arrival(origin: Vector2, size: Vector2, color: Color, delay: float) -> void:
@@ -851,9 +843,10 @@ func pick_object(plane_point: Vector2) -> int:
 		if point.x >= origin.x and point.y >= origin.y and point.x <= origin.x + size.x and point.y <= origin.y + size.y: return object.id
 	return -1
 
-func set_build_preview(cells: Array[Vector2i], valid: bool) -> void:
+func set_build_preview(cells: Array[Vector2i], valid: bool, crossed: Array[Vector2i] = []) -> void:
 	_preview_cells = cells.duplicate()
 	_preview_valid = valid
+	_preview_crossed = crossed.duplicate()
 	queue_redraw()
 
 func _draw_footprint(origin: Array, size: Vector2i, color: Color) -> void:

@@ -647,14 +647,29 @@ func _update_preview(plane: Vector2) -> void:
 	var key: Array = [_placement_kind,_preview_origin,_screen.shown_state.tick]
 	if key == _preview_key: return
 	_preview_key = key
-	_screen._view.set_build_preview(Construction.cells(_placement_kind,_preview_origin),_answer.get("ok",false))
+	_show_ghost()
 	_screen.driver.request_preview({"player":_screen.local_player,"builder_id":_builder(),"kind":_placement_kind,"origin":_preview_origin})
+
+# The look follows the site, never credits; with no answer yet the ghost is refused.
+func _show_ghost() -> void:
+	var cells: Array[Vector2i] = Construction.cells(_placement_kind,_preview_origin)
+	_screen._view.set_build_preview(cells,not _answer.is_empty() and _answer.site_error.is_empty(),_crossed(cells))
+
+# Every cell before the first answer and for a cause that is not about single cells; while a new answer is pending, the last answer's blocked cells inside this footprint.
+func _crossed(cells: Array[Vector2i]) -> Array[Vector2i]:
+	var crossed: Array[Vector2i] = []
+	if not _answer.is_empty() and _answer.site_error.is_empty(): return crossed
+	if _answer.is_empty() or _answer.blocked.is_empty() or _answer.site_error == "hidden": return cells
+	for entry: Array in _answer.blocked:
+		var cell := Vector2i(entry[0],entry[1])
+		if cells.has(cell): crossed.append(cell)
+	return crossed
 
 func show_preview(answer: Dictionary) -> void:
 	if _placement_kind.is_empty(): return
 	if answer.get("kind") == _placement_kind:
 		_answer = answer
-		if answer.origin == _preview_origin: _screen._view.set_build_preview(Construction.cells(_placement_kind,_preview_origin),answer.ok)
+		if answer.origin == _preview_origin: _show_ghost()
 	# A still mouse asks again each tick, so a click is judged against the shown tick.
 	if _preview_key.size() == 3 and _preview_key[2] != _screen.shown_state.tick:
 		_preview_key[2] = _screen.shown_state.tick

@@ -254,15 +254,24 @@ func test_placement_cells(runner) -> bool:
 	var world: Array = _world()
 	var view = View.new()
 	view.set_state(world[0].snapshot(), [])
-	var cells: Array[Vector2i] = [Vector2i(8, 4), Vector2i(9, 4)]
+	var cells: Array[Vector2i] = [Vector2i(8, 4), Vector2i(9, 4), Vector2i(8, 5), Vector2i(9, 5)]
 	view.set_build_preview(cells, true)
 	var marks: MapMarks = _marks(view)
-	runner.check(_count(marks, MapMarks.CELL_LINE) == 8 and _count(marks, MapMarks.CROSS_LINE) == 0, "MM6 a valid footprint outlines every cell at 1.25, no cross")
-	view.set_build_preview(cells, false)
+	runner.check(_count(marks, MapMarks.GHOST_LINE) == 4 and _count(marks, MapMarks.CROSS_LINE) == 0, "MM6 a valid footprint draws one outline of four edges at 1.25, no cross, got %d edges" % _count(marks, MapMarks.GHOST_LINE))
+	var outline: PackedVector2Array = marks.stroke(MapMarks.GHOST_LINE)
+	runner.check(outline[0] == Iso.world_to_plane(Vector2(8, 4)) and outline[4] == Iso.world_to_plane(Vector2(10, 6)), "MM6 the outline runs around the whole footprint, got %s" % outline)
+	var blocked: Array[Vector2i] = [Vector2i(9, 5)]
+	view.set_build_preview(cells, false, blocked)
 	marks = _marks(view)
-	runner.check(_count(marks, MapMarks.CELL_LINE) == 8 and _count(marks, MapMarks.CROSS_LINE) == 4, "MM6 a refused footprint crosses out every cell")
+	runner.check(_count(marks, MapMarks.GHOST_LINE) == 4 and _count(marks, MapMarks.CROSS_LINE) == 2, "MM6 a partly blocked footprint crosses only its blocked cell, got %d cross lines" % _count(marks, MapMarks.CROSS_LINE))
 	var cross: PackedVector2Array = marks.stroke(MapMarks.CROSS_LINE)
-	runner.check(cross[0] == Iso.world_to_plane(Vector2(8.5, 4.22)) and cross[3] == Iso.world_to_plane(Vector2(8.78, 4.5)), "MM6 the X runs between the edge midpoints, 0.22 to 0.78")
+	runner.check(cross[0] == Iso.world_to_plane(Vector2(9.5, 5.22)) and cross[3] == Iso.world_to_plane(Vector2(9.78, 5.5)), "MM6 the X runs between the edge midpoints, 0.22 to 0.78")
+	view.set_build_preview(cells, false, cells)
+	runner.check(_count(_marks(view), MapMarks.CROSS_LINE) == 8, "MM6 a whole-footprint cause crosses every cell")
+	var none_blocked: Array[Vector2i] = []
+	view.set_build_preview(cells, false, none_blocked)
+	marks = _marks(view)
+	runner.check(_count(marks, MapMarks.GHOST_LINE) == 4 and _count(marks, MapMarks.CROSS_LINE) == 0, "MM6 a refused ghost with no blocked cell keeps its outline and draws no cross")
 	var none: Array[Vector2i] = []
 	view.set_build_preview(none, false)
 	runner.check(_all_empty(_marks(view)), "MM6 no placement, no cells")
