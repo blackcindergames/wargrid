@@ -91,6 +91,11 @@ func test_small_infantry_keeps_a_closed_diamond(runner) -> bool:
 	runner.check(lines.size() == 16 and is_equal_approx(lines[0].distance_to(lines[1]), 4.0), "MM16 when 0.25 of the edge is under 4 screen px, the tick is 4 px, got %f" % lines[0].distance_to(lines[1]))
 	view.set_zoom(0.5)
 	runner.check(view.selected_unit_lines() == MapMarks.outline(diamond), "MM16 when 4 px exceeds 0.45 of the edge, the unit keeps the small closed diamond")
+	for zoom: float in [0.63, 0.79]:
+		view.set_zoom(zoom)
+		runner.check(view.selected_unit_lines() == MapMarks.outline(diamond), "MM16 at the zoom stop %.2f the infantry diamond is still closed" % zoom)
+	view.set_zoom(0.89)
+	runner.check(view.selected_unit_lines() == MapMarks.corner_ticks(diamond, 4.0 / 0.89 / edge), "MM16 at the zoom stop 0.89 the infantry diamond opens into brackets")
 	view.free()
 	return true
 
@@ -162,6 +167,9 @@ func test_hover_is_the_selection_at_45_percent(runner) -> bool:
 	var faint_under := Color(MapMarks.UNDER, MapMarks.UNDER.a * 0.45)
 	runner.check(colors == [MapMarks.UNDER, faint_under, MapMarks.UNDER, Color.WHITE, Color(1, 1, 1, 0.45), Color.WHITE], "MM3 white and under-stroke both at 45 %%, every under-stroke before any white, got %s" % [colors])
 	runner.check(widths == [MapMarks.UNIT_LINE + MapMarks.UNDER_EXTRA, MapMarks.UNIT_LINE + MapMarks.UNDER_EXTRA, MapMarks.FLAG_EDGE, 0.0, MapMarks.UNIT_LINE, MapMarks.UNIT_LINE], "MM3 the faint marks keep the selection's widths, got %s" % [widths])
+	for zoom: float in [0.5, 1.0, 2.0]:
+		var scaled: Array = marks.passes(zoom).map(func(line: Array) -> float: return line[2] * zoom)
+		runner.check(scaled == widths, "MM3 at zoom %.1f the faint under-stroke and white keep their screen widths, got %s" % [zoom, scaled])
 	return true
 
 func test_building_hover_draws_under_the_bodies(runner) -> bool:
@@ -182,6 +190,12 @@ func test_building_hover_draws_under_the_bodies(runner) -> bool:
 	view.set_hovered(world[1])
 	await runner.process_frame
 	runner.check(view.drawn_ground_hover.is_empty() and _faint_count(_marks(view), MapMarks.UNIT_LINE) == 8, "MM3 moving the hover to a unit clears the ground hover")
+	state.sources = [{"id": 900, "origin": [2, 20], "boxes": 10, "active_collector_id": null}]
+	var nothing: Array[int] = []
+	view.set_state(state, nothing)
+	view.set_hovered(900)
+	await runner.process_frame
+	runner.check(view.drawn_ground_hover == MapMarks.brackets(view._footprint(state.sources[0]), 1.0) and not view.drawn_ground_hover.is_empty(), "MM3 a hovered supply pile draws faint brackets on the ground")
 	view.free()
 	return true
 

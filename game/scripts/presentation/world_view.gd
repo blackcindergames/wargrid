@@ -393,9 +393,10 @@ func collect_ground_marks(now_usec: int = -1) -> MapMarks:
 func _draw_ground_marks() -> void:
 	var now: int = Time.get_ticks_usec()
 	if order_ring(now).is_empty() and not _hints.is_empty() and now >= _hints[0].started: _hints = []
-	drawn_ground_marks = _ground_marks
-	drawn_ground_hover = _ground_hover
-	collect_ground_marks(now).draw(_arrival_layer, _zoom)
+	var marks: MapMarks = collect_ground_marks(now)
+	drawn_ground_marks = marks.stroke(MapMarks.BUILDING_LINE)
+	drawn_ground_hover = marks.faint(MapMarks.BUILDING_LINE)
+	marks.draw(_arrival_layer, _zoom)
 
 # The ground layer otherwise redraws only for zoom, ring and arrival, so a selection or hover change queues it here.
 func _refresh_ground_marks() -> void:
