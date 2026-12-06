@@ -6,6 +6,8 @@ Small task, not a milestone; merged to `main` at `4c98b9a` (2026-11-08). Two mor
 |---|---|---|---|---|
 | Dry Wells | `Tournament Desert/Tournament Desert.map` | 81 × 108 | 2 | 4 docks of 400 + 12 small piles of 50 |
 | Broken Crown | `Fallen Empire/Fallen Empire.map` | 112 × 100 | 4 | 8 docks of 400 |
+| Flashpoint (P13, 2026-12-05) | `Defcon6/Defcon6.map` | 150 × 130 | 6 | 8 docks of 400 + 33 small piles of 50 |
+| Breakwater (P13, 2026-12-05) | `Tournament Island/Tournament Island.map` | 140 × 141 | 4 | 4 docks of 400 + 12 small piles of 50 |
 
 ## Converter changes
 
@@ -32,11 +34,17 @@ Dry Wells: route 1-2 1525.0 (source grid 1524.1, ratio 1.001), width t = 10; bui
 
 Broken Crown: routes 1-2 1850.0, 1-3 2512.7, 1-4 1600.0, 2-3 1600.0, 2-4 2512.7, 3-4 1850.0 (ratios 0.985 to 0.995); widths t = 13 to 15; buildable within 12: 625 each; supply Chebyshev 13 to 16.
 
+Flashpoint: route lengths 1305.7 to 3130.6 (ratios 0.991 to 1.008), ring 1-2-5-3-4-6 with neighbour routes 1305 to 1646; widths t = 7 to 9; buildable within 12: 617 to 625; supply Chebyshev 4 to 9; 2.8 % cliff, no water. Converted with `convert.py <map> <out.json> Flashpoint 2026-12-05` (the new optional fourth argument puts the conversion date into the map's notice string).
+
+Breakwater: routes 1-2 1620.7, 1-3 2281.7, 1-4 1597.5, 2-3 1557.8, 2-4 2215.3, 3-4 1728.6 (ratios 0.999 to 1.015); widths t = 3 to 4; buildable within 12: 625 each; supply Chebyshev 13 to 17; 47.1 % water (`~`), 2.3 % cliff. Island ring 1-2-3-4.
+
 Skipped objects (the converter prints a fourth table, "skipped objects: template, count"; road = flags & 0x06, bridge = flags & 0x30, per `MapObject.h:63-69` at GeneralsGameCode afc2a103f; map JSON unchanged, byte-identical on regeneration):
 
 - Ashfall: 612 objects, 33 templates; TreeDogwood8 155, TreeDogwood3 121, 73 waypoints, 18 road pieces, 4 KandaharBridge (bridge, dropped with a warning).
 - Dry Wells: 766 objects, 63 templates; 176 road pieces, TreeDogwood3 74, Bush11 58, TreeMaple06 54, 26 waypoints; no bridges.
 - Broken Crown: 411 objects, 27 templates; TreeBamboo01 71, TreeBirch01 63, TreeBamboo02 52, TreeBirch03 52, 24 waypoints; no bridges.
+- Flashpoint: TreePine 63, TreeSpruce05 58, TreeSpruce2 58, TreePine3 55, 54 waypoints, SandBagWall02 28, 12 `TechOilDerrick`, rocks, bunkers and towers; no bridge needed for connectivity.
+- Breakwater: 154 waypoints, TreePalm1 101, TreePalm03 75, TreePalm1short 59, 8 `TechOilDerrick`, 5 bridges dropped with a warning (EuropeanBridge, Industrial, KandaharBridge, SimpleUrbanFixed, WoodenSectional); one navigation component holds every start and source without them.
 
 ## Dry Wells was the play map (user, 2026-11-07; superseded by map choice)
 
@@ -109,3 +117,10 @@ Branch `converted-maps` (local commits, not pushed or merged). Plan: [converted 
 - **Bot findings (Task 8 sweep, table above).** Both seats build and collect on every new-map row. On Ashfall four rows have a seat that never damaged an enemy building (the three decided ones are the loser). Waves do launch; the attack check above predates the wave-targeting fix (waves now go for bases and fight units met on the way, see the Wave targeting entry). **Open (M8): wave size** (Ashfall `china,china` seed 1: seat 1 never damaged a building after the fix). Ashfall first enemy damage is late (14,970 to 44,070 ticks outside `frc,frc`). Stopgaps for M8 (depot site near supplies, collector counts) are in [blueprint §7 M8](../blueprint.md#m8--bots-worth-playing).
 - **Review minors, pointers.** Open minors from the Opus reviews are listed in the verification file under "Task 1 review minors", "Task 2 review minors", "Task 3 review", "Task 7 review" and the Task 5 and Task 6 RED and fix sections (Task 5: N12 restart mutant not run; Task 6: headless Copy does not touch the clipboard). Not fixed overnight: untested `team <= 0` start-spot rule, `"settings":null` unit case, CR1 whole-line check, `get_copyright_info()` question.
 - **Open question for M9.** Zero Hour does not count a chosen spot as its team's position (`teamPosIdx` only from random placement), so a teammate of a player with a chosen spot is placed far away; keep or fix?
+
+## P13 Flashpoint and Breakwater (2026-12-05)
+
+Converted at `3aad8e4` with the unmodified converter plus its new optional date argument; registered in `PLAY_MAPS`; `test_map_lint.gd` checks every play map (starts and sources on one navigation component, unique seat ids, no slot or source footprint overlap).
+
+- **Teams on Flashpoint** (`StartSpots.assign`, 50 seeds, layout 1,1,1,2,2,2 and the chosen-first-start cases): every team of three is three neighbours on the ring 1-2-5-3-4-6; the three complementary splits come out 14 ({1,2,5}|{3,4,6}), 20 ({2,3,5}|{1,4,6}) and 16 ({3,4,5}|{1,2,6}) times; no team is split (`test_start_spots.gd` SS11, SS12). Breakwater 2v2: {1,4}|{2,3} in all 50 seeds (SS13).
+- **Bot lab** (lab VM, tree `a5a30f41`, cap 45,000, 58 jobs, every job exit 0): bot against bot 1v1 on starts 1,3 over all nine faction pairs, seed 0: Flashpoint 8 of 9 ended (end ticks 13,798 to 42,524; FRC-FRC reached the cap, first contact 7,533 and 7,520), Breakwater 9 of 9 ended (14,742 to 37,780); first wave contact of every seat in every row (6,011 to 9,681); no seat idle. Team rows ended: Flashpoint 3v3 two of two (21,356 and 24,061), Breakwater 2v2 two of two (23,632 and 14,903). Idle seat, 18 rows per map: all defeated, Flashpoint tick 10,136 to 10,980 (median 10,572), Breakwater 9,162 to 10,623 (median 9,833); the bot's first contact 9,091 to 9,880 and 8,266 to 9,088. The summary's idle floors for the two maps are those minima (10,136 and 9,162).

@@ -987,7 +987,7 @@ func test_offline_uses_chosen_map(runner) -> bool:
 	await runner.process_frame
 	var map_row: OptionButton = launcher.get_node("Pages/Play/Body/MapColumn/Map")
 	var labels: Array = MatchSettings.PLAY_MAPS.values()
-	runner.check(map_row.item_count == 3 and launcher._map_id() == "dry_wells", "N11 three maps, Dry Wells selected by default")
+	runner.check(map_row.item_count == 5 and launcher._map_id() == "dry_wells", "N11 five maps, Dry Wells selected by default")
 	for i in map_row.item_count:
 		runner.check(map_row.get_item_text(i) == labels[i], "N11 dropdown item %d is %s" % [i, labels[i]])
 	for i in map_row.item_count:

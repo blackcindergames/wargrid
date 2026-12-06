@@ -33,7 +33,7 @@ func test_refusals(runner) -> bool:
 		runner.check(MatchSettings.refusal(bad) == missing, "MS3 an unknown map id is refused: %s" % str(bad))
 	for bad: Dictionary in [{"map": "ashfall"}, {"map": "ashfall", "map_hash": "0"}]:
 		runner.check(MatchSettings.refusal(bad) == "Your copy of Ashfall differs from the host's", "MS3 a different map file is refused: %s" % str(bad))
-	for id: String in ["dry_wells", "broken_crown", "ashfall", "skirmish"]:
+	for id: String in ["dry_wells", "broken_crown", "ashfall", "flashpoint", "breakwater", "skirmish"]:
 		runner.check(MatchSettings.refusal(MatchSettings.for_map(id)).is_empty(), "MS3 own settings for %s are accepted" % id)
 	return true
 
