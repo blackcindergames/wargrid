@@ -3376,7 +3376,8 @@ func test_lobby_team_list_fits(runner) -> bool:
 	var saved: String = AudioSettings.path
 	AudioSettings.path = scratch_for("team-list-fits")
 	var setups: Dictionary = {"2v2": ["broken_crown", [1, 2, 2]], "3v3": ["ashfall", [1, 1, 2, 2, 2]], "1v7": ["ashfall", [2, 2, 2, 2, 2, 2, 2]]}
-	for pair: Array in [BaseScene.HUD_SIZES[0], BaseScene.HUD_SIZES[2], LARGE_WINDOW]:
+	for pair: Array in [BaseScene.HUD_SIZES[0], BaseScene.HUD_SIZES[1], BaseScene.HUD_SIZES[2], LARGE_WINDOW]:
+		var map_x: Array[float] = []
 		for setup: String in setups:
 			var sides: Array = setups[setup][1]
 			LauncherSettings.save_picks({"map": setups[setup][0], "faction": "usa", "bots": sides.map(func(_team: int) -> String: return "china"), "bot_teams": sides})
@@ -3397,13 +3398,32 @@ func test_lobby_team_list_fits(runner) -> bool:
 			if setup == "1v7" and pair != LARGE_WINDOW: runner.check(bar.visible, "LF1 a 1v7 that cannot fit still scrolls, %s" % label)
 			if bar.visible: runner.check(spare <= 1.0, "LF1 the list scrolls only when the column is full, %s: %.1f px spare" % [label, spare])
 			else: runner.check(teams.size.y >= list.get_combined_minimum_size().y - 0.5, "LF1 a list that fits shows whole, %s" % label)
-			runner.check(players.get_global_rect().end.y <= launcher.get_node("Pages/Play/Divider").get_global_rect().position.y + 0.5, "LF1 the list never runs into the footer, %s" % label)
+			_footer_on_screen(runner, launcher, label)
+			map_x.append(launcher.get_node(MAP_COLUMN).get_global_rect().position.x)
 			if bar.visible:
 				runner.check(bar.get_global_rect().position.x - list.get_global_rect().end.x >= 6.0, "LF1 the scrollbar keeps a gap from the rows, %s: %s vs %s" % [label, bar.get_global_rect(), list.get_global_rect()])
 				runner.check(bar.get_theme_stylebox("grabber") == launcher.theme.get_stylebox("grabber", "VScrollBar") and launcher.theme.has_stylebox("grabber", "VScrollBar"), "LF1 the scrollbar takes the launcher theme, %s" % label)
+				runner.check(teams.has_theme_constant_override("scrollbar_h_separation") and not launcher.theme.has_constant("scrollbar_h_separation", "ScrollContainer"), "LF1 the gap belongs to the team list, not every dropdown's list, %s" % label)
 			built[0].free()
+		runner.check(map_x.all(func(x: float) -> bool: return is_equal_approx(x, map_x[0])), "LF1 the map column stays put when the scrollbar comes and goes at %s, got %s" % [pair[0], map_x])
+	LauncherSettings.save_picks({"map": "ashfall", "faction": "usa", "bots": ["china", "china", "china", "china", "china", "china", "china"], "bot_teams": [2, 2, 2, 2, 2, 2, 2]})
+	var tall: Array = _port_with_launcher(runner, Vector2i(1280, 800), Vector2i(1280, 800))
+	await runner.process_frame
+	await runner.process_frame
+	tall[0].size = Vector2i(1280, 720)
+	tall[0].size_2d_override = Vector2i(1280, 720)
+	await runner.process_frame
+	await runner.process_frame
+	await runner.process_frame
+	runner.check(tall[1].size.y == 720.0, "LF1 fixture: the launcher shrank to 720, got %s" % tall[1].size)
+	_footer_on_screen(runner, tall[1], "1v7 after 800 shrinks to 720")
+	tall[0].free()
 	_restore(saved)
 	return true
+
+func _footer_on_screen(runner, launcher, label: String) -> void:
+	var footer: Rect2 = launcher.get_node("Pages/Play/Footer").get_global_rect()
+	runner.check(footer.end.y <= launcher.size.y + 0.5, "LF1 the footer stays on screen, %s: ends at %.1f of %.1f" % [label, footer.end.y, launcher.size.y])
 
 func _title(launcher, team: int, bot: String) -> String:
 	return _row(launcher, team, bot).get_node("Who/Name").text
@@ -3421,7 +3441,16 @@ func test_lobby_bot_names_carry_the_faction(runner) -> bool:
 	runner.check(_title(launcher, 2, "Bot1") == "Bot 1", "BN1 a random bot names no faction until the match draws one, got '%s'" % _title(launcher, 2, "Bot1"))
 	launcher.set_mode("host")
 	runner.check(_title(launcher, 2, "Bot2") == "Bot 2 (FRC)", "BN1 Host game's bot rows use the same name, got '%s'" % _title(launcher, 2, "Bot2"))
+	launcher._transport = null
 	launcher.free()
+	var guest = await _launcher_with(runner, "bot-names-guest", {})
+	var settings: Dictionary = _team_settings("broken_crown", ["china", "frc"])
+	settings.bots[1]["random"] = true
+	_lobby_guest(guest, settings)
+	var guest_titles: Array = ["Bot1", "Bot2"].map(func(bot: String) -> String: return guest.get_node(PLAYERS).find_child(bot, true, false).get_node("Row/Who/Name").text)
+	runner.check(guest_titles == ["Bot 1 (China)", "Bot 2"], "BN1 the guest view names the host's bots the same way, a random one without a faction, got %s" % [guest_titles])
+	guest._transport = null
+	guest.free()
 	_restore(saved)
 	OnlineTests._restore_statics(before)
 	return true

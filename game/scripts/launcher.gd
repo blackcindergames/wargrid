@@ -201,8 +201,9 @@ func _ready() -> void:
 		quit.call())
 	$Pages/Play/Footer/Start.pressed.connect(_on_start)
 	_connect_play_controls()
-	# A cue, a wrapped count line or a resized window changes the room the list has.
+	# A cue or a wrapped count line re-sorts the column; a shorter window does not, since Body cannot shrink below its minimum.
 	get_node(PLAYERS).sort_children.connect(_fit_teams)
+	resized.connect(_fit_teams)
 	_connect_join_page()
 	$Pages/Play/Footer/CancelConnect.pressed.connect(_cancel)
 	$Pages/Play/Footer/TryAgain.pressed.connect(_host)
