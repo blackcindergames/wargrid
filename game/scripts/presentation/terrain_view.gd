@@ -29,7 +29,7 @@ func set_palette(colors: Dictionary) -> void:
 	_band_cells.fill(null)
 	queue_redraw()
 
-# water: the map file's wet cells, fixed for the match; the view map mixes them into blocked_cells.
+# water: the map file's wet cells and its cliffs off the land (SimPump.water_cells), fixed for the match; the view map mixes them into blocked_cells.
 func set_map(map: Dictionary, water: Array = NO_WATER) -> void:
 	# The navigation snapshot is rebuilt only when blocked cells change, so identity is the change test.
 	if is_same(map, _map) and is_same(water, _water): return

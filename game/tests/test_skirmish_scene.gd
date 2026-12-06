@@ -2807,11 +2807,7 @@ func test_adopted_map_water_reaches_the_terrain(runner) -> bool:
 	runner.check(main.map_path != path and terrain._water.is_empty(), "WT1 fixture: the static map path names another map, and it has no water")
 	main.driver.adopt(Skirmish.create(false, "human", Registry.Factions.DEFAULT_SKIRMISH, path))
 	main._refresh()
-	var want: Array[Vector2i] = []
-	var rows: Array = MapData.load(path).cells
-	for y in rows.size():
-		for x in rows[y].length():
-			if rows[y][x] == "~": want.append(Vector2i(x, y))
+	var want: Array[Vector2i] = SimPump.water_cells(MapData.load(path))
 	runner.check(want.size() > 0 and terrain._water == want, "WT1 the adopted map's water cells reach the terrain view, got %d of %d" % [terrain._water.size(), want.size()])
 	main.free()
 	return true
