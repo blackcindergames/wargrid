@@ -100,11 +100,12 @@ func test_minimap_layout_per_state(runner) -> bool:
 			var title: Label = offline.get_node("Title")
 			var cause: Label = offline.get_node("Cause")
 			runner.check(title.text == "RADAR OFFLINE" and cause.text == state[1] and HudTests._colour(cause) == HudTests._token("warn") and HudTests._colour(title) == HudTests._token("muted"), "MM1 %s: RADAR OFFLINE in muted over '%s' in warn, got '%s' '%s'" % [at, state[1], title.text, cause.text])
+			runner.check(Array(minimap.draw_order) == ["offline", "borders"], "MM1 %s: the borders draw over the offline fill, got %s" % [at, minimap.draw_order])
 			var area := Rect2(rect.position + Vector2(8, 8), Vector2(152, 152))
 			for label: Label in [title, cause]:
 				var text_width: float = label.get_theme_font(&"font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size(&"font_size")).x
 				var box: Rect2 = label.get_global_rect()
-				runner.check(area.encloses(box) and text_width <= 152.0, "MM1 %s: '%s' fits the map area, got %s, %.0f wide" % [at, label.text, box, text_width])
+				runner.check(area.encloses(box) and text_width <= 152.0, "MM1 %s: '%s' fits the 8 px inset text box, got %s, %.0f wide" % [at, label.text, box, text_width])
 		_end(scene)
 	return true
 

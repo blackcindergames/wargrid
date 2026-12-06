@@ -1,6 +1,6 @@
 extends Node
 
-# P33 minimap lab: today's A and the four variants of the owner's round (minimap-projection, 2026-12-05), shown on
+# P33 minimap lab: the old A and the four variants of the owner's round (minimap-projection, 2026-12-05), shown on
 # the match's own minimap and the launcher's preview, over a match in progress on each shipped map.
 const MatchScreen = preload("res://scripts/match/match_screen.gd")
 const MatchSettings = preload("res://scripts/match_settings.gd")
@@ -13,7 +13,7 @@ const MapPreview = preload("res://scripts/presentation/map_preview.gd")
 const Palette = preload("res://scripts/presentation/palette.gd")
 
 const VARIANTS: Array[Dictionary] = [
-	{"name": "A (today)", "projection": MapProjection.A, "dressed": false},
+	{"name": "A (old)", "projection": MapProjection.A, "dressed": false},
 	{"name": "B plain", "projection": MapProjection.B, "dressed": false},
 	{"name": "B dressed", "projection": MapProjection.B, "dressed": true},
 	{"name": "C plain", "projection": MapProjection.C, "dressed": false},

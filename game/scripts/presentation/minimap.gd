@@ -46,6 +46,7 @@ var now_msec: Callable = Time.get_ticks_msec
 var dot_draws: int = 0
 var overlay_draws: int = 0
 var drawn_ids := PackedInt32Array()
+var draw_order := PackedStringArray()
 var reason: String = ""
 var flashes: Array[Dictionary] = []
 var projection: int = MapProjection.DEFAULT
@@ -376,11 +377,15 @@ func _draw() -> void:
 	var area := Rect2(Vector2.ZERO, size)
 	var line: Color = get_theme_color("line", &"Tokens")
 	draw_rect(area, Palette.CANVAS if dressed else get_theme_color("bg", &"Tokens"))
+	draw_order.clear()
+	# The plain rects first, so they share one batch before the ground's texture; the borders go over the offline fill.
+	if not reason.is_empty():
+		draw_rect(map_area(), OFFLINE_FILL)
+		draw_order.append("offline")
 	draw_rect(Rect2(0, 0, area.size.x, 1), line)
 	draw_rect(Rect2(area.size.x - 1, 0, 1, area.size.y), line)
-	# The plain rects first, so they share one batch before the ground's texture.
-	if not reason.is_empty(): draw_rect(map_area(), OFFLINE_FILL)
-	elif _ground != null:
+	draw_order.append("borders")
+	if reason.is_empty() and _ground != null:
 		draw_set_transform_matrix(_to_map)
 		draw_texture_rect(_ground, Rect2(Vector2.ZERO, Vector2(_map_size)), false)
 		draw_set_transform_matrix(Transform2D.IDENTITY)

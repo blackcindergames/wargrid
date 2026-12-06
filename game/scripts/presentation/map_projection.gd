@@ -1,7 +1,7 @@
 extends RefCounted
 
 # One map drawing for the minimap, its fog and the launcher preview (user, 2026-11-15). Minimap lab variants
-# (owner, 2026-12-05): A today's 2:1 diamond, B a 1:1 diamond with screen-up up, C the cell grid as a square.
+# (owner, 2026-12-05): A the old 2:1 diamond, B a 1:1 diamond with screen-up up (B dressed is the default), C the cell grid as a square.
 enum { A, B, C }
 # The owner's pick in the minimap-projection round (user, 2026-12-06).
 const DEFAULT: int = B
