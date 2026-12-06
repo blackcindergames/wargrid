@@ -50,7 +50,7 @@ Early development; the latest build is on the [Releases](https://github.com/blac
 What is done and what comes next (generated from [packages](docs/packages.md) and [STATUS](docs/STATUS.md)):
 
 <!-- roadmap:begin -->
-**29 of 63 parts done**
+**29 of 64 parts done**
 
 | | What | State |
 | --- | --- | --- |
@@ -87,6 +87,7 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 | 📋 | Radar that shows when it drops | Planned |
 | 📋 | Orders you can see | Planned |
 | 📋 | Build-spot colours | Planned |
+| 📋 | Cursors that show what a click does | Planned |
 | 📋 | A Twin-Gun with weight | Planned |
 | 📋 | A roster for the lobby | Planned |
 | 📋 | Bots that counter your tanks | Planned |
