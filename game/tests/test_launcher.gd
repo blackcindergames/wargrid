@@ -3270,6 +3270,7 @@ func test_preview_draws_water(runner) -> bool:
 # The launcher's preview draws the minimap's projection, and every start's hover ring stays inside it.
 func test_preview_projections(runner) -> bool:
 	var preview = MapPreview.new()
+	runner.check(preview.projection == MapProjection.B and preview.dressed, "MP7 the preview starts on the minimap's default, B dressed, got %d %s" % [preview.projection, preview.dressed])
 	runner.root.add_child(preview)
 	var maps: Dictionary = {"corner starts": {"size": [40, 30], "starts": [{"seat": 1, "cell": [0, 0]}, {"seat": 2, "cell": [40, 0]}, {"seat": 3, "cell": [40, 30]}, {"seat": 4, "cell": [0, 30]}], "sources": [], "cells": []}}
 	for id: String in ["dry_wells", "breakwater", "ashfall", "broken_crown", "flashpoint", "skirmish"]:

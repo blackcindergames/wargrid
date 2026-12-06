@@ -86,7 +86,7 @@ func test_minimap_layout_per_state(runner) -> bool:
 			var at: String = "%s at %s" % [state[0], size[1]]
 			var rect: Rect2 = minimap.get_global_rect()
 			runner.check(rect == Rect2(0, view.end.y - 168.0, 168, 168), "MM1 %s: bottom left, 168 x 168, got %s" % [at, rect])
-			runner.check(minimap.map_area() == Rect2(8, 8, 152, 152), "MM1 %s: a 152 map inside padding 8" % at)
+			runner.check(minimap.projection == MapProjection.B and minimap.dressed and minimap.map_area() == Rect2(0, 0, 168, 168), "MM1 %s: the upright diamond, dressed, over the whole 168 slot" % at)
 			runner.check(minimap.reason == state[1], "MM1 %s: reason '%s', got '%s'" % [at, state[1], minimap.reason])
 			var panel: Rect2 = HudTests._rect(main, "HUD/Hud/SelectionPanel")
 			runner.check(absf(panel.position.x - 176.0) <= 0.5 and not panel.intersects(rect), "MM1 %s: the selection panel 8 right of the minimap, got %s" % [at, panel])
@@ -240,7 +240,7 @@ func test_click_round_trip(runner) -> bool:
 		minimap.set_map(size)
 		for world: Vector2 in [Vector2.ZERO, Vector2(size), Vector2(size.x, 0), Vector2(0, size.y), Vector2(size) * 0.3]:
 			var point: Vector2 = minimap.map_point(world)
-			runner.check(minimap.world_at(point).distance_to(world) < 1e-3 and minimap.map_area().grow(0.01).has_point(point), "MM5 %s: %s maps into the 152 area and back, got %s via %s" % [size, world, minimap.world_at(point), point])
+			runner.check(minimap.world_at(point).distance_to(world) < 1e-3 and minimap.map_area().grow(0.01).has_point(point), "MM5 %s: %s maps into the map area and back, got %s via %s" % [size, world, minimap.world_at(point), point])
 	minimap.free()
 	var scene: Array = await _match(runner)
 	var port: SubViewport = scene[0]
@@ -658,7 +658,7 @@ func test_projections(runner) -> bool:
 				runner.check(minimap.keep_inside(middle, Minimap.FLASH_REACH) == middle, "MP5 %s: a mark inside the map is not moved" % label)
 	minimap.set_projection(MapProjection.DEFAULT, MapProjection.DRESSED)
 	minimap.set_map(Vector2i(40, 40))
-	runner.check(minimap.map_area() == Rect2(8, 8, 152, 152), "MP1 the default keeps today's 152 area")
+	runner.check(MapProjection.DEFAULT == MapProjection.B and MapProjection.DRESSED and minimap.map_area() == Rect2(0, 0, Minimap.SLOT, Minimap.SLOT), "MP1 the default is the owner's pick, B dressed over the whole slot")
 	minimap.free()
 	return true
 
