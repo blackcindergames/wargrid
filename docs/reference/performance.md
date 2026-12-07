@@ -13,10 +13,10 @@ Current numbers and rules on one page. Old measurements and the dated History ro
 | **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 160% | 🔻 1% better (busy host) | 2026-12-07 |
 | **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 160% | ➖ same (busy host) | 2026-12-07 |
 | **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 130% | ➖ same (busy host) | 2026-12-07 |
-| **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 111% | 🔺 1% worse | 2026-12-07 |
+| **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 111% | ➖ same | 2026-12-07 |
 | **3v3 match, background upkeep (real 3v3)** | 🔴 Over | ██████████▶ 102% | ➖ same (busy host) | 2026-12-07 |
-| Drawing the screen, big map (Ashfall) | 🟡 Close | █████████░ 91% | 🔺 4% worse | 2026-12-02 |
-| Drawing the screen | 🟡 Close | ████████░░ 89% | 🔻 2% better | 2026-12-02 |
+| Drawing the screen, big map (Ashfall) | 🟡 Close | ████████░░ 89% | 🔻 2% better | 2026-12-07 |
+| Drawing the screen | 🟢 OK | ████████░░ 81% | 🔻 9% better | 2026-12-07 |
 | Combat, normal fights | 🟢 OK | ████████░░ 80% | ➖ same (busy host) | 2026-12-07 |
 | Unit movement, slowest moments | 🟢 OK | █████░░░░░ 56% | 🔺 1% worse (busy host) | 2026-12-07 |
 | Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 54% | ➖ same (busy host) | 2026-12-07 |
@@ -34,11 +34,11 @@ Details:
 - combat stress p95: 175% of budget, exceeded (auto dc592d04, 2026-12-07), 1% faster than P33 A minimap that fills its slot (worst vs worst); run-to-run spread up to 41%, busy host (load 3.1)
 - plumbing, movement layouts: 160% of budget, exceeded (auto dc592d04, 2026-12-07), 1% faster than P33 A minimap that fills its slot (worst vs worst); run-to-run spread not measured, busy host (load 3.1)
 - plumbing, horde: 230% of budget, exceeded (auto dc592d04, 2026-12-07), 1% faster than P33 A minimap that fills its slot (worst vs worst); run-to-run spread not measured, busy host (load 3.1)
-- rendered tick-frame p95: 89% of budget (worker-go-blockers merge rendered, 2026-12-02), 2% faster than SB6 merge (worst vs worst); run-to-run spread not measured
-- Ashfall tick-frame p95: 91% of budget (worker-go-blockers merge rendered, 2026-12-02), 4% slower than SB6 merge (worst vs worst); run-to-run spread not measured
+- rendered tick-frame p95: 81% of budget (P31 Slimmer selection marks, 2026-12-07), 9% faster than worker-go-blockers merge rendered (worst vs worst); run-to-run spread not measured
+- Ashfall tick-frame p95: 89% of budget (P31 Slimmer selection marks, 2026-12-07), 2% faster than worker-go-blockers merge rendered (worst vs worst); run-to-run spread not measured
 - lockstep p99: 15% of budget (auto dc592d04, 2026-12-07), 3% faster than P33 A minimap that fills its slot (worst vs worst); run-to-run spread not measured, busy host (load 3.1)
-- deck frame p95: 196% of budget, exceeded (Deck frame goal P33, 2026-12-07), unchanged vs Deck frame goal day-2026-12-05 (worst vs worst); run-to-run spread not measured
-- deck frame p99: 111% of budget, exceeded (Deck frame goal P33, 2026-12-07), 1% slower than Deck frame goal day-2026-12-05 (worst vs worst); run-to-run spread not measured
+- deck frame p95: 196% of budget, exceeded (Deck frame goal P33, 2026-12-07), unchanged vs Deck frame goal P31 (worst vs worst); run-to-run spread not measured
+- deck frame p99: 111% of budget, exceeded (Deck frame goal P33, 2026-12-07), unchanged vs Deck frame goal P31 (worst vs worst); run-to-run spread not measured
 - 3v3 upkeep: 102% of budget, exceeded (auto dc592d04, 2026-12-07), unchanged vs P33 A minimap that fills its slot (worst vs worst); run-to-run spread not measured, busy host (load 3.1)
 - 3v3 sim p95: 130% of budget, exceeded (auto dc592d04, 2026-12-07), unchanged vs P33 A minimap that fills its slot (worst vs worst); run-to-run spread not measured, busy host (load 3.1)
 - 3v3 bots + sim p95: 160% of budget, exceeded (auto dc592d04, 2026-12-07), unchanged vs P33 A minimap that fills its slot (worst vs worst); run-to-run spread not measured, busy host (load 3.1)

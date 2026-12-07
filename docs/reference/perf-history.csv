@@ -3341,6 +3341,12 @@ date,commit,label,machine,metric,scenario,run,p95_ms,p99_ms,mean_ms,method,load,
 2026-12-07,298c52db,P31 Slimmer selection marks,dev,plumbing,team_match_fog:profile,1,,,0.6778,P1,1.16,log sha256:c4eb220b7a5b
 2026-12-07,298c52db,P31 Slimmer selection marks,dev,team_tick,team_match:profile,1,2.888,,1.2232,P1,1.16,log sha256:c4eb220b7a5b
 2026-12-07,298c52db,P31 Slimmer selection marks,dev,step,team_match:profile,1,2.341,,1.1022,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,Deck frame goal P31,deck-firefox,frame_cpu,team,1,32.42,35.82,,match-bench,1.01,frame-goal P31 (private)
+2026-12-07,298c52db,Deck frame goal P31,deck-firefox,frame_cpu,team,2,32.86,36.2,,match-bench,0.91,frame-goal P31 (private)
+2026-12-07,298c52db,Deck frame goal P31,deck-firefox,frame_cpu,team,3,32.66,36.0,,match-bench,1.16,frame-goal P31 (private)
+2026-12-07,298c52db,Deck frame goal P31,deck-firefox,frame_cpu,team,4,32.4,36.18,,match-bench,1.09,frame-goal P31 (private)
+2026-12-07,298c52db,Deck frame goal P31,deck-firefox,frame_cpu,team,5,32.7,36.34,,match-bench,1.08,frame-goal P31 (private)
+2026-12-07,298c52db,Deck frame goal P31,deck-firefox,frame_cpu,team,6,32.68,36.94,,match-bench,1.00,frame-goal P31 (private)
 2026-12-07,1a68c664,P33 A minimap that fills its slot,dev,movement_tick,open,1,0.874,1.029,,P1,1.22,log sha256:f5393990436e
 2026-12-07,1a68c664,P33 A minimap that fills its slot,dev,movement_tick,dense,1,0.864,2.037,,P1,1.22,log sha256:f5393990436e
 2026-12-07,1a68c664,P33 A minimap that fills its slot,dev,combat_tick,open,1,1.886,2.317,,P1,1.22,log sha256:f5393990436e
@@ -3403,3 +3409,17 @@ date,commit,label,machine,metric,scenario,run,p95_ms,p99_ms,mean_ms,method,load,
 2026-12-07,dc592d04,auto dc592d04,dev,plumbing,team_match_fog:profile,1,,,0.7594,P1,3.07,log sha256:54762bb4bc52
 2026-12-07,dc592d04,auto dc592d04,dev,team_tick,team_match:profile,1,2.905,,1.231,P1,3.07,log sha256:54762bb4bc52
 2026-12-07,dc592d04,auto dc592d04,dev,step,team_match:profile,1,2.357,,1.1089,P1,3.07,log sha256:54762bb4bc52
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,frame_interval,open,2,0.815,3.092,,P1,1.07,log sha256:ad1e6f23edce
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,tick_frame,open,2,2.446,2.604,,tick-frame,1.07,log sha256:ad1e6f23edce
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,frame_interval,dense,2,2.464,3.23,,P1,1.07,log sha256:ad1e6f23edce
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,tick_frame,dense,2,2.49,3.641,,tick-frame,1.07,log sha256:ad1e6f23edce
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,frame_interval,ashfall,2,3.009,3.543,,P1,1.07,log sha256:ad1e6f23edce
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,tick_frame,ashfall,2,2.723,2.951,,tick-frame,1.07,log sha256:ad1e6f23edce
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,frame_interval,horde,2,2.786,5.206,,P1,1.07,log sha256:ad1e6f23edce
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,tick_frame,horde,2,5.837,6.253,,tick-frame,1.07,log sha256:ad1e6f23edce
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,frame_interval,team2v2,2,3.204,3.834,,P1,1.07,log sha256:ad1e6f23edce
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,tick_frame,team2v2,2,2.67,3.517,,tick-frame,1.07,log sha256:ad1e6f23edce
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,frame_interval,hud_select_1280x720,3,4.229,4.473,,P1,2.74,log sha256:81984117dec5
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,tick_frame,hud_select_1280x720,3,2.025,2.102,,tick-frame,2.74,log sha256:81984117dec5
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,frame_interval,hud_select_2560x1080,4,4.054,4.283,,P1,2.03,log sha256:1954c659c867
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,tick_frame,hud_select_2560x1080,4,2.037,2.099,,tick-frame,2.03,log sha256:1954c659c867
