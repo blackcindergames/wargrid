@@ -17,7 +17,7 @@ const PATH: String = "HUD/Hud/Minimap"
 const RIFLE: String = "usa_rifle_infantry"
 
 func cases() -> Array[Callable]:
-	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons, test_water_on_the_ground, test_family_colours_read_on_the_ground, test_ally_bot_offline_on_breakwater, test_fogged_ground_keeps_the_map, test_out_seat_follows_the_team, test_lost_release_ends_the_drag, test_dots_redraw_every_sixth_tick, test_overlay_redraws_every_frame, test_reset_redraws_the_next_view, test_lift_follows_the_map_water, test_projections, test_marker_sizes_by_class, test_dots_stay_batched, test_class_marker_sets, test_enemy_keyline, test_aligned_marks, test_filled_buildings, test_minimap_terrains]
+	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons, test_water_on_the_ground, test_family_colours_read_on_the_ground, test_ally_bot_offline_on_breakwater, test_fogged_ground_keeps_the_map, test_out_seat_follows_the_team, test_lost_release_ends_the_drag, test_dots_redraw_every_sixth_tick, test_overlay_redraws_every_frame, test_reset_redraws_the_next_view, test_lift_follows_the_map_water, test_projections, test_marker_sizes_by_class, test_dots_stay_batched, test_class_marker_sets, test_enemy_keyline, test_building_styles, test_minimap_terrains]
 
 func _match(runner, size: Array = BaseScene.HUD_SIZES[0]) -> Array:
 	var overlays = OverlayTests.new()
@@ -257,29 +257,29 @@ func test_enemy_keyline(runner) -> bool:
 	minimap.free()
 	return true
 
-func test_aligned_marks(runner) -> bool:
-	var minimap: Minimap = _class_fixture(runner, "B")
-	await runner.process_frame
-	runner.check(minimap.drawn_rects.any(func(box: Rect2) -> bool: return box.position != box.position.round()), "MM25 the fixture puts some mark off the pixel grid, so the check below means something")
-	minimap.aligned = true
-	minimap._dots.queue_redraw()
-	await runner.process_frame
-	runner.check(minimap.drawn_rects.size() == 11 and minimap.drawn_rects.all(func(box: Rect2) -> bool: return box.position == box.position.round()), "MM25 aligned: every mark starts on a whole slot pixel, got %s" % [minimap.drawn_rects])
-	minimap.free()
-	return true
-
-func test_filled_buildings(runner) -> bool:
-	var minimap: Minimap = _class_fixture(runner, "B")
-	minimap.filled = true
-	minimap._dots.queue_redraw()
-	await runner.process_frame
-	var names: Array = _marks(minimap).map(func(mark: Array) -> String: return mark[0])
-	runner.check(names.slice(0, 2) == ["diamond", "hollow"] and names.slice(2, 8) == ["square", "hollow", "square", "hollow", "square", "hollow"], "MM26 filled: supply, the remembered outline, then each building a filled footprint under its outline, got %s" % [names])
-	var fill: Color = minimap.drawn_colours[2]
-	var outline: Color = minimap.drawn_colours[3]
-	runner.check(fill != outline and fill.get_luminance() < outline.get_luminance(), "MM26 the fill is the owner colour subdued toward the ground, darker than its outline, got #%s under #%s" % [fill.to_html(false), outline.to_html(false)])
-	runner.check(names.slice(8) == ["square", "square", "square", "disc", "square", "disc"] and minimap.drawn_colours[8] == outline, "MM26 units stay in the full owner colour on top of every building, got %s" % [names.slice(8)])
-	minimap.free()
+func test_building_styles(runner) -> bool:
+	var wanted: Dictionary = {"hollow": ["hollow"], "plate": ["square"], "framed": ["square", "hollow"], "solid": ["square"]}
+	for style: String in Minimap.BUILDING_STYLES:
+		var minimap: Minimap = _class_fixture(runner, "C")
+		minimap.building_style = style
+		minimap._dots.queue_redraw()
+		await runner.process_frame
+		var names: Array = _marks(minimap).map(func(mark: Array) -> String: return mark[0])
+		var per: Array = wanted[style]
+		var buildings: Array = names.slice(2, 2 + 3 * per.size())
+		runner.check(buildings == per + per + per, "MM26 %s: each of the three buildings drawn as %s, got %s" % [style, per, names])
+		var first_unit: int = 2 + 3 * per.size()
+		var unit_marks: Array = names.slice(first_unit)
+		runner.check(unit_marks.size() == 6 and unit_marks.all(func(name: String) -> bool: return name == "disc"), "MM26 %s: every unit above every building, got %s" % [style, unit_marks])
+		if style == "framed":
+			var edge: Color = minimap.drawn_colours[3]
+			runner.check(edge.get_luminance() < minimap.drawn_colours[first_unit].get_luminance() and edge.get_luminance() > minimap.drawn_colours[2].get_luminance(), "MM26 framed: the outline is dimmer than a unit and lighter than the plate, got #%s" % edge.to_html(false))
+		if style == "plate":
+			var plate: Color = minimap.drawn_colours[2]
+			var ground: Color = Minimap.TERRAINS[minimap.terrain].ground
+			var unit: Color = minimap.drawn_colours[first_unit]
+			runner.check(plate.get_luminance() < ground.get_luminance() and ground.get_luminance() < unit.get_luminance(), "MM26 plate: building darker than the ground, unit lighter, got #%s / #%s / #%s" % [plate.to_html(false), ground.to_html(false), unit.to_html(false)])
+		minimap.free()
 	return true
 
 func test_minimap_terrains(runner) -> bool:

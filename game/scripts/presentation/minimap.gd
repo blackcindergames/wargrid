@@ -83,10 +83,10 @@ var dressed: bool = MapProjection.DRESSED
 var marker_set: String = "A"
 var terrain: String = "today"
 var keyline: bool = false
-# Marks start on whole slot pixels, so a 2 px mark covers exactly 2 x 2 and never smears over three.
-var aligned: bool = false
-# Buildings as a subdued filled footprint under their outline, so a base outweighs the units beside it.
-var filled: bool = false
+# How a building is drawn: its outline; a dark plate (dark building, mid ground, bright unit, also in greyscale);
+# the plate under a dim outline, so it never passes for a cliff; or a mid-tone footprint as OpenRA and AoE4 draw.
+const BUILDING_STYLES: Array[String] = ["hollow", "plate", "framed", "solid"]
+var building_style: String = "hollow"
 var _cells: Array = []
 var _map_size := Vector2i.ZERO
 var _to_map := Transform2D.IDENTITY
@@ -516,8 +516,13 @@ func _draw_buildings(rows: Array, cell: float, keyline_pass: bool) -> void:
 			continue
 		drawn_ids.append(row.id)
 		var colour: Color = owner_colour(row.owner)
-		if filled: _square(map_point(_centre(row)), width, colour.lerp(TERRAINS[terrain].ground, 0.55))
-		_hollow(map_point(_centre(row)), width, colour)
+		var at: Vector2 = map_point(_centre(row))
+		match building_style:
+			"plate", "framed": _square(at, width, colour.lerp(Palette.CANVAS, 0.7))
+			"solid": _square(at, width, colour.lerp(TERRAINS[terrain].ground, 0.4))
+		match building_style:
+			"hollow": _hollow(at, width, colour)
+			"framed": _hollow(at, width, colour.lerp(TERRAINS[terrain].ground, 0.5))
 
 func _draw_units(groups: Array, classes: PackedStringArray, keyline_pass: bool) -> void:
 	var units: RefCounted = _view.units
@@ -579,7 +584,7 @@ func _mark(who: int, at: Vector2, colour: Color, size_px: float) -> void:
 # The square a mark of `side_px` centred on `point` covers, kept inside the slot.
 func _box(point: Vector2, side_px: float) -> Rect2:
 	var at: Vector2 = keep_inside(point, side_px / 2.0) - Vector2.ONE * side_px / 2.0
-	return Rect2(at.round() if aligned else at, Vector2.ONE * side_px)
+	return Rect2(at, Vector2.ONE * side_px)
 
 func _record(shape: int, box: Rect2, colour: Color) -> void:
 	drawn_shapes.append(shape)

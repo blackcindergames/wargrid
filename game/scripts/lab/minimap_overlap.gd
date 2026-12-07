@@ -1,7 +1,7 @@
 extends SceneTree
 
 # P33: how many slot pixels each army keeps on the minimap, from the marks it records (no rendering).
-# An own Headquarters in a corner keeps the minimap on; its mark is left out. Armies of 1 to 100 units on Ashfall, packed, spread and facing an enemy, per marker set, loose and aligned.
+# An own Headquarters in a corner keeps the minimap on; its mark is left out. Armies of 1 to 100 units on Ashfall, packed, spread and facing an enemy, per marker set.
 const Minimap = preload("res://scripts/presentation/minimap.gd")
 const MinimapLab = preload("res://scripts/lab/minimap_lab.gd")
 const ViewRows = preload("res://scripts/simulation/view_rows.gd")
@@ -16,17 +16,15 @@ func _initialize() -> void:
 	var minimap := Minimap.new()
 	root.add_child(minimap)
 	minimap.set_map(size)
-	print("set aligned army formation side marks painted_px visible_px hidden_marks lost_px")
+	print("set army formation side marks painted_px visible_px hidden_marks lost_px")
 	for marker_set: String in ["A", "B", "C"]:
-		for aligned: bool in [false, true]:
-			minimap.set_look(marker_set, "today", false)
-			minimap.aligned = aligned
-			for count: int in SIZES:
-				for formation: String in FORMATIONS:
-					minimap.show_view(_view(size, count, formation), 1, false)
-					minimap._dots.queue_redraw()
-					await process_frame
-					for row: String in _measure(minimap, marker_set, aligned, count, formation): print(row)
+		minimap.set_look(marker_set, "today", false)
+		for count: int in SIZES:
+			for formation: String in FORMATIONS:
+				minimap.show_view(_view(size, count, formation), 1, false)
+				minimap._dots.queue_redraw()
+				await process_frame
+				for row: String in _measure(minimap, marker_set, count, formation): print(row)
 	minimap.free()
 	print("MINIMAP OVERLAP DONE")
 	quit(0)
@@ -64,7 +62,7 @@ static func _pixels(shape: int, box: Rect2) -> Array[Vector2i]:
 			out.append(Vector2i(x, y))
 	return out
 
-func _measure(minimap: Minimap, marker_set: String, aligned: bool, count: int, formation: String) -> Array[String]:
+func _measure(minimap: Minimap, marker_set: String, count: int, formation: String) -> Array[String]:
 	var top: Dictionary = {}
 	var painted: Dictionary = {}
 	for i: int in minimap.drawn_rects.size():
@@ -82,5 +80,5 @@ func _measure(minimap: Minimap, marker_set: String, aligned: bool, count: int, f
 		for pixel: Vector2i in top: shown[top[pixel]] = true
 		var hidden: int = marks.filter(func(i: int) -> bool: return not shown.has(i)).size()
 		var side: String = "own" if minimap.drawn_colours[marks[0]] == minimap.owner_colour(1) else "enemy"
-		rows.append("%s %s %d %s %s %d %d %d %d %d" % [marker_set, aligned, count, formation, side, marks.size(), painted[army].size(), visible, hidden, painted[army].size() - visible])
+		rows.append("%s %d %s %s %d %d %d %d %d" % [marker_set, count, formation, side, marks.size(), painted[army].size(), visible, hidden, painted[army].size() - visible])
 	return rows

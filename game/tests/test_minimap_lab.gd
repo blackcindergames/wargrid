@@ -194,8 +194,8 @@ func test_round_capture_scenes(runner) -> bool:
 	for scene: Dictionary in script.SCENES:
 		runner.check(MinimapLab.maps().has(scene.map) and methods.has("_stage_" + scene.name), "ML9 %s stages a shipped map" % scene.name)
 		for look: Array in script.looks(scene):
-			runner.check(Minimap.MARKER_SETS.has(look[0]) and Minimap.TERRAINS.has(look[1]), "ML9 %s look %s is a minimap set and terrain" % [scene.name, look])
+			runner.check(Minimap.MARKER_SETS.has(look[0]) and Minimap.TERRAINS.has(look[1]) and Minimap.BUILDING_STYLES.has(look[3]), "ML9 %s look %s is a minimap set, terrain and building style" % [scene.name, look])
 	var teams: Array = script.looks(script.SCENES[7]).map(func(look: Array) -> String: return script.look_slug(look))
-	runner.check(teams == ["a-today", "b-today", "bp-today", "c-today", "b-sand", "b-grey", "b-today-key", "b-sand-key", "b-grey-key", "b-today-px"], "ML9 the 3v3 scene: four sets on today's terrain, B on sand and grey, B with the keyline on all three, B aligned, got %s" % [teams])
-	runner.check(script.looks(script.SCENES[0]).map(func(look: Array) -> String: return script.look_slug(look)) == ["a-today", "b-today", "bp-today", "c-today", "b-today-px"], "ML9 the open-ground scene shows the four sets and B aligned")
+	runner.check(teams == ["c-grey-hollow", "c-grey-plate", "c-grey-framed", "c-grey-solid", "c-grey-plate-key"], "ML9 the 3v3 scene: C on grey in the four building styles, plus the plate with the enemy keyline, got %s" % [teams])
+	runner.check(script.looks(script.SCENES[0]).size() == 4, "ML9 the open-ground scene shows the four building styles only")
 	return true

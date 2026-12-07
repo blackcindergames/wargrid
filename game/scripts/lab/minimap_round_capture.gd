@@ -15,22 +15,20 @@ const WORLD_SCALE: String = "laptop"
 const CONTEXT := Vector2(400, 300)
 const ROUND_FRAME_CAP: int = 6000
 # The sets on today's terrain, so only the markers differ from A; terrain and keyline are their own steps, shown with B.
-const SETS: Array = [["A", "today", false], ["B", "today", false], ["B'", "today", false], ["C", "today", false]]
-const TERRAIN_LOOKS: Array = [["B", "sand", false], ["B", "grey", false]]
-const KEYLINES: Array = [["B", "today", true], ["B", "sand", true], ["B", "grey", true]]
-# B with marks on whole slot pixels, in every scene: the alignment question needs rendered pictures.
-const ALIGNED: Array = [["B", "today", false, true]]
+# [marker set, terrain, enemy keyline, building style]: the second round's set C on grey in each building style.
+const STYLES: Array = [["C", "grey", false, "hollow"], ["C", "grey", false, "plate"], ["C", "grey", false, "framed"], ["C", "grey", false, "solid"]]
+const KEYLINES: Array = [["C", "grey", true, "plate"]]
 const SCENES: Array[Dictionary] = [
 	{"name": "groups", "map": "ashfall", "per_side": 0, "tick": 7200, "extra": []},
 	{"name": "mirror", "map": "ashfall", "per_side": 0, "tick": 7200, "extra": []},
 	{"name": "scattered", "map": "ashfall", "per_side": 0, "tick": 7200, "extra": []},
 	{"name": "base", "map": "ashfall", "per_side": 0, "tick": 7200, "extra": []},
 	{"name": "edge", "map": "ashfall", "per_side": 0, "tick": 7200, "extra": []},
-	{"name": "established", "map": "ashfall", "per_side": 0, "tick": 14400, "extra": ["terrain"]},
+	{"name": "established", "map": "ashfall", "per_side": 0, "tick": 14400, "extra": []},
 	{"name": "dense", "map": "ashfall", "per_side": 0, "tick": 7200, "extra": []},
-	{"name": "teams", "map": "ashfall", "per_side": 3, "tick": 7200, "extra": ["terrain", "keyline"]},
-	{"name": "supply", "map": "ashfall", "per_side": 3, "tick": 7200, "extra": ["terrain", "keyline"]},
-	{"name": "shore", "map": "breakwater", "per_side": 0, "tick": 7200, "extra": ["terrain", "keyline"]},
+	{"name": "teams", "map": "ashfall", "per_side": 3, "tick": 7200, "extra": ["keyline"]},
+	{"name": "supply", "map": "ashfall", "per_side": 3, "tick": 7200, "extra": ["keyline"]},
+	{"name": "shore", "map": "breakwater", "per_side": 0, "tick": 7200, "extra": ["keyline"]},
 	{"name": "flash", "map": "ashfall", "per_side": 0, "tick": 7200, "extra": []},
 ]
 
@@ -44,17 +42,12 @@ var _world_focus: Variant = null
 var _taken: Dictionary = {}
 
 static func looks(scene: Dictionary) -> Array:
-	var all: Array = SETS.duplicate()
-	if scene.extra.has("terrain"): all.append_array(TERRAIN_LOOKS)
+	var all: Array = STYLES.duplicate()
 	if scene.extra.has("keyline"): all.append_array(KEYLINES)
-	all.append_array(ALIGNED)
 	return all
 
 static func look_slug(look: Array) -> String:
-	return "%s-%s%s%s" % [String(look[0]).to_lower().replace("'", "p"), look[1], "-key" if look[2] else "", "-px" if _aligned(look) else ""]
-
-static func _aligned(look: Array) -> bool:
-	return look.size() > 3 and look[3]
+	return "%s-%s-%s%s" % [String(look[0]).to_lower().replace("'", "p"), look[1], look[3], "-key" if look[2] else ""]
 
 func _initialize() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
@@ -129,7 +122,7 @@ func _show_look(scene: String, look: Array) -> void:
 	_lab.keyline = look[2]
 	_lab.apply_variant()
 	var map: Minimap = _lab.minimap()
-	map.aligned = _aligned(look)
+	map.building_style = look[3]
 	map.now_msec = func() -> int: return FLASH_MSEC
 	map.flashes.clear()
 	if scene == "flash": map.flashes.append({"at": _subject, "ally": false, "born": FLASH_MSEC})
