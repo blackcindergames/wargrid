@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'P32 blocked-spot coral: today, lighter or lightest'
+intro: >-
+  You kept the coral at P32's gate and asked for this round on its lightness. Offscreen captures of the
+  match at 1280 x 800: a Vehicle Factory spot refused by a Power Plant corner and by the open cell your
+  tank is heading to, with your, an ally's and two enemies' units around it. Only the coral changes
+  between options. B and C would recolour the placement marks only; the HUD's warning colour (refusal
+  line, low power, production strip, minimap, result panel) stays today's coral, as in every picture. To
+  change it everywhere instead, say so in the note.
+steps: [coral]
+controls:
+  fit: true
