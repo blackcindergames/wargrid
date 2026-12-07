@@ -1,0 +1,87 @@
+[
+  {
+    "available": 5,
+    "battery_ground_px": [
+      640.0,
+      410.396820068359
+    ],
+    "battery_next_fire_tick": 8,
+    "credits": 9100,
+    "factory_queue": [
+      {
+        "id": 1,
+        "kind": "usa_tank",
+        "paid_cost": 900,
+        "work": 2000
+      }
+    ],
+    "frame": "01-fighting",
+    "radar": "",
+    "rate_per_thousand": 1000,
+    "tick": 2,
+    "used": 5,
+    "zoom": 0.629960536956787
+  },
+  {
+    "available": 0,
+    "battery_ground_px": [
+      640.0,
+      410.396820068359
+    ],
+    "battery_next_fire_tick": 16,
+    "credits": 9100,
+    "factory_queue": [
+      {
+        "id": 1,
+        "kind": "usa_tank",
+        "paid_cost": 900,
+        "work": 16000
+      }
+    ],
+    "frame": "02-loss",
+    "radar": "Low power",
+    "rate_per_thousand": 500,
+    "tick": 16,
+    "used": 5,
+    "zoom": 0.629960536956787
+  },
+  {
+    "available": 0,
+    "battery_ground_px": [
+      640.0,
+      410.396820068359
+    ],
+    "battery_next_fire_tick": 16,
+    "credits": 8300,
+    "factory_queue": [
+      {
+        "id": 1,
+        "kind": "usa_tank",
+        "paid_cost": 900,
+        "work": 53500
+      }
+    ],
+    "frame": "03-building",
+    "radar": "Low power",
+    "rate_per_thousand": 500,
+    "tick": 91,
+    "used": 5,
+    "zoom": 0.629960536956787
+  },
+  {
+    "available": 5,
+    "battery_ground_px": [
+      640.0,
+      410.396820068359
+    ],
+    "battery_next_fire_tick": 654,
+    "credits": 8300,
+    "factory_queue": [],
+    "frame": "04-restored",
+    "radar": "",
+    "rate_per_thousand": 1000,
+    "tick": 647,
+    "used": 5,
+    "zoom": 0.629960536956787
+  }
+]
