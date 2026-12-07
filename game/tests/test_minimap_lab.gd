@@ -196,6 +196,6 @@ func test_round_capture_scenes(runner) -> bool:
 		for look: Array in script.looks(scene):
 			runner.check(Minimap.MARKER_SETS.has(look[0]) and Minimap.TERRAINS.has(look[1]), "ML9 %s look %s is a minimap set and terrain" % [scene.name, look])
 	var teams: Array = script.looks(script.SCENES[7]).map(func(look: Array) -> String: return script.look_slug(look))
-	runner.check(teams == ["a-today", "b-today", "bp-today", "c-today", "b-sand", "b-grey", "b-today-key", "b-sand-key", "b-grey-key"], "ML9 the 3v3 scene: four sets on today's terrain, B on sand and grey, B with the keyline on all three, got %s" % [teams])
-	runner.check(script.looks(script.SCENES[0]).size() == 4, "ML9 the open-ground scene shows the four sets only")
+	runner.check(teams == ["a-today", "b-today", "bp-today", "c-today", "b-sand", "b-grey", "b-today-key", "b-sand-key", "b-grey-key", "b-today-px"], "ML9 the 3v3 scene: four sets on today's terrain, B on sand and grey, B with the keyline on all three, B aligned, got %s" % [teams])
+	runner.check(script.looks(script.SCENES[0]).map(func(look: Array) -> String: return script.look_slug(look)) == ["a-today", "b-today", "bp-today", "c-today", "b-today-px"], "ML9 the open-ground scene shows the four sets and B aligned")
 	return true

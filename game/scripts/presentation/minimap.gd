@@ -49,9 +49,9 @@ const SUPPLY := Color("d4c393")
 const CAMERA := Color("e0e5e8")
 # Minimap-only terrain (user, 2026-12-07): grey is ChatGPT's "B, neutral with blue water" as relayed; sand the workshop's B Tactical terrain.
 const TERRAINS := {
-	"today": {"ground": GROUND, "cliff": CLIFF, "edge": CLIFF, "water": Palette.WATER},
-	"sand": {"ground": Color("827955"), "cliff": Color("5a5540"), "edge": Color("5a5540"), "water": Color("264754")},
-	"grey": {"ground": Color("50565c"), "cliff": Color("30343a"), "edge": Color("858d95"), "water": Color("19384b")},
+	"today": {"ground": GROUND, "cliff": CLIFF, "water": Palette.WATER},
+	"sand": {"ground": Color("827955"), "cliff": Color("5a5540"), "water": Color("264754")},
+	"grey": {"ground": Color("50565c"), "cliff": Color("202327"), "water": Color("1a4560")},
 }
 const MIN_CONTRAST: float = 3.0
 # Zero Hour Radar.cpp:1302-1303 (CnC_Generals_Zero_Hour @ 0a05454): one event per 250 units per 10 s; 25 units per cell.
@@ -73,6 +73,8 @@ var drawn_ids := PackedInt32Array()
 # Shape and width of every shape drawn, since headless draws leave no pixels to measure.
 var drawn_shapes := PackedByteArray()
 var drawn_widths := PackedFloat32Array()
+var drawn_rects: Array[Rect2] = []
+var drawn_colours := PackedColorArray()
 var draw_order := PackedStringArray()
 var reason: String = ""
 var flashes: Array[Dictionary] = []
@@ -81,6 +83,8 @@ var dressed: bool = MapProjection.DRESSED
 var marker_set: String = "A"
 var terrain: String = "today"
 var keyline: bool = false
+# Marks start on whole slot pixels, so a 2 px mark covers exactly 2 x 2 and never smears over three.
+var aligned: bool = false
 var _cells: Array = []
 var _map_size := Vector2i.ZERO
 var _to_map := Transform2D.IDENTITY
@@ -184,7 +188,7 @@ static func ground_image(cells_size: Vector2i, cells: Array, look: Dictionary = 
 	bytes.resize(cells_size.x * cells_size.y * 3)
 	for y in cells_size.y:
 		for x in cells_size.x:
-			var colour: Color = _cell_colour(cells, cells_size, Vector2i(x, y), look)
+			var colour: Color = _cell_colour(cells, Vector2i(x, y), look)
 			var at: int = (y * cells_size.x + x) * 3
 			bytes[at] = colour.r8
 			bytes[at + 1] = colour.g8
@@ -195,13 +199,10 @@ static func _cell(cells: Array, at: Vector2i) -> String:
 	var row: String = cells[at.y] if at.y >= 0 and at.y < cells.size() else ""
 	return row[at.x] if at.x >= 0 and at.x < row.length() else "."
 
-# A cliff cell beside open ground or water is the cliff's edge; the map's border is not.
-static func _cell_colour(cells: Array, cells_size: Vector2i, at: Vector2i, look: Dictionary) -> Color:
+static func _cell_colour(cells: Array, at: Vector2i, look: Dictionary) -> Color:
 	match _cell(cells, at):
 		".": return look.ground
 		"~": return look.water
-	for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-		if Rect2i(Vector2i.ZERO, cells_size).has_point(at + step) and _cell(cells, at + step) in [".", "~"]: return look.edge
 	return look.cliff
 
 func ground_texture() -> ImageTexture:
@@ -448,6 +449,8 @@ func _draw_dots() -> void:
 	drawn_ids.clear()
 	drawn_shapes.clear()
 	drawn_widths.clear()
+	drawn_rects.clear()
+	drawn_colours.clear()
 	if _view.is_empty(): return
 	if marker_set != "A":
 		_draw_classes()
@@ -494,14 +497,16 @@ func _draw_classes() -> void:
 	var by_side: Array = [[PackedInt32Array(), PackedInt32Array()], [PackedInt32Array(), PackedInt32Array()], [PackedInt32Array(), PackedInt32Array()]]
 	for i: int in units.size():
 		if units.container[i] == -1: by_side[side(units.owner[i], _seat, teams)][int(_is_dot(classes[units.kind[i]]))].append(i)
+	# Buildings of every side under every unit, so infantry beside any base stay visible.
 	for who: int in [ALLY, OWN, ENEMY]:
 		# Every keyline before any fill, so a neighbour's keyline never covers a mark: a group keeps one dark rim.
-		if keyline and who == ENEMY: _draw_side(sides[who], by_side[who], classes, cell, true)
-		_draw_side(sides[who], by_side[who], classes, cell, false)
+		if keyline and who == ENEMY: _draw_buildings(sides[who], cell, true)
+		_draw_buildings(sides[who], cell, false)
+	for who: int in [ALLY, OWN, ENEMY]:
+		if keyline and who == ENEMY: _draw_units(by_side[who], classes, true)
+		_draw_units(by_side[who], classes, false)
 
-# keyline: the dark copies 2 px wider; otherwise the marks in owner colour.
-func _draw_side(rows: Array, groups: Array, classes: PackedStringArray, cell: float, keyline_pass: bool) -> void:
-	var units: RefCounted = _view.units
+func _draw_buildings(rows: Array, cell: float, keyline_pass: bool) -> void:
 	for row: Dictionary in rows:
 		var width: float = footprint_size(row.kind, cell)
 		if keyline_pass:
@@ -509,6 +514,9 @@ func _draw_side(rows: Array, groups: Array, classes: PackedStringArray, cell: fl
 			continue
 		drawn_ids.append(row.id)
 		_hollow(map_point(_centre(row)), width, owner_colour(row.owner))
+
+func _draw_units(groups: Array, classes: PackedStringArray, keyline_pass: bool) -> void:
+	var units: RefCounted = _view.units
 	for group: PackedInt32Array in groups:
 		for i: int in group:
 			if not keyline_pass: drawn_ids.append(units.id[i])
@@ -564,33 +572,42 @@ func _mark(who: int, at: Vector2, colour: Color, size_px: float) -> void:
 		ALLY: _disc_at(at, size_px / 2.0, colour)
 		_: _diamond(at, size_px * DIAMOND_WIDTH, colour)
 
-func _record(shape: int, width: float) -> void:
+# The square a mark of `side_px` centred on `point` covers, kept inside the slot.
+func _box(point: Vector2, side_px: float) -> Rect2:
+	var at: Vector2 = keep_inside(point, side_px / 2.0) - Vector2.ONE * side_px / 2.0
+	return Rect2(at.round() if aligned else at, Vector2.ONE * side_px)
+
+func _record(shape: int, box: Rect2, colour: Color) -> void:
 	drawn_shapes.append(shape)
-	drawn_widths.append(width)
+	drawn_widths.append(box.size.x)
+	drawn_rects.append(box)
+	drawn_colours.append(colour)
 
 func _square(point: Vector2, side_px: float, colour: Color) -> void:
-	_record(SQUARE, side_px)
-	var at: Vector2 = keep_inside(point, side_px / 2.0)
-	_dots.draw_rect(Rect2(at - Vector2.ONE * side_px / 2.0, Vector2.ONE * side_px), colour)
+	var box: Rect2 = _box(point, side_px)
+	_record(SQUARE, box, colour)
+	_dots.draw_rect(box, colour)
 
 # Four one-pixel sides, plain rects like the squares so they share a batch.
 func _hollow(point: Vector2, side_px: float, colour: Color) -> void:
-	_record(HOLLOW, side_px)
-	var at: Vector2 = keep_inside(point, side_px / 2.0) - Vector2.ONE * side_px / 2.0
+	var box: Rect2 = _box(point, side_px)
+	_record(HOLLOW, box, colour)
+	var at: Vector2 = box.position
 	for edge: Rect2 in [Rect2(at, Vector2(side_px, 1)), Rect2(at.x, at.y + side_px - 1, side_px, 1), Rect2(at.x, at.y + 1, 1, side_px - 2), Rect2(at.x + side_px - 1, at.y + 1, 1, side_px - 2)]:
 		_dots.draw_rect(edge, colour)
 
 func _diamond(point: Vector2, width: float, colour: Color) -> void:
-	_record(DIAMOND, width)
+	var box: Rect2 = _box(point, width)
+	_record(DIAMOND, box, colour)
 	var half: float = width / 2.0
-	var at: Vector2 = keep_inside(point, half)
+	var at: Vector2 = box.get_center()
 	_dots.draw_primitive(PackedVector2Array([at + Vector2(0, -half), at + Vector2(half, 0), at + Vector2(0, half), at + Vector2(-half, 0)]), PackedColorArray([colour, colour, colour, colour]), PackedVector2Array())
 
 # A textured rect, so every disc joins one batch, where a circle polygon would cost a draw call each.
 func _disc_at(point: Vector2, radius: float, colour: Color) -> void:
-	_record(DISC, radius * 2.0)
-	var at: Vector2 = keep_inside(point, radius)
-	_dots.draw_texture_rect(disc_texture(), Rect2(at - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, colour)
+	var box: Rect2 = _box(point, radius * 2.0)
+	_record(DISC, box, colour)
+	_dots.draw_texture_rect(disc_texture(), box, false, colour)
 
 static func disc_texture() -> ImageTexture:
 	if _disc != null: return _disc

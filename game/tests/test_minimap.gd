@@ -17,7 +17,7 @@ const PATH: String = "HUD/Hud/Minimap"
 const RIFLE: String = "usa_rifle_infantry"
 
 func cases() -> Array[Callable]:
-	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons, test_water_on_the_ground, test_family_colours_read_on_the_ground, test_ally_bot_offline_on_breakwater, test_fogged_ground_keeps_the_map, test_out_seat_follows_the_team, test_lost_release_ends_the_drag, test_dots_redraw_every_sixth_tick, test_overlay_redraws_every_frame, test_reset_redraws_the_next_view, test_lift_follows_the_map_water, test_projections, test_marker_sizes_by_class, test_dots_stay_batched, test_class_marker_sets, test_enemy_keyline, test_minimap_terrains]
+	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons, test_water_on_the_ground, test_family_colours_read_on_the_ground, test_ally_bot_offline_on_breakwater, test_fogged_ground_keeps_the_map, test_out_seat_follows_the_team, test_lost_release_ends_the_drag, test_dots_redraw_every_sixth_tick, test_overlay_redraws_every_frame, test_reset_redraws_the_next_view, test_lift_follows_the_map_water, test_projections, test_marker_sizes_by_class, test_dots_stay_batched, test_class_marker_sets, test_enemy_keyline, test_aligned_marks, test_minimap_terrains]
 
 func _match(runner, size: Array = BaseScene.HUD_SIZES[0]) -> Array:
 	var overlays = OverlayTests.new()
@@ -231,15 +231,15 @@ func test_class_marker_sets(runner) -> bool:
 		await runner.process_frame
 		var sizes: Dictionary = Minimap.MARKER_SETS[marker_set]
 		var barracks: float = clampf(2.0 * _cell_pixels(minimap), 4.0, 7.0)
-		var wanted: Array = [["diamond", 3.0], ["hollow", 7.0], ["hollow", 4.0], ["hollow", 7.0], ["square", sizes.vehicle], ["square", sizes.heavy], ["square", sizes.vehicle], ["disc", 2.0], ["hollow", barracks], ["square", sizes.heavy], ["disc", 2.0]]
-		runner.check(Array(minimap.drawn_ids) == [23, 20, 21, 11, 12, 13, 10, 22, 14, 15], "MM22 %s supply, remembered, own then enemy, buildings under units, dots over squares, got %s" % [marker_set, minimap.drawn_ids])
+		var wanted: Array = [["diamond", 3.0], ["hollow", 7.0], ["hollow", 4.0], ["hollow", 7.0], ["hollow", barracks], ["square", sizes.vehicle], ["square", sizes.heavy], ["square", sizes.vehicle], ["disc", 2.0], ["square", sizes.heavy], ["disc", 2.0]]
+		runner.check(Array(minimap.drawn_ids) == [23, 20, 21, 22, 11, 12, 13, 10, 14, 15], "MM22 %s supply, remembered, every side's buildings under every unit, own then enemy, dots over squares, got %s" % [marker_set, minimap.drawn_ids])
 		runner.check(_marks_match(minimap, wanted), "MM22 %s shape says the class: infantry a 2 px dot, vehicle and Supply Helicopter %d px squares, tanks %d px, buildings hollow 4 to 7 px, remembered hollow, supply a 3 px diamond; got %s" % [marker_set, sizes.vehicle, sizes.heavy, _marks(minimap)])
 		minimap.free()
 	var dots: Minimap = _class_fixture(runner, "C")
 	await runner.process_frame
 	var mobile: Array = _marks(dots).filter(func(mark: Array) -> bool: return mark[0] != "hollow" and mark[0] != "diamond")
 	runner.check(mobile.size() == 6 and mobile.all(func(mark: Array) -> bool: return mark == ["disc", 2.0]), "MM22 C draws every mobile unit as a 2 px dot, got %s" % [mobile])
-	runner.check(Array(dots.drawn_ids) == [23, 20, 21, 10, 11, 12, 13, 22, 14, 15], "MM22 C keeps id order among the dots, got %s" % [dots.drawn_ids])
+	runner.check(Array(dots.drawn_ids) == [23, 20, 21, 22, 10, 11, 12, 13, 14, 15], "MM22 C keeps id order among the dots, got %s" % [dots.drawn_ids])
 	runner.check([Minimap.mark_class("frc_builder"), Minimap.mark_class("china_light_vehicle"), Minimap.mark_class("frc_tank"), Minimap.mark_class("china_heavy_tank")] == ["infantry", "vehicle", "heavy", "heavy"], "MM22 classes: the Laborer is infantry, the light-vehicle slot a vehicle, each tank and heavy tank heavy")
 	dots.free()
 	return true
@@ -249,9 +249,22 @@ func test_enemy_keyline(runner) -> bool:
 	await runner.process_frame
 	var marks: Array = _marks(minimap)
 	var barracks: float = clampf(2.0 * _cell_pixels(minimap), 4.0, 7.0)
-	var wanted: Array = [["hollow", barracks + 2.0], ["square", 6.0], ["disc", 4.0], ["hollow", barracks], ["square", 4.0], ["disc", 2.0]]
-	runner.check(marks.size() == 14 and range(6).all(func(i: int) -> bool: return marks[8 + i][0] == wanted[i][0] and absf(marks[8 + i][1] - wanted[i][1]) < 1e-3), "MM23 every enemy keyline (a dark copy 2 px wider) is drawn before any enemy fill, so a group keeps one rim, got %s" % [marks.slice(8)])
-	runner.check(marks.slice(0, 8).size() == 8 and not marks.slice(0, 8).has(["square", 5.0]), "MM23 own and remembered marks have no keyline, got %s" % [marks.slice(0, 8)])
+	var wanted: Array = [["hollow", barracks + 2.0], ["hollow", barracks]]
+	var enemy_units: Array = [["square", 6.0], ["disc", 4.0], ["square", 4.0], ["disc", 2.0]]
+	var near := func(got: Array, want: Array) -> bool: return got.size() == want.size() and range(want.size()).all(func(i: int) -> bool: return got[i][0] == want[i][0] and absf(got[i][1] - want[i][1]) < 1e-3)
+	runner.check(marks.size() == 14 and near.call(marks.slice(4, 6), wanted) and near.call(marks.slice(10), enemy_units), "MM23 every enemy keyline (a dark copy 2 px wider) is drawn before any enemy fill of its layer, so a group keeps one rim, got %s" % [marks])
+	runner.check(not marks.slice(0, 4).has(["square", 5.0]) and not marks.slice(6, 10).has(["square", 5.0]), "MM23 own and remembered marks have no keyline, got %s" % [marks])
+	minimap.free()
+	return true
+
+func test_aligned_marks(runner) -> bool:
+	var minimap: Minimap = _class_fixture(runner, "B")
+	await runner.process_frame
+	runner.check(minimap.drawn_rects.any(func(box: Rect2) -> bool: return box.position != box.position.round()), "MM25 the fixture puts some mark off the pixel grid, so the check below means something")
+	minimap.aligned = true
+	minimap._dots.queue_redraw()
+	await runner.process_frame
+	runner.check(minimap.drawn_rects.size() == 11 and minimap.drawn_rects.all(func(box: Rect2) -> bool: return box.position == box.position.round()), "MM25 aligned: every mark starts on a whole slot pixel, got %s" % [minimap.drawn_rects])
 	minimap.free()
 	return true
 
@@ -260,10 +273,8 @@ func test_minimap_terrains(runner) -> bool:
 	var grey: Dictionary = Minimap.TERRAINS.grey
 	var image: Image = Minimap.ground_image(Vector2i(5, 4), rows, grey)
 	var got: Array = [Vector2i(0, 0), Vector2i(3, 1), Vector2i(1, 2), Vector2i(3, 2), Vector2i(0, 3), Vector2i(1, 3)].map(func(cell: Vector2i) -> String: return image.get_pixelv(cell).to_html(false))
-	var want: Array = [grey.ground, grey.edge, grey.water, grey.cliff, grey.cliff, grey.edge].map(func(colour: Color) -> String: return colour.to_html(false))
-	runner.check(got == want, "MM24 grey: ground, a cliff beside ground or water is its edge, a cliff inside or on the map border stays cliff, got %s" % [got])
-	var today: Image = Minimap.ground_image(Vector2i(5, 4), rows)
-	runner.check(today.get_pixel(3, 1) == today.get_pixel(3, 2), "MM24 today's terrain has no cliff edge")
+	var want: Array = [grey.ground, grey.cliff, grey.water, grey.cliff, grey.cliff, grey.cliff].map(func(colour: Color) -> String: return colour.to_html(false))
+	runner.check(got == want, "MM24 grey: ground, water and one cliff colour, got %s" % [got])
 	var red: Color = Palette.ENEMY_HUES[0][0]
 	for name: String in Minimap.TERRAINS:
 		var look: Dictionary = Minimap.TERRAINS[name]

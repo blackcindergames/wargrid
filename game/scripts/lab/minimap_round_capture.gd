@@ -18,6 +18,8 @@ const ROUND_FRAME_CAP: int = 6000
 const SETS: Array = [["A", "today", false], ["B", "today", false], ["B'", "today", false], ["C", "today", false]]
 const TERRAIN_LOOKS: Array = [["B", "sand", false], ["B", "grey", false]]
 const KEYLINES: Array = [["B", "today", true], ["B", "sand", true], ["B", "grey", true]]
+# B with marks on whole slot pixels, in every scene: the alignment question needs rendered pictures.
+const ALIGNED: Array = [["B", "today", false, true]]
 const SCENES: Array[Dictionary] = [
 	{"name": "groups", "map": "ashfall", "per_side": 0, "tick": 7200, "extra": []},
 	{"name": "mirror", "map": "ashfall", "per_side": 0, "tick": 7200, "extra": []},
@@ -45,10 +47,14 @@ static func looks(scene: Dictionary) -> Array:
 	var all: Array = SETS.duplicate()
 	if scene.extra.has("terrain"): all.append_array(TERRAIN_LOOKS)
 	if scene.extra.has("keyline"): all.append_array(KEYLINES)
+	all.append_array(ALIGNED)
 	return all
 
 static func look_slug(look: Array) -> String:
-	return "%s-%s%s" % [String(look[0]).to_lower().replace("'", "p"), look[1], "-key" if look[2] else ""]
+	return "%s-%s%s%s" % [String(look[0]).to_lower().replace("'", "p"), look[1], "-key" if look[2] else "", "-px" if _aligned(look) else ""]
+
+static func _aligned(look: Array) -> bool:
+	return look.size() > 3 and look[3]
 
 func _initialize() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
@@ -123,6 +129,7 @@ func _show_look(scene: String, look: Array) -> void:
 	_lab.keyline = look[2]
 	_lab.apply_variant()
 	var map: Minimap = _lab.minimap()
+	map.aligned = _aligned(look)
 	map.now_msec = func() -> int: return FLASH_MSEC
 	map.flashes.clear()
 	if scene == "flash": map.flashes.append({"at": _subject, "ally": false, "born": FLASH_MSEC})
