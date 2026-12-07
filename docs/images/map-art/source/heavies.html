@@ -23,7 +23,7 @@ addEventListener('error', (e) => { document.getElementById('err').textContent +=
 <script src="heavies.js"></script>
 <script>
 'use strict';
-// Draws the P15 heavy-tank round (warroom/rounds/p15-heavies) and twin-gun-weight: #pic=<state>&ground=sand|dark&zoom=0.5|0.63|1|2[&scale=2].
+// Draws the P15 heavy-tank round (warroom/rounds/p15-heavies), twin-gun-weight and twin-gun-grey: #pic=<state>&ground=sand|dark&zoom=0.5|0.63|1|2[&scale=2].
 // The picked map-art shapes are read synchronously so a headless screenshot sees a finished frame.
 const PICKED = (() => { const x = new XMLHttpRequest(); x.open('GET', '../shapes-picked.json', false); x.send(); return JSON.parse(x.responseText); })();
 const LINE = {}; PICKED.shapes.forEach((s) => { LINE[s.id] = s; });
@@ -133,6 +133,11 @@ const WEIGHT = {
   'weight-sides': { side: LIGHT_SIDE },
   'weight-shadow': { shadow: 'hull' },
   'weight-all': { body: 'mass', name: 'more mass, lighter sides, hull shadow', side: LIGHT_SIDE, shadow: 'hull' },
+  // twin-gun-grey round: the picked body and shadow, three lit sides on grey ground.
+  'grey-today': { body: 'tall', name: 'taller, hull shadow, lit side today', shadow: 'hull' },
+  'grey-picked': { body: 'tall', name: 'taller, hull shadow, lit side B', side: LIGHT_SIDE, shadow: 'hull' },
+  'grey-mid': { body: 'tall', name: 'taller, hull shadow, lit side between', side: '#283b47', shadow: 'hull' },
+  'grey-per-ground': { body: 'tall', name: 'taller, hull shadow, lit side per ground', side: dark ? '#1c2e39' : LIGHT_SIDE, shadow: 'hull' },
 };
 const T = H.today, OWNERS = PICKED.palette.owner_base.slice(0, 4), OWNER_NAMES = PICKED.palette.owner_names;
 
