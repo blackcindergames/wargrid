@@ -13,5 +13,6 @@ if commit=$(git -C "$repo_root" rev-parse --short HEAD 2>/dev/null); then
 	[ -z "$(git -C "$repo_root" status --porcelain)" ] || commit=$commit-dirty
 	printf '%s\n' "$commit" > "$repo_root/game/build_commit.txt"
 fi
+sh "$repo_root/tools/check_godot.sh" "${GODOT_BIN:-godot}" || exit 1
 "${GODOT_BIN:-godot}" --headless --path "$repo_root/game" --export-release "$1" "$out" || exit 1
 [ -e "$out" ] || { echo "export produced no file: $out" >&2; exit 1; }

@@ -3,6 +3,7 @@ repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd) || exit 1
 log_dir=$(mktemp -d) || exit 1
 trap 'rm -rf "$log_dir"' EXIT HUP INT TERM
 export LOG_DIR="$log_dir" GODOT_ENGINE="${GODOT_BIN:-godot}"
+sh "$repo_root/tools/check_godot.sh" "$GODOT_ENGINE" || exit 1
 cd "$repo_root" || exit 1
 # --check-only resolves class_name only through the import's class cache.
 if [ ! -f game/.godot/global_script_class_cache.cfg ]; then
