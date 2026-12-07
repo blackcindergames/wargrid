@@ -17,7 +17,7 @@ const PATH: String = "HUD/Hud/Minimap"
 const RIFLE: String = "usa_rifle_infantry"
 
 func cases() -> Array[Callable]:
-	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons, test_water_on_the_ground, test_family_colours_read_on_the_ground, test_ally_bot_offline_on_breakwater, test_fogged_ground_keeps_the_map, test_out_seat_follows_the_team, test_lost_release_ends_the_drag, test_dots_redraw_every_sixth_tick, test_overlay_redraws_every_frame, test_reset_redraws_the_next_view, test_lift_follows_the_map_water, test_projections, test_marker_sizes_by_class, test_dots_stay_batched, test_class_marker_sets, test_enemy_keyline, test_building_styles, test_attacked_marks_blink_white, test_default_look, test_minimap_terrains]
+	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons, test_water_on_the_ground, test_family_colours_read_on_the_ground, test_ally_bot_offline_on_breakwater, test_fogged_ground_keeps_the_map, test_out_seat_follows_the_team, test_lost_release_ends_the_drag, test_dots_redraw_every_sixth_tick, test_overlay_redraws_every_frame, test_reset_redraws_the_next_view, test_lift_follows_the_map_water, test_projections, test_marker_sizes_by_class, test_dots_stay_batched, test_class_marker_sets, test_enemy_keyline, test_keyline_shares_the_centre_at_the_slot_edge, test_building_styles, test_attacked_marks_blink_white, test_blink_redraws_only_on_change, test_default_look, test_minimap_terrains]
 
 func _match(runner, size: Array = BaseScene.HUD_SIZES[0]) -> Array:
 	var overlays = OverlayTests.new()
@@ -259,6 +259,46 @@ func test_enemy_keyline(runner) -> bool:
 	var near := func(got: Array, want: Array) -> bool: return got.size() == want.size() and range(want.size()).all(func(i: int) -> bool: return got[i][0] == want[i][0] and absf(got[i][1] - want[i][1]) < 1e-3)
 	runner.check(marks.size() == 14 and near.call(marks.slice(4, 6), wanted) and near.call(marks.slice(10), enemy_units), "MM23 every enemy keyline (a dark copy 2 px wider) is drawn before any enemy fill of its layer, so a group keeps one rim, got %s" % [marks])
 	runner.check(not marks.slice(0, 4).has(["square", 5.0]) and not marks.slice(6, 10).has(["square", 5.0]), "MM23 own and remembered marks have no keyline, got %s" % [marks])
+	minimap.free()
+	return true
+
+func test_keyline_shares_the_centre_at_the_slot_edge(runner) -> bool:
+	var minimap: Minimap = _standalone(runner)
+	minimap.set_look("C", "grey", true)
+	minimap.building_style = "plate"
+	minimap.show_view(_view([_unit(14, 3, Vector2(0.1, 0.1), -1, "china_tank")], [_building(21, 1, "usa_command_center", Vector2i(20, 20)), _building(22, 3, "usa_barracks", Vector2i(0, 0))]), 1, false)
+	await runner.process_frame
+	var rects: Array = Array(minimap.drawn_rects)
+	var centres: Array = rects.map(func(box: Rect2) -> Vector2: return box.get_center())
+	runner.check(rects.size() == 5 and centres[1].is_equal_approx(centres[2]) and centres[3].is_equal_approx(centres[4]), "MM23 at the diamond's tip an enemy's rim and fill share one centre, got %s" % [rects])
+	minimap.free()
+	return true
+
+func test_blink_redraws_only_on_change(runner) -> bool:
+	var minimap: Minimap = _class_fixture(runner, "C")
+	await runner.process_frame
+	minimap.now_msec = func() -> int: return 1000
+	minimap.pinged[10] = 1000
+	minimap._process(0.0)
+	await runner.process_frame
+	var first: int = minimap.overlay_draws
+	for frame: int in 3:
+		minimap._process(0.0)
+		await runner.process_frame
+	runner.check(minimap.overlay_draws == first, "MM29 a blinking mark with no ring redraws nothing while its phase holds, got %d draws after %d" % [minimap.overlay_draws, first])
+	minimap.now_msec = func() -> int: return 1000 + Minimap.PING_HALF_BLINK
+	minimap._process(0.0)
+	await runner.process_frame
+	runner.check(minimap.overlay_draws == first + 1, "MM29 the blink's flip redraws once, got %d after %d" % [minimap.overlay_draws, first])
+	var moved: Dictionary = minimap._view.duplicate()
+	moved.tick = minimap._view.tick + Minimap.DOT_EVERY
+	minimap.show_view(moved, 1, false)
+	await runner.process_frame
+	runner.check(minimap.overlay_draws == first + 2, "MM29 a dots redraw redraws the white marks with them, got %d after %d" % [minimap.overlay_draws, first])
+	minimap.now_msec = func() -> int: return 1000 + Minimap.FLASH_MSEC
+	minimap._process(0.0)
+	await runner.process_frame
+	runner.check(minimap.pinged.is_empty() and minimap.overlay_draws == first + 3, "MM29 the mark's expiry redraws once, got %d after %d" % [minimap.overlay_draws, first])
 	minimap.free()
 	return true
 

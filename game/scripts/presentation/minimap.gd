@@ -93,6 +93,7 @@ var building_style: String = "plate"
 # P33 attack step (user, 2026-12-07): 0 A.D.'s pinged entities blink white on top (MiniMapTexture.cpp:668-705 @ 547ecb8fbc, blinkduration 1 s).
 const PING_HALF_BLINK: int = 500
 var ping_marks: bool = true
+var _blink_on: bool = false
 var pinged: Dictionary = {}
 var _cells: Array = []
 var _map_size := Vector2i.ZERO
@@ -252,6 +253,8 @@ func show_view(view: Dictionary, seat: int, bright: bool) -> void:
 	if _dots_due(tick):
 		_dot_tick = tick
 		_dots.queue_redraw()
+		# White marks move with their dots.
+		if not pinged.is_empty(): _overlay.queue_redraw()
 	_shown_tick = tick
 
 # Counted in ticks, not views, so a catch-up drain cannot stretch the lag; a tick shown again (a frozen screen) catches up once.
@@ -424,10 +427,15 @@ static func row_centre(row: Dictionary) -> Vector2:
 func _process(_delta: float) -> void:
 	if flashes.is_empty() and pinged.is_empty(): return
 	var now: int = now_msec.call()
+	var changed: bool = not flashes.is_empty()
 	flashes = flashes.filter(func(flash: Dictionary) -> bool: return now - flash.born < FLASH_MSEC)
 	for id: int in pinged.keys():
-		if now - pinged[id] >= FLASH_MSEC: pinged.erase(id)
-	_overlay.queue_redraw()
+		if now - pinged[id] >= FLASH_MSEC:
+			pinged.erase(id)
+			changed = true
+	var blink_on: bool = posmod(now, 2 * PING_HALF_BLINK) < PING_HALF_BLINK
+	if changed or blink_on != _blink_on: _overlay.queue_redraw()
+	_blink_on = blink_on
 
 func _gui_input(event: InputEvent) -> void:
 	var press := event as InputEventMouseButton
@@ -527,12 +535,13 @@ func _draw_classes() -> void:
 func _draw_buildings(rows: Array, cell: float, keyline_pass: bool) -> void:
 	for row: Dictionary in rows:
 		var width: float = footprint_size(row.kind, cell)
+		# Clamped for the rim's size in both passes, so at the slot edge the rim stays around its fill.
+		var at: Vector2 = keep_inside(map_point(row_centre(row)), width / 2.0 + 1.0)
 		if keyline_pass:
-			_hollow(map_point(row_centre(row)), width + 2.0, Palette.CANVAS)
+			_hollow(at, width + 2.0, Palette.CANVAS)
 			continue
 		drawn_ids.append(row.id)
 		var colour: Color = owner_colour(row.owner)
-		var at: Vector2 = map_point(row_centre(row))
 		match building_style:
 			"plate", "framed": _square(at, width, colour.lerp(Palette.CANVAS, 0.7))
 			"solid": _square(at, width, colour.lerp(TERRAINS[terrain].ground, 0.4))
@@ -545,7 +554,9 @@ func _draw_units(groups: Array, classes: PackedStringArray, keyline_pass: bool) 
 	for group: PackedInt32Array in groups:
 		for i: int in group:
 			if not keyline_pass: drawn_ids.append(units.id[i])
-			_class_mark(map_point(Vector2(units.x[i], units.y[i])), classes[units.kind[i]], Palette.CANVAS if keyline_pass else owner_colour(units.owner[i]), 2.0 if keyline_pass else 0.0)
+			var mark: String = classes[units.kind[i]]
+			var at: Vector2 = keep_inside(map_point(Vector2(units.x[i], units.y[i])), MARKER_SETS[marker_set][mark] / 2.0 + 1.0)
+			_class_mark(at, mark, Palette.CANVAS if keyline_pass else owner_colour(units.owner[i]), 2.0 if keyline_pass else 0.0)
 
 func _is_dot(mark: String) -> bool:
 	return mark == "infantry" or marker_set == "C"
