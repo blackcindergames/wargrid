@@ -10,9 +10,11 @@ const Palette = preload("res://scripts/presentation/palette.gd")
 const OverlayTests = preload("res://tests/test_playtest_overlay.gd")
 const BaseScene = preload("res://tests/test_base_scene.gd")
 const CAPTURE: String = "res://scripts/lab/minimap_capture.gd"
+const ROUND_CAPTURE: String = "res://scripts/lab/minimap_round_capture.gd"
+const Minimap = preload("res://scripts/presentation/minimap.gd")
 
 func cases() -> Array[Callable]:
-	return [test_lab_loads_a_match_on_a_shipped_map, test_tab_steps_the_variants, test_brackets_step_the_maps, test_lab_seats_face_each_other, test_capture_script_and_shots, test_team_seats, test_look_keys]
+	return [test_lab_loads_a_match_on_a_shipped_map, test_tab_steps_the_variants, test_brackets_step_the_maps, test_lab_seats_face_each_other, test_capture_script_and_shots, test_team_seats, test_look_keys, test_round_capture_scenes]
 
 static func _key(code: Key, shift: bool = false) -> InputEventKey:
 	var event := InputEventKey.new()
@@ -180,4 +182,20 @@ func test_look_keys(runner) -> bool:
 	lab._input(_key(KEY_TAB))
 	runner.check(minimap.marker_set == "C" and minimap.terrain == "grey", "ML8 Shift+M steps back and wraps, and Tab keeps the look, got %s %s" % [minimap.marker_set, minimap.terrain])
 	_close(parts)
+	return true
+
+func test_round_capture_scenes(runner) -> bool:
+	var script: GDScript = load(ROUND_CAPTURE)
+	runner.check(script != null and script.can_instantiate(), "ML9 the marker round's capture script parses")
+	if script == null: return true
+	var methods: Array = script.get_script_method_list().map(func(method: Dictionary) -> String: return method.name)
+	var names: Array = script.SCENES.map(func(scene: Dictionary) -> String: return scene.name)
+	runner.check(names == ["groups", "mirror", "scattered", "base", "edge", "established", "dense", "teams", "supply", "shore", "flash"], "ML9 the round's eleven scenes, got %s" % [names])
+	for scene: Dictionary in script.SCENES:
+		runner.check(MinimapLab.maps().has(scene.map) and methods.has("_stage_" + scene.name), "ML9 %s stages a shipped map" % scene.name)
+		for look: Array in script.looks(scene):
+			runner.check(Minimap.MARKER_SETS.has(look[0]) and Minimap.TERRAINS.has(look[1]), "ML9 %s look %s is a minimap set and terrain" % [scene.name, look])
+	var teams: Array = script.looks(script.SCENES[7]).map(func(look: Array) -> String: return script.look_slug(look))
+	runner.check(teams == ["a-today", "b-today", "bp-today", "c-today", "b-sand", "b-grey", "b-today-key", "b-sand-key", "b-grey-key"], "ML9 the 3v3 scene: four sets on today's terrain, B on sand and grey, B with the keyline on all three, got %s" % [teams])
+	runner.check(script.looks(script.SCENES[0]).size() == 4, "ML9 the open-ground scene shows the four sets only")
 	return true

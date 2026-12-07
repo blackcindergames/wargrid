@@ -44,3 +44,5 @@
   title: 'Day run 2026-12-05 defaults: water, team colours, sounds'
 - id: minimap-projection
   title: 'P33 Minimap shape: one look for everyone'
+- id: p33-markers
+  title: 'P33 Minimap marks: shape for the class, colour for the owner'

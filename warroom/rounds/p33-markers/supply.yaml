@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'Supply beside a yellow enemy and a remembered base: which reads?'
+why: >-
+  A 3v3 on Ashfall. Inside the frame: a supply pile in the open with five yellow enemy units on one
+  side and two of your scouts on the other. Right of centre: the yellow enemy's base, seen once and
+  now remembered. In B, B' and C supply is a small gold diamond and a remembered building a dim
+  outline (no diamonds); A keeps grey squares and remembered diamonds.
+look: 'Frame, top right: your scouts, the gold supply diamond, the yellow enemy; right of centre: yellow''s remembered base'
+rec: B
+recWhy: >-
+  The 3 px gold diamond sits beside the units, partly under your scouts; in B' the 4 px square covers
+  half of it. Yellow is the closest hue to the gold (dE 59.6, far enough), and remembered outlines no
+  longer look like supply.
+neutral: 'None reads well'
+options:
+  A:
+    name: 'A: today''s build'
+    img: docs/images/p33-markers/supply-a-today-desktop.webp
+    notes: 'As played: square own, disc ally, diamond enemy; 3 / 5 / 5 px, buildings 7-12.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/supply-a-today-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/supply-a-today-deck.webp
+    - label: 'Whole screen (laptop scale), the world'
+      img: docs/images/p33-markers/supply-b-today-world.webp
+  B:
+    name: 'B: fine'
+    img: docs/images/p33-markers/supply-b-today-desktop.webp
+    notes: 'Infantry 2 px dot, vehicle 3 px square, tank 4 px square, buildings hollow 4-7 px.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/supply-b-today-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/supply-b-today-deck.webp
+    - label: 'Whole screen (laptop scale), the world'
+      img: docs/images/p33-markers/supply-b-today-world.webp
+  C:
+    name: 'C: dots'
+    img: docs/images/p33-markers/supply-c-today-desktop.webp
+    notes: 'Every mobile unit a 2 px dot; buildings hollow 4-7 px. No class cue for units.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/supply-c-today-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/supply-c-today-deck.webp
+    - label: 'Whole screen (laptop scale), the world'
+      img: docs/images/p33-markers/supply-b-today-world.webp
+  D:
+    name: 'B'': bigger vehicles'
+    img: docs/images/p33-markers/supply-bp-today-desktop.webp
+    notes: 'Infantry 2 px dot, vehicle 4 px square, tank 5 px square, buildings hollow 4-7 px.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/supply-bp-today-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/supply-bp-today-deck.webp
+    - label: 'Whole screen (laptop scale), the world'
+      img: docs/images/p33-markers/supply-b-today-world.webp

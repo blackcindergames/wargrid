@@ -495,28 +495,32 @@ func _draw_classes() -> void:
 	for i: int in units.size():
 		if units.container[i] == -1: by_side[side(units.owner[i], _seat, teams)][int(_is_dot(classes[units.kind[i]]))].append(i)
 	for who: int in [ALLY, OWN, ENEMY]:
-		var edge: bool = keyline and who == ENEMY
-		for row: Dictionary in sides[who]:
-			drawn_ids.append(row.id)
-			var width: float = footprint_size(row.kind, cell)
-			if edge: _hollow(map_point(_centre(row)), width + 2.0, Palette.CANVAS)
-			_hollow(map_point(_centre(row)), width, owner_colour(row.owner))
-		for group: PackedInt32Array in by_side[who]:
-			for i: int in group:
-				drawn_ids.append(units.id[i])
-				_class_mark(map_point(Vector2(units.x[i], units.y[i])), classes[units.kind[i]], owner_colour(units.owner[i]), edge)
+		# Every keyline before any fill, so a neighbour's keyline never covers a mark: a group keeps one dark rim.
+		if keyline and who == ENEMY: _draw_side(sides[who], by_side[who], classes, cell, true)
+		_draw_side(sides[who], by_side[who], classes, cell, false)
+
+# keyline: the dark copies 2 px wider; otherwise the marks in owner colour.
+func _draw_side(rows: Array, groups: Array, classes: PackedStringArray, cell: float, keyline_pass: bool) -> void:
+	var units: RefCounted = _view.units
+	for row: Dictionary in rows:
+		var width: float = footprint_size(row.kind, cell)
+		if keyline_pass:
+			_hollow(map_point(_centre(row)), width + 2.0, Palette.CANVAS)
+			continue
+		drawn_ids.append(row.id)
+		_hollow(map_point(_centre(row)), width, owner_colour(row.owner))
+	for group: PackedInt32Array in groups:
+		for i: int in group:
+			if not keyline_pass: drawn_ids.append(units.id[i])
+			_class_mark(map_point(Vector2(units.x[i], units.y[i])), classes[units.kind[i]], Palette.CANVAS if keyline_pass else owner_colour(units.owner[i]), 2.0 if keyline_pass else 0.0)
 
 func _is_dot(mark: String) -> bool:
 	return mark == "infantry" or marker_set == "C"
 
-func _class_mark(at: Vector2, mark: String, colour: Color, edge: bool) -> void:
-	var width: float = MARKER_SETS[marker_set][mark]
-	if _is_dot(mark):
-		if edge: _disc_at(at, width / 2.0 + 1.0, Palette.CANVAS)
-		_disc_at(at, width / 2.0, colour)
-		return
-	if edge: _square(at, width + 2.0, Palette.CANVAS)
-	_square(at, width, colour)
+func _class_mark(at: Vector2, mark: String, colour: Color, grow: float) -> void:
+	var width: float = MARKER_SETS[marker_set][mark] + grow
+	if _is_dot(mark): _disc_at(at, width / 2.0, colour)
+	else: _square(at, width, colour)
 
 # The tank and heavy tank of each faction are heavy; `air`, the Supply Helicopter, is a vehicle.
 static func mark_class(kind: String) -> String:

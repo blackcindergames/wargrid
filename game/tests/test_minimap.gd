@@ -249,8 +249,8 @@ func test_enemy_keyline(runner) -> bool:
 	await runner.process_frame
 	var marks: Array = _marks(minimap)
 	var barracks: float = clampf(2.0 * _cell_pixels(minimap), 4.0, 7.0)
-	var wanted: Array = [["hollow", barracks + 2.0], ["hollow", barracks], ["square", 6.0], ["square", 4.0], ["disc", 4.0], ["disc", 2.0]]
-	runner.check(marks.size() == 14 and range(6).all(func(i: int) -> bool: return marks[8 + i][0] == wanted[i][0] and absf(marks[8 + i][1] - wanted[i][1]) < 1e-3), "MM23 each enemy mark sits on a dark one 2 px wider, a 1 px keyline, got %s" % [marks.slice(8)])
+	var wanted: Array = [["hollow", barracks + 2.0], ["square", 6.0], ["disc", 4.0], ["hollow", barracks], ["square", 4.0], ["disc", 2.0]]
+	runner.check(marks.size() == 14 and range(6).all(func(i: int) -> bool: return marks[8 + i][0] == wanted[i][0] and absf(marks[8 + i][1] - wanted[i][1]) < 1e-3), "MM23 every enemy keyline (a dark copy 2 px wider) is drawn before any enemy fill, so a group keeps one rim, got %s" % [marks.slice(8)])
 	runner.check(marks.slice(0, 8).size() == 8 and not marks.slice(0, 8).has(["square", 5.0]), "MM23 own and remembered marks have no keyline, got %s" % [marks.slice(0, 8)])
 	minimap.free()
 	return true

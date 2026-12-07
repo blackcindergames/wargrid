@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'Which minimap ground: muted sand or neutral grey?'
+why: >-
+  The minimap's ground may differ from the battlefield's, as long as the geography reads (user,
+  2026-12-07). Both options show set B. Sand: owner colours go pastel, so your blue and the allies
+  nearly merge. Grey: colours keep, and the light cliff edges make the ground busier. Fog is weak on
+  both: seen against fogged ground is hard to tell apart. The measurements are in the folds.
+look: 'The 3v3: marks on the ground; extras: Breakwater''s water and fog, your base, a supply'
+rec: B
+recWhy: >-
+  Grey keeps the owner colours (sand lifts them to pastel), separates cliffs nearly as well and costs
+  least under colour blindness. Its fog edge is weak (dE 7.3), which a fog treatment would have to fix
+  on either ground.
+neutral: 'Neither'
+ref:
+  label: 'Today: set B on today''s dark ground'
+  img: docs/images/p33-markers/teams-b-today-desktop.webp
+folds:
+- label: 'The two palettes'
+  text: >-
+    Sand, the workshop's B Tactical terrain: ground #827955, cliffs #5a5540, water #264754. Grey,
+    ChatGPT's palette B as relayed: ground #50565c, cliffs #30343a with #858d95 edges where a cliff
+    meets ground or water, water #19384b. The palette's bridge and ramp colours have nothing to draw:
+    the map files have no bridge or ramp cells. Supply is #d4c393 and the camera frame #e0e5e8 on both.
+- label: 'Colour cost (measured)'
+  text: >-
+    CIE76 dE, Machado 2009 full dichromacy, the hues as the build lifts them to 3:1 on the ground
+    (Ashfall, no water). Sand lifts your blue #628ffa to #c8d8fd and red #d6120c to #f7d0ce; grey lifts
+    them to #81a5fb and #ed9492. Your colour against an ally: sand 18, grey 46, today 56. Under
+    deuteranopia, the green ally against the red enemy: sand 3.7, grey 5.4, today 30.8 (on a map with
+    water: 3.2, 5.6, 5.6). Under 10 two hues look alike.
+- label: 'Geography and fog (measured)'
+  text: >-
+    Ground against cliff: sand 16.8, grey 14.7, today 8.4. Ground against water: sand 39.9, grey 18.2,
+    today 25.3. Seen against fogged ground: sand 10.4, grey 7.3, today 4.9; under 10 the fog edge is
+    hard to see, so fog may need its own minimap treatment (darker, or a pattern). Wargrid has no
+    unexplored state (the map is revealed at the start), so there is no third fog colour to show.
+options:
+  A:
+    name: 'Muted sand'
+    img: docs/images/p33-markers/teams-b-sand-desktop.webp
+    notes: 'Workshop''s tactical sand; owner colours lift to pastel.'
+    extra:
+    - label: 'Breakwater shore: water and fog'
+      img: docs/images/p33-markers/shore-b-sand-desktop.webp
+    - label: 'Your base at minute 8'
+      img: docs/images/p33-markers/established-b-sand-desktop.webp
+    - label: 'Supply and remembered base'
+      img: docs/images/p33-markers/supply-b-sand-desktop.webp
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/teams-b-sand-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/teams-b-sand-deck.webp
+  B:
+    name: 'Neutral grey'
+    img: docs/images/p33-markers/teams-b-grey-desktop.webp
+    notes: 'ChatGPT''s grey with blue water; colours lift less.'
+    extra:
+    - label: 'Breakwater shore: water and fog'
+      img: docs/images/p33-markers/shore-b-grey-desktop.webp
+    - label: 'Your base at minute 8'
+      img: docs/images/p33-markers/established-b-grey-desktop.webp
+    - label: 'Supply and remembered base'
+      img: docs/images/p33-markers/supply-b-grey-desktop.webp
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/teams-b-grey-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/teams-b-grey-deck.webp

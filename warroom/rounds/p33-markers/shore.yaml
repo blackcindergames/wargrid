@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'On Breakwater''s shore, which set reads?'
+why: >-
+  Breakwater: your units and China's on the shore near your base, camera on them. Water, cliffs and
+  fog meet the marks here. On a map with water every owner colour is lifted until it reads at 3:1 on
+  water too, so red turns pink.
+look: 'Inside the frame: your blue units and the pink-red enemy along the shore'
+rec: C
+recWhy: >-
+  From the crops: C's dots leave a clear gap between your units and the pink enemy, while the squares
+  of B and B' touch. The water reads the same behind every set.
+neutral: 'None reads well'
+options:
+  A:
+    name: 'A: today''s build'
+    img: docs/images/p33-markers/shore-a-today-desktop.webp
+    notes: 'As played: square own, disc ally, diamond enemy; 3 / 5 / 5 px, buildings 7-12.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/shore-a-today-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/shore-a-today-deck.webp
+    - label: 'Whole screen (laptop scale), the world'
+      img: docs/images/p33-markers/shore-b-today-world.webp
+  B:
+    name: 'B: fine'
+    img: docs/images/p33-markers/shore-b-today-desktop.webp
+    notes: 'Infantry 2 px dot, vehicle 3 px square, tank 4 px square, buildings hollow 4-7 px.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/shore-b-today-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/shore-b-today-deck.webp
+    - label: 'Whole screen (laptop scale), the world'
+      img: docs/images/p33-markers/shore-b-today-world.webp
+  C:
+    name: 'C: dots'
+    img: docs/images/p33-markers/shore-c-today-desktop.webp
+    notes: 'Every mobile unit a 2 px dot; buildings hollow 4-7 px. No class cue for units.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/shore-c-today-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/shore-c-today-deck.webp
+    - label: 'Whole screen (laptop scale), the world'
+      img: docs/images/p33-markers/shore-b-today-world.webp
+  D:
+    name: 'B'': bigger vehicles'
+    img: docs/images/p33-markers/shore-bp-today-desktop.webp
+    notes: 'Infantry 2 px dot, vehicle 4 px square, tank 5 px square, buildings hollow 4-7 px.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/shore-bp-today-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/shore-bp-today-deck.webp
+    - label: 'Whole screen (laptop scale), the world'
+      img: docs/images/p33-markers/shore-b-today-world.webp

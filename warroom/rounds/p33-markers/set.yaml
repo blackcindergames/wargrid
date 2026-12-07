@@ -1,0 +1,140 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'Which marker set should every player get?'
+why: >-
+  Your pick across the scenes before. The 3v3 is the main picture; every extra is one earlier scene in
+  this set, plus the attack flash (an amber ring over your base, the same in every set) and the world
+  shots of step 1. Draw calls per minimap: A 6 to 11, B and B' 10 to 14, C 10 to 12 (a frame has 71 to
+  98); no cost to choose by.
+look: 'The 3v3 in each set; extras: every earlier scene, the attack flash, step 1''s world shots'
+rec: B
+recWhy: >-
+  B tells lone infantry, vehicles and tanks apart (step 2), keeps room in a crowded base and is the
+  set the terrain and keyline steps show. Packed groups stay blobs in every set: at 0.62 slot pixels
+  per cell a group reads by its size, not its marks. From the desk, not a match.
+neutral: 'None reads well'
+options:
+  A:
+    name: 'A: today''s build'
+    img: docs/images/p33-markers/teams-a-today-desktop.webp
+    notes: 'As played: square own, disc ally, diamond enemy; 3 / 5 / 5 px, buildings 7-12.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/teams-a-today-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/teams-a-today-deck.webp
+    - label: 'Lone units'
+      img: docs/images/p33-markers/scattered-a-today-desktop.webp
+    - label: 'Open ground: tanks left'
+      img: docs/images/p33-markers/groups-a-today-desktop.webp
+    - label: 'Infantry beside the base'
+      img: docs/images/p33-markers/base-a-today-desktop.webp
+    - label: 'Group under the camera edge'
+      img: docs/images/p33-markers/edge-a-today-desktop.webp
+    - label: 'Base at minute 8'
+      img: docs/images/p33-markers/established-a-today-desktop.webp
+    - label: 'Two armies of thirty'
+      img: docs/images/p33-markers/dense-a-today-desktop.webp
+    - label: 'Supply and remembered base'
+      img: docs/images/p33-markers/supply-a-today-desktop.webp
+    - label: 'Breakwater shore'
+      img: docs/images/p33-markers/shore-a-today-desktop.webp
+    - label: 'Attack flash over your base'
+      img: docs/images/p33-markers/flash-a-today-desktop.webp
+    - label: 'Open ground, the world (tanks left)'
+      img: docs/images/p33-markers/groups-b-today-world.webp
+    - label: 'Open ground mirrored, the world (tanks right)'
+      img: docs/images/p33-markers/mirror-b-today-world.webp
+  B:
+    name: 'B: fine'
+    img: docs/images/p33-markers/teams-b-today-desktop.webp
+    notes: 'Infantry 2 px dot, vehicle 3 px square, tank 4 px square, buildings hollow 4-7 px.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/teams-b-today-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/teams-b-today-deck.webp
+    - label: 'Lone units'
+      img: docs/images/p33-markers/scattered-b-today-desktop.webp
+    - label: 'Open ground: tanks left'
+      img: docs/images/p33-markers/groups-b-today-desktop.webp
+    - label: 'Infantry beside the base'
+      img: docs/images/p33-markers/base-b-today-desktop.webp
+    - label: 'Group under the camera edge'
+      img: docs/images/p33-markers/edge-b-today-desktop.webp
+    - label: 'Base at minute 8'
+      img: docs/images/p33-markers/established-b-today-desktop.webp
+    - label: 'Two armies of thirty'
+      img: docs/images/p33-markers/dense-b-today-desktop.webp
+    - label: 'Supply and remembered base'
+      img: docs/images/p33-markers/supply-b-today-desktop.webp
+    - label: 'Breakwater shore'
+      img: docs/images/p33-markers/shore-b-today-desktop.webp
+    - label: 'Attack flash over your base'
+      img: docs/images/p33-markers/flash-b-today-desktop.webp
+    - label: 'Open ground, the world (tanks left)'
+      img: docs/images/p33-markers/groups-b-today-world.webp
+    - label: 'Open ground mirrored, the world (tanks right)'
+      img: docs/images/p33-markers/mirror-b-today-world.webp
+  C:
+    name: 'C: dots'
+    img: docs/images/p33-markers/teams-c-today-desktop.webp
+    notes: 'Every mobile unit a 2 px dot; buildings hollow 4-7 px. No class cue for units.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/teams-c-today-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/teams-c-today-deck.webp
+    - label: 'Lone units'
+      img: docs/images/p33-markers/scattered-c-today-desktop.webp
+    - label: 'Open ground: tanks left'
+      img: docs/images/p33-markers/groups-c-today-desktop.webp
+    - label: 'Infantry beside the base'
+      img: docs/images/p33-markers/base-c-today-desktop.webp
+    - label: 'Group under the camera edge'
+      img: docs/images/p33-markers/edge-c-today-desktop.webp
+    - label: 'Base at minute 8'
+      img: docs/images/p33-markers/established-c-today-desktop.webp
+    - label: 'Two armies of thirty'
+      img: docs/images/p33-markers/dense-c-today-desktop.webp
+    - label: 'Supply and remembered base'
+      img: docs/images/p33-markers/supply-c-today-desktop.webp
+    - label: 'Breakwater shore'
+      img: docs/images/p33-markers/shore-c-today-desktop.webp
+    - label: 'Attack flash over your base'
+      img: docs/images/p33-markers/flash-c-today-desktop.webp
+    - label: 'Open ground, the world (tanks left)'
+      img: docs/images/p33-markers/groups-b-today-world.webp
+    - label: 'Open ground mirrored, the world (tanks right)'
+      img: docs/images/p33-markers/mirror-b-today-world.webp
+  D:
+    name: 'B'': bigger vehicles'
+    img: docs/images/p33-markers/teams-bp-today-desktop.webp
+    notes: 'Infantry 2 px dot, vehicle 4 px square, tank 5 px square, buildings hollow 4-7 px.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/teams-bp-today-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/teams-bp-today-deck.webp
+    - label: 'Lone units'
+      img: docs/images/p33-markers/scattered-bp-today-desktop.webp
+    - label: 'Open ground: tanks left'
+      img: docs/images/p33-markers/groups-bp-today-desktop.webp
+    - label: 'Infantry beside the base'
+      img: docs/images/p33-markers/base-bp-today-desktop.webp
+    - label: 'Group under the camera edge'
+      img: docs/images/p33-markers/edge-bp-today-desktop.webp
+    - label: 'Base at minute 8'
+      img: docs/images/p33-markers/established-bp-today-desktop.webp
+    - label: 'Two armies of thirty'
+      img: docs/images/p33-markers/dense-bp-today-desktop.webp
+    - label: 'Supply and remembered base'
+      img: docs/images/p33-markers/supply-bp-today-desktop.webp
+    - label: 'Breakwater shore'
+      img: docs/images/p33-markers/shore-bp-today-desktop.webp
+    - label: 'Attack flash over your base'
+      img: docs/images/p33-markers/flash-bp-today-desktop.webp
+    - label: 'Open ground, the world (tanks left)'
+      img: docs/images/p33-markers/groups-b-today-world.webp
+    - label: 'Open ground mirrored, the world (tanks right)'
+      img: docs/images/p33-markers/mirror-b-today-world.webp
