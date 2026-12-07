@@ -18,8 +18,8 @@ concurrency: # only branch pushes share a group; main, tags, pull requests and t
   group: ci-${{ startsWith(github.ref, 'refs/heads/') && github.ref != 'refs/heads/main' && github.ref || github.run_id }}
   cancel-in-progress: true
 env:
-  GODOT_VERSION: 4.7.2-stable
-  TEMPLATES_SHA256: f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011
+  GODOT_VERSION: 4.8-rc2
+  TEMPLATES_SHA256: e89b0137a6d37098e748b5f1ced729af067c8e54f23ec4e0423d6496f4d163ba
 jobs:
   godot-tests:
     name: Godot / Tests (${{ matrix.platform }})
@@ -30,19 +30,19 @@ jobs:
           - platform: linux
             runner: ubuntu-latest
             python: python3
-            zip: Godot_v4.7.2-stable_linux.x86_64.zip
-            executable: Godot_v4.7.2-stable_linux.x86_64
-            sha256: cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4
-            templates: ~/.local/share/godot/export_templates/4.7.2.stable
+            zip: Godot_v4.8-rc2_linux.x86_64.zip
+            executable: Godot_v4.8-rc2_linux.x86_64
+            sha256: 5789eb2899e6b3a2e12a84ce4c7b7d176e5bdff079c2f20df028cb32c6ed4cbd
+            templates: ~/.local/share/godot/export_templates/4.8.rc2
             preset: Linux
             test_preset: Linux Tests
           - platform: windows
             runner: windows-latest
             python: python
-            zip: Godot_v4.7.2-stable_win64.exe.zip
-            executable: Godot_v4.7.2-stable_win64_console.exe
-            sha256: 731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953
-            templates: ~/AppData/Roaming/Godot/export_templates/4.7.2.stable
+            zip: Godot_v4.8-rc2_win64.exe.zip
+            executable: Godot_v4.8-rc2_win64_console.exe
+            sha256: 65d350d71f0fa931fbd3a708d2e18dbc59055c52fff1d676d97565e0ee7ea834
+            templates: ~/AppData/Roaming/Godot/export_templates/4.8.rc2
             preset: Windows Desktop
             test_preset: Windows Tests
     runs-on: ${{ matrix.runner }}

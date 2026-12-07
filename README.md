@@ -41,7 +41,7 @@ Wargrid is an isometric RTS written in Godot 4 and typed GDScript. It is inspire
 - **In the browser:** https://wargrid.blackcindergames.com (verified in Safari; Chrome and Firefox untested).
 - **Desktop:** Linux, Windows and macOS zips on the [Releases](https://github.com/blackcindergames/wargrid/releases) page. Builds are unsigned: on macOS 15 and later open System Settings > Privacy & Security > Open Anyway after the first blocked start (or run `xattr -dr com.apple.quarantine Wargrid.app` once); on Windows, SmartScreen needs More info, Run anyway.
 - **Online with a friend:** one player picks *Host game* and shares the code that appears; the other enters it under *Join game*. The host can keep changing the map and the bots, and the friend sees each change. Once the friend is in, the host clicks *Start match*. Both need the same version.
-- **From source:** Godot 4.7.2, see [setup and commands](docs/development.md#setup-and-commands).
+- **From source:** Godot 4.8 rc2, see [setup and commands](docs/development.md#setup-and-commands).
 
 ## Status
 
@@ -127,7 +127,7 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 <!-- perf-table:begin -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/perf-overview-dark.svg">
-  <img alt="Steam Deck OLED · Firefox · 3v3 match with six bots, about 250 units. Frame rate 51 FPS, goal ≥ 57: not met. Stutters (over 33 ms) 1.4/s, goal ≤ 1 per second: not met. CPU, slowest frames 32.4 ms, limit 16.7 ms: not met." src="docs/images/perf-overview-light.svg" width="720">
+  <img alt="Steam Deck OLED · Firefox · 3v3 match with six bots, about 250 units. Frame rate 51 FPS, goal ≥ 57: not met. Stutters (over 33 ms) 1.4/s, goal ≤ 1 per second: not met. CPU, slowest frames 32.9 ms, limit 16.7 ms: not met." src="docs/images/perf-overview-light.svg" width="720">
 </picture>
 
 [Performance details](docs/reference/performance.md)

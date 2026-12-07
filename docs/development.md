@@ -65,8 +65,10 @@ Shell keys (all scenes, M7 gate 2): F3 toggles the performance overlay (FPS, fra
 
 ## Setup and commands
 
-Use Godot **4.7.2 stable**. Verified local build: `4.7.2.stable.official.ed1daf0bf`.
-CI pins matching Linux archive and SHA-256 from [official release metadata](https://api.github.com/repos/godotengine/godot/releases/tags/4.7.2-stable), fetched 2026-11-01; `tools/install_godot.py` falls back to downloads.godotengine.org when GitHub fails. No extra dependencies.
+Use Godot **4.8 rc2** (release candidate; the pin before it was 4.7.2 stable). Verified local build: `4.8.rc2.official.5ba7e0ac4`.
+CI pins the matching Linux and Windows archives and the export templates by SHA-256 (each checked against the release's `SHA512-SUMS.txt`, 2026-12-07); `tools/install_godot.py` downloads non-stable versions from [godot-builds](https://github.com/godotengine/godot-builds/releases/tag/4.8-rc2) and falls back to downloads.godotengine.org when GitHub fails. `tools/install_export_templates.py` installs the threaded and the no-threads Web templates. No extra dependencies.
+`tools/check_godot.sh` stops `run_tests.sh`, `run_warnings.sh`, `run_benchmark.sh` and `export_build.sh` when the engine is not the version `GODOT_VERSION` in `.github/workflows/ci.yml` pins, so no run or perf row mixes engines. Until the `godot` on `PATH` is 4.8, point the repository scripts at the release candidate with `GODOT_BIN=<path to the 4.8 rc2 binary>`: `run_tests.sh`, `run_warnings.sh`, `export_build.sh` and `deploy_web.sh` read it, and without it they run whatever `godot` is installed.
+Building Godot's own Web templates (not needed for the project) requires Emscripten 6.0.1 or newer, 6.0.12 or newer for threads with dynamic linking; upstream CI builds with 6.0.12. Source: `platform/web/detect.py` at `5ba7e0ac4` (the 4.8-rc2 commit): "Godot requires Emscripten 6.0.1+" and "Godot with dlink+threads requires Emscripten 6.0.12+"; `.github/workflows/web_builds.yml` there sets `EM_VERSION: 6.0.12`.
 
 ```sh
 godot --version

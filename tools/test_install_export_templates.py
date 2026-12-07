@@ -53,6 +53,12 @@ class InstalledTemplates(unittest.TestCase):
         with mock.patch.dict(os.environ, {"HOME": home, "APPDATA": home}):
             return install_export_templates.templates_dir("4.7.2-stable") / "linux_release.x86_64"
 
+    def test_the_threaded_web_template_is_installed(self) -> None:
+        with tempfile.TemporaryDirectory() as home:
+            self.install(home)
+            threaded = self.installed_file(home).parent / "web_release.zip"
+            self.assertEqual(threaded.read_bytes(), b"content of web_release.zip")
+
     def test_intact_templates_are_not_downloaded_again(self) -> None:
         with tempfile.TemporaryDirectory() as home:
             self.install(home)

@@ -10,6 +10,7 @@ case $(uname -s) in MINGW* | MSYS* | CYGWIN*) group() { exec "$@"; } ;; esac # W
 stop() { for p in $pids; do kill -TERM -$p || kill -TERM $p; done 2>/dev/null; exit 1; }
 trap stop HUP INT TERM
 engine=${GODOT_BIN:-godot}
+sh "$repo_root/tools/check_godot.sh" "$engine" || exit 1
 exe=${WARGRID_TEST_EXE:-} # an exported tests build runs the suite itself and needs no import
 stamp="$repo_root/game/.godot/wargrid-imported"
 stale() { [ ! -f "$stamp" ] || [ -n "$(find "$repo_root/game" -path "$repo_root/game/.godot" -prune -o -newer "$stamp" -print -quit)" ]; }
