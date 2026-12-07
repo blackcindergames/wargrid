@@ -3343,3 +3343,9 @@ date,commit,label,machine,metric,scenario,run,p95_ms,p99_ms,mean_ms,method,load,
 2026-12-07,1a68c664,P33 A minimap that fills its slot,dev,step,team_match:profile,1,2.359,,1.11,P1,1.22,log sha256:f5393990436e
 2026-12-07,1a68c664,P33 A minimap that fills its slot,dev,frame_interval,hud_select_1280x720,2,4.654,5.537,,P1,2.37,log sha256:799be6f04458
 2026-12-07,1a68c664,P33 A minimap that fills its slot,dev,tick_frame,hud_select_1280x720,2,1.989,2.099,,tick-frame,2.37,log sha256:799be6f04458
+2026-12-07,1a68c664,Deck frame goal P33,deck-firefox,frame_cpu,team,1,32.48,36.28,,match-bench,0.96,frame-goal P33 (private)
+2026-12-07,1a68c664,Deck frame goal P33,deck-firefox,frame_cpu,team,2,32.38,36.46,,match-bench,1.03,frame-goal P33 (private)
+2026-12-07,1a68c664,Deck frame goal P33,deck-firefox,frame_cpu,team,3,32.36,35.9,,match-bench,1.17,frame-goal P33 (private)
+2026-12-07,1a68c664,Deck frame goal P33,deck-firefox,frame_cpu,team,4,32.18,35.68,,match-bench,0.94,frame-goal P33 (private)
+2026-12-07,1a68c664,Deck frame goal P33,deck-firefox,frame_cpu,team,5,32.72,36.62,,match-bench,1.15,frame-goal P33 (private)
+2026-12-07,1a68c664,Deck frame goal P33,deck-firefox,frame_cpu,team,6,32.68,36.94,,match-bench,0.93,frame-goal P33 (private)
