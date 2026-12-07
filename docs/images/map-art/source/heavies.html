@@ -23,7 +23,7 @@ addEventListener('error', (e) => { document.getElementById('err').textContent +=
 <script src="heavies.js"></script>
 <script>
 'use strict';
-// Draws the P15 heavy-tank round (warroom/rounds/p15-heavies): #pic=<state>&ground=sand|dark&zoom=0.5|1|2[&scale=2].
+// Draws the P15 heavy-tank round (warroom/rounds/p15-heavies) and twin-gun-weight: #pic=<state>&ground=sand|dark&zoom=0.5|0.63|1|2[&scale=2].
 // The picked map-art shapes are read synchronously so a headless screenshot sees a finished frame.
 const PICKED = (() => { const x = new XMLHttpRequest(); x.open('GET', '../shapes-picked.json', false); x.send(); return JSON.parse(x.responseText); })();
 const LINE = {}; PICKED.shapes.forEach((s) => { LINE[s.id] = s; });
@@ -56,7 +56,7 @@ cv.width = 1280 * scale; cv.height = 720 * scale; cv.style.width = '1280px'; cv.
 stage.style.transform = `scale(${scale})`;
 const g = cv.getContext('2d'); g.scale(scale, scale);
 
-function label(text, y) { const d = document.createElement('div'); d.className = 'lab'; d.textContent = text; d.style.top = y + 'px'; stage.appendChild(d); }
+function label(text, y, x = 12) { const d = document.createElement('div'); d.className = 'lab'; d.textContent = text; d.style.top = y + 'px'; d.style.left = x + 'px'; stage.appendChild(d); }
 
 // Ground cells with a slight per-cell shade, clipped to a band.
 function ground(y0, y1, zoom, ox, oy) {
@@ -100,22 +100,23 @@ function group(def, top) {
   for (const it of items) unit(it.shape, ox + 32 * (it.cx - it.cy) * z, oy + 16 * (it.cx + it.cy) * z, z, it.h, it.t);
 }
 
+const topOf = (s) => Math.max(...s.parts.flatMap((p) => p.prims.map((q) => q.offset[2] + q.size[2])));
+const reach = (s) => { let hull = 0, tur = 0;
+  for (let b = 0; b < 64; b++) { const a = (b * Math.PI * 2) / 64;
+    s.parts.forEach((p) => projectShape({ ...s, parts: [p] }, { heading: a, turret: a, detail: 0 }).forEach((t) => t.pts.forEach((q) => {
+      const gy = (q[1] + q[2]) / 16, gx = q[0] / 32, r = Math.hypot((gx + gy) / 2, (gy - gx) / 2);
+      if (p.angle === 'turret') tur = Math.max(tur, r); else hull = Math.max(hull, r); }))); }
+  return [hull, tur]; };
+
 function measure(def) {
   if (parent === window) return;
-  const top = (s) => Math.max(...s.parts.flatMap((p) => p.prims.map((q) => q.offset[2] + q.size[2])));
-  const reach = (s) => { let hull = 0, tur = 0;
-    for (let b = 0; b < 64; b++) { const a = (b * Math.PI * 2) / 64;
-      s.parts.forEach((p) => projectShape({ ...s, parts: [p] }, { heading: a, turret: a, detail: 0 }).forEach((t) => t.pts.forEach((q) => {
-        const gy = (q[1] + q[2]) / 16, gx = q[0] / 32, r = Math.hypot((gx + gy) / 2, (gy - gx) / 2);
-        if (p.angle === 'turret') tur = Math.max(tur, r); else hull = Math.max(hull, r); }))); }
-    return [hull, tur]; };
   const rows = [];
   def.heavies.forEach((s) => {
     const [hull, tur] = reach(s), a = auditUnit(s), pre = def.tiers ? s.name + ': ' : '';
     rows.push([pre + 'hull reach (line ≤ 0.5 cell)', hull.toFixed(2), hull <= 0.501]);
     rows.push([pre + 'turret reach (line ≤ 0.75)', tur.toFixed(2), tur <= 0.751]);
     rows.push([pre + 'paint order, 8 headings', a.issues.some((i) => /paint|hidden/.test(i)) ? 'wrong' : 'clean', !a.issues.some((i) => /paint|hidden/.test(i))]);
-    rows.push([pre + 'height (line tanks 3.0)', top(s).toFixed(2)]);
+    rows.push([pre + 'height (line tanks 3.0)', topOf(s).toFixed(2)]);
     rows.push([pre + 'triangles at zoom 1', String(countTriangles(s, 1))]);
   });
   const line = LINE[def.faction + '_tank'];
@@ -123,12 +124,93 @@ function measure(def) {
   parent.postMessage({ type: 'wr:measure', rows }, location.origin);
 }
 
-const def = (STATES[state] || (() => { throw new Error('unknown state ' + state); }))();
-const rowH = def.tiers ? 92 : 128, bandTop = 4;
-rowsBand(def.rows, bandTop, rowH);
-group(def, bandTop + def.rows.length * rowH + 2);
-measure(def);
-addEventListener('message', (e) => { if (e.origin === location.origin && e.source === parent && e.data?.type === 'wr:ask-measure') measure(def); });
+// twin-gun-weight round: one change per state against today, each in four owner colours.
+const LIGHT_SIDE = '#354856'; // lightest slate toward the neutral side #3d515f that keeps 3:1 on sand
+const WEIGHT = {
+  'weight-today': {},
+  'weight-mass': { body: 'mass', name: 'more mass, 3.35 tall' },
+  'weight-tall': { body: 'tall', name: 'taller, 4.3' },
+  'weight-sides': { side: LIGHT_SIDE },
+  'weight-shadow': { shadow: 'hull' },
+  'weight-all': { body: 'mass', name: 'more mass, lighter sides, hull shadow', side: LIGHT_SIDE, shadow: 'hull' },
+};
+const T = H.today, OWNERS = PICKED.palette.owner_base.slice(0, 4), OWNER_NAMES = PICKED.palette.owner_names;
+
+// Today's 6 px screen diamond; 'hull': a 2:1 ground rhombus as far as the hull reaches, infantry keep 6 px.
+function shadowSize(shape, w) {
+  if (w.shadow !== 'hull' || shape.class !== 'vehicle') return [6, 6];
+  const r = reach(shape)[0];
+  return [32 * Math.SQRT2 * r, 16 * Math.SQRT2 * r];
+}
+
+function unitShadow(w, shape, x, y, zoom) {
+  const [rx, ry] = shadowSize(shape, w);
+  g.save(); g.translate(x, y); g.scale(zoom, zoom); g.fillStyle = 'rgba(0,0,0,0.3)';
+  g.beginPath(); g.moveTo(0, -ry); g.lineTo(rx, 0); g.lineTo(0, ry); g.lineTo(-rx, 0); g.closePath(); g.fill(); g.restore();
+}
+
+function weightUnit(w, shape, owner, x, y, zoom, heading, turret) {
+  if (shape.class !== 'building') unitShadow(w, shape, x, y, zoom);
+  const slots = [owner, shade(owner, 0.75), w.side || PICKED.palette.side, PICKED.palette.side_dark, '#8098a5', '#2a2c2e', owner, '#d8c8ae'];
+  drawShape(g, shape, { x, y, zoom, heading, turret, slots });
+}
+
+function drawWeight(w) {
+  const twin = w.body ? H.weight[w.body] : H.china.A;
+  const rows = [['Twin-Gun Tank' + (w.name ? ', ' + w.name : ''), twin, 128], ['Rotary Gun Tank', T.rotary, 100], ['Battle Tank', T.battle, 100]];
+  const bottom = 4 + rows.reduce((n, r) => n + r[2], 0);
+  ground(0, bottom, 2, 640, 0);
+  let y0 = 4;
+  rows.forEach(([name, shape, h]) => {
+    label(name + (y0 === 4 ? ' · 8 headings at zoom 2, owners 1 to 4' : ''), y0 + 6);
+    for (let k = 0; k < 8; k++) weightUnit(w, shape, OWNERS[k % 4], 115 + k * 150, y0 + h * 0.66, 2, (k * Math.PI) / 4, (k * Math.PI) / 4);
+    y0 += h;
+  });
+  const top = bottom + 2, z = groupZoom, cy = top + (720 - top) * 0.55;
+  ground(top, 720, z, 640, cy);
+  g.fillStyle = '#08090a'; g.fillRect(0, top - 2, 1280, 2);
+  label('In a group at zoom ' + z, top + 8);
+  OWNERS.forEach((owner, i) => {
+    const cx = 160 + 320 * i, items = [];
+    label(OWNER_NAMES[i], cy + 72 * z, cx - 20);
+    const at = (shape, gx, gy, h, t) => items.push({ shape, gx, gy, h, t: t == null ? h : t });
+    at(T.plant, -2.0, -2.0, 0); at(twin, 0, 0, 0.6, 0.6); at(T.rotary, 1.4, -1.0, 0.6, 1.1); at(T.rotary, 2.6, 0.2, 0.6); at(T.battle, -1.0, 1.4, 0.6, 0.1); at(T.battle, 0.2, 2.6, 0.6);
+    [[1.3, 1.0], [1.6, 1.3], [1.0, 1.5]].forEach(([gx, gy]) => at(T.rifle, gx, gy, 0.7));
+    items.sort((a, b) => a.gx + a.gy - (b.gx + b.gy));
+    for (const it of items) weightUnit(w, it.shape, owner, cx + 32 * (it.gx - it.gy) * z, cy + 16 * (it.gx + it.gy) * z, z, it.h, it.t);
+  });
+}
+
+function measureWeight(w) {
+  if (parent === window) return;
+  const twin = w.body ? H.weight[w.body] : H.china.A, [hull, tur] = reach(twin), a = auditUnit(twin);
+  const paint = a.issues.some((i) => /paint|hidden/.test(i));
+  const rows = [
+    ['Twin-Gun height (today 3.35, line tanks 3.0)', topOf(twin).toFixed(2)],
+    ['Twin-Gun hull reach (picked 0.75)', hull.toFixed(2), hull <= 0.751],
+    ['Twin-Gun turret reach (picked 0.94)', tur.toFixed(2), tur <= 0.941],
+    ['Twin-Gun paint order, 8 headings', paint ? 'wrong' : 'clean', !paint],
+    ['Twin-Gun triangles at zoom 1', String(countTriangles(twin, 1))],
+    ['Lit side of owned units', w.side || PICKED.palette.side],
+  ];
+  [['Twin-Gun', twin], ['Rotary Gun Tank', T.rotary], ['Battle Tank', T.battle], ['Rifleman', T.rifle]].forEach(([name, s]) => {
+    const [rx, ry] = shadowSize(s, w);
+    rows.push([name + ' shadow at zoom 1, px', `${Math.round(2 * rx)} x ${Math.round(2 * ry)}`]);
+  });
+  parent.postMessage({ type: 'wr:measure', rows }, location.origin);
+}
+
+const W = WEIGHT[state];
+const def = W ? null : (STATES[state] || (() => { throw new Error('unknown state ' + state); }))();
+if (W) drawWeight(W);
+else {
+  const rowH = def.tiers ? 92 : 128, bandTop = 4;
+  rowsBand(def.rows, bandTop, rowH);
+  group(def, bandTop + def.rows.length * rowH + 2);
+}
+const report = () => (W ? measureWeight(W) : measure(def));
+report();
+addEventListener('message', (e) => { if (e.origin === location.origin && e.source === parent && e.data?.type === 'wr:ask-measure') report(); });
 </script>
 </body>
 </html>

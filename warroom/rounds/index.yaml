@@ -48,3 +48,7 @@
   title: 'P33 Minimap marks: shape for the class, colour for the owner'
 - id: p33-jobs
   title: 'P33 Minimap jobs: buildings, armies and attacks at play size'
+- id: mark-colours
+  title: 'Mark colours: white, a coloured placement fill, or the workshop colours'
+- id: twin-gun-weight
+  title: 'Twin-Gun weight: body, side shade and shadow'

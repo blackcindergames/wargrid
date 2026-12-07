@@ -30,7 +30,7 @@ Runs at the PC, in the session started with the handoff's start line, inside the
 1. The argument is the handoff path. Missing or unreadable: say so and stop.
 2. Previous-run check (user, 2026-11-15): every `morning-summary.md` under `~/projects/wargrid-overnight-work/*/` needs an Investigations entry in the session notes (add missing ones as open, see [kickoff](kickoff.md)); list each open one with its morning items; they do not block the run (user, 2026-11-22). Also list unresolved gates of Pending user action that name a branch, push or deploy the run could touch.
 3. `ps -o args= -p $PPID` must contain `--remote-control` and `night-settings.json`. If either is missing, name it, print the handoff's start line and stop. A hybrid start (attended settings first) only when the handoff says so.
-4. `pgrep -fl 'godot|generalszh'`: list processes of other sessions, never kill them. Tick-based work continues; stop only if the handoff runs benchmarks.
+4. `pgrep -fl 'godot|generalszh'`: list processes of other sessions, never kill them. Tick-based work continues; stop only if the handoff runs benchmarks. Over ssh (Deck, Raspberry Pi) `pgrep -f NAME` matches its own remote shell, so write `pgrep -f '[N]AME'` (wrongly skipped a Deck rerun twice).
 5. Keep the host awake: `caffeinate -ims -w $PPID` with `run_in_background` (system awake, display may sleep; other tools' assertions are harmless). Report the `pmset -g assertions` lines that keep the display on.
 6. Post the Task / What / Status table, then coordinate under the rules below and the handoff.
 

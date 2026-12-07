@@ -50,7 +50,7 @@ Early development; the latest build is on the [Releases](https://github.com/blac
 What is done and what comes next (generated from [packages](docs/packages.md) and [STATUS](docs/STATUS.md)):
 
 <!-- roadmap:begin -->
-**34 of 65 parts done**
+**34 of 66 parts done**
 
 | | What | State |
 | --- | --- | --- |
@@ -84,6 +84,7 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 | ✅ | Bots that fight back | Done |
 | ⏭ | Slimmer selection marks | Next |
 | 📋 | Build spots that say why | Planned |
+| 📋 | See the building before you place it | Planned |
 | 📋 | A minimap that fills its slot | Planned |
 | 📋 | Radar that shows when it drops | Planned |
 | 📋 | Orders you can see | Planned |
