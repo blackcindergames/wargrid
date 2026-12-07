@@ -4,6 +4,8 @@ extends SceneTree
 # MapMarks' own shapes and widths, so the shipping marks stay white.
 const WorldView = preload("res://scripts/presentation/world_view.gd")
 const MapMarks = preload("res://scripts/presentation/map_marks.gd")
+# The per-cell outline main drew when the mark-colours round was captured; P32 dropped it from MapMarks.
+const CELL_LINE: float = 1.25
 const Simulation = preload("res://scripts/simulation/simulation.gd")
 const Fixture = preload("res://tests/economy_fixture.gd")
 const Iso = preload("res://scripts/presentation/isometric.gd")
@@ -149,9 +151,9 @@ func _build_world() -> bool:
 func _marks() -> Dictionary:
 	var marks := {}
 	for purpose: String in ["valid", "refused", "move", "attack", "rally"]: marks[purpose] = MapMarks.new()
-	for cell: Vector2i in _cells(VALID_ORIGIN): marks.valid.add(MapMarks.outline(_cells_polygon(cell, Vector2i.ONE)), MapMarks.CELL_LINE)
+	for cell: Vector2i in _cells(VALID_ORIGIN): marks.valid.add(MapMarks.outline(_cells_polygon(cell, Vector2i.ONE)), CELL_LINE)
 	for cell: Vector2i in _cells(REFUSED_ORIGIN):
-		marks.refused.add(MapMarks.outline(_cells_polygon(cell, Vector2i.ONE)), MapMarks.CELL_LINE)
+		marks.refused.add(MapMarks.outline(_cells_polygon(cell, Vector2i.ONE)), CELL_LINE)
 		marks.refused.add(MapMarks.cell_cross(Vector2(cell)), MapMarks.CROSS_LINE)
 	var radius: float = MapMarks.order_ring_radius(MOVE_AGE_USEC)
 	marks.move.add(MapMarks.ellipse(Iso.world_to_plane(MOVE), Vector2(radius, radius / 2.0)), MapMarks.ORDER_RING_LINE)
