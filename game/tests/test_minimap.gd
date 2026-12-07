@@ -305,12 +305,15 @@ func test_attacked_marks_blink_white(runner) -> bool:
 	minimap.now_msec = func() -> int: return 1000 + Minimap.PING_HALF_BLINK
 	minimap.collect(_events([_shot(102, 15, 10)]), view, 1)
 	runner.check(minimap.ping_rects(1000 + Minimap.PING_HALF_BLINK).is_empty(), "MM27 a new hit keeps the shared blink: a unit under steady fire still blinks")
-	minimap.collect(_events([_shot(102, 11, 10)]), view, 1)
-	runner.check(not minimap.pinged.has(11) and minimap.pinged.size() == 1, "MM27 own fire never marks, got %s" % [minimap.pinged])
+	minimap.collect(_events([_shot(102, 11, 12)]), view, 1)
+	runner.check(not minimap.pinged.has(12) and minimap.pinged.size() == 1, "MM27 own fire never marks, got %s" % [minimap.pinged])
 	var building: Dictionary = _building(21, 1, "usa_command_center", Vector2i(25, 25))
 	minimap.collect(_events([{"type": "impact", "tick": 103, "attacker_id": 15, "point": [26.0, 26.0], "victims": [{"id": 21, "building": building}]}]), view, 1)
 	var footprint: Rect2 = minimap.marker_box(minimap.map_point(Minimap.row_centre(building)), minimap.footprint_size("usa_command_center", minimap.cell_pixels()))
 	runner.check(minimap.ping_rects(1000).has(footprint), "MM27 a building hit marks its whole footprint, got %s" % [minimap.ping_rects(1000)])
+	var boarded: Dictionary = _view([_unit(10, 1, Vector2(5, 5), 11, "usa_rifle_infantry"), _unit(11, 1, Vector2(6, 6), -1, "usa_light_vehicle")], view.buildings)
+	minimap.show_view(boarded, 1, false)
+	runner.check(minimap.ping_rects(1000) == [footprint], "MM27 a marked unit that boards stops blinking with its dot, got %s" % [minimap.ping_rects(1000)])
 	var last: int = minimap.pinged.values().max()
 	minimap.now_msec = func() -> int: return last + Minimap.FLASH_MSEC
 	minimap.flashes.clear()

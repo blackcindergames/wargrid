@@ -4,7 +4,7 @@ Package row: [packages](../../packages.md) P33 (WP1 and WP2). Owner answers: [vi
 
 ## What the player will notice
 
-The minimap uses its square slot in the one shape the owner picked in the `minimap-projection` round: B, the upright diamond, dressed (tips reach the slot edge, leftover corners in the off-map tone with a frame line) (user, 2026-12-06), and the launcher's map preview draws the same shape. Markers are smaller and tell what they are: shape still says whose (square own, disc ally, diamond enemy), size now says what (infantry smallest, vehicles larger, buildings as large as their footprint on the minimap, never smaller than a vehicle). No fat discs.
+The minimap uses its square slot in the one shape the owner picked in the `minimap-projection` round: B, the upright diamond, dressed (tips reach the slot edge, leftover corners in the off-map tone with a frame line) (user, 2026-12-06), and the launcher's map preview draws the same shape. Markers are smaller and tell what they are: shape still says whose (square own, disc ally, diamond enemy), size now says what (infantry smallest, vehicles larger, buildings as large as their footprint on the minimap, never smaller than a vehicle). No fat discs. Reversed by the p33-jobs round (user, 2026-12-07): set C dots on grey ground, buildings as dark plates, an enemy rim, attacked marks blink white; see the P33 row in the design answers.
 
 ## The observation that would refute it
 

@@ -672,7 +672,9 @@ func ping_rects(now: int) -> Array[Rect2]:
 	for id: int in pinged:
 		var found: Array = _find(id, {}, _view)
 		if found.is_empty(): continue
-		var unit: bool = _view.units.index_of(id) != -1
+		var index: int = _view.units.index_of(id)
+		if index != -1 and _view.units.container[index] != -1: continue
+		var unit: bool = index != -1
 		var width: float = MARKER_SETS[marker_set].get(mark_class(found[2]), unit_size(found[2])) if unit else footprint_size(found[2], cell_pixels())
 		rects.append(marker_box(map_point(found[1]), width))
 	return rects
