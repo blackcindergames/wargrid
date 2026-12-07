@@ -21,6 +21,7 @@ intro: >-
   winner; say why in the note.
 steps: [ownership, forces, buildings, concentrations, terrain, fog, attacks, style]
 earlier: [minimap-projection, p33-markers]
+closed: 2026-12-07
 controls:
   fit: true
   cvd: true

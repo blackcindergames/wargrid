@@ -15,8 +15,8 @@ const PAD: float = 8.0
 const GROUND := Color("2f352e")
 const CLIFF := Color("1f231e")
 const OFFLINE_FILL := Color("0c141a")
-# Lighter than the world's fog so the map's shape stays under it (HUD v5 mock-up, fogged ground #252a24).
-const FOG_BRIGHTNESS: float = 0.8
+# Seen against fogged grey ground dE 13.1, where 0.8 gave 7.3; still lighter than the world's 0.55 (p33-jobs, user, 2026-12-07).
+const FOG_BRIGHTNESS: float = 0.65
 # hud-v5-layout `ally`; the theme has no token for it yet.
 const ALLY_FLASH := Color("69ceaa")
 const OFFLINE: String = "RADAR OFFLINE"
@@ -80,16 +80,19 @@ var reason: String = ""
 var flashes: Array[Dictionary] = []
 var projection: int = MapProjection.DEFAULT
 var dressed: bool = MapProjection.DRESSED
-var marker_set: String = "A"
-var terrain: String = "today"
-var keyline: bool = false
+# The p33-jobs picks (user, 2026-12-07); the other sets, grounds and styles stay as lab looks.
+const DEFAULT_MARKERS: String = "C"
+const DEFAULT_TERRAIN: String = "grey"
+var marker_set: String = DEFAULT_MARKERS
+var terrain: String = DEFAULT_TERRAIN
+var keyline: bool = true
 # How a building is drawn: its outline; a dark plate (dark building, mid ground, bright unit, also in greyscale);
 # the plate under a dim outline, so it never passes for a cliff; or a mid-tone footprint as OpenRA and AoE4 draw.
 const BUILDING_STYLES: Array[String] = ["hollow", "plate", "framed", "solid"]
-var building_style: String = "hollow"
+var building_style: String = "plate"
 # P33 attack step (user, 2026-12-07): 0 A.D.'s pinged entities blink white on top (MiniMapTexture.cpp:668-705 @ 547ecb8fbc, blinkduration 1 s).
 const PING_HALF_BLINK: int = 500
-var ping_marks: bool = false
+var ping_marks: bool = true
 var pinged: Dictionary = {}
 var _cells: Array = []
 var _map_size := Vector2i.ZERO

@@ -35,9 +35,9 @@ var live: bool = true
 var variant_index: int = 0
 var map_index: int = 0
 # The P33 marker round's looks (user, 2026-12-07), over whichever projection Tab shows.
-var marker_index: int = 0
-var terrain_index: int = 0
-var keyline: bool = false
+var marker_index: int = Minimap.MARKER_SETS.keys().find(Minimap.DEFAULT_MARKERS)
+var terrain_index: int = Minimap.TERRAINS.keys().find(Minimap.DEFAULT_TERRAIN)
+var keyline: bool = true
 # Called with the settled simulation before the screen adopts it; a Vector2 it returns is the cell the camera centres on.
 var stage: Callable
 var _screen: MatchScreen

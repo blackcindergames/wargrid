@@ -27,8 +27,8 @@ const EXTRAS := {
 	"fog": ["C", "grey", false, "plate", true, false],
 	"ping": ["C", "grey", false, "plate", false, true],
 }
-# Seen against fogged grey ground dE 13.1 (today's 0.8: 7.3); fogged ground stays 9.7 from a seen cliff.
-const DARK_FOG: float = 0.65
+# The minimap fog before p33-jobs; the round's darker fog is now Minimap.FOG_BRIGHTNESS.
+const LIGHT_FOG: float = 0.8
 const LADDER: Array[int] = [1, 5, 15, 30, 100]
 const ARMY := {"rifle_infantry": 12, "rocket_infantry": 4, "light_vehicle": 4, "tank": 6, "heavy_tank": 4}
 # Clips at the desktop scale, 15 frames a second: `ticks` per frame, 2 real time, 4 twice as fast.
@@ -206,7 +206,7 @@ func _apply_look(look: Array) -> void:
 	var map: Minimap = _lab.minimap()
 	map.set_look(look[0], look[1], look[2])
 	map.building_style = look[3]
-	map.get_node("Fog").set_look(DARK_FOG if look[4] else Minimap.FOG_BRIGHTNESS, true)
+	map.get_node("Fog").set_look(Minimap.FOG_BRIGHTNESS if look[4] else LIGHT_FOG, true)
 	map.ping_marks = look[5]
 
 func _save_round(directory: String, base: String, scale_name: String) -> bool:

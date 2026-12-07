@@ -17,7 +17,7 @@ const PATH: String = "HUD/Hud/Minimap"
 const RIFLE: String = "usa_rifle_infantry"
 
 func cases() -> Array[Callable]:
-	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons, test_water_on_the_ground, test_family_colours_read_on_the_ground, test_ally_bot_offline_on_breakwater, test_fogged_ground_keeps_the_map, test_out_seat_follows_the_team, test_lost_release_ends_the_drag, test_dots_redraw_every_sixth_tick, test_overlay_redraws_every_frame, test_reset_redraws_the_next_view, test_lift_follows_the_map_water, test_projections, test_marker_sizes_by_class, test_dots_stay_batched, test_class_marker_sets, test_enemy_keyline, test_building_styles, test_attacked_marks_blink_white, test_minimap_terrains]
+	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons, test_water_on_the_ground, test_family_colours_read_on_the_ground, test_ally_bot_offline_on_breakwater, test_fogged_ground_keeps_the_map, test_out_seat_follows_the_team, test_lost_release_ends_the_drag, test_dots_redraw_every_sixth_tick, test_overlay_redraws_every_frame, test_reset_redraws_the_next_view, test_lift_follows_the_map_water, test_projections, test_marker_sizes_by_class, test_dots_stay_batched, test_class_marker_sets, test_enemy_keyline, test_building_styles, test_attacked_marks_blink_white, test_default_look, test_minimap_terrains]
 
 func _match(runner, size: Array = BaseScene.HUD_SIZES[0]) -> Array:
 	var overlays = OverlayTests.new()
@@ -149,6 +149,8 @@ static func _building(id: int, owner: int, kind: String, origin: Vector2i, extra
 func _standalone(runner) -> Minimap:
 	var minimap := Minimap.new()
 	runner.root.add_child(minimap)
+	# The build as played before p33-jobs, which these cases pin; the shipped look has its own fixture and MM28.
+	minimap.set_look("A", "today", false)
 	minimap.set_map(Vector2i(40, 40))
 	return minimap
 
@@ -218,6 +220,7 @@ func test_dots_stay_batched(runner) -> bool:
 func _class_fixture(runner, marker_set: String, keyline: bool = false) -> Minimap:
 	var minimap: Minimap = _standalone(runner)
 	minimap.set_look(marker_set, "today", keyline)
+	minimap.building_style = "hollow"
 	var units: Array = [_unit(10, 1, Vector2(5, 5), -1, "usa_rifle_infantry"), _unit(11, 1, Vector2(6, 6), -1, "usa_light_vehicle"), _unit(12, 1, Vector2(7, 7), -1, "usa_heavy_tank"), _unit(13, 1, Vector2(8, 8), -1, "usa_collector"), _unit(14, 3, Vector2(9, 9), -1, "china_tank"), _unit(15, 3, Vector2(10, 10), -1, "china_rifle_infantry")]
 	var buildings: Array = [_building(20, 1, "usa_defence", Vector2i(20, 20)), _building(21, 1, "usa_command_center", Vector2i(25, 25)), _building(22, 3, "usa_barracks", Vector2i(30, 10)), _building(23, 3, "usa_command_center", Vector2i(10, 30), {"ghost": true})]
 	var view: Dictionary = _view(units, buildings)
@@ -287,8 +290,9 @@ func test_attacked_marks_blink_white(runner) -> bool:
 	minimap.now_msec = func() -> int: return 1000
 	minimap.show_camera(Rect2(Vector2(0, 0), Vector2(1, 1)))
 	var view: Dictionary = minimap._view
+	minimap.ping_marks = false
 	minimap.collect(_events([_shot(100, 15, 10)]), view, 1)
-	runner.check(minimap.flashes.size() == 1 and minimap.ping_rects(1000).is_empty(), "MM27 off by default: the ring only, no white marks")
+	runner.check(minimap.flashes.size() == 1 and minimap.ping_rects(1000).is_empty(), "MM27 with the marks off: the ring only, no white marks")
 	minimap.ping_marks = true
 	minimap.collect(_events([_shot(101, 15, 10)]), view, 1)
 	var unit: Rect2 = minimap._box(minimap.map_point(Vector2(5, 5)), Minimap.MARKER_SETS.C.infantry)
@@ -313,6 +317,14 @@ func test_attacked_marks_blink_white(runner) -> bool:
 	minimap.pinged[10] = last
 	minimap.reset()
 	runner.check(minimap.pinged.is_empty(), "MM27 a reset clears the marks")
+	minimap.free()
+	return true
+
+func test_default_look(runner) -> bool:
+	var minimap := Minimap.new()
+	var look: Array = [minimap.marker_set, minimap.terrain, minimap.building_style, minimap.keyline, minimap.ping_marks]
+	runner.check(look == ["C", "grey", "plate", true, true], "MM28 the minimap ships the p33-jobs picks: dots on grey, plate buildings, enemy rim, white attacked marks, got %s" % [look])
+	runner.check(is_equal_approx(minimap.get_node("Fog").brightness, 0.65), "MM28 the minimap's fog darkens to 65 %%, got %s" % minimap.get_node("Fog").brightness)
 	minimap.free()
 	return true
 
@@ -647,8 +659,12 @@ func test_ally_bot_offline_on_breakwater(runner) -> bool:
 		if view.units.owner[i] == 2 and view.units.container[i] == -1: ally.append(view.units.id[i])
 	var drawn: Array = Array(minimap.drawn_ids)
 	runner.check(not ally.is_empty() and Minimap.side(2, main.local_player, Minimap.teams_of(view)) == Minimap.ALLY, "MM16 fixture: the ally bot's base is in your view and on your side")
-	runner.check(drawn.slice(0, ally.size()) == ally, "MM16 the ally bot's objects are drawn first, as discs under yours, got %s against %s" % [drawn.slice(0, ally.size()), ally])
-	runner.check(minimap.owner_colour(2) == Minimap.legible(Palette.ALLY_HUES[0][0], true) and minimap.owner_colour(3) == Minimap.legible(Palette.ENEMY_HUES[0][0], true), "MM16 the ally bot is its cool family hue and the enemy its warm one")
+	var built: Array = ally.filter(func(id: int) -> bool: return view.units.index_of(id) == -1)
+	var walking: Array = ally.slice(built.size())
+	var buildings: int = view.buildings.size()
+	runner.check(view.buildings.all(func(row: Dictionary) -> bool: return not row.has("ghost")) and drawn.slice(0, built.size()) == built and drawn.slice(buildings, buildings + walking.size()) == walking, "MM16 the ally bot's buildings are drawn first, and its units first above every building, got %s against %s" % [drawn, ally])
+	var look: Dictionary = Minimap.TERRAINS[minimap.terrain]
+	runner.check(minimap.owner_colour(2) == Minimap.legible(Palette.ALLY_HUES[0][0], true, look) and minimap.owner_colour(3) == Minimap.legible(Palette.ENEMY_HUES[0][0], true, look), "MM16 the ally bot is its cool family hue and the enemy its warm one")
 	var rows: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/breakwater.json")).cells
 	var ground: Image = minimap.ground_texture().get_image()
 	var wet: int = 0
@@ -657,7 +673,7 @@ func test_ally_bot_offline_on_breakwater(runner) -> bool:
 		for x in rows[y].length():
 			if rows[y][x] != "~": continue
 			wet += 1
-			if not _same(ground.get_pixel(x, y), Palette.WATER) and wrong.size() < 5: wrong.append(Vector2i(x, y))
+			if not _same(ground.get_pixel(x, y), look.water) and wrong.size() < 5: wrong.append(Vector2i(x, y))
 	runner.check(wet > 0 and wrong.is_empty(), "MM16 every one of Breakwater's %d water cells is water on the minimap, wrong at %s" % [wet, wrong])
 	main.free()
 	allies._restore(before)
@@ -668,8 +684,6 @@ func test_fogged_ground_keeps_the_map(runner) -> bool:
 	var fog = minimap.get_node("Fog")
 	runner.check(is_equal_approx(fog.brightness, Minimap.FOG_BRIGHTNESS), "MM17 the minimap fog uses its own brightness, got %.2f" % fog.brightness)
 	var fogged: Color = Minimap.fogged_ground()
-	var mockup := Color("252a24")
-	runner.check(absi(fogged.r8 - mockup.r8) <= 2 and absi(fogged.g8 - mockup.g8) <= 2 and absi(fogged.b8 - mockup.b8) <= 2, "MM17 fogged ground near the HUD v5 mock-up's #252a24, got #%s" % fogged.to_html(false))
 	runner.check(Minimap.contrast(Minimap.GROUND, fogged) >= 1.1, "MM17 seen and fogged ground stay apart, got %.2f" % Minimap.contrast(Minimap.GROUND, fogged))
 	# Fog only darkens, so a dot lighter than every background it sits on reads at least as well fogged as seen.
 	for water: bool in [false, true]:
