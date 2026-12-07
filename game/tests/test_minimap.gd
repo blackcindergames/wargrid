@@ -208,6 +208,8 @@ func test_marker_sizes_by_class(runner) -> bool:
 # Headless draw calls read 0, so batching is checked on the source: discs share one texture, no per-marker polygons or circles.
 func test_dots_stay_batched(runner) -> bool:
 	var source: String = FileAccess.get_file_as_string("res://scripts/presentation/minimap.gd")
+	# Exports ship compiled scripts without source; the editor suites still run this check.
+	if source.is_empty() and OS.has_feature("template"): return true
 	var start: int = source.find("func _draw_dots")
 	var dots: String = source.substr(start, source.find("func _draw_overlay") - start)
 	runner.check(start != -1 and not dots.is_empty(), "MM21 fixture: the dots code is found")
@@ -295,7 +297,7 @@ func test_attacked_marks_blink_white(runner) -> bool:
 	runner.check(minimap.flashes.size() == 1 and minimap.ping_rects(1000).is_empty(), "MM27 with the marks off: the ring only, no white marks")
 	minimap.ping_marks = true
 	minimap.collect(_events([_shot(101, 15, 10)]), view, 1)
-	var unit: Rect2 = minimap._box(minimap.map_point(Vector2(5, 5)), Minimap.MARKER_SETS.C.infantry)
+	var unit: Rect2 = minimap.marker_box(minimap.map_point(Vector2(5, 5)), Minimap.MARKER_SETS.C.infantry)
 	runner.check(minimap.flashes.size() == 1 and minimap.ping_rects(1000) == [unit], "MM27 a hit the ring's bucket holds back still marks the Rifleman white, got %s" % [minimap.ping_rects(1000)])
 	minimap.collect(_events([_shot(102, 10, 15)]), view, 1)
 	runner.check(minimap.ping_rects(1000).size() == 1, "MM27 an enemy hit never marks")
@@ -307,7 +309,7 @@ func test_attacked_marks_blink_white(runner) -> bool:
 	runner.check(not minimap.pinged.has(11) and minimap.pinged.size() == 1, "MM27 own fire never marks, got %s" % [minimap.pinged])
 	var building: Dictionary = _building(21, 1, "usa_command_center", Vector2i(25, 25))
 	minimap.collect(_events([{"type": "impact", "tick": 103, "attacker_id": 15, "point": [26.0, 26.0], "victims": [{"id": 21, "building": building}]}]), view, 1)
-	var footprint: Rect2 = minimap._box(minimap.map_point(Minimap._centre(building)), minimap.footprint_size("usa_command_center", minimap.cell_pixels()))
+	var footprint: Rect2 = minimap.marker_box(minimap.map_point(Minimap.row_centre(building)), minimap.footprint_size("usa_command_center", minimap.cell_pixels()))
 	runner.check(minimap.ping_rects(1000).has(footprint), "MM27 a building hit marks its whole footprint, got %s" % [minimap.ping_rects(1000)])
 	var last: int = minimap.pinged.values().max()
 	minimap.now_msec = func() -> int: return last + Minimap.FLASH_MSEC

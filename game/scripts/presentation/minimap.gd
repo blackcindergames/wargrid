@@ -410,15 +410,15 @@ func _locate(id: int, building: Dictionary, view: Dictionary) -> Array:
 
 # [owner, position, kind, tier] of a unit or building in the view, empty when the view does not hold it.
 static func _find(id: int, building: Dictionary, view: Dictionary) -> Array:
-	if not building.is_empty(): return [building.owner, _centre(building), building.kind, 0]
+	if not building.is_empty(): return [building.owner, row_centre(building), building.kind, 0]
 	var units: RefCounted = view.units
 	var i: int = units.index_of(id)
 	if i != -1: return [units.owner[i], Vector2(units.x[i], units.y[i]), units.kinds[units.kind[i]], units.tier[i]]
 	for row: Dictionary in view.buildings:
-		if row.id == id: return [row.owner, _centre(row), row.kind, 0]
+		if row.id == id: return [row.owner, row_centre(row), row.kind, 0]
 	return []
 
-static func _centre(row: Dictionary) -> Vector2:
+static func row_centre(row: Dictionary) -> Vector2:
 	return Vector2(row.origin[0], row.origin[1]) + Vector2(Registry.kind(row.kind).get("footprint", Vector2i.ONE)) / 2.0
 
 func _process(_delta: float) -> void:
@@ -491,7 +491,7 @@ func _draw_dots() -> void:
 	for who: int in [ALLY, OWN, ENEMY]:
 		for row: Dictionary in sides[who]:
 			drawn_ids.append(row.id)
-			_mark(who, map_point(_centre(row)), owner_colour(row.owner), building_size(row.kind, cell))
+			_mark(who, map_point(row_centre(row)), owner_colour(row.owner), building_size(row.kind, cell))
 		for i: int in by_side[who]:
 			drawn_ids.append(units.id[i])
 			_mark(who, map_point(Vector2(units.x[i], units.y[i])), owner_colour(units.owner[i]), unit_sizes[units.kind[i]])
@@ -508,7 +508,7 @@ func _draw_classes() -> void:
 			sides[side(row.owner, _seat, teams)].append(row)
 			continue
 		drawn_ids.append(row.id)
-		_hollow(map_point(_centre(row)), footprint_size(row.kind, cell), owner_colour(row.owner).lerp(TERRAINS[terrain].ground, 0.4))
+		_hollow(map_point(row_centre(row)), footprint_size(row.kind, cell), owner_colour(row.owner).lerp(TERRAINS[terrain].ground, 0.4))
 	var units: RefCounted = _view.units
 	var classes := PackedStringArray()
 	for kind: String in units.kinds: classes.append(mark_class(kind))
@@ -528,11 +528,11 @@ func _draw_buildings(rows: Array, cell: float, keyline_pass: bool) -> void:
 	for row: Dictionary in rows:
 		var width: float = footprint_size(row.kind, cell)
 		if keyline_pass:
-			_hollow(map_point(_centre(row)), width + 2.0, Palette.CANVAS)
+			_hollow(map_point(row_centre(row)), width + 2.0, Palette.CANVAS)
 			continue
 		drawn_ids.append(row.id)
 		var colour: Color = owner_colour(row.owner)
-		var at: Vector2 = map_point(_centre(row))
+		var at: Vector2 = map_point(row_centre(row))
 		match building_style:
 			"plate", "framed": _square(at, width, colour.lerp(Palette.CANVAS, 0.7))
 			"solid": _square(at, width, colour.lerp(TERRAINS[terrain].ground, 0.4))
@@ -571,7 +571,7 @@ static func _source_centre(source: Dictionary) -> Vector2:
 func _remembered(row: Dictionary, cell: float) -> void:
 	drawn_ids.append(row.id)
 	var width: float = building_size(row.kind, cell) * DIAMOND_WIDTH
-	var at: Vector2 = keep_inside(map_point(_centre(row)), width / 2.0)
+	var at: Vector2 = keep_inside(map_point(row_centre(row)), width / 2.0)
 	var colours: Array[Color] = remembered_colours(owner_colour(row.owner))
 	_diamond(at, width, colours[0])
 	_diamond(at, width - 4.0, colours[1])
@@ -598,7 +598,7 @@ func _mark(who: int, at: Vector2, colour: Color, size_px: float) -> void:
 		_: _diamond(at, size_px * DIAMOND_WIDTH, colour)
 
 # The square a mark of `side_px` centred on `point` covers, kept inside the slot.
-func _box(point: Vector2, side_px: float) -> Rect2:
+func marker_box(point: Vector2, side_px: float) -> Rect2:
 	var at: Vector2 = keep_inside(point, side_px / 2.0) - Vector2.ONE * side_px / 2.0
 	return Rect2(at, Vector2.ONE * side_px)
 
@@ -609,20 +609,20 @@ func _record(shape: int, box: Rect2, colour: Color) -> void:
 	drawn_colours.append(colour)
 
 func _square(point: Vector2, side_px: float, colour: Color) -> void:
-	var box: Rect2 = _box(point, side_px)
+	var box: Rect2 = marker_box(point, side_px)
 	_record(SQUARE, box, colour)
 	_dots.draw_rect(box, colour)
 
 # Four one-pixel sides, plain rects like the squares so they share a batch.
 func _hollow(point: Vector2, side_px: float, colour: Color) -> void:
-	var box: Rect2 = _box(point, side_px)
+	var box: Rect2 = marker_box(point, side_px)
 	_record(HOLLOW, box, colour)
 	var at: Vector2 = box.position
 	for edge: Rect2 in [Rect2(at, Vector2(side_px, 1)), Rect2(at.x, at.y + side_px - 1, side_px, 1), Rect2(at.x, at.y + 1, 1, side_px - 2), Rect2(at.x + side_px - 1, at.y + 1, 1, side_px - 2)]:
 		_dots.draw_rect(edge, colour)
 
 func _diamond(point: Vector2, width: float, colour: Color) -> void:
-	var box: Rect2 = _box(point, width)
+	var box: Rect2 = marker_box(point, width)
 	_record(DIAMOND, box, colour)
 	var half: float = width / 2.0
 	var at: Vector2 = box.get_center()
@@ -630,7 +630,7 @@ func _diamond(point: Vector2, width: float, colour: Color) -> void:
 
 # A textured rect, so every disc joins one batch, where a circle polygon would cost a draw call each.
 func _disc_at(point: Vector2, radius: float, colour: Color) -> void:
-	var box: Rect2 = _box(point, radius * 2.0)
+	var box: Rect2 = marker_box(point, radius * 2.0)
 	_record(DISC, box, colour)
 	_dots.draw_texture_rect(disc_texture(), box, false, colour)
 
@@ -674,7 +674,7 @@ func ping_rects(now: int) -> Array[Rect2]:
 		if found.is_empty(): continue
 		var unit: bool = _view.units.index_of(id) != -1
 		var width: float = MARKER_SETS[marker_set].get(mark_class(found[2]), unit_size(found[2])) if unit else footprint_size(found[2], cell_pixels())
-		rects.append(_box(map_point(found[1]), width))
+		rects.append(marker_box(map_point(found[1]), width))
 	return rects
 
 func _draw_turned_camera(area: Rect2) -> void:
