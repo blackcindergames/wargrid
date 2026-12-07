@@ -3314,3 +3314,30 @@ date,commit,label,machine,metric,scenario,run,p95_ms,p99_ms,mean_ms,method,load,
 2026-12-06,01ee7578,day 2026-12-05 merge,dev,plumbing,team_match_fog:profile,1,,,0.6782,P1,1.27,log sha256:7bfd388c7beb
 2026-12-06,01ee7578,day 2026-12-05 merge,dev,team_tick,team_match:profile,1,2.895,,1.226,P1,1.27,log sha256:7bfd388c7beb
 2026-12-06,01ee7578,day 2026-12-05 merge,dev,step,team_match:profile,1,2.346,,1.1052,P1,1.27,log sha256:7bfd388c7beb
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,movement_tick,open,1,0.851,1.016,,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,movement_tick,dense,1,0.834,2.008,,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,combat_tick,open,1,1.88,2.308,,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,combat_tick,dense,1,1.851,2.32,,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,combat_tick,contact,1,1.339,1.996,,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,combat_tick,skirmish3v3,1,1.464,1.647,,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,combat_tick,transports,1,1.344,1.508,,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,combat_tick,defences,1,0.908,1.207,,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,combat_tick,docks,1,0.632,0.656,,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,combat_tick,hordes300,1,3.199,3.836,,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,combat_tick,ramp,1,0.652,0.924,,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,combat_tick,frc,1,0.723,1.135,,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,lockstep_overhead,contact,1,0.017,0.087,,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,plumbing,movement_open:profile,1,,,1.4867,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,plumbing,movement_dense:profile,1,,,1.4657,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,plumbing,combat_contact:profile,1,,,0.3944,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,plumbing,combat_skirmish3v3:profile,1,,,0.5747,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,plumbing,combat_open:profile,1,,,0.593,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,plumbing,skirmish_match:profile,1,,,0.2539,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,plumbing,large_196:profile,1,,,1.8871,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,plumbing,combat_dense:profile,1,,,0.572,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,plumbing,combat_hordes300:profile,1,,,2.1018,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,plumbing,team_match:profile,1,,,0.9219,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,plumbing,team_match_pump:profile,1,,,0.9207,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,plumbing,team_match_fog:profile,1,,,0.6778,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,team_tick,team_match:profile,1,2.888,,1.2232,P1,1.16,log sha256:c4eb220b7a5b
+2026-12-07,298c52db,P31 Slimmer selection marks,dev,step,team_match:profile,1,2.341,,1.1022,P1,1.16,log sha256:c4eb220b7a5b

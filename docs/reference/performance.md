@@ -7,41 +7,41 @@ Current numbers and rules on one page. Old measurements and the dated History ro
 
 | Area | Status | Budget used | vs last run | As of |
 | --- | --- | --- | --- | --- |
-| **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 231% | ➖ same | 2026-12-06 |
+| **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 231% | ➖ same | 2026-12-07 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 195% | 🔺 5% worse | 2026-12-06 |
-| **Combat, huge battles** | 🔴 Over | ██████████▶ 176% | ➖ same | 2026-12-06 |
-| **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 161% | ➖ same | 2026-12-06 |
-| **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 159% | ➖ same | 2026-12-06 |
-| **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 129% | ➖ same | 2026-12-06 |
+| **Combat, huge battles** | 🔴 Over | ██████████▶ 176% | ➖ same | 2026-12-07 |
+| **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 163% | 🔺 2% worse | 2026-12-07 |
+| **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 159% | ➖ same | 2026-12-07 |
+| **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 129% | ➖ same | 2026-12-07 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 110% | 🔺 6% worse | 2026-12-06 |
-| **3v3 match, background upkeep (real 3v3)** | 🔴 Over | ██████████▶ 101% | ➖ same | 2026-12-06 |
+| **3v3 match, background upkeep (real 3v3)** | 🔴 Over | ██████████▶ 101% | ➖ same | 2026-12-07 |
 | Drawing the screen, big map (Ashfall) | 🟡 Close | █████████░ 91% | 🔺 4% worse | 2026-12-02 |
 | Drawing the screen | 🟡 Close | ████████░░ 89% | 🔻 2% better | 2026-12-02 |
-| Combat, normal fights | 🟢 OK | ████████░░ 80% | ➖ same | 2026-12-06 |
-| Unit movement, slowest moments | 🟢 OK | █████░░░░░ 55% | ➖ same | 2026-12-06 |
-| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 52% | 🔻 3% better | 2026-12-06 |
-| Unit movement | 🟢 OK | ████░░░░░░ 47% | 🔻 5% better | 2026-12-06 |
-| Online play overhead | 🟢 OK | █░░░░░░░░░ 14% | 🔺 4% worse | 2026-12-06 |
+| Combat, normal fights | 🟢 OK | ████████░░ 80% | ➖ same | 2026-12-07 |
+| Unit movement, slowest moments | 🟢 OK | █████░░░░░ 55% | 🔻 1% better | 2026-12-07 |
+| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 54% | 🔺 4% worse | 2026-12-07 |
+| Unit movement | 🟢 OK | ████░░░░░░ 46% | 🔻 3% better | 2026-12-07 |
+| Online play overhead | 🟢 OK | █░░░░░░░░░ 14% | 🔻 1% better | 2026-12-07 |
 
 Percent of the limit for a low-end device, estimated from this Mac, except the Steam Deck rows, which are measured on the Deck (see the ledger for how). 🔺 = used more of the limit than last run. Small changes can be run-to-run noise. As of = when that area was last measured; areas drawn from rendered runs update only at milestone gates.
 
 Details:
 
-- movement p95: 47% of budget (day 2026-12-05 merge, 2026-12-06), 5% faster than day-2026-12-05 stage F (worst vs worst); run-to-run spread up to 50%
-- movement p99: 55% of budget (day 2026-12-05 merge, 2026-12-06), unchanged vs day-2026-12-05 stage F (worst vs worst); run-to-run spread up to 50%
-- combat gated p95: 80% of budget (day 2026-12-05 merge, 2026-12-06), unchanged vs day-2026-12-05 stage F (worst vs worst); run-to-run spread up to 58%
-- combat gated p99: 52% of budget (day 2026-12-05 merge, 2026-12-06), 3% faster than day-2026-12-05 stage F (worst vs worst); run-to-run spread up to 58%
-- combat stress p95: 176% of budget, exceeded (day 2026-12-05 merge, 2026-12-06), unchanged vs day-2026-12-05 stage F (worst vs worst); run-to-run spread up to 41%
-- plumbing, movement layouts: 161% of budget, exceeded (day 2026-12-05 merge, 2026-12-06), unchanged vs day-2026-12-05 stage F (worst vs worst); run-to-run spread not measured
-- plumbing, horde: 231% of budget, exceeded (day 2026-12-05 merge, 2026-12-06), unchanged vs day-2026-12-05 stage F (worst vs worst); run-to-run spread not measured
+- movement p95: 46% of budget (P31 Slimmer selection marks, 2026-12-07), 3% faster than day 2026-12-05 merge (worst vs worst); run-to-run spread up to 50%
+- movement p99: 55% of budget (P31 Slimmer selection marks, 2026-12-07), 1% faster than day 2026-12-05 merge (worst vs worst); run-to-run spread up to 50%
+- combat gated p95: 80% of budget (P31 Slimmer selection marks, 2026-12-07), unchanged vs day 2026-12-05 merge (worst vs worst); run-to-run spread up to 58%
+- combat gated p99: 54% of budget (P31 Slimmer selection marks, 2026-12-07), 4% slower than day 2026-12-05 merge (worst vs worst); run-to-run spread up to 58%
+- combat stress p95: 176% of budget, exceeded (P31 Slimmer selection marks, 2026-12-07), unchanged vs day 2026-12-05 merge (worst vs worst); run-to-run spread up to 41%
+- plumbing, movement layouts: 163% of budget, exceeded (P31 Slimmer selection marks, 2026-12-07), 2% slower than day 2026-12-05 merge (worst vs worst); run-to-run spread not measured
+- plumbing, horde: 231% of budget, exceeded (P31 Slimmer selection marks, 2026-12-07), unchanged vs day 2026-12-05 merge (worst vs worst); run-to-run spread not measured
 - rendered tick-frame p95: 89% of budget (worker-go-blockers merge rendered, 2026-12-02), 2% faster than SB6 merge (worst vs worst); run-to-run spread not measured
 - Ashfall tick-frame p95: 91% of budget (worker-go-blockers merge rendered, 2026-12-02), 4% slower than SB6 merge (worst vs worst); run-to-run spread not measured
-- lockstep p99: 14% of budget (day 2026-12-05 merge, 2026-12-06), 4% slower than day-2026-12-05 stage F (worst vs worst); run-to-run spread not measured
+- lockstep p99: 14% of budget (P31 Slimmer selection marks, 2026-12-07), 1% faster than day 2026-12-05 merge (worst vs worst); run-to-run spread not measured
 - deck frame p95: 195% of budget, exceeded (Deck frame goal day-2026-12-05, 2026-12-06), 5% slower than Deck frame goal P25 (worst vs worst); run-to-run spread not measured
 - deck frame p99: 110% of budget, exceeded (Deck frame goal day-2026-12-05, 2026-12-06), 6% slower than Deck frame goal P25 (worst vs worst); run-to-run spread not measured
-- 3v3 upkeep: 101% of budget, exceeded (day 2026-12-05 merge, 2026-12-06), unchanged vs day-2026-12-05 stage F (worst vs worst); run-to-run spread not measured
-- 3v3 sim p95: 129% of budget, exceeded (day 2026-12-05 merge, 2026-12-06), unchanged vs day-2026-12-05 stage F (worst vs worst); run-to-run spread not measured
-- 3v3 bots + sim p95: 159% of budget, exceeded (day 2026-12-05 merge, 2026-12-06), unchanged vs day-2026-12-05 stage F (worst vs worst); run-to-run spread not measured
+- 3v3 upkeep: 101% of budget, exceeded (P31 Slimmer selection marks, 2026-12-07), unchanged vs day 2026-12-05 merge (worst vs worst); run-to-run spread not measured
+- 3v3 sim p95: 129% of budget, exceeded (P31 Slimmer selection marks, 2026-12-07), unchanged vs day 2026-12-05 merge (worst vs worst); run-to-run spread not measured
+- 3v3 bots + sim p95: 159% of budget, exceeded (P31 Slimmer selection marks, 2026-12-07), unchanged vs day 2026-12-05 merge (worst vs worst); run-to-run spread not measured
 <!-- perf-charts:end -->
 
 ## Target device (measured 2026-11-06)
