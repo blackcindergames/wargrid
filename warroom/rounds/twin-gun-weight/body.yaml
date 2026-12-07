@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Which body makes the Twin-Gun read as heavy armour?
+look: Find the Twin-Gun in each group at zoom 1, then at 0.63. Does it read as the heavy at a glance?
+why: >-
+  Measured in the groups, B adds about 4 % to the Twin-Gun's drawn area and C about 5 % (zoom 1: 1386 to
+  1440 and 1462 px; zoom 0.63: 545 to 570 and 577); C stands 1 to 2 px taller. Judge on the groups, not
+  the zoom 2 rows. Tanks share one height (user, 2026-11-14), so C is a further exception.
+neutral: None of these
+folds:
+- label: All three together (not a pick)
+  text: More mass, the lighter lit side and the hull shadow at once, so you can judge a mix. Pick per step.
+  pics:
+  - label: 'All three: more mass, lighter sides, hull shadow'
+    render: {state: weight-all}
+ref:
+  label: 'Today in the game: Twin-Gun, Rotary Gun Tank, Battle Tank, zoom 1, sand'
+  img: docs/images/twin-gun-weight/today-sand-z1.webp
+options:
+  A:
+    name: Today
+    notes: Today's stepped citadel, 3.35 tall.
+    render: {state: weight-today}
+  B:
+    name: More mass, same height
+    notes: Taller hull side, wider turret, thicker barrels; still 3.35 tall, same footprint.
+    render: {state: weight-mass}
+  C:
+    name: Taller
+    notes: Today's body stretched to 4.3 tall.
+    render: {state: weight-tall}

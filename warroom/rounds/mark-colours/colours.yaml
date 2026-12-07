@@ -1,0 +1,77 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Which colours for the placement, move, attack and rally marks?
+look: Press F for true 100 %. Free spot top left, blocked spot left, move ring right, reticle on red, rally flag centre.
+why: >-
+  About 3:1 is the usual bar for a line to stand out; the numbers panel prints each colour against sand,
+  the grey ground and the unit colour beside it (WCAG contrast, recomputed for this round). Against
+  colour: by the offline team-colour rule (user, 2026-12-05) warm reads enemy and cool reads ally, so a
+  coral blocked spot or reticle can read as enemy and a turquoise move ring as ally; and the art
+  direction (§7, Marks) keeps amber for "act here". For colour: free or blocked reads at a glance,
+  without parsing the crosses. The fill has no dark edge; its cell lines carry one.
+neutral: None of these
+pairs:
+- [white, '#ffffff', sand, '#a88e5c']
+- [white, '#ffffff', grey ground, '#7b7566']
+- [turquoise, '#65dfc4', sand, '#a88e5c']
+- [turquoise, '#65dfc4', grey ground, '#7b7566']
+- [coral, '#ed776b', sand, '#a88e5c']
+- [coral, '#ed776b', grey ground, '#7b7566']
+- [amber, '#f3c677', sand, '#a88e5c']
+- [amber, '#f3c677', grey ground, '#7b7566']
+- [coral, '#ed776b', red player, '#d6120c', vs]
+- [turquoise, '#65dfc4', ally green, '#4ad49b', vs]
+- [amber, '#f3c677', orange player, '#ec8600', vs]
+options:
+  A:
+    name: White everywhere (today)
+    img: docs/images/mark-colours/white-sand-z1.webp
+    notes: Every mark white on its dark edge; the crosses alone tell a blocked spot.
+    sees: Sand, zoom 1. The marks as the game draws them today.
+    extra:
+    - label: Sand, farthest (start of a match)
+      img: docs/images/mark-colours/white-sand-z063.webp
+    - label: Sand, zoom 2
+      img: docs/images/mark-colours/white-sand-z2.webp
+    - label: Grey ground, farthest (start of a match)
+      img: docs/images/mark-colours/white-dark-z063.webp
+    - label: Grey ground, zoom 1
+      img: docs/images/mark-colours/white-dark-z1.webp
+    - label: Grey ground, zoom 2
+      img: docs/images/mark-colours/white-dark-z2.webp
+  B:
+    name: Colour only in the placement fill
+    img: docs/images/mark-colours/fill-sand-z1.webp
+    notes: Building spots tinted turquoise or coral under white lines; move, attack, rally white.
+    sees: >-
+      Sand, zoom 1. The tint exists only in this lab picture. The game draws no building ghost while placing yet (a 55 % ghost is planned); one would cover much of this tint.
+    extra:
+    - label: Sand, farthest (start of a match)
+      img: docs/images/mark-colours/fill-sand-z063.webp
+    - label: Sand, zoom 2
+      img: docs/images/mark-colours/fill-sand-z2.webp
+    - label: Grey ground, farthest (start of a match)
+      img: docs/images/mark-colours/fill-dark-z063.webp
+    - label: Grey ground, zoom 1
+      img: docs/images/mark-colours/fill-dark-z1.webp
+    - label: Grey ground, zoom 2
+      img: docs/images/mark-colours/fill-dark-z2.webp
+  C:
+    name: Workshop colours
+    img: docs/images/mark-colours/workshop-sand-z1.webp
+    notes: Lines coloured too, turquoise free spot and move, coral blocked and attack, amber rally.
+    sees: >-
+      Sand, zoom 1. B's fill, with coloured lines, crosses, reticle and the
+      whole rally flag (B keeps them white). The game draws no building ghost while placing yet (a 55 % ghost is planned); one would cover much of this tint.
+    changes: The art direction's white-marks rule and its screenshot check would be rewritten.
+    extra:
+    - label: Sand, farthest (start of a match)
+      img: docs/images/mark-colours/workshop-sand-z063.webp
+    - label: Sand, zoom 2
+      img: docs/images/mark-colours/workshop-sand-z2.webp
+    - label: Grey ground, farthest (start of a match)
+      img: docs/images/mark-colours/workshop-dark-z063.webp
+    - label: Grey ground, zoom 1
+      img: docs/images/mark-colours/workshop-dark-z1.webp
+    - label: Grey ground, zoom 2
+      img: docs/images/mark-colours/workshop-dark-z2.webp
