@@ -166,7 +166,7 @@ func test_hover_is_the_selection_at_45_percent(runner) -> bool:
 	var colors: Array = passes.map(func(line: Array) -> Color: return line[1])
 	var widths: Array = passes.map(func(line: Array) -> float: return line[2])
 	var faint_under := Color(MapMarks.UNDER, MapMarks.UNDER.a * 0.45)
-	runner.check(colors == [MapMarks.UNDER, faint_under, MapMarks.UNDER, Color.WHITE, Color(1, 1, 1, 0.45), Color.WHITE], "MM3 white and under-stroke both at 45 %%, every under-stroke before any white, got %s" % [colors])
+	runner.check(colors == [MapMarks.UNDER, faint_under, MapMarks.UNDER, Color.WHITE, Color(1, 1, 1, 0.6), Color.WHITE], "MM3 faint white at 60 %% and under-stroke at 45 %% of its own, every under-stroke before any white, got %s" % [colors])
 	runner.check(widths == [MapMarks.UNIT_LINE + MapMarks.UNDER_EXTRA, MapMarks.UNIT_LINE + MapMarks.UNDER_EXTRA, MapMarks.FLAG_EDGE, 0.0, MapMarks.UNIT_LINE, MapMarks.UNIT_LINE], "MM3 the faint marks keep the selection's widths, got %s" % [widths])
 	for zoom: float in [0.5, 1.0, 2.0]:
 		var scaled: Array = marks.passes(zoom).map(func(line: Array) -> float: return line[2] * zoom)

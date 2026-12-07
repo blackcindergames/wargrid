@@ -2044,6 +2044,10 @@ War Room picks from the evening of 2026-12-06, read back at the 2026-12-07 kicko
 - **Mark colours (`mark-colours`):** B with C's placement: building spots are coloured, a turquoise free spot and a coral blocked one in the fill, lines and crosses ("B, what with the placement looking like in C) (not white)"); move, attack and rally marks stay white on their dark edge (user, 2026-12-06). Placement thereby leaves the art direction's white-marks rule; the colours fold into P32 before its match (user, 2026-12-07), so P36 keeps only what P32 does not take.
 - **Twin-Gun weight (`twin-gun-weight`):** body C, taller (today's body stretched to 4.3); shadow B, a flat 2:1 shadow as far as each vehicle's hull reaches (riflemen keep 12 x 12 px); sides B, a lighter lit side (mid slate) on owned units and buildings (user, 2026-12-06). The owner asks for a director, player-experience and accessibility check of the shadow and lit-side picks before P37 builds them.
 
+## P31 selection brackets round (user, 2026-12-07)
+
+Advisory round `selection-brackets`, answered after the P31 merge: keep the corner brackets (A) and the under-stroke width as built (A), and the brackets hold at every window size (yes). Faint hover and drag-box preview: B, the faint white at 60 % so it reads white on sand, its under-stroke still at 45 % of the full one (`MapMarks.FAINT_WHITE`; user, 2026-12-07).
+
 ## Night reviews at kickoff (user, 2026-12-07)
 
 - **Dry Wells balance input:** the wp5 night's bot lab had China win 37 of 40 against USA on Dry Wells in the Twin-Gun era (unverified, private `wp5-night/p30-botlab.md`); it is input for P37 and the P15 heavy tank numbers, after P30's varied matches confirm it (user, 2026-12-07).
