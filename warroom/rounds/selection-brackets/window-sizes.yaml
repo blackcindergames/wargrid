@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../step.schema.json
 kind: pictures
 question: Do the brackets hold at your other window sizes?
-look: The built brackets at 1920 x 1080. The extras add hover and the drag box there, then all three at 1280 x 720 and 2560 x 1080.
+look: The built brackets at 1920 x 1080. Extras add hover and the drag box there, then all at 1280 x 720 and 2560 x 1080.
 why: >-
   The game scales its 1280 x 720 canvas to the window: 1280 x 720 draws at 1x, 1920 x 1080 draws
   everything 1.5x, 2560 x 1080 is 1.5x with more map at the sides. Steps 1 to 3 showed 1280 x 800 and its
