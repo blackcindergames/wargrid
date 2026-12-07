@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../step.schema.json
 kind: pictures
-question: Keep the faint hover and drag-preview brackets as built, or make them read clearer on sand?
-look: A drag box over a group on sand, its units in faint brackets. The extras add a rifle (top left) and a tank selected with a second tank hovered (below the green bar) on sand, then the same hover on dark ground.
+question: Make the faint hover and drag-box brackets clearer on sand?
+look: A drag box over a group on sand. Extras add a hovered tank (below the green bar) on sand, then on dark ground.
 why: >-
   Hover and the drag-box preview draw the brackets faint: white at 45 % on a dark under-stroke at 35 %.
   On sand that pair can read as a mid-grey smudge. B raises only the faint white to 60 %; C lowers only
