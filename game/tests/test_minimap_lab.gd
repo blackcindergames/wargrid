@@ -12,7 +12,7 @@ const BaseScene = preload("res://tests/test_base_scene.gd")
 const CAPTURE: String = "res://scripts/lab/minimap_capture.gd"
 
 func cases() -> Array[Callable]:
-	return [test_lab_loads_a_match_on_a_shipped_map, test_tab_steps_the_variants, test_brackets_step_the_maps, test_lab_seats_face_each_other, test_capture_script_and_shots, test_team_seats]
+	return [test_lab_loads_a_match_on_a_shipped_map, test_tab_steps_the_variants, test_brackets_step_the_maps, test_lab_seats_face_each_other, test_capture_script_and_shots, test_team_seats, test_look_keys]
 
 static func _key(code: Key, shift: bool = false) -> InputEventKey:
 	var event := InputEventKey.new()
@@ -54,7 +54,7 @@ func test_lab_loads_a_match_on_a_shipped_map(runner) -> bool:
 	runner.check(_shown(lab, MinimapLab.VARIANTS[0]) and lab.minimap().projection == MapProjection.A, "ML1 the lab opens on today's A")
 	runner.check(lab.minimap().camera_rect().has_area(), "ML1 the minimap shows the camera box")
 	runner.check(lab.minimap().flashes.size() == 4, "ML1 a flash at each of the four tips, got %d" % lab.minimap().flashes.size())
-	runner.check(lab.status_text() == "A (old) · Dry Wells 81x108", "ML1 the status line names variant and map: %s" % lab.status_text())
+	runner.check(lab.status_text() == "A (old) · A · today · Dry Wells 81x108", "ML1 the status line names variant, marker set, terrain and map: %s" % lab.status_text())
 	parts[0].free()
 	runner.check([MatchScreen.map_path, MatchScreen.starts, MatchScreen.factions] == before, "ML1 the lab gives the match screen's map, starts and factions back when it closes")
 	runner.check(PlaytestSession.dir == parts[2].sessions, "ML1 the playtest folder is the test's scratch folder again, got %s" % PlaytestSession.dir)
@@ -162,4 +162,22 @@ func test_team_seats(runner) -> bool:
 	_close(parts)
 	Palette.clear_team_colours()
 	runner.check(MatchScreen.teams == before, "ML7 the lab gives the match screen's teams back, got %s" % [MatchScreen.teams])
+	return true
+
+func test_look_keys(runner) -> bool:
+	var parts: Array = await _lab(runner)
+	var lab = parts[1]
+	var minimap = lab.minimap()
+	runner.check([minimap.marker_set, minimap.terrain, minimap.keyline] == ["A", "today", false], "ML8 the lab opens on the build as played")
+	lab._input(_key(KEY_M))
+	lab._input(_key(KEY_G))
+	lab._input(_key(KEY_G))
+	lab._input(_key(KEY_K))
+	runner.check([minimap.marker_set, minimap.terrain, minimap.keyline] == ["B", "grey", true], "ML8 M, G twice and K give B on grey with the keyline, got %s" % [[minimap.marker_set, minimap.terrain, minimap.keyline]])
+	runner.check(lab.status_text().contains("B · grey · keyline"), "ML8 the status line names the look: %s" % lab.status_text())
+	lab._input(_key(KEY_M, true))
+	lab._input(_key(KEY_M, true))
+	lab._input(_key(KEY_TAB))
+	runner.check(minimap.marker_set == "C" and minimap.terrain == "grey", "ML8 Shift+M steps back and wraps, and Tab keeps the look, got %s %s" % [minimap.marker_set, minimap.terrain])
+	_close(parts)
 	return true

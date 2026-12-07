@@ -30,7 +30,7 @@ theme_type_variation = &"HudRow"
 [node name="Keys" type="Label" parent="Lab/Panel/Rows"]
 layout_mode = 2
 theme_type_variation = &"HudHint"
-text = "Tab / Shift+Tab: variant · [ ]: map · T: flash the tips"
+text = "Tab: projection · M: markers · G: terrain · K: enemy keyline · [ ]: map · T: tips"
 
 [node name="Caption" type="Label" parent="Lab/Panel/Rows"]
 layout_mode = 2

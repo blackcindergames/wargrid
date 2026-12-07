@@ -34,6 +34,12 @@ var per_side: int = 0
 var live: bool = true
 var variant_index: int = 0
 var map_index: int = 0
+# The P33 marker round's looks (user, 2026-12-07), over whichever projection Tab shows.
+var marker_index: int = 0
+var terrain_index: int = 0
+var keyline: bool = false
+# Called with the settled simulation before the screen adopts it; a Vector2 it returns is the cell the camera centres on.
+var stage: Callable
 var _screen: MatchScreen
 var _saved: Array = []
 @onready var _status: Label = $Lab/Panel/Rows/Status
@@ -122,8 +128,11 @@ func show_map(index: int) -> void:
 	if not live:
 		_screen.set_process(false)
 		_screen.set_physics_process(false)
-	_screen.driver.adopt(_settled(chosen))
+	var sim: Simulation = _settled(chosen)
+	var focus: Variant = stage.call(sim) if stage.is_valid() else null
+	_screen.driver.adopt(sim)
 	_screen._reset_camera()
+	if focus is Vector2: _screen._move_camera(_screen._landing(focus))
 	_screen._refresh()
 	_screen._playtest.set_active(false)
 	# The fog note would sit beside the minimap in every look being compared.
@@ -155,8 +164,15 @@ func apply_variant() -> void:
 	_preview.projection = variant.projection
 	_preview.dressed = variant.dressed
 	_preview.queue_redraw()
+	minimap().set_look(Minimap.MARKER_SETS.keys()[marker_index], Minimap.TERRAINS.keys()[terrain_index], keyline)
 	flash_tips()
 	_status.text = status_text()
+
+func step_look(markers: int, terrain: int, toggle_keyline: bool) -> void:
+	marker_index = posmod(marker_index + markers, Minimap.MARKER_SETS.size())
+	terrain_index = posmod(terrain_index + terrain, Minimap.TERRAINS.size())
+	keyline = keyline != toggle_keyline
+	apply_variant()
 
 # A ring at each tip of the map, the marks a variant must keep inside the slot.
 func flash_tips() -> void:
@@ -168,7 +184,8 @@ func flash_tips() -> void:
 	map.get_node("Overlay").queue_redraw()
 
 func status_text() -> String:
-	return "%s · %s %dx%d" % [VARIANTS[variant_index].name, MatchSettings.PLAY_MAPS[map_id()], _screen.map_size.x, _screen.map_size.y]
+	var look: String = "%s · %s%s" % [Minimap.MARKER_SETS.keys()[marker_index], Minimap.TERRAINS.keys()[terrain_index], " · keyline" if keyline else ""]
+	return "%s · %s · %s %dx%d" % [VARIANTS[variant_index].name, look, MatchSettings.PLAY_MAPS[map_id()], _screen.map_size.x, _screen.map_size.y]
 
 func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
@@ -179,5 +196,8 @@ func _input(event: InputEvent) -> void:
 		KEY_BRACKETLEFT: show_map(map_index - 1)
 		KEY_BRACKETRIGHT: show_map(map_index + 1)
 		KEY_T: flash_tips()
+		KEY_M: step_look(-1 if key.shift_pressed else 1, 0, false)
+		KEY_G: step_look(0, 1, false)
+		KEY_K: step_look(0, 0, true)
 		_: return
 	get_viewport().set_input_as_handled()

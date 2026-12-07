@@ -17,7 +17,7 @@ const PATH: String = "HUD/Hud/Minimap"
 const RIFLE: String = "usa_rifle_infantry"
 
 func cases() -> Array[Callable]:
-	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons, test_water_on_the_ground, test_family_colours_read_on_the_ground, test_ally_bot_offline_on_breakwater, test_fogged_ground_keeps_the_map, test_out_seat_follows_the_team, test_lost_release_ends_the_drag, test_dots_redraw_every_sixth_tick, test_overlay_redraws_every_frame, test_reset_redraws_the_next_view, test_lift_follows_the_map_water, test_projections, test_marker_sizes_by_class, test_dots_stay_batched]
+	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons, test_water_on_the_ground, test_family_colours_read_on_the_ground, test_ally_bot_offline_on_breakwater, test_fogged_ground_keeps_the_map, test_out_seat_follows_the_team, test_lost_release_ends_the_drag, test_dots_redraw_every_sixth_tick, test_overlay_redraws_every_frame, test_reset_redraws_the_next_view, test_lift_follows_the_map_water, test_projections, test_marker_sizes_by_class, test_dots_stay_batched, test_class_marker_sets, test_enemy_keyline, test_minimap_terrains]
 
 func _match(runner, size: Array = BaseScene.HUD_SIZES[0]) -> Array:
 	var overlays = OverlayTests.new()
@@ -173,7 +173,7 @@ static func _cell_pixels(minimap: Minimap) -> float:
 	return sqrt(absf(x_axis.cross(y_axis)))
 
 static func _marks(minimap: Minimap) -> Array:
-	var names: Array[String] = ["square", "disc", "diamond"]
+	var names: Array[String] = ["square", "disc", "diamond", "hollow"]
 	return range(minimap.drawn_shapes.size()).map(func(i: int) -> Array: return [names[minimap.drawn_shapes[i]], minimap.drawn_widths[i]])
 
 static func _marks_match(minimap: Minimap, wanted: Array) -> bool:
@@ -213,6 +213,67 @@ func test_dots_stay_batched(runner) -> bool:
 		runner.check(not dots.contains(drawn), "MM21 the dots layer has no %s call" % drawn)
 	runner.check(dots.count("draw_texture_rect(") == 1 and dots.contains("draw_texture_rect(disc_texture()"), "MM21 the one textured draw is the shared disc texture")
 	runner.check(source.count("_dots.draw_") == dots.count("_dots.draw_"), "MM21 the dots layer draws only from its own code")
+	return true
+
+func _class_fixture(runner, marker_set: String, keyline: bool = false) -> Minimap:
+	var minimap: Minimap = _standalone(runner)
+	minimap.set_look(marker_set, "today", keyline)
+	var units: Array = [_unit(10, 1, Vector2(5, 5), -1, "usa_rifle_infantry"), _unit(11, 1, Vector2(6, 6), -1, "usa_light_vehicle"), _unit(12, 1, Vector2(7, 7), -1, "usa_heavy_tank"), _unit(13, 1, Vector2(8, 8), -1, "usa_collector"), _unit(14, 3, Vector2(9, 9), -1, "china_tank"), _unit(15, 3, Vector2(10, 10), -1, "china_rifle_infantry")]
+	var buildings: Array = [_building(20, 1, "usa_defence", Vector2i(20, 20)), _building(21, 1, "usa_command_center", Vector2i(25, 25)), _building(22, 3, "usa_barracks", Vector2i(30, 10)), _building(23, 3, "usa_command_center", Vector2i(10, 30), {"ghost": true})]
+	var view: Dictionary = _view(units, buildings)
+	view.sources = [{"origin": [30, 5]}]
+	minimap.show_view(view, 1, false)
+	return minimap
+
+func test_class_marker_sets(runner) -> bool:
+	for marker_set: String in ["B", "B'"]:
+		var minimap: Minimap = _class_fixture(runner, marker_set)
+		await runner.process_frame
+		var sizes: Dictionary = Minimap.MARKER_SETS[marker_set]
+		var barracks: float = clampf(2.0 * _cell_pixels(minimap), 4.0, 7.0)
+		var wanted: Array = [["diamond", 3.0], ["hollow", 7.0], ["hollow", 4.0], ["hollow", 7.0], ["square", sizes.vehicle], ["square", sizes.heavy], ["square", sizes.vehicle], ["disc", 2.0], ["hollow", barracks], ["square", sizes.heavy], ["disc", 2.0]]
+		runner.check(Array(minimap.drawn_ids) == [23, 20, 21, 11, 12, 13, 10, 22, 14, 15], "MM22 %s supply, remembered, own then enemy, buildings under units, dots over squares, got %s" % [marker_set, minimap.drawn_ids])
+		runner.check(_marks_match(minimap, wanted), "MM22 %s shape says the class: infantry a 2 px dot, vehicle and Supply Helicopter %d px squares, tanks %d px, buildings hollow 4 to 7 px, remembered hollow, supply a 3 px diamond; got %s" % [marker_set, sizes.vehicle, sizes.heavy, _marks(minimap)])
+		minimap.free()
+	var dots: Minimap = _class_fixture(runner, "C")
+	await runner.process_frame
+	var mobile: Array = _marks(dots).filter(func(mark: Array) -> bool: return mark[0] != "hollow" and mark[0] != "diamond")
+	runner.check(mobile.size() == 6 and mobile.all(func(mark: Array) -> bool: return mark == ["disc", 2.0]), "MM22 C draws every mobile unit as a 2 px dot, got %s" % [mobile])
+	runner.check(Array(dots.drawn_ids) == [23, 20, 21, 10, 11, 12, 13, 22, 14, 15], "MM22 C keeps id order among the dots, got %s" % [dots.drawn_ids])
+	runner.check([Minimap.mark_class("frc_builder"), Minimap.mark_class("china_light_vehicle"), Minimap.mark_class("frc_tank"), Minimap.mark_class("china_heavy_tank")] == ["infantry", "vehicle", "heavy", "heavy"], "MM22 classes: the Laborer is infantry, the light-vehicle slot a vehicle, each tank and heavy tank heavy")
+	dots.free()
+	return true
+
+func test_enemy_keyline(runner) -> bool:
+	var minimap: Minimap = _class_fixture(runner, "B", true)
+	await runner.process_frame
+	var marks: Array = _marks(minimap)
+	var barracks: float = clampf(2.0 * _cell_pixels(minimap), 4.0, 7.0)
+	var wanted: Array = [["hollow", barracks + 2.0], ["hollow", barracks], ["square", 6.0], ["square", 4.0], ["disc", 4.0], ["disc", 2.0]]
+	runner.check(marks.size() == 14 and range(6).all(func(i: int) -> bool: return marks[8 + i][0] == wanted[i][0] and absf(marks[8 + i][1] - wanted[i][1]) < 1e-3), "MM23 each enemy mark sits on a dark one 2 px wider, a 1 px keyline, got %s" % [marks.slice(8)])
+	runner.check(marks.slice(0, 8).size() == 8 and not marks.slice(0, 8).has(["square", 5.0]), "MM23 own and remembered marks have no keyline, got %s" % [marks.slice(0, 8)])
+	minimap.free()
+	return true
+
+func test_minimap_terrains(runner) -> bool:
+	var rows: Array = [".....", "#####", "#~###", "#####"]
+	var grey: Dictionary = Minimap.TERRAINS.grey
+	var image: Image = Minimap.ground_image(Vector2i(5, 4), rows, grey)
+	var got: Array = [Vector2i(0, 0), Vector2i(3, 1), Vector2i(1, 2), Vector2i(3, 2), Vector2i(0, 3), Vector2i(1, 3)].map(func(cell: Vector2i) -> String: return image.get_pixelv(cell).to_html(false))
+	var want: Array = [grey.ground, grey.edge, grey.water, grey.cliff, grey.cliff, grey.edge].map(func(colour: Color) -> String: return colour.to_html(false))
+	runner.check(got == want, "MM24 grey: ground, a cliff beside ground or water is its edge, a cliff inside or on the map border stays cliff, got %s" % [got])
+	var today: Image = Minimap.ground_image(Vector2i(5, 4), rows)
+	runner.check(today.get_pixel(3, 1) == today.get_pixel(3, 2), "MM24 today's terrain has no cliff edge")
+	var red: Color = Palette.ENEMY_HUES[0][0]
+	for name: String in Minimap.TERRAINS:
+		var look: Dictionary = Minimap.TERRAINS[name]
+		var lifted: Color = Minimap.legible(red, true, look)
+		runner.check(Minimap.contrast(lifted, look.ground) >= 3.0 and Minimap.contrast(lifted, look.water) >= 3.0, "MM24 red lifts to 3:1 on %s ground and water, got #%s" % [name, lifted.to_html(false)])
+	var minimap: Minimap = _standalone(runner)
+	minimap.set_map(Vector2i(5, 4), rows)
+	minimap.set_look("B", "grey", false)
+	runner.check(_same(minimap.ground_texture().get_image().get_pixel(0, 0), grey.ground) and minimap.owner_colour(3) == Minimap.legible(Palette.owner_colors(3)[0], true, grey), "MM24 a terrain change redraws the ground and lifts the owner colours for it")
+	minimap.free()
 	return true
 
 static func _shot(tick: int, attacker: int, target: int) -> Dictionary:
