@@ -81,10 +81,10 @@ class DownloadSource(unittest.TestCase):
         )
 
     def test_a_release_candidate_comes_from_godot_builds(self) -> None:
-        name = "Godot_v4.8-rc1_linux.x86_64.zip"
+        name = "Godot_v4.8-rc2_linux.x86_64.zip"
         self.assertEqual(
-            self.first_url("4.8-rc1", name),
-            f"https://github.com/godotengine/godot-builds/releases/download/4.8-rc1/{name}",
+            self.first_url("4.8-rc2", name),
+            f"https://github.com/godotengine/godot-builds/releases/download/4.8-rc2/{name}",
         )
 
 
