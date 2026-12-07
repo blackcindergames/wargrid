@@ -6,13 +6,15 @@ why: >-
   red, orange and yellow enemies. With the rim every enemy mark and group sits on a 1 px dark copy (your
   earlier pick, marked "not sure"). Press Shift+C: under deuteranopia the green ally and the red enemy, as
   the grey ground lifts them, are 5.4 apart (under 10 they look alike), so there only the rim tells them
-  apart. Draw calls per minimap: 10 either way.
+  apart. In greyscale all six team colours turn the same grey (your blue 164, red 166), so there too only
+  the rim says enemy. Four minutes in, one red group is in view, so only it carries a rim. Draw calls per
+  minimap: 10 either way.
 look: 'Inside the white frame: your army beside teal (top), green beside red (bottom); then Shift+C'
 rec: B
 recWhy: >-
-  Under deuteranopia and on grey the rim is the only cue between green and red; elsewhere it adds a dark
-  edge to every enemy group. Judged with the War Room's colour-vision filter; no colour-blind player has
-  tried it.
+  Under deuteranopia and in greyscale the rim is the only cue between friend and enemy; elsewhere it adds
+  a dark edge to every enemy group. Judged with the War Room's colour-vision filter; no colour-blind
+  player has tried it.
 neutral: 'Neither'
 options:
   A:

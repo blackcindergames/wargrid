@@ -296,13 +296,23 @@ func test_attacked_marks_blink_white(runner) -> bool:
 	minimap.collect(_events([_shot(102, 10, 15)]), view, 1)
 	runner.check(minimap.ping_rects(1000).size() == 1, "MM27 an enemy hit never marks")
 	runner.check(minimap.ping_rects(1000 + Minimap.PING_HALF_BLINK).is_empty() and minimap.ping_rects(1000 + 2 * Minimap.PING_HALF_BLINK).size() == 1, "MM27 the mark blinks: off for the second half second, on again for the third")
+	minimap.now_msec = func() -> int: return 1000 + Minimap.PING_HALF_BLINK
+	minimap.collect(_events([_shot(102, 15, 10)]), view, 1)
+	runner.check(minimap.ping_rects(1000 + Minimap.PING_HALF_BLINK).is_empty(), "MM27 a new hit keeps the shared blink: a unit under steady fire still blinks")
+	minimap.collect(_events([_shot(102, 11, 10)]), view, 1)
+	runner.check(not minimap.pinged.has(11) and minimap.pinged.size() == 1, "MM27 own fire never marks, got %s" % [minimap.pinged])
 	var building: Dictionary = _building(21, 1, "usa_command_center", Vector2i(25, 25))
 	minimap.collect(_events([{"type": "impact", "tick": 103, "attacker_id": 15, "point": [26.0, 26.0], "victims": [{"id": 21, "building": building}]}]), view, 1)
 	var footprint: Rect2 = minimap._box(minimap.map_point(Minimap._centre(building)), minimap.footprint_size("usa_command_center", minimap.cell_pixels()))
 	runner.check(minimap.ping_rects(1000).has(footprint), "MM27 a building hit marks its whole footprint, got %s" % [minimap.ping_rects(1000)])
-	minimap.now_msec = func() -> int: return 1000 + Minimap.FLASH_MSEC
+	var last: int = minimap.pinged.values().max()
+	minimap.now_msec = func() -> int: return last + Minimap.FLASH_MSEC
+	minimap.flashes.clear()
 	minimap._process(0.0)
-	runner.check(minimap.pinged.is_empty(), "MM27 a mark stops after %d ms, as the ring" % Minimap.FLASH_MSEC)
+	runner.check(minimap.pinged.is_empty(), "MM27 a mark stops %d ms after its latest hit, also with no ring left" % Minimap.FLASH_MSEC)
+	minimap.pinged[10] = last
+	minimap.reset()
+	runner.check(minimap.pinged.is_empty(), "MM27 a reset clears the marks")
 	minimap.free()
 	return true
 

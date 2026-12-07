@@ -5,6 +5,9 @@ why: >-
   Breakwater's shore, where your mixed group and China's stand at the waterline, your base on the left.
   Grey ground #50565c, cliffs #202327 (dE 22.7 from the ground), water #1a4560. Measured: your blue plate
   is 9.6 from the water (under 10 they look alike) and 18 from a cliff; a red plate is 30 from the water.
+  In greyscale (Shift+C) the plate (grey level 55) is nearly the water (49). Here no plate touches the
+  water; your plates sit a few pixels inland. On Ashfall, the dark rectangular cliff blocks in the
+  north-east look like plates too (extra).
 look: 'Your base at the left edge, beside the water; the frame on the shore'
 rec: C
 recWhy: >-
@@ -21,7 +24,7 @@ options:
       img: docs/images/p33-jobs/shore-c-grey-hollow-laptop-full.webp
     - label: 'Desktop corner (diagnosis)'
       img: docs/images/p33-jobs/shore-c-grey-hollow-desktop.webp
-    - label: 'Ashfall''s cliffs, base at minute 8 (corner)'
+    - label: 'Ashfall''s cliff blocks (corner)'
       img: docs/images/p33-jobs/established-c-grey-hollow-desktop.webp
     - label: 'Steam Deck (1x) corner'
       img: docs/images/p33-jobs/shore-c-grey-hollow-deck.webp
@@ -34,7 +37,7 @@ options:
       img: docs/images/p33-jobs/shore-c-grey-plate-laptop-full.webp
     - label: 'Desktop corner (diagnosis)'
       img: docs/images/p33-jobs/shore-c-grey-plate-desktop.webp
-    - label: 'Ashfall''s cliffs, base at minute 8 (corner)'
+    - label: 'Ashfall''s cliff blocks (corner)'
       img: docs/images/p33-jobs/established-c-grey-plate-desktop.webp
     - label: 'Steam Deck (1x) corner'
       img: docs/images/p33-jobs/shore-c-grey-plate-deck.webp
@@ -47,7 +50,7 @@ options:
       img: docs/images/p33-jobs/shore-c-grey-framed-laptop-full.webp
     - label: 'Desktop corner (diagnosis)'
       img: docs/images/p33-jobs/shore-c-grey-framed-desktop.webp
-    - label: 'Ashfall''s cliffs, base at minute 8 (corner)'
+    - label: 'Ashfall''s cliff blocks (corner)'
       img: docs/images/p33-jobs/established-c-grey-framed-desktop.webp
     - label: 'Steam Deck (1x) corner'
       img: docs/images/p33-jobs/shore-c-grey-framed-deck.webp
@@ -60,7 +63,7 @@ options:
       img: docs/images/p33-jobs/shore-c-grey-solid-laptop-full.webp
     - label: 'Desktop corner (diagnosis)'
       img: docs/images/p33-jobs/shore-c-grey-solid-desktop.webp
-    - label: 'Ashfall''s cliffs, base at minute 8 (corner)'
+    - label: 'Ashfall''s cliff blocks (corner)'
       img: docs/images/p33-jobs/established-c-grey-solid-desktop.webp
     - label: 'Steam Deck (1x) corner'
       img: docs/images/p33-jobs/shore-c-grey-solid-deck.webp

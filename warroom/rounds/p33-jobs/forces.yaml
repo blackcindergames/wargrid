@@ -5,8 +5,9 @@ why: >-
   The same 3v3 in the four building styles. Every unit is the same 2 px dot in all four; only the
   buildings change, so the question is whether the bases pull your eye from the armies. Extras: lone units
   six cells apart (yours and China's), your scout by the remembered yellow base, a group under the
-  camera's left edge.
-look: 'The whole minimap: your two groups and your base, the enemy groups bottom right'
+  camera's left edge. Four minutes in, most of the enemy is in fog: one red group stands in view, beside
+  green.
+look: 'Your groups and base (blue); one red group inside the white frame beside green; the other enemies are in fog'
 rec: B
 recWhy: >-
   The plate is dE 54 from a unit's dot and 19 from the ground, so bases recede and the armies are the

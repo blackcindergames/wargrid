@@ -2,7 +2,9 @@
 kind: pictures
 question: 'Which building style should every player get?'
 why: >-
-  Your pick across the steps before. The main picture is your base at minute 8; the extras repeat one
+  Your pick across the steps before. The main picture is your base at minute 8 as the bots leave it: six
+  buildings, the same as at minute 4, so a 20-building base, where plates may merge into one dark island,
+  is not shown (the lab cannot place buildings; a base from a played match would). The extras repeat one
   picture of each earlier step in this style. Draw calls per minimap: 10 to 11 in every style (a frame has
   71 to 94); no cost to choose by.
 look: 'Your base inside the white frame, top left; the extras for the other jobs'
@@ -18,7 +20,7 @@ options:
     img: docs/images/p33-jobs/established-c-grey-hollow-desktop-full.webp
     notes: 'Outline only, as today.'
     extra:
-    - label: 'Base at minute 8, laptop (1.5x) whole screen'
+    - label: 'Base at minute 8 (six buildings), laptop (1.5x) whole screen'
       img: docs/images/p33-jobs/established-c-grey-hollow-laptop-full.webp
     - label: 'Units between your buildings (corner)'
       img: docs/images/p33-jobs/among-c-grey-hollow-desktop.webp
@@ -35,7 +37,7 @@ options:
     img: docs/images/p33-jobs/established-c-grey-plate-desktop-full.webp
     notes: 'Dark filled footprint, owner colour 70 % toward the canvas.'
     extra:
-    - label: 'Base at minute 8, laptop (1.5x) whole screen'
+    - label: 'Base at minute 8 (six buildings), laptop (1.5x) whole screen'
       img: docs/images/p33-jobs/established-c-grey-plate-laptop-full.webp
     - label: 'Units between your buildings (corner)'
       img: docs/images/p33-jobs/among-c-grey-plate-desktop.webp
@@ -52,7 +54,7 @@ options:
     img: docs/images/p33-jobs/established-c-grey-framed-desktop-full.webp
     notes: 'The plate with an outline halfway to the ground.'
     extra:
-    - label: 'Base at minute 8, laptop (1.5x) whole screen'
+    - label: 'Base at minute 8 (six buildings), laptop (1.5x) whole screen'
       img: docs/images/p33-jobs/established-c-grey-framed-laptop-full.webp
     - label: 'Units between your buildings (corner)'
       img: docs/images/p33-jobs/among-c-grey-framed-desktop.webp
@@ -69,7 +71,7 @@ options:
     img: docs/images/p33-jobs/established-c-grey-solid-desktop-full.webp
     notes: 'Mid-tone footprint 40 % toward the ground (OpenRA, AoE4).'
     extra:
-    - label: 'Base at minute 8, laptop (1.5x) whole screen'
+    - label: 'Base at minute 8 (six buildings), laptop (1.5x) whole screen'
       img: docs/images/p33-jobs/established-c-grey-solid-laptop-full.webp
     - label: 'Units between your buildings (corner)'
       img: docs/images/p33-jobs/among-c-grey-solid-desktop.webp

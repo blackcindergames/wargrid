@@ -2,13 +2,15 @@
 kind: pictures
 question: 'Should attacked units and buildings blink white under the ring?'
 why: >-
-  The clip (real time, 8 s): six Chinese Riflemen and four Rotary Gun Tanks raid ten Riflemen beside your
-  base while your camera looks at mid-map. A is today: an amber ring, at most one per 10 x 10 cells per 10
-  s. B adds 0 A.D.'s pinged entities: every own mark an enemy hits off screen blinks white, half a second
-  on and half off, for 3 s after its latest hit, drawn on top (0 A.D. 547ecb8fbc,
+  The clip (real time, 12 s): six Chinese Riflemen and four Rotary Gun Tanks raid ten Riflemen beside your
+  base while your camera looks at mid-map. From about 2 s they hit your Riflemen (ring, and in B white
+  marks); from 7 s they fire on a building, whose footprint blinks white in B while the ring waits out its
+  10 s, until a new ring at 11 s. A is today: an amber ring, at most one per 10 x 10 cells per 10 s. B
+  adds 0 A.D.'s pinged entities: every own mark an enemy hits off screen blinks white, half a second on
+  and half off, for 3 s after its latest hit, drawn on top (0 A.D. 547ecb8fbc,
   source/graphics/MiniMapTexture.cpp:668-705; 0 A.D. keeps it 25 s, here as long as the ring). Plate
   buildings. Draw calls per minimap: 12 with the marks, 10 to 11 without.
-look: 'Play the clip (Space): your base top left of the minimap; the ring, and in B the white marks under it'
+look: 'Play the clip (Space): your base top left of the minimap; the ring, and in B the white marks inside it; watch 7 to 11 s'
 rec: B
 recWhy: >-
   The ring says where; the white marks say which units and buildings, and keep blinking while the raid
@@ -30,7 +32,7 @@ options:
   B:
     name: 'Ring and white marks'
     video: docs/images/p33-jobs/clip-raid-c-grey-plate-ping.webm
-    notes: 'Attacked marks blink white for 3 s after each hit.'
+    notes: 'Attacked marks blink white, half a second on, half off, for 3 s after each hit.'
     extra:
     - label: 'Attack still, whole screen'
       img: docs/images/p33-jobs/flash-c-grey-plate-ping-desktop-full.webp

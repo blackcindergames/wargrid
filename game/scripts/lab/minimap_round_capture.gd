@@ -32,12 +32,11 @@ const DARK_FOG: float = 0.65
 const LADDER: Array[int] = [1, 5, 15, 30, 100]
 const ARMY := {"rifle_infantry": 12, "rocket_infantry": 4, "light_vehicle": 4, "tank": 6, "heavy_tank": 4}
 # Clips at the desktop scale, 15 frames a second: `ticks` per frame, 2 real time, 4 twice as fast.
-const CLIP_FRAMES: int = 120
 const TICKS_PER_SECOND: int = 30
 const CLIPS: Array[Dictionary] = [
-	{"name": "cross", "map": "ashfall", "tick": 7200, "ticks": 4, "looks": STYLES},
-	{"name": "meet", "map": "ashfall", "tick": 7200, "ticks": 4, "looks": STYLES},
-	{"name": "raid", "map": "ashfall", "tick": 7200, "ticks": 2, "looks": [PLATE, EXTRAS.ping]},
+	{"name": "cross", "map": "ashfall", "tick": 7200, "ticks": 4, "frames": 120, "looks": STYLES},
+	{"name": "meet", "map": "ashfall", "tick": 7200, "ticks": 4, "frames": 120, "looks": STYLES},
+	{"name": "raid", "map": "ashfall", "tick": 7200, "ticks": 2, "frames": 180, "looks": [PLATE, EXTRAS.ping]},
 ]
 const SCENES: Array[Dictionary] = [
 	{"name": "groups", "map": "ashfall", "per_side": 0, "tick": 7200, "extra": []},
@@ -155,7 +154,7 @@ func _clip(directory: String, clip: Dictionary) -> bool:
 	map.now_msec = func() -> int: return _clock_msec
 	_port.size = Vector2i(Vector2(WINDOW) * ROUND_SCALES.desktop)
 	var first: int = screen.shown_state.tick
-	for frame: int in CLIP_FRAMES:
+	for frame: int in clip.frames:
 		_clock_msec = FLASH_MSEC + frame * clip.ticks * 1000 / TICKS_PER_SECOND
 		if frame > 0: _advance(screen, map, clip.ticks)
 		for look: Array in clip.looks:
@@ -500,9 +499,7 @@ func _stage_meet(sim: Simulation) -> Variant:
 
 # Six enemy Riflemen and four tanks raid the Riflemen beside the own base; the camera looks at mid-map, so the minimap flashes.
 func _stage_raid(sim: Simulation) -> Variant:
-	var base: Vector2 = _base_centre(sim, 1)
-	_subject = _open_spot(base, _start(2), 3)
-	_group(sim, 1, _kinds(1, {"rifle_infantry": 10}), _subject, 1.0)
+	var base: Vector2 = _stage_base(sim)
 	var from: Vector2 = _subject + (_start(2) - _start(1)).normalized() * 7.0
 	_order(sim, 2, "attack_move", _group(sim, 2, _mixed(2, {"rifle_infantry": 6, "tank": 4}), from, 1.0), base)
 	return _start(1).lerp(_start(2), 0.5)

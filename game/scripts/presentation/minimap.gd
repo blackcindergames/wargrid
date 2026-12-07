@@ -384,15 +384,17 @@ func _hit(id: int, building: Dictionary, event: Dictionary, view: Dictionary, se
 	if victim.is_empty() or side(victim[0], seat, teams) == ENEMY: return
 	var at: Vector2 = victim[1]
 	if _plane.has_point(Iso.world_to_plane(at)): return
+	var bucket := Vector2i((at / BUCKET_CELLS).floor())
+	var key: int = (bucket.x << 16) | (bucket.y & 0xffff)
+	var held: bool = event.tick - _flashed.get(key, -FLASH_TICKS) < FLASH_TICKS
+	if held and not ping_marks: return
 	var shooter: Array = _locate(event.attacker_id, {}, view)
 	if event.type == "shot" and Cues.travels("" if shooter.is_empty() else Cues.weapon_id(shooter[2], shooter[3]), event): return
 	if not shooter.is_empty() and side(shooter[0], seat, teams) != ENEMY: return
 	if ping_marks:
 		pinged[id] = now_msec.call()
 		_overlay.queue_redraw()
-	var bucket := Vector2i((at / BUCKET_CELLS).floor())
-	var key: int = (bucket.x << 16) | (bucket.y & 0xffff)
-	if event.tick - _flashed.get(key, -FLASH_TICKS) < FLASH_TICKS: return
+	if held: return
 	_flashed[key] = event.tick
 	flashes.append({"at": at, "ally": victim[0] != seat, "born": now_msec.call()})
 	_overlay.queue_redraw()
@@ -660,13 +662,13 @@ func _draw_overlay() -> void:
 		var radius: float = 4.0 + 6.0 * (1.0 - fmod(age * 3.0, 1.0))
 		_overlay.draw_arc(keep_inside(map_point(flash.at), FLASH_REACH), radius, 0.0, TAU, 24, ALLY_FLASH if flash.ally else get_theme_color("amber", &"Tokens"), 2.0)
 
-# Each attacked unit or building still in the view, in its mark's size, during the on half of its blink.
+# Each attacked unit or building still in the view, in its mark's size, during the on half of one shared blink, so a new hit never restarts it.
 func ping_rects(now: int) -> Array[Rect2]:
 	var rects: Array[Rect2] = []
-	if _view.is_empty(): return rects
+	if _view.is_empty() or posmod(now, 2 * PING_HALF_BLINK) >= PING_HALF_BLINK: return rects
 	for id: int in pinged:
 		var found: Array = _find(id, {}, _view)
-		if found.is_empty() or ((now - pinged[id]) / PING_HALF_BLINK) % 2 == 1: continue
+		if found.is_empty(): continue
 		var unit: bool = _view.units.index_of(id) != -1
 		var width: float = MARKER_SETS[marker_set].get(mark_class(found[2]), unit_size(found[2])) if unit else footprint_size(found[2], cell_pixels())
 		rects.append(_box(map_point(found[1]), width))

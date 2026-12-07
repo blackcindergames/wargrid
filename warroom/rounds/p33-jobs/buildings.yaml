@@ -9,9 +9,9 @@ why: >-
 look: 'Play the clip (Space): the blue group crossing your base inside the white frame, top left; then Shift+C for greyscale'
 rec: B
 recWhy: >-
-  In plate and framed every dot crossing a building stays a light dot on a dark plate, also in greyscale;
-  a hollow outline is as bright as the dots and merges with them; solid keeps them 21 apart in colour, the
-  weakest of the filled three. From the desk, not a match.
+  Plate keeps every dot light on dark, also in greyscale (dot 164, plate 55 in grey levels). On these
+  small buildings framed is mostly frame (grey 125), close to solid; a hollow outline is as bright as the
+  dots and merges with them; solid keeps them only 21 apart in colour. From the desk, not a match.
 neutral: 'None reads well'
 options:
   A:
@@ -27,7 +27,7 @@ options:
       img: docs/images/p33-jobs/among-c-grey-hollow-desktop.webp
     - label: 'Ten Riflemen beside the base (corner)'
       img: docs/images/p33-jobs/base-c-grey-hollow-desktop.webp
-    - label: 'Base at minute 8 (corner)'
+    - label: 'Base at minute 8, six buildings (corner)'
       img: docs/images/p33-jobs/established-c-grey-hollow-desktop.webp
     - label: 'Steam Deck (1x) corner'
       img: docs/images/p33-jobs/among-c-grey-hollow-deck.webp
@@ -44,7 +44,7 @@ options:
       img: docs/images/p33-jobs/among-c-grey-plate-desktop.webp
     - label: 'Ten Riflemen beside the base (corner)'
       img: docs/images/p33-jobs/base-c-grey-plate-desktop.webp
-    - label: 'Base at minute 8 (corner)'
+    - label: 'Base at minute 8, six buildings (corner)'
       img: docs/images/p33-jobs/established-c-grey-plate-desktop.webp
     - label: 'Steam Deck (1x) corner'
       img: docs/images/p33-jobs/among-c-grey-plate-deck.webp
@@ -61,7 +61,7 @@ options:
       img: docs/images/p33-jobs/among-c-grey-framed-desktop.webp
     - label: 'Ten Riflemen beside the base (corner)'
       img: docs/images/p33-jobs/base-c-grey-framed-desktop.webp
-    - label: 'Base at minute 8 (corner)'
+    - label: 'Base at minute 8, six buildings (corner)'
       img: docs/images/p33-jobs/established-c-grey-framed-desktop.webp
     - label: 'Steam Deck (1x) corner'
       img: docs/images/p33-jobs/among-c-grey-framed-deck.webp
@@ -78,7 +78,7 @@ options:
       img: docs/images/p33-jobs/among-c-grey-solid-desktop.webp
     - label: 'Ten Riflemen beside the base (corner)'
       img: docs/images/p33-jobs/base-c-grey-solid-desktop.webp
-    - label: 'Base at minute 8 (corner)'
+    - label: 'Base at minute 8, six buildings (corner)'
       img: docs/images/p33-jobs/established-c-grey-solid-desktop.webp
     - label: 'Steam Deck (1x) corner'
       img: docs/images/p33-jobs/among-c-grey-solid-deck.webp
