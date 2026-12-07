@@ -8,6 +8,6 @@ intro: >-
   drawn the way the game's window scales it: 1280 x 800 unless the label says otherwise; 2x is a Retina
   window. The old look is main before P31. Not in this round: mark colours (the mark-colours round), move,
   rally and placement marks, health bars.
-steps: [brackets, under-stroke, window-sizes]
+steps: [brackets, under-stroke, faint-hover, window-sizes]
 controls:
   fit: true
