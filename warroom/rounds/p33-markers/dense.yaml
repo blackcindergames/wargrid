@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'Two armies of thirty meeting: which reads best?'
+why: >-
+  Thirty of your units (infantry, scouts, tanks, heavies) nose to nose with thirty of China's in the
+  middle of Ashfall, camera on them. At 0.62 slot pixels per cell, thirty units fill about five pixels
+  in any set.
+look: 'Your blue army and the red army inside the white frame, middle of the minimap'
+rec: C
+recWhy: >-
+  C's dots merge least, so the front between the two armies stays visible; the squares of B and B'
+  merge each army into a block. Any set shows an army as a mass here.
+neutral: 'None reads well'
+options:
+  A:
+    name: 'A: today''s build'
+    img: docs/images/p33-markers/dense-a-today-desktop.webp
+    notes: 'As played: square own, disc ally, diamond enemy; 3 / 5 / 5 px, buildings 7-12.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/dense-a-today-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/dense-a-today-deck.webp
+    - label: 'Whole screen (laptop scale), the world'
+      img: docs/images/p33-markers/dense-b-today-world.webp
+  B:
+    name: 'B: fine'
+    img: docs/images/p33-markers/dense-b-today-desktop.webp
+    notes: 'Infantry 2 px dot, vehicle 3 px square, tank 4 px square, buildings hollow 4-7 px.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/dense-b-today-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/dense-b-today-deck.webp
+    - label: 'Whole screen (laptop scale), the world'
+      img: docs/images/p33-markers/dense-b-today-world.webp
+  C:
+    name: 'C: dots'
+    img: docs/images/p33-markers/dense-c-today-desktop.webp
+    notes: 'Every mobile unit a 2 px dot; buildings hollow 4-7 px. No class cue for units.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/dense-c-today-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/dense-c-today-deck.webp
+    - label: 'Whole screen (laptop scale), the world'
+      img: docs/images/p33-markers/dense-b-today-world.webp
+  D:
+    name: 'B'': bigger vehicles'
+    img: docs/images/p33-markers/dense-bp-today-desktop.webp
+    notes: 'Infantry 2 px dot, vehicle 4 px square, tank 5 px square, buildings hollow 4-7 px.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/dense-bp-today-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/dense-bp-today-deck.webp
+    - label: 'Whole screen (laptop scale), the world'
+      img: docs/images/p33-markers/dense-b-today-world.webp

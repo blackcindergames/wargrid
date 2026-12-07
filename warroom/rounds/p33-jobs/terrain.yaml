@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'Can a building pass for ground, cliff or water?'
+why: >-
+  Breakwater's shore, where your mixed group and China's stand at the waterline, your base on the left.
+  Grey ground #50565c, cliffs #202327 (dE 22.7 from the ground), water #1a4560. Measured: your blue plate
+  is 9.6 from the water (under 10 they look alike) and 18 from a cliff; a red plate is 30 from the water.
+  In greyscale (Shift+C) the plate (grey level 55) is nearly the water (49). Here no plate touches the
+  water; your plates sit a few pixels inland. On Ashfall, the dark rectangular cliff blocks in the
+  north-east look like plates too (extra).
+look: 'Your base at the left edge, beside the water; the frame on the shore'
+rec: C
+recWhy: >-
+  Framed keeps the plate's dark body but its outline separates it from the water that your blue plate
+  nearly matches; hollow and solid never look like water. From the desk, not a match.
+neutral: 'None reads well'
+options:
+  A:
+    name: 'Hollow'
+    img: docs/images/p33-jobs/shore-c-grey-hollow-desktop-full.webp
+    notes: 'Outline only, as today.'
+    extra:
+    - label: '16-inch laptop (1.5x), whole screen'
+      img: docs/images/p33-jobs/shore-c-grey-hollow-laptop-full.webp
+    - label: 'Desktop corner (diagnosis)'
+      img: docs/images/p33-jobs/shore-c-grey-hollow-desktop.webp
+    - label: 'Ashfall''s cliff blocks (corner)'
+      img: docs/images/p33-jobs/established-c-grey-hollow-desktop.webp
+    - label: 'Steam Deck (1x) corner'
+      img: docs/images/p33-jobs/shore-c-grey-hollow-deck.webp
+  B:
+    name: 'Plate'
+    img: docs/images/p33-jobs/shore-c-grey-plate-desktop-full.webp
+    notes: 'Dark filled footprint, owner colour 70 % toward the canvas.'
+    extra:
+    - label: '16-inch laptop (1.5x), whole screen'
+      img: docs/images/p33-jobs/shore-c-grey-plate-laptop-full.webp
+    - label: 'Desktop corner (diagnosis)'
+      img: docs/images/p33-jobs/shore-c-grey-plate-desktop.webp
+    - label: 'Ashfall''s cliff blocks (corner)'
+      img: docs/images/p33-jobs/established-c-grey-plate-desktop.webp
+    - label: 'Steam Deck (1x) corner'
+      img: docs/images/p33-jobs/shore-c-grey-plate-deck.webp
+  C:
+    name: 'Framed'
+    img: docs/images/p33-jobs/shore-c-grey-framed-desktop-full.webp
+    notes: 'The plate with an outline halfway to the ground.'
+    extra:
+    - label: '16-inch laptop (1.5x), whole screen'
+      img: docs/images/p33-jobs/shore-c-grey-framed-laptop-full.webp
+    - label: 'Desktop corner (diagnosis)'
+      img: docs/images/p33-jobs/shore-c-grey-framed-desktop.webp
+    - label: 'Ashfall''s cliff blocks (corner)'
+      img: docs/images/p33-jobs/established-c-grey-framed-desktop.webp
+    - label: 'Steam Deck (1x) corner'
+      img: docs/images/p33-jobs/shore-c-grey-framed-deck.webp
+  D:
+    name: 'Solid'
+    img: docs/images/p33-jobs/shore-c-grey-solid-desktop-full.webp
+    notes: 'Mid-tone footprint 40 % toward the ground (OpenRA, AoE4).'
+    extra:
+    - label: '16-inch laptop (1.5x), whole screen'
+      img: docs/images/p33-jobs/shore-c-grey-solid-laptop-full.webp
+    - label: 'Desktop corner (diagnosis)'
+      img: docs/images/p33-jobs/shore-c-grey-solid-desktop.webp
+    - label: 'Ashfall''s cliff blocks (corner)'
+      img: docs/images/p33-jobs/established-c-grey-solid-desktop.webp
+    - label: 'Steam Deck (1x) corner'
+      img: docs/images/p33-jobs/shore-c-grey-solid-deck.webp

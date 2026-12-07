@@ -273,6 +273,7 @@ func TestControlsStayPageWideInLinksAndRenderHashes(t *testing.T) {
 		`hx-swap="innerMorph"`, `hx-push-url="true"`,
 		`size=720&amp;scale=1.5`,
 	)
+	mustContain(t, "greyscale", a.get("/r/demo-controls/1?cvd=grey").Body.String(), `data-cvd="grey"`, `<filter id="dp-grey"`, "Greyscale vision")
 	if got := a.get("/r/demo-controls/1?fit=100").Body.String(); !strings.Contains(got, `class="view true100"`) {
 		t.Error("true 100 % is a class on the view")
 	}

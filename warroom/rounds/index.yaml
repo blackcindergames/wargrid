@@ -42,5 +42,15 @@
   title: 'P15 Sapper: a body you spot before it reaches you'
 - id: day-2026-12-05-advisory
   title: 'Day run 2026-12-05 defaults: water, team colours, sounds'
+- id: minimap-projection
+  title: 'P33 Minimap shape: one look for everyone'
+- id: p33-markers
+  title: 'P33 Minimap marks: shape for the class, colour for the owner'
+- id: p33-jobs
+  title: 'P33 Minimap jobs: buildings, armies and attacks at play size'
+- id: mark-colours
+  title: 'Mark colours: white, a coloured placement fill, or the workshop colours'
+- id: twin-gun-weight
+  title: 'Twin-Gun weight: body, side shade and shadow'
 - id: selection-brackets
   title: 'P31 Selection brackets: shape, under-stroke, window sizes'

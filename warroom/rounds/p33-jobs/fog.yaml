@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'Should the minimap''s fog be darker?'
+why: >-
+  Today's minimap fog darkens the ground to 80 %: on the grey ground seen and fogged ground are only 7.3
+  apart, water 6.8. The darker fog, minimap only, takes it to 65 %: ground 13.1, water 12.1; at the vision
+  edge fogged ground then sits 9.7 from a seen cliff, just under 10 (today 15.4); fogged cliffs stay 15.8
+  from fogged ground but get visibly dimmer. The battlefield's fog does not change. No hatch: the darker
+  fog alone passes 10; a hatch is the next try if it fails. Plate buildings, the 3v3 with the remembered
+  yellow base.
+look: 'The lighter circles where you see against the darker rest; the remembered yellow base on the right'
+rec: B
+recWhy: >-
+  At 7.3 the line between seen and fogged is hard to find at play size; 13.1 clears the 10 we aim for. The
+  cost: at the vision edge fogged ground comes close to a seen cliff, and cliffs in fog are dimmer for
+  route planning. From the desk, not a match.
+neutral: 'Neither'
+options:
+  A:
+    name: 'Today''s fog (80 %)'
+    img: docs/images/p33-jobs/supply-c-grey-plate-desktop-full.webp
+    notes: 'As built.'
+    extra:
+    - label: '16-inch laptop (1.5x), whole screen'
+      img: docs/images/p33-jobs/supply-c-grey-plate-laptop-full.webp
+    - label: 'Desktop corner (diagnosis)'
+      img: docs/images/p33-jobs/supply-c-grey-plate-desktop.webp
+    - label: 'Breakwater shore (corner)'
+      img: docs/images/p33-jobs/shore-c-grey-plate-desktop.webp
+    - label: 'Steam Deck (1x) corner'
+      img: docs/images/p33-jobs/supply-c-grey-plate-deck.webp
+  B:
+    name: 'Darker fog (65 %)'
+    img: docs/images/p33-jobs/supply-c-grey-plate-fog-desktop-full.webp
+    notes: 'Minimap only; the battlefield keeps its fog.'
+    extra:
+    - label: '16-inch laptop (1.5x), whole screen'
+      img: docs/images/p33-jobs/supply-c-grey-plate-fog-laptop-full.webp
+    - label: 'Desktop corner (diagnosis)'
+      img: docs/images/p33-jobs/supply-c-grey-plate-fog-desktop.webp
+    - label: 'Breakwater shore (corner)'
+      img: docs/images/p33-jobs/shore-c-grey-plate-fog-desktop.webp
+    - label: 'Steam Deck (1x) corner'
+      img: docs/images/p33-jobs/supply-c-grey-plate-fog-deck.webp

@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'P33 Minimap jobs: buildings, armies and attacks at play size'
+intro: >-
+  The marks are settled (user, 2026-12-07): every mobile unit a 2 px dot in its owner's colour (set C),
+  the neutral grey ground with blue water and dark cliffs, the upright diamond. This round asks the
+  minimap's jobs in your order, one step each: ownership, finding your and the enemy's forces,
+  buildings against mobile forces, concentrations, terrain (with the fog), attacks; the last step
+  picks the building style. Four building styles: hollow (today's outline), plate (a dark filled
+  footprint, the owner colour 70 % toward the canvas), framed (the plate with an outline halfway to the
+  ground), solid (a mid-tone footprint 40 % toward the ground, as OpenRA and Age of Empires IV draw
+  buildings); remembered enemy buildings stay dim outlines in every style. Your pass rule: a unit on or beside its own building stays a separate mark, by lightness
+  or a dark gap, also in greyscale. Every main picture is the whole match screen at your desktop's
+  scale (2.7x: a 1280 x 800 game drawn 3456 x 2160, as on your 3840 x 2160 screen), the same at a 16-inch laptop (1.5x, 1920 x
+  1200) is the first extra; the corner crops (desktop and Steam Deck) are for diagnosis, not for
+  judging. For the real size use View, then Fit 100 (True 100 %). Clips are the whole desktop screen at
+  15 frames a second; "2x" clips run the match at twice its speed so armies cover ground in 8 s; the attack clip runs in real time. All
+  pictures are offscreen captures of the minimap lab on Ashfall (terrain and fog: Breakwater too),
+  four minutes in, then staged; every variant of a step shows the same match state. Shift+C cycles
+  colour vision: deuteranopia, protanopia, greyscale. The yardstick (user, 2026-12-07): very good on a
+  24 to 27 inch desktop, good on a 16-inch laptop, best effort on the Deck. "None reads well" records no
+  winner; say why in the note.
+steps: [ownership, forces, buildings, concentrations, terrain, fog, attacks, style]
+earlier: [minimap-projection, p33-markers]
+closed: 2026-12-07
+controls:
+  fit: true
+  cvd: true

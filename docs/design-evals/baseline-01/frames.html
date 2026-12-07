@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defence during a raid · Wargrid design evaluation</title>
+<style>
+@font-face{font-family:Public;src:url(../../../game/fonts/PublicSans-Regular.ttf)}
+*{box-sizing:border-box}body{margin:0 auto;padding:18px;max-width:1320px;background:#0c141a;color:#eef3f5;font:15px Public,system-ui,sans-serif}
+h1{font-size:24px;margin:0 0 14px}nav{display:flex;flex-wrap:wrap;gap:12px;align-items:end}label{display:grid;gap:4px;color:#c2d0d6}
+select,a{font:inherit;color:inherit}select{background:#20313e;border:1px solid #536570;padding:6px}a{margin-left:auto;padding:7px}
+img{display:block;width:100%;height:auto;margin:12px 0;border:1px solid #344450}p{line-height:1.45;margin:6px 0}
+</style>
+<h1>A defence falls silent during a raid</h1>
+<nav aria-label="Compare gameplay frames">
+<label>Match state<select id="state"><option>1 · Fighting</option><option selected>2 · Plant lost</option><option>3 · Replacement underway</option><option>4 · Power restored</option></select></label>
+<label>Treatment<select id="mode"><option>Current game</option><option selected>Proposed field mark and power strip</option><option>Alternative loss caption</option></select></label>
+<a id="full" href="targets/02-loss.png">Open at 1280 × 720</a>
+</nav>
+<img id="frame" src="targets/02-loss.png" width="1280" height="720" alt="Missile Battery under attack on Dry Wells with three Riflemen selected">
+<p id="description" aria-live="polite"></p>
+<script>
+const states=["01-fighting","02-loss","03-building","04-restored"];
+const descriptions=[
+  "Tick 2 · 0.47 s before loss. The battery can fire. Power is 5 used / 5 available.",
+  "Tick 16 · Loss. Two raiders are in contact. The battery loses power while the player commands the Riflemen.",
+  "Tick 91 · 2.50 s after loss. The replacement is underway. The queue is still progressing at 50%.",
+  "Tick 647 · 21.03 s after loss. The replacement completes. Power is 5 / 5 and radar returns."
+];
+const state=document.querySelector("#state"), mode=document.querySelector("#mode");
+function update(){
+  const i=state.selectedIndex, m=mode.selectedIndex;
+  const proposed=m===1 && (i===1 || i===2);
+  const alternate=m===2 && i===1;
+  const path=alternate?"targets/02-caption-alternative.png":(proposed?"targets/":"current/")+states[i]+".png";
+  document.querySelector("#frame").src=path;
+  document.querySelector("#full").href=path;
+  document.querySelector("#description").textContent=descriptions[i]+" "+(m===0?"Actual capture.":proposed||alternate?"Design overlay on the actual capture.":"Same frame as the current game.");
+}
+// The caption alternative is an onset comparison only.
+function available(){
+  mode.options[2].disabled=state.selectedIndex!==1;
+  if(mode.options[2].disabled && mode.selectedIndex===2) mode.selectedIndex=0;
+  update();
+}
+state.onchange=available;mode.onchange=update;available();
+</script></html>

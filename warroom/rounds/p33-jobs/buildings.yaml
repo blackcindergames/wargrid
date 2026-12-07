@@ -1,0 +1,84 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'Do units stay apart from the buildings they pass?'
+why: >-
+  Your pass rule: a unit on or beside its own building stays a separate mark, by lightness or a dark gap,
+  also in greyscale. The clip (2x, 8 s): ten Riflemen, two Scout Cars and two Battle Tanks walk across
+  your base at minute 4, camera on the base. Extras: twelve units standing between your buildings, the
+  earlier infantry-beside-the-base scene, and your base at minute 8.
+look: 'Play the clip (Space): the blue group crossing your base inside the white frame, top left; then Shift+C for greyscale'
+rec: B
+recWhy: >-
+  Plate keeps every dot light on dark, also in greyscale (dot 164, plate 55 in grey levels). On these
+  small buildings framed is mostly frame (grey 125), close to solid; a hollow outline is as bright as the
+  dots and merges with them; solid keeps them only 21 apart in colour. From the desk, not a match.
+neutral: 'None reads well'
+options:
+  A:
+    name: 'Hollow'
+    video: docs/images/p33-jobs/clip-cross-c-grey-hollow.webm
+    notes: 'Outline only, as today.'
+    extra:
+    - label: 'Units between your buildings, whole screen'
+      img: docs/images/p33-jobs/among-c-grey-hollow-desktop-full.webp
+    - label: 'Units between your buildings, laptop (1.5x) whole screen'
+      img: docs/images/p33-jobs/among-c-grey-hollow-laptop-full.webp
+    - label: 'Units between your buildings (corner)'
+      img: docs/images/p33-jobs/among-c-grey-hollow-desktop.webp
+    - label: 'Ten Riflemen beside the base (corner)'
+      img: docs/images/p33-jobs/base-c-grey-hollow-desktop.webp
+    - label: 'Base at minute 8, six buildings (corner)'
+      img: docs/images/p33-jobs/established-c-grey-hollow-desktop.webp
+    - label: 'Steam Deck (1x) corner'
+      img: docs/images/p33-jobs/among-c-grey-hollow-deck.webp
+  B:
+    name: 'Plate'
+    video: docs/images/p33-jobs/clip-cross-c-grey-plate.webm
+    notes: 'Dark filled footprint, owner colour 70 % toward the canvas.'
+    extra:
+    - label: 'Units between your buildings, whole screen'
+      img: docs/images/p33-jobs/among-c-grey-plate-desktop-full.webp
+    - label: 'Units between your buildings, laptop (1.5x) whole screen'
+      img: docs/images/p33-jobs/among-c-grey-plate-laptop-full.webp
+    - label: 'Units between your buildings (corner)'
+      img: docs/images/p33-jobs/among-c-grey-plate-desktop.webp
+    - label: 'Ten Riflemen beside the base (corner)'
+      img: docs/images/p33-jobs/base-c-grey-plate-desktop.webp
+    - label: 'Base at minute 8, six buildings (corner)'
+      img: docs/images/p33-jobs/established-c-grey-plate-desktop.webp
+    - label: 'Steam Deck (1x) corner'
+      img: docs/images/p33-jobs/among-c-grey-plate-deck.webp
+  C:
+    name: 'Framed'
+    video: docs/images/p33-jobs/clip-cross-c-grey-framed.webm
+    notes: 'The plate with an outline halfway to the ground.'
+    extra:
+    - label: 'Units between your buildings, whole screen'
+      img: docs/images/p33-jobs/among-c-grey-framed-desktop-full.webp
+    - label: 'Units between your buildings, laptop (1.5x) whole screen'
+      img: docs/images/p33-jobs/among-c-grey-framed-laptop-full.webp
+    - label: 'Units between your buildings (corner)'
+      img: docs/images/p33-jobs/among-c-grey-framed-desktop.webp
+    - label: 'Ten Riflemen beside the base (corner)'
+      img: docs/images/p33-jobs/base-c-grey-framed-desktop.webp
+    - label: 'Base at minute 8, six buildings (corner)'
+      img: docs/images/p33-jobs/established-c-grey-framed-desktop.webp
+    - label: 'Steam Deck (1x) corner'
+      img: docs/images/p33-jobs/among-c-grey-framed-deck.webp
+  D:
+    name: 'Solid'
+    video: docs/images/p33-jobs/clip-cross-c-grey-solid.webm
+    notes: 'Mid-tone footprint 40 % toward the ground (OpenRA, AoE4).'
+    extra:
+    - label: 'Units between your buildings, whole screen'
+      img: docs/images/p33-jobs/among-c-grey-solid-desktop-full.webp
+    - label: 'Units between your buildings, laptop (1.5x) whole screen'
+      img: docs/images/p33-jobs/among-c-grey-solid-laptop-full.webp
+    - label: 'Units between your buildings (corner)'
+      img: docs/images/p33-jobs/among-c-grey-solid-desktop.webp
+    - label: 'Ten Riflemen beside the base (corner)'
+      img: docs/images/p33-jobs/base-c-grey-solid-desktop.webp
+    - label: 'Base at minute 8, six buildings (corner)'
+      img: docs/images/p33-jobs/established-c-grey-solid-desktop.webp
+    - label: 'Steam Deck (1x) corner'
+      img: docs/images/p33-jobs/among-c-grey-solid-deck.webp
