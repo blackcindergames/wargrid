@@ -15,7 +15,7 @@ const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const CombatDefinitions = preload("res://scripts/simulation/combat_definitions.gd")
 
 func cases() -> Array[Callable]:
-	return [test_unit_selection_is_white_diamond, test_inspected_and_selected_footprints, test_small_infantry_keeps_a_closed_diamond, test_building_brackets_draw_under_the_bodies, test_hover_brackets_on_any_object, test_hover_is_the_selection_at_45_percent, test_building_hover_draws_under_the_bodies, test_hover_leaves_a_boarded_unit, test_drag_preview_brackets, test_attack_reticle, test_placement_cells, test_supply_band, test_defence_ring, test_rally_pole_and_flag, test_dashed_target_line, test_resume_footprint_dashed, test_dashes_keep_screen_length, test_line_widths_keep_screen_size, test_order_ring_closes_on_its_own, test_map_edge_faces, test_canvas_colour_follows_the_match, test_selection_box_is_white]
+	return [test_unit_selection_is_white_diamond, test_inspected_and_selected_footprints, test_small_infantry_keeps_a_closed_diamond, test_building_brackets_draw_under_the_bodies, test_hover_brackets_on_any_object, test_hover_is_the_selection_at_45_percent, test_building_hover_draws_under_the_bodies, test_hover_leaves_a_boarded_unit, test_drag_preview_brackets, test_attack_reticle, test_placement_cells, test_placement_colours, test_other_marks_stay_white, test_supply_band, test_defence_ring, test_rally_pole_and_flag, test_dashed_target_line, test_resume_footprint_dashed, test_dashes_keep_screen_length, test_line_widths_keep_screen_size, test_order_ring_closes_on_its_own, test_map_edge_faces, test_canvas_colour_follows_the_match, test_selection_box_is_white]
 
 func _world() -> Array:
 	var sim = Simulation.new([], Vector2i(32, 32))
@@ -30,8 +30,8 @@ func _world() -> Array:
 func _marks(view) -> MapMarks:
 	return view.collect_marks()
 
-func _count(marks: MapMarks, width: float) -> int:
-	return marks.stroke(width).size() >> 1
+func _count(marks: MapMarks, width: float, colour: Color = Color.WHITE) -> int:
+	return marks.stroke(width, colour).size() >> 1
 
 func _faint_count(marks: MapMarks, width: float) -> int:
 	return marks.faint(width).size() >> 1
@@ -259,25 +259,94 @@ func test_placement_cells(runner) -> bool:
 	view.set_state(world[0].snapshot(), [])
 	var cells: Array[Vector2i] = [Vector2i(8, 4), Vector2i(9, 4), Vector2i(8, 5), Vector2i(9, 5)]
 	view.set_build_preview(cells, true)
+	var free: Color = _token("free")
+	var coral: Color = _token("warn")
 	var marks: MapMarks = _marks(view)
-	runner.check(_count(marks, MapMarks.GHOST_LINE) == 4 and _count(marks, MapMarks.CROSS_LINE) == 0, "MM6 a valid footprint draws one outline of four edges at 1.25, no cross, got %d edges" % _count(marks, MapMarks.GHOST_LINE))
-	var outline: PackedVector2Array = marks.stroke(MapMarks.GHOST_LINE)
+	runner.check(_count(marks, MapMarks.GHOST_LINE, free) == 4 and _count(marks, MapMarks.CROSS_LINE, free) == 0, "MM6 a valid footprint draws one outline of four edges at 1.25, no cross, got %d edges" % _count(marks, MapMarks.GHOST_LINE, free))
+	var outline: PackedVector2Array = marks.stroke(MapMarks.GHOST_LINE, free)
 	runner.check(outline[0] == Iso.world_to_plane(Vector2(8, 4)) and outline[4] == Iso.world_to_plane(Vector2(10, 6)), "MM6 the outline runs around the whole footprint, got %s" % outline)
 	var blocked: Array[Vector2i] = [Vector2i(9, 5)]
 	view.set_build_preview(cells, false, blocked)
 	marks = _marks(view)
-	runner.check(_count(marks, MapMarks.GHOST_LINE) == 4 and _count(marks, MapMarks.CROSS_LINE) == 2, "MM6 a partly blocked footprint crosses only its blocked cell, got %d cross lines" % _count(marks, MapMarks.CROSS_LINE))
-	var cross: PackedVector2Array = marks.stroke(MapMarks.CROSS_LINE)
+	runner.check(_count(marks, MapMarks.GHOST_LINE, coral) == 4 and _count(marks, MapMarks.CROSS_LINE, coral) == 2, "MM6 a partly blocked footprint crosses only its blocked cell, got %d cross lines" % _count(marks, MapMarks.CROSS_LINE, coral))
+	var cross: PackedVector2Array = marks.stroke(MapMarks.CROSS_LINE, coral)
 	runner.check(cross[0] == Iso.world_to_plane(Vector2(9.5, 5.22)) and cross[3] == Iso.world_to_plane(Vector2(9.78, 5.5)), "MM6 the X runs between the edge midpoints, 0.22 to 0.78")
 	view.set_build_preview(cells, false, cells)
-	runner.check(_count(_marks(view), MapMarks.CROSS_LINE) == 8, "MM6 a whole-footprint cause crosses every cell")
+	runner.check(_count(_marks(view), MapMarks.CROSS_LINE, coral) == 8, "MM6 a whole-footprint cause crosses every cell")
 	var none_blocked: Array[Vector2i] = []
 	view.set_build_preview(cells, false, none_blocked)
 	marks = _marks(view)
-	runner.check(_count(marks, MapMarks.GHOST_LINE) == 4 and _count(marks, MapMarks.CROSS_LINE) == 0, "MM6 a refused ghost with no blocked cell keeps its outline and draws no cross")
+	runner.check(_count(marks, MapMarks.GHOST_LINE, coral) == 4 and _count(marks, MapMarks.CROSS_LINE, coral) == 0, "MM6 a refused ghost with no blocked cell keeps its outline and draws no cross")
 	var none: Array[Vector2i] = []
 	view.set_build_preview(none, false)
 	runner.check(_all_empty(_marks(view)), "MM6 no placement, no cells")
+	view.free()
+	return true
+
+func _token(name: String) -> Color:
+	return ThemeDB.get_project_theme().get_color(name, &"Tokens")
+
+func _is_under(colour: Color) -> bool:
+	return Color(colour, 1.0).is_equal_approx(Color(MapMarks.UNDER, 1.0))
+
+func _line_colours(marks: MapMarks) -> Array:
+	var colours: Array = []
+	for line: Array in marks.passes(1.0):
+		if line[2] > 0.0 and not _is_under(line[1]) and not colours.has(line[1]): colours.append(line[1])
+	return colours
+
+func _tints(marks: MapMarks) -> Array:
+	return marks.passes(1.0).filter(func(line: Array) -> bool: return line[2] == 0.0 and line[1] != Color.WHITE).map(func(line: Array) -> Array: return [line[0], line[1]])
+
+static func _cell(cell: Vector2i) -> PackedVector2Array:
+	var o := Vector2(cell)
+	return PackedVector2Array([Iso.world_to_plane(o), Iso.world_to_plane(o + Vector2(1, 0)), Iso.world_to_plane(o + Vector2.ONE), Iso.world_to_plane(o + Vector2(0, 1))])
+
+func test_placement_colours(runner) -> bool:
+	var free: Color = _token("free")
+	var coral: Color = _token("warn")
+	runner.check(free.to_html(false) == "65dfc4", "PC1 the free-spot token is the workshop turquoise, got #%s" % free.to_html(false))
+	var view = View.new()
+	view.set_state(_world()[0].snapshot(), [])
+	var cells: Array[Vector2i] = [Vector2i(8, 4), Vector2i(9, 4), Vector2i(8, 5), Vector2i(9, 5)]
+	view.set_build_preview(cells, true)
+	runner.check(_line_colours(_marks(view)) == [free], "PC1 a free spot's outline is turquoise, got %s" % [_line_colours(_marks(view))])
+	var expected: Array = cells.map(func(cell: Vector2i) -> Array: return [_cell(cell), Color(free, 0.35)])
+	runner.check(_tints(view.collect_ground_marks()) == expected, "PC1 a free spot is tinted turquoise at 35 %% on the ground, got %s" % [_tints(view.collect_ground_marks())])
+	var blocked: Array[Vector2i] = [Vector2i(9, 5)]
+	view.set_build_preview(cells, false, blocked)
+	var marks: MapMarks = _marks(view)
+	runner.check(_line_colours(marks) == [coral], "PC2 a blocked spot's outline and cross are coral, got %s" % [_line_colours(marks)])
+	var under: Array = marks.passes(1.0).filter(func(line: Array) -> bool: return line[1] == MapMarks.UNDER).map(func(line: Array) -> float: return line[2])
+	runner.check(under.has(MapMarks.GHOST_LINE + MapMarks.UNDER_EXTRA) and under.has(MapMarks.CROSS_LINE + MapMarks.UNDER_EXTRA), "PC2 the coloured lines keep their dark under-stroke, got %s" % [under])
+	expected = cells.map(func(cell: Vector2i) -> Array: return [_cell(cell), Color(coral, 0.35 if blocked.has(cell) else 0.35 * MapMarks.FAINT)])
+	runner.check(_tints(view.collect_ground_marks()) == expected, "PC2 the blocked cell is tinted coral at 35 %%, the open cells muted at 45 %% of that, got %s" % [_tints(view.collect_ground_marks())])
+	var none: Array[Vector2i] = []
+	view.set_build_preview(none, false)
+	runner.check(_tints(view.collect_ground_marks()).is_empty(), "PC3 no placement, no tint")
+	view.free()
+	return true
+
+func test_other_marks_stay_white(runner) -> bool:
+	var world: Array = _world()
+	var sim = world[0]
+	Fixture.send(sim, {"type": "attack", "entity_ids": [world[1]], "target_id": world[2]})
+	sim.step()
+	var state: Dictionary = sim.snapshot()
+	state.buildings.filter(func(row: Dictionary) -> bool: return row.id == world[3])[0].rally = [17.5, 21.5]
+	var view = View.new()
+	var picked: Array[int] = [world[1], world[3]]
+	view.set_state(state, picked)
+	var now: int = Time.get_ticks_usec()
+	view.add_hint(Vector2(5, 5), now)
+	runner.check(not view.focus_targets().is_empty() and not view.rally_marker().is_empty() and not view.order_ring(now + 100000).is_empty(), "PC4 fixture: an attack reticle, a rally and a move ring are shown")
+	var cells: Array[Vector2i] = [Vector2i(8, 4), Vector2i(9, 4)]
+	view.set_build_preview(cells, false, cells)
+	var marks: MapMarks = _marks(view)
+	runner.check(marks.stroke(MapMarks.RETICLE_LINE).size() > 0 and marks.stroke(MapMarks.RALLY_LINE).size() > 0 and marks.fills().size() == 1, "PC4 the reticle, rally line and flag stay in the white strokes")
+	runner.check(_line_colours(marks) == [Color.WHITE, _token("warn")], "PC4 while placing, the selection, reticle and rally stay white beside the coral spot, got %s" % [_line_colours(marks)])
+	var ground: MapMarks = view.collect_ground_marks(now + 100000)
+	runner.check(ground.stroke(MapMarks.ORDER_RING_LINE).size() > 0 and _line_colours(ground) == [Color.WHITE], "PC4 the move ring stays white, got %s" % [_line_colours(ground)])
 	view.free()
 	return true
 
@@ -293,7 +362,7 @@ func test_supply_band(runner) -> bool:
 	runner.check(view.placement_bands() == [band], "PB1 the supply cause draws the clearance band of the pile in reach, got %s" % [view.placement_bands()])
 	var corners := PackedVector2Array([Iso.world_to_plane(Vector2(band.position)), Iso.world_to_plane(Vector2(band.end.x, band.position.y)), Iso.world_to_plane(Vector2(band.end)), Iso.world_to_plane(Vector2(band.position.x, band.end.y))])
 	runner.check(view.collect_ground_marks().stroke(MapMarks.GHOST_LINE) == MapMarks.outline(corners), "PB1 the band is one thin outline on the ground, under the pieces")
-	runner.check(_count(_marks(view), MapMarks.GHOST_LINE) == 4, "PB1 the marks above the pieces keep only the ghost outline")
+	runner.check(_count(_marks(view), MapMarks.GHOST_LINE, _token("warn")) == 4, "PB1 the marks above the pieces keep only the ghost outline")
 	view.set_build_preview(near, false, near, kind, "edge")
 	runner.check(view.placement_bands().is_empty() and view.collect_ground_marks().stroke(MapMarks.GHOST_LINE).is_empty(), "PB2 another cause draws no band")
 	view.set_build_preview(Construction.cells(kind, Vector2i(8, 4)), false, [], kind, "supply")

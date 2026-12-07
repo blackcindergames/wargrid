@@ -380,6 +380,7 @@ func collect_ground_marks(now_usec: int = -1) -> MapMarks:
 	if not ring.is_empty(): _ground_ink.add(MapMarks.ellipse(ring.centre, ring.radii), MapMarks.ORDER_RING_LINE)
 	for band in _preview_bands: _ground_ink.add(MapMarks.outline(_cell_polygon(Vector2(band.position), Vector2(band.size))), MapMarks.GHOST_LINE)
 	if not _preview_ring.is_empty(): _ground_ink.add(MapMarks.world_ring(_preview_ring.centre, _preview_ring.radius), MapMarks.GHOST_LINE)
+	_tint_placement()
 	return _ground_ink
 
 func _draw_ground_marks() -> void:
@@ -674,10 +675,21 @@ func _ink_resume() -> void:
 
 func _ink_placement() -> void:
 	if _preview_cells.is_empty(): return
+	var colour: Color = _placement_colour()
 	var footprint: Rect2i = _cells_rect(_preview_cells)
-	_ink.add(MapMarks.outline(_cell_polygon(Vector2(footprint.position), Vector2(footprint.size))), MapMarks.GHOST_LINE)
+	_ink.add(MapMarks.outline(_cell_polygon(Vector2(footprint.position), Vector2(footprint.size))), MapMarks.GHOST_LINE, colour)
 	if _preview_valid: return
-	for cell in _preview_crossed: _ink.add(MapMarks.cell_cross(Vector2(cell)), MapMarks.CROSS_LINE)
+	for cell in _preview_crossed: _ink.add(MapMarks.cell_cross(Vector2(cell)), MapMarks.CROSS_LINE, colour)
+
+# Open cells of a refused spot stay muted, so the blocked ones show which way to nudge it.
+func _tint_placement() -> void:
+	var colour: Color = _placement_colour()
+	for cell in _preview_cells:
+		var share: float = 1.0 if _preview_valid or _preview_crossed.has(cell) else MapMarks.FAINT
+		_ground_ink.tint(_cell_polygon(Vector2(cell), Vector2.ONE), Color(colour, MapMarks.PLACEMENT_TINT * share))
+
+func _placement_colour() -> Color:
+	return ThemeDB.get_project_theme().get_color("free" if _preview_valid else "warn", &"Tokens")
 
 # It plays once the glide lands (the round's picture), so `delay` is the glide's time left.
 func show_arrival(origin: Vector2, size: Vector2, color: Color, delay: float) -> void:
