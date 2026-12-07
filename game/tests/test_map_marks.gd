@@ -13,9 +13,11 @@ const SelectionBox = preload("res://scripts/match/selection_box.gd")
 const Construction = preload("res://scripts/simulation/construction.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const CombatDefinitions = preload("res://scripts/simulation/combat_definitions.gd")
+const WorldBatch = preload("res://scripts/presentation/world_batch.gd")
+const Economy = preload("res://scripts/simulation/economy_definitions.gd")
 
 func cases() -> Array[Callable]:
-	return [test_unit_selection_is_white_diamond, test_inspected_and_selected_footprints, test_small_infantry_keeps_a_closed_diamond, test_building_brackets_draw_under_the_bodies, test_hover_brackets_on_any_object, test_hover_is_the_selection_at_45_percent, test_building_hover_draws_under_the_bodies, test_hover_leaves_a_boarded_unit, test_drag_preview_brackets, test_attack_reticle, test_placement_cells, test_placement_colours, test_other_marks_stay_white, test_supply_band, test_defence_ring, test_rally_pole_and_flag, test_dashed_target_line, test_resume_footprint_dashed, test_dashes_keep_screen_length, test_line_widths_keep_screen_size, test_order_ring_closes_on_its_own, test_map_edge_faces, test_canvas_colour_follows_the_match, test_selection_box_is_white]
+	return [test_unit_selection_is_white_diamond, test_inspected_and_selected_footprints, test_small_infantry_keeps_a_closed_diamond, test_building_brackets_draw_under_the_bodies, test_hover_brackets_on_any_object, test_hover_is_the_selection_at_45_percent, test_building_hover_draws_under_the_bodies, test_hover_leaves_a_boarded_unit, test_drag_preview_brackets, test_attack_reticle, test_placement_cells, test_placement_colours, test_placement_body_at_55_percent, test_placement_body_draws_under_the_marks, test_placement_body_follows_the_spot, test_placement_body_ends_with_placement, test_other_marks_stay_white, test_supply_band, test_defence_ring, test_rally_pole_and_flag, test_dashed_target_line, test_resume_footprint_dashed, test_dashes_keep_screen_length, test_line_widths_keep_screen_size, test_order_ring_closes_on_its_own, test_map_edge_faces, test_canvas_colour_follows_the_match, test_selection_box_is_white]
 
 func _world() -> Array:
 	var sim = Simulation.new([], Vector2i(32, 32))
@@ -322,6 +324,80 @@ func test_placement_colours(runner) -> bool:
 	var none: Array[Vector2i] = []
 	view.set_build_preview(none, false)
 	runner.check(_tints(view.collect_ground_marks()).is_empty(), "PC3 no placement, no tint")
+	view.free()
+	return true
+
+func _ghost_body(view) -> Dictionary:
+	return view.placement_body() if view.has_method("placement_body") else {}
+
+func _ghost_points(view) -> int:
+	return view.placement_batch().points.size() if view.has_method("placement_batch") else -1
+
+func _anchor(kind: String, origin: Vector2i) -> Vector2:
+	return Vector2(origin) + Vector2(Economy.building(kind).footprint) / 2.0
+
+# The finished building as the bodies pass draws it, in the placing player's colours.
+func _ghost_drawn(view, kind: String, origin: Vector2i) -> bool:
+	if not view.has_method("placement_batch"): return false
+	var expected := WorldBatch.new()
+	expected.build(WorldBatch.structure_items({"buildings": [{"id": 0, "kind": kind, "owner": view.local_player, "origin": [origin.x, origin.y], "completed": true}]}), {}, view.detail(), false)
+	var drawn = view.placement_batch()
+	return not expected.points.is_empty() and drawn.points == expected.points and drawn.colors == expected.colors
+
+func test_placement_body_at_55_percent(runner) -> bool:
+	var view = View.new()
+	view.set_state(_world()[0].snapshot(), [])
+	var kind := "usa_power_plant"
+	view.set_build_preview(Construction.cells(kind, Vector2i(8, 4)), true, [], kind, "")
+	var ghost: Node = view.get_node_or_null("PlacementGhost")
+	runner.check(ghost is CanvasGroup and ghost.visible and is_equal_approx(ghost.self_modulate.a, 0.55), "PG1 the placing body is one CanvasGroup laid on at 55 %% (self_modulate), so its faces do not show through each other, got %s" % [ghost])
+	var expected := {"kind": kind, "owner": view.local_player, "anchor": _anchor(kind, Vector2i(8, 4))}
+	runner.check(_ghost_body(view) == expected, "PG1 the body is the placed kind, the placing player's, at the footprint centre, got %s" % [_ghost_body(view)])
+	runner.check(_ghost_drawn(view, kind, Vector2i(8, 4)), "PG1 the ghost draws the finished building's own body in the placing player's colours, got %d points" % _ghost_points(view))
+	view.free()
+	return true
+
+func test_placement_body_draws_under_the_marks(runner) -> bool:
+	var view = View.new()
+	view.set_state(_world()[0].snapshot(), [])
+	var kind := "usa_power_plant"
+	var blocked: Array[Vector2i] = [Vector2i(9, 5)]
+	view.set_build_preview(Construction.cells(kind, Vector2i(8, 4)), false, blocked, kind, "own_unit")
+	var ghost: Node = view.get_node_or_null("PlacementGhost")
+	runner.check(ghost != null and ghost.show_behind_parent and ghost.get_index() > view.get_node("Bodies").get_index(), "PG2 the ghost draws after every body and before the view's own marks pass (behind the parent, after Bodies), got %s" % [ghost])
+	var coral: Color = _token("warn")
+	var marks: MapMarks = _marks(view)
+	runner.check(_count(marks, MapMarks.GHOST_LINE, coral) == 4 and _count(marks, MapMarks.CROSS_LINE, coral) == 2, "PG2 the outline and the blocked cell's cross stay in the marks pass, above the ghost")
+	view.free()
+	return true
+
+func test_placement_body_follows_the_spot(runner) -> bool:
+	var view = View.new()
+	view.set_state(_world()[0].snapshot(), [])
+	var kind := "usa_power_plant"
+	view.set_build_preview(Construction.cells(kind, Vector2i(8, 4)), true, [], kind, "")
+	runner.check(_ghost_drawn(view, kind, Vector2i(8, 4)), "PG3 fixture: a free spot draws the body")
+	var refused: Array[Vector2i] = Construction.cells(kind, Vector2i(12, 6))
+	view.set_build_preview(refused, false, refused, kind, "edge")
+	var ghost: Node = view.get_node_or_null("PlacementGhost")
+	runner.check(_ghost_body(view).get("anchor") == _anchor(kind, Vector2i(12, 6)) and ghost != null and ghost.visible and is_equal_approx(ghost.self_modulate.a, 0.55), "PG3 a refused spot keeps the body at 55 %% and moves it with the ghost, got %s" % [_ghost_body(view)])
+	runner.check(_ghost_drawn(view, kind, Vector2i(12, 6)), "PG3 a refused spot draws the body in the owner's colours, never coral (the picked blocked picture)")
+	var defence := "usa_defence"
+	view.set_build_preview(Construction.cells(defence, Vector2i(8, 4)), true, [], defence, "")
+	runner.check(_ghost_body(view).get("kind") == defence and _ghost_drawn(view, defence, Vector2i(8, 4)), "PG3 another kind draws its own body, got %s" % [_ghost_body(view)])
+	view.free()
+	return true
+
+func test_placement_body_ends_with_placement(runner) -> bool:
+	var view = View.new()
+	view.set_state(_world()[0].snapshot(), [])
+	var kind := "usa_power_plant"
+	view.set_build_preview(Construction.cells(kind, Vector2i(8, 4)), true, [], kind, "")
+	var ghost: Node = view.get_node_or_null("PlacementGhost")
+	runner.check(ghost != null and ghost.visible and _ghost_points(view) > 0, "PG4 fixture: placing shows the body, got %s and %d points" % [ghost, _ghost_points(view)])
+	var none: Array[Vector2i] = []
+	view.set_build_preview(none, false)
+	runner.check(ghost != null and not ghost.visible and _ghost_body(view).is_empty() and _ghost_points(view) == 0, "PG4 ending placement drops the body, got %s and %d points" % [_ghost_body(view), _ghost_points(view)])
 	view.free()
 	return true
 
