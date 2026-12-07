@@ -2049,6 +2049,10 @@ War Room picks from the evening of 2026-12-06, read back at the 2026-12-07 kicko
 
 Advisory round `selection-brackets`, answered after the P31 merge: keep the corner brackets (A) and the under-stroke width as built (A), and the brackets hold at every window size (yes). Faint hover and drag-box preview: B, the faint white at 60 % so it reads white on sand, its under-stroke still at 45 % of the full one (`MapMarks.FAINT_WHITE`; user, 2026-12-07).
 
+## Coral lightness round (user, 2026-12-07)
+
+Round `coral-lightness`, owed from P32's gate: a refused building spot's fill, outline and crosses take B, the lighter coral `#ff9585` (1.48:1 on sand, 2.16:1 on grey ground, against today's `#f47b6c` at 1.18:1 and 1.72:1), for placement only; the HUD's warning colour `warn` stays `#f47b6c` (user, 2026-12-07; no note, so the round's placement-only default holds). Not built yet.
+
 ## Night reviews at kickoff (user, 2026-12-07)
 
 - **Dry Wells balance input:** the wp5 night's bot lab had China win 37 of 40 against USA on Dry Wells in the Twin-Gun era (unverified, private `wp5-night/p30-botlab.md`); it is input for P37 and the P15 heavy tank numbers, after P30's varied matches confirm it (user, 2026-12-07).

@@ -1,0 +1,76 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: How light should the blocked-spot coral be?
+look: Press F for true 100 %. Refused spot centre; the top cross sits on open ground; the extras add the free spot.
+why: >-
+  Today's coral reads 1.18:1 against sand (WCAG contrast; about 3:1 is the usual bar for a line), so
+  on sand the blocked spot is carried mostly by its dark edge, and under protanopia it nearly matches
+  sand. Lighter coral stands out more from sand and grey ground, but moves closer to the turquoise free
+  spot and to white: C is almost as light as turquoise, so free and blocked would then differ by hue
+  alone, which protanopia nearly loses. Free and blocked never show at once (one spot changes as you
+  move it), and the crosses still tell them apart. The numbers panel prints each pair. No option reaches
+  3:1; the stronger levers are the fill (35 % opaque) and a heavier dark edge: name them in the note if
+  lightness is not enough. No darker option: a darker coral drifts towards the red player's colour.
+rec: B
+recWhy: >-
+  B gains a quarter more contrast on sand and grey ground while staying clearly coral and still a step
+  darker than turquoise. Under protanopia A nearly matches sand (colour distance 9, bar 20); B moves it
+  to 15, C to 24, but C then sits 10 from turquoise. C reads best on sand but turns pink and loses the
+  lightness step from the free spot.
+neutral: None of these
+pairs:
+- [A today, '#f47b6c', sand, '#a88e5c']
+- [B, '#ff9585', sand, '#a88e5c']
+- [C, '#ffb2a4', sand, '#a88e5c']
+- [A today, '#f47b6c', grey ground, '#7b7566']
+- [B, '#ff9585', grey ground, '#7b7566']
+- [C, '#ffb2a4', grey ground, '#7b7566']
+- [A today, '#f47b6c', turquoise free, '#65dfc4', vs]
+- [B, '#ff9585', turquoise free, '#65dfc4', vs]
+- [C, '#ffb2a4', turquoise free, '#65dfc4', vs]
+- [A today, '#f47b6c', white, '#ffffff', vs]
+- [B, '#ff9585', white, '#ffffff', vs]
+- [C, '#ffb2a4', white, '#ffffff', vs]
+options:
+  A:
+    name: Today's coral (f47b6c)
+    img: docs/images/coral-lightness/a-sand-z1.webp
+    notes: As P32 shipped, the HUD's warning coral; 1.18:1 on sand, 1.72:1 on grey ground.
+    sees: Sand, zoom 1.
+    extra:
+    - label: Sand, farthest (start of a match)
+      img: docs/images/coral-lightness/a-sand-z063.webp
+    - label: Grey ground, zoom 1
+      img: docs/images/coral-lightness/a-dark-z1.webp
+    - label: Grey ground, farthest (start of a match)
+      img: docs/images/coral-lightness/a-dark-z063.webp
+    - label: The same spot free (turquoise), sand, zoom 1
+      img: docs/images/coral-lightness/free-sand-z1.webp
+  B:
+    name: Lighter coral (ff9585)
+    img: docs/images/coral-lightness/b-sand-z1.webp
+    notes: Same hue, lighter; 1.48:1 on sand, 2.16:1 on grey ground.
+    sees: Sand, zoom 1. The HUD line keeps today's coral.
+    extra:
+    - label: Sand, farthest (start of a match)
+      img: docs/images/coral-lightness/b-sand-z063.webp
+    - label: Grey ground, zoom 1
+      img: docs/images/coral-lightness/b-dark-z1.webp
+    - label: Grey ground, farthest (start of a match)
+      img: docs/images/coral-lightness/b-dark-z063.webp
+    - label: The same spot free (turquoise), sand, zoom 1
+      img: docs/images/coral-lightness/free-sand-z1.webp
+  C:
+    name: Lightest coral (ffb2a4)
+    img: docs/images/coral-lightness/c-sand-z1.webp
+    notes: Same hue, much lighter and softer; 1.82:1 on sand, 2.66:1 on grey ground.
+    sees: Sand, zoom 1. The HUD line keeps today's coral.
+    extra:
+    - label: Sand, farthest (start of a match)
+      img: docs/images/coral-lightness/c-sand-z063.webp
+    - label: Grey ground, zoom 1
+      img: docs/images/coral-lightness/c-dark-z1.webp
+    - label: Grey ground, farthest (start of a match)
+      img: docs/images/coral-lightness/c-dark-z063.webp
+    - label: The same spot free (turquoise), sand, zoom 1
+      img: docs/images/coral-lightness/free-sand-z1.webp
