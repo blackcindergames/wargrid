@@ -2036,3 +2036,7 @@ Answers to the [bot hosting research](bot-hosting-research.md)'s review proposal
 - **Bot owner:** P9 keeps host-run bots as P7 built them (seat 1, Mac host). Giving the bots to a native desktop seat when one is present is revisited in P8's design (user, 2026-12-06).
 - **Server bot seat:** spiked after P8, and only if host-run bots fail P9's Deck measurement or P8's fresh-brain restart test (user, 2026-12-06).
 - **Browser or Deck bot host bar:** over 3 runs each, the Deck Firefox host's median guest stall time per minute stays within 25 % of the Mac host's (or within 1 s per minute, whichever is larger), and its median "Waiting for player N" count per run is at most 2 above the Mac host's; otherwise bots need a desktop host, with a reason line in Create match (user, 2026-12-06).
+
+## Night reviews at kickoff (user, 2026-12-07)
+
+- **Dry Wells balance input:** the wp5 night's bot lab had China win 37 of 40 against USA on Dry Wells in the Twin-Gun era (unverified, private `wp5-night/p30-botlab.md`); it is input for P37 and the P15 heavy tank numbers, after P30's varied matches confirm it (user, 2026-12-07).
