@@ -17,7 +17,7 @@ const PATH: String = "HUD/Hud/Minimap"
 const RIFLE: String = "usa_rifle_infantry"
 
 func cases() -> Array[Callable]:
-	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons, test_water_on_the_ground, test_family_colours_read_on_the_ground, test_ally_bot_offline_on_breakwater, test_fogged_ground_keeps_the_map, test_out_seat_follows_the_team, test_lost_release_ends_the_drag, test_dots_redraw_every_sixth_tick, test_overlay_redraws_every_frame, test_reset_redraws_the_next_view, test_lift_follows_the_map_water, test_projections, test_marker_sizes_by_class, test_dots_stay_batched, test_class_marker_sets, test_enemy_keyline, test_building_styles, test_minimap_terrains]
+	return [test_minimap_layout_per_state, test_dots_follow_the_fogged_view, test_draw_order_and_shapes, test_flash_dedupe, test_click_round_trip, test_drag_sets_the_camera_directly, test_right_click_is_consumed, test_click_keeps_armed_modes, test_edge_scroll_over_the_minimap, test_offline_swallows_the_mouse, test_overlay_redraws_without_a_new_view, test_dot_colours_read_on_the_ground, test_offline_reasons, test_water_on_the_ground, test_family_colours_read_on_the_ground, test_ally_bot_offline_on_breakwater, test_fogged_ground_keeps_the_map, test_out_seat_follows_the_team, test_lost_release_ends_the_drag, test_dots_redraw_every_sixth_tick, test_overlay_redraws_every_frame, test_reset_redraws_the_next_view, test_lift_follows_the_map_water, test_projections, test_marker_sizes_by_class, test_dots_stay_batched, test_class_marker_sets, test_enemy_keyline, test_building_styles, test_attacked_marks_blink_white, test_minimap_terrains]
 
 func _match(runner, size: Array = BaseScene.HUD_SIZES[0]) -> Array:
 	var overlays = OverlayTests.new()
@@ -280,6 +280,30 @@ func test_building_styles(runner) -> bool:
 			var unit: Color = minimap.drawn_colours[first_unit]
 			runner.check(plate.get_luminance() < ground.get_luminance() and ground.get_luminance() < unit.get_luminance(), "MM26 plate: building darker than the ground, unit lighter, got #%s / #%s / #%s" % [plate.to_html(false), ground.to_html(false), unit.to_html(false)])
 		minimap.free()
+	return true
+
+func test_attacked_marks_blink_white(runner) -> bool:
+	var minimap: Minimap = _class_fixture(runner, "C")
+	minimap.now_msec = func() -> int: return 1000
+	minimap.show_camera(Rect2(Vector2(0, 0), Vector2(1, 1)))
+	var view: Dictionary = minimap._view
+	minimap.collect(_events([_shot(100, 15, 10)]), view, 1)
+	runner.check(minimap.flashes.size() == 1 and minimap.ping_rects(1000).is_empty(), "MM27 off by default: the ring only, no white marks")
+	minimap.ping_marks = true
+	minimap.collect(_events([_shot(101, 15, 10)]), view, 1)
+	var unit: Rect2 = minimap._box(minimap.map_point(Vector2(5, 5)), Minimap.MARKER_SETS.C.infantry)
+	runner.check(minimap.flashes.size() == 1 and minimap.ping_rects(1000) == [unit], "MM27 a hit the ring's bucket holds back still marks the Rifleman white, got %s" % [minimap.ping_rects(1000)])
+	minimap.collect(_events([_shot(102, 10, 15)]), view, 1)
+	runner.check(minimap.ping_rects(1000).size() == 1, "MM27 an enemy hit never marks")
+	runner.check(minimap.ping_rects(1000 + Minimap.PING_HALF_BLINK).is_empty() and minimap.ping_rects(1000 + 2 * Minimap.PING_HALF_BLINK).size() == 1, "MM27 the mark blinks: off for the second half second, on again for the third")
+	var building: Dictionary = _building(21, 1, "usa_command_center", Vector2i(25, 25))
+	minimap.collect(_events([{"type": "impact", "tick": 103, "attacker_id": 15, "point": [26.0, 26.0], "victims": [{"id": 21, "building": building}]}]), view, 1)
+	var footprint: Rect2 = minimap._box(minimap.map_point(Minimap._centre(building)), minimap.footprint_size("usa_command_center", minimap.cell_pixels()))
+	runner.check(minimap.ping_rects(1000).has(footprint), "MM27 a building hit marks its whole footprint, got %s" % [minimap.ping_rects(1000)])
+	minimap.now_msec = func() -> int: return 1000 + Minimap.FLASH_MSEC
+	minimap._process(0.0)
+	runner.check(minimap.pinged.is_empty(), "MM27 a mark stops after %d ms, as the ring" % Minimap.FLASH_MSEC)
+	minimap.free()
 	return true
 
 func test_minimap_terrains(runner) -> bool:

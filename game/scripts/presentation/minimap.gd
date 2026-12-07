@@ -87,6 +87,10 @@ var keyline: bool = false
 # the plate under a dim outline, so it never passes for a cliff; or a mid-tone footprint as OpenRA and AoE4 draw.
 const BUILDING_STYLES: Array[String] = ["hollow", "plate", "framed", "solid"]
 var building_style: String = "hollow"
+# P33 attack step (user, 2026-12-07): 0 A.D.'s pinged entities blink white on top (MiniMapTexture.cpp:668-705 @ 547ecb8fbc, blinkduration 1 s).
+const PING_HALF_BLINK: int = 500
+var ping_marks: bool = false
+var pinged: Dictionary = {}
 var _cells: Array = []
 var _map_size := Vector2i.ZERO
 var _to_map := Transform2D.IDENTITY
@@ -261,6 +265,7 @@ func _set_reason(cause: String) -> void:
 	if not cause.is_empty():
 		_dragging = false
 		flashes.clear()
+		pinged.clear()
 	queue_redraw()
 
 # A lost Headquarters wins over low power: power alone cannot bring the radar back. FRC has no power, so never low.
@@ -357,6 +362,7 @@ func camera_rect() -> Rect2:
 
 func reset() -> void:
 	flashes.clear()
+	pinged.clear()
 	_flashed = {}
 	_dragging = false
 	_dot_tick = -DOT_EVERY
@@ -378,12 +384,15 @@ func _hit(id: int, building: Dictionary, event: Dictionary, view: Dictionary, se
 	if victim.is_empty() or side(victim[0], seat, teams) == ENEMY: return
 	var at: Vector2 = victim[1]
 	if _plane.has_point(Iso.world_to_plane(at)): return
-	var bucket := Vector2i((at / BUCKET_CELLS).floor())
-	var key: int = (bucket.x << 16) | (bucket.y & 0xffff)
-	if event.tick - _flashed.get(key, -FLASH_TICKS) < FLASH_TICKS: return
 	var shooter: Array = _locate(event.attacker_id, {}, view)
 	if event.type == "shot" and Cues.travels("" if shooter.is_empty() else Cues.weapon_id(shooter[2], shooter[3]), event): return
 	if not shooter.is_empty() and side(shooter[0], seat, teams) != ENEMY: return
+	if ping_marks:
+		pinged[id] = now_msec.call()
+		_overlay.queue_redraw()
+	var bucket := Vector2i((at / BUCKET_CELLS).floor())
+	var key: int = (bucket.x << 16) | (bucket.y & 0xffff)
+	if event.tick - _flashed.get(key, -FLASH_TICKS) < FLASH_TICKS: return
 	_flashed[key] = event.tick
 	flashes.append({"at": at, "ally": victim[0] != seat, "born": now_msec.call()})
 	_overlay.queue_redraw()
@@ -408,9 +417,11 @@ static func _centre(row: Dictionary) -> Vector2:
 	return Vector2(row.origin[0], row.origin[1]) + Vector2(Registry.kind(row.kind).get("footprint", Vector2i.ONE)) / 2.0
 
 func _process(_delta: float) -> void:
-	if flashes.is_empty(): return
+	if flashes.is_empty() and pinged.is_empty(): return
 	var now: int = now_msec.call()
 	flashes = flashes.filter(func(flash: Dictionary) -> bool: return now - flash.born < FLASH_MSEC)
+	for id: int in pinged.keys():
+		if now - pinged[id] >= FLASH_MSEC: pinged.erase(id)
 	_overlay.queue_redraw()
 
 func _gui_input(event: InputEvent) -> void:
@@ -642,10 +653,24 @@ func _draw_overlay() -> void:
 			for edge: Rect2 in [Rect2(shown.position, Vector2(shown.size.x, 1)), Rect2(shown.position.x, shown.end.y - 1, shown.size.x, 1), Rect2(shown.position, Vector2(1, shown.size.y)), Rect2(shown.end.x - 1, shown.position.y, 1, shown.size.y)]:
 				_overlay.draw_rect(edge, Color.WHITE)
 	var now: int = now_msec.call()
+	if ping_marks:
+		for box: Rect2 in ping_rects(now): _overlay.draw_rect(box, Color.WHITE)
 	for flash: Dictionary in flashes:
 		var age: float = float(now - flash.born) / FLASH_MSEC
 		var radius: float = 4.0 + 6.0 * (1.0 - fmod(age * 3.0, 1.0))
 		_overlay.draw_arc(keep_inside(map_point(flash.at), FLASH_REACH), radius, 0.0, TAU, 24, ALLY_FLASH if flash.ally else get_theme_color("amber", &"Tokens"), 2.0)
+
+# Each attacked unit or building still in the view, in its mark's size, during the on half of its blink.
+func ping_rects(now: int) -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	if _view.is_empty(): return rects
+	for id: int in pinged:
+		var found: Array = _find(id, {}, _view)
+		if found.is_empty() or ((now - pinged[id]) / PING_HALF_BLINK) % 2 == 1: continue
+		var unit: bool = _view.units.index_of(id) != -1
+		var width: float = MARKER_SETS[marker_set].get(mark_class(found[2]), unit_size(found[2])) if unit else footprint_size(found[2], cell_pixels())
+		rects.append(_box(map_point(found[1]), width))
+	return rects
 
 func _draw_turned_camera(area: Rect2) -> void:
 	if _camera.is_empty(): return

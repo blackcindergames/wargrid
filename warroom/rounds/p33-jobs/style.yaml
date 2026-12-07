@@ -1,0 +1,83 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'Which building style should every player get?'
+why: >-
+  Your pick across the steps before. The main picture is your base at minute 8; the extras repeat one
+  picture of each earlier step in this style. Draw calls per minimap: 10 to 11 in every style (a frame has
+  71 to 94); no cost to choose by.
+look: 'Your base inside the white frame, top left; the extras for the other jobs'
+rec: B
+recWhy: >-
+  Plate passes your rule in greyscale and keeps bases quiet behind the armies; its one weak spot is your
+  blue plate beside water (9.6), which framed fixes at the price of a busier base. From the desk, not a
+  match.
+neutral: 'None reads well'
+options:
+  A:
+    name: 'Hollow'
+    img: docs/images/p33-jobs/established-c-grey-hollow-desktop-full.webp
+    notes: 'Outline only, as today.'
+    extra:
+    - label: 'Base at minute 8, laptop (1.5x) whole screen'
+      img: docs/images/p33-jobs/established-c-grey-hollow-laptop-full.webp
+    - label: 'Units between your buildings (corner)'
+      img: docs/images/p33-jobs/among-c-grey-hollow-desktop.webp
+    - label: 'Army ladder (corner)'
+      img: docs/images/p33-jobs/ladder-c-grey-hollow-desktop.webp
+    - label: '3v3 (corner)'
+      img: docs/images/p33-jobs/teams-c-grey-hollow-desktop.webp
+    - label: 'Breakwater shore (corner)'
+      img: docs/images/p33-jobs/shore-c-grey-hollow-desktop.webp
+    - label: 'Steam Deck (1x) corner'
+      img: docs/images/p33-jobs/established-c-grey-hollow-deck.webp
+  B:
+    name: 'Plate'
+    img: docs/images/p33-jobs/established-c-grey-plate-desktop-full.webp
+    notes: 'Dark filled footprint, owner colour 70 % toward the canvas.'
+    extra:
+    - label: 'Base at minute 8, laptop (1.5x) whole screen'
+      img: docs/images/p33-jobs/established-c-grey-plate-laptop-full.webp
+    - label: 'Units between your buildings (corner)'
+      img: docs/images/p33-jobs/among-c-grey-plate-desktop.webp
+    - label: 'Army ladder (corner)'
+      img: docs/images/p33-jobs/ladder-c-grey-plate-desktop.webp
+    - label: '3v3 (corner)'
+      img: docs/images/p33-jobs/teams-c-grey-plate-desktop.webp
+    - label: 'Breakwater shore (corner)'
+      img: docs/images/p33-jobs/shore-c-grey-plate-desktop.webp
+    - label: 'Steam Deck (1x) corner'
+      img: docs/images/p33-jobs/established-c-grey-plate-deck.webp
+  C:
+    name: 'Framed'
+    img: docs/images/p33-jobs/established-c-grey-framed-desktop-full.webp
+    notes: 'The plate with an outline halfway to the ground.'
+    extra:
+    - label: 'Base at minute 8, laptop (1.5x) whole screen'
+      img: docs/images/p33-jobs/established-c-grey-framed-laptop-full.webp
+    - label: 'Units between your buildings (corner)'
+      img: docs/images/p33-jobs/among-c-grey-framed-desktop.webp
+    - label: 'Army ladder (corner)'
+      img: docs/images/p33-jobs/ladder-c-grey-framed-desktop.webp
+    - label: '3v3 (corner)'
+      img: docs/images/p33-jobs/teams-c-grey-framed-desktop.webp
+    - label: 'Breakwater shore (corner)'
+      img: docs/images/p33-jobs/shore-c-grey-framed-desktop.webp
+    - label: 'Steam Deck (1x) corner'
+      img: docs/images/p33-jobs/established-c-grey-framed-deck.webp
+  D:
+    name: 'Solid'
+    img: docs/images/p33-jobs/established-c-grey-solid-desktop-full.webp
+    notes: 'Mid-tone footprint 40 % toward the ground (OpenRA, AoE4).'
+    extra:
+    - label: 'Base at minute 8, laptop (1.5x) whole screen'
+      img: docs/images/p33-jobs/established-c-grey-solid-laptop-full.webp
+    - label: 'Units between your buildings (corner)'
+      img: docs/images/p33-jobs/among-c-grey-solid-desktop.webp
+    - label: 'Army ladder (corner)'
+      img: docs/images/p33-jobs/ladder-c-grey-solid-desktop.webp
+    - label: '3v3 (corner)'
+      img: docs/images/p33-jobs/teams-c-grey-solid-desktop.webp
+    - label: 'Breakwater shore (corner)'
+      img: docs/images/p33-jobs/shore-c-grey-solid-desktop.webp
+    - label: 'Steam Deck (1x) corner'
+      img: docs/images/p33-jobs/established-c-grey-solid-deck.webp

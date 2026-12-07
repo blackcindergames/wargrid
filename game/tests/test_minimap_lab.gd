@@ -190,7 +190,7 @@ func test_round_capture_scenes(runner) -> bool:
 	if script == null: return true
 	var methods: Array = script.get_script_method_list().map(func(method: Dictionary) -> String: return method.name)
 	var names: Array = script.SCENES.map(func(scene: Dictionary) -> String: return scene.name)
-	runner.check(names == ["groups", "mirror", "scattered", "base", "edge", "established", "dense", "teams", "supply", "shore", "flash"], "ML9 the round's eleven scenes, got %s" % [names])
+	runner.check(names == ["groups", "mirror", "scattered", "base", "edge", "established", "dense", "teams", "supply", "shore", "flash", "ladder", "among"], "ML9 the rounds' thirteen scenes, got %s" % [names])
 	for scene: Dictionary in script.SCENES:
 		runner.check(MinimapLab.maps().has(scene.map) and methods.has("_stage_" + scene.name), "ML9 %s stages a shipped map" % scene.name)
 		for look: Array in script.looks(scene):
@@ -198,4 +198,9 @@ func test_round_capture_scenes(runner) -> bool:
 	var teams: Array = script.looks(script.SCENES[7]).map(func(look: Array) -> String: return script.look_slug(look))
 	runner.check(teams == ["c-grey-hollow", "c-grey-plate", "c-grey-framed", "c-grey-solid", "c-grey-plate-key"], "ML9 the 3v3 scene: C on grey in the four building styles, plus the plate with the enemy keyline, got %s" % [teams])
 	runner.check(script.looks(script.SCENES[0]).size() == 4, "ML9 the open-ground scene shows the four building styles only")
+	var supply: Array = script.looks(script.SCENES[8]).map(func(look: Array) -> String: return script.look_slug(look))
+	var flash: Array = script.looks(script.SCENES[10]).map(func(look: Array) -> String: return script.look_slug(look))
+	runner.check(supply.back() == "c-grey-plate-fog" and flash.back() == "c-grey-plate-ping", "ML10 the plate with the darker fog and with the white attacked marks, got %s %s" % [supply, flash])
+	var clips: Array = script.CLIPS.map(func(clip: Dictionary) -> String: return clip.name)
+	runner.check(clips == ["cross", "meet", "raid"] and clips.all(func(clip: String) -> bool: return methods.has("_stage_" + clip)), "ML10 three staged clips, got %s" % [clips])
 	return true
