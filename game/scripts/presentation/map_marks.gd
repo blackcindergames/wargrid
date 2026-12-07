@@ -13,6 +13,8 @@ const BRACKET_MIN: float = 4.0
 const BRACKET_CLOSED: float = 0.45
 # Hover and drag preview: the selection mark at this opacity, white and under-stroke both (user, 2026-12-05).
 const FAINT: float = 0.45
+# The faint white alone, so it reads as white on sand, not grey (user, 2026-12-07, selection-brackets round).
+const FAINT_WHITE: float = 0.6
 # Reticle and dash sizes are agent proposals for the advisory round.
 const RETICLE_RADIUS: float = 6.0
 const RETICLE_TICK: float = 3.0
@@ -99,7 +101,7 @@ func passes(zoom: float) -> Array:
 	for width: float in _faint: lines.append([_faint[width], Color(UNDER, UNDER.a * FAINT), (width + UNDER_EXTRA) / zoom])
 	for polygon in _fills: lines.append([outline(polygon), UNDER, FLAG_EDGE / zoom])
 	for polygon in _fills: lines.append([polygon, Color.WHITE, 0.0])
-	for width: float in _faint: lines.append([_faint[width], Color(1, 1, 1, FAINT), width / zoom])
+	for width: float in _faint: lines.append([_faint[width], Color(1, 1, 1, FAINT_WHITE), width / zoom])
 	for colour: Color in _strokes:
 		for width: float in _strokes[colour]: lines.append([_strokes[colour][width], colour, width / zoom])
 	return lines
