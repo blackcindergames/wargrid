@@ -8,7 +8,7 @@ Current numbers and rules on one page. Old measurements and the dated History ro
 | Area | Status | Budget used | vs last run | As of |
 | --- | --- | --- | --- | --- |
 | **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 232% | 🔺 1% worse | 2026-12-07 |
-| **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 196% | ➖ same | 2026-12-07 |
+| **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 199% | 🔺 2% worse | 2026-12-07 |
 | **Combat, huge battles** | 🔴 Over | ██████████▶ 178% | ➖ same | 2026-12-07 |
 | **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 161% | 🔻 1% better | 2026-12-07 |
 | **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 159% | 🔻 1% better | 2026-12-07 |
@@ -37,8 +37,8 @@ Details:
 - rendered tick-frame p95: 81% of budget (P31 Slimmer selection marks, 2026-12-07), 9% faster than worker-go-blockers merge rendered (worst vs worst); run-to-run spread not measured
 - Ashfall tick-frame p95: 89% of budget (P31 Slimmer selection marks, 2026-12-07), 2% faster than worker-go-blockers merge rendered (worst vs worst); run-to-run spread not measured
 - lockstep p99: 14% of budget (auto 120c4329, 2026-12-07), 5% faster than P32 Build spots that say why (worst vs worst); run-to-run spread not measured
-- deck frame p95: 196% of budget, exceeded (Deck frame goal P33, 2026-12-07), unchanged vs Deck frame goal P31 (worst vs worst); run-to-run spread not measured
-- deck frame p99: 111% of budget, exceeded (Deck frame goal P33, 2026-12-07), unchanged vs Deck frame goal P31 (worst vs worst); run-to-run spread not measured
+- deck frame p95: 199% of budget, exceeded (Deck frame goal P32, 2026-12-07), 2% slower than Deck frame goal P33 (worst vs worst); run-to-run spread not measured
+- deck frame p99: 111% of budget, exceeded (Deck frame goal P32, 2026-12-07), unchanged vs Deck frame goal P33 (worst vs worst); run-to-run spread not measured
 - 3v3 upkeep: 101% of budget, exceeded (auto 120c4329, 2026-12-07), unchanged vs P32 Build spots that say why (worst vs worst); run-to-run spread not measured
 - 3v3 sim p95: 129% of budget, exceeded (auto 120c4329, 2026-12-07), unchanged vs P32 Build spots that say why (worst vs worst); run-to-run spread not measured
 - 3v3 bots + sim p95: 159% of budget, exceeded (auto 120c4329, 2026-12-07), 1% faster than P32 Build spots that say why (worst vs worst); run-to-run spread not measured
