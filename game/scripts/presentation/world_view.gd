@@ -20,6 +20,9 @@ const FogLayer = preload("res://scripts/presentation/fog_layer.gd")
 const MapMarks = preload("res://scripts/presentation/map_marks.gd")
 var _preview_cells: Array[Vector2i] = []
 var _preview_valid: bool = false
+var _preview_crossed: Array[Vector2i] = []
+var _preview_bands: Array[Rect2i] = []
+var _preview_ring: Dictionary = {}
 var _state: Dictionary = {}
 var _rows: ViewRows = ViewRows.from_units([])
 var _order := PackedInt32Array()
@@ -85,7 +88,6 @@ const ARRIVAL_ATTACK := Color("f5b94a")
 const ARRIVAL_UNDER := Color("0b1016")
 const ARRIVAL_USEC: int = 600000
 const ARRIVAL_GROWTH: float = 1.7
-const GRID_COLOR := Color(0, 0, 0, 0.18)
 
 func _init() -> void:
 	_terrain.name = "Terrain"
@@ -201,18 +203,6 @@ func _diamond_corners(kind: String, point: Vector2) -> PackedVector2Array:
 	var anchor: Vector2 = Iso.world_to_plane(point)
 	var rx: float = _half_width(kind) + 4.0
 	return PackedVector2Array([anchor + Vector2(0, -rx * 0.5), anchor + Vector2(rx, 0), anchor + Vector2(0, rx * 0.5), anchor + Vector2(-rx, 0)])
-
-func grid_lines() -> PackedVector2Array:
-	var lines := PackedVector2Array()
-	if _preview_cells.is_empty() or not _state.has("map"): return lines
-	var size := Vector2(_state.map.size[0], _state.map.size[1])
-	for x in range(int(size.x) + 1):
-		lines.append(Iso.world_to_plane(Vector2(x, 0)))
-		lines.append(Iso.world_to_plane(Vector2(x, size.y)))
-	for y in range(int(size.y) + 1):
-		lines.append(Iso.world_to_plane(Vector2(0, y)))
-		lines.append(Iso.world_to_plane(Vector2(size.x, y)))
-	return lines
 
 static func hp_fraction(hp: int, max_hp: int) -> float:
 	return clampf(float(hp) / float(max_hp), 0.0, 1.0) if max_hp > 0 else 1.0
@@ -388,6 +378,9 @@ func collect_ground_marks(now_usec: int = -1) -> MapMarks:
 	_ground_ink.add_faint(_ground_hover, MapMarks.BUILDING_LINE)
 	var ring: Dictionary = order_ring(Time.get_ticks_usec() if now_usec < 0 else now_usec)
 	if not ring.is_empty(): _ground_ink.add(MapMarks.ellipse(ring.centre, ring.radii), MapMarks.ORDER_RING_LINE)
+	for band in _preview_bands: _ground_ink.add(MapMarks.outline(_cell_polygon(Vector2(band.position), Vector2(band.size))), MapMarks.GHOST_LINE)
+	if not _preview_ring.is_empty(): _ground_ink.add(MapMarks.world_ring(_preview_ring.centre, _preview_ring.radius), MapMarks.GHOST_LINE)
+	_tint_placement()
 	return _ground_ink
 
 func _draw_ground_marks() -> void:
@@ -545,8 +538,6 @@ func _draw_rects() -> void:
 		_draw_health(Iso.world_to_plane(Vector2(building.origin[0], building.origin[1]) + Vector2(definition.footprint) / 2.0) + Vector2(-HEALTH_BAR.x / 2.0, -WorldBatch.top_lift(building.kind) - 10.0), building)
 
 func _draw_lines() -> void:
-	var grid: PackedVector2Array = grid_lines()
-	if not grid.is_empty(): draw_multiline(grid, GRID_COLOR, 1.0)
 	var crosses := PackedVector2Array()
 	for point in order_marks():
 		crosses.append_array([point - Vector2(6, 0), point + Vector2(6, 0), point - Vector2(0, 6), point + Vector2(0, 6)])
@@ -683,9 +674,23 @@ func _ink_resume() -> void:
 		if building.id == id: _ink.add(MapMarks.dashed_outline(_footprint(building), _zoom), MapMarks.BUILDING_LINE)
 
 func _ink_placement() -> void:
+	if _preview_cells.is_empty(): return
+	var colour: Color = _placement_colour()
+	var footprint: Rect2i = _cells_rect(_preview_cells)
+	_ink.add(MapMarks.outline(_cell_polygon(Vector2(footprint.position), Vector2(footprint.size))), MapMarks.GHOST_LINE, colour)
+	if _preview_valid: return
+	for cell in _preview_crossed: _ink.add(MapMarks.cell_cross(Vector2(cell)), MapMarks.CROSS_LINE, colour)
+
+# Open cells of a refused spot stay muted, so the blocked ones show which way to nudge it.
+func _tint_placement() -> void:
+	if _preview_cells.is_empty(): return
+	var colour: Color = _placement_colour()
 	for cell in _preview_cells:
-		_ink.add(MapMarks.outline(_cell_polygon(Vector2(cell), Vector2.ONE)), MapMarks.CELL_LINE)
-		if not _preview_valid: _ink.add(MapMarks.cell_cross(Vector2(cell)), MapMarks.CROSS_LINE)
+		var share: float = 1.0 if _preview_valid or _preview_crossed.has(cell) else MapMarks.FAINT
+		_ground_ink.tint(_cell_polygon(Vector2(cell), Vector2.ONE), Color(colour, MapMarks.PLACEMENT_TINT * share))
+
+func _placement_colour() -> Color:
+	return ThemeDB.get_project_theme().get_color("free" if _preview_valid else "warn", &"Tokens")
 
 # It plays once the glide lands (the round's picture), so `delay` is the glide's time left.
 func show_arrival(origin: Vector2, size: Vector2, color: Color, delay: float) -> void:
@@ -851,10 +856,49 @@ func pick_object(plane_point: Vector2) -> int:
 		if point.x >= origin.x and point.y >= origin.y and point.x <= origin.x + size.x and point.y <= origin.y + size.y: return object.id
 	return -1
 
-func set_build_preview(cells: Array[Vector2i], valid: bool) -> void:
+func set_build_preview(cells: Array[Vector2i], valid: bool, crossed: Array[Vector2i] = [], kind: String = "", site_error: String = "") -> void:
+	var bands: Array[Rect2i] = _supply_bands(cells, kind, site_error)
+	var ring: Dictionary = _range_ring(cells, kind)
+	# The ghost's answer repeats every tick while it rests; an unchanged one redraws nothing.
+	if cells == _preview_cells and valid == _preview_valid and crossed == _preview_crossed and bands == _preview_bands and ring == _preview_ring: return
 	_preview_cells = cells.duplicate()
 	_preview_valid = valid
+	_preview_crossed = crossed.duplicate()
+	_preview_bands = bands
+	_preview_ring = ring
+	_arrival_layer.queue_redraw()
 	queue_redraw()
+
+# Clearance bands (cells within the placed kind's supply_clearance of a pile) that the footprint enters.
+func placement_bands() -> Array[Rect2i]:
+	return _preview_bands.duplicate()
+
+# {centre, radius} in world cells, empty unless the placed kind has a weapon.
+func placement_ring() -> Dictionary:
+	return _preview_ring.duplicate()
+
+func _supply_bands(cells: Array[Vector2i], kind: String, site_error: String) -> Array[Rect2i]:
+	var bands: Array[Rect2i] = []
+	if site_error != "supply" or cells.is_empty(): return bands
+	var footprint: Rect2i = _cells_rect(cells)
+	var clearance: int = Registry.kind(kind).get("supply_clearance", 0)
+	for source: Dictionary in _state.get("sources", []):
+		var band := Rect2i(Vector2i(source.origin[0], source.origin[1]), Registry.source_footprint(source)).grow(clearance)
+		if band.intersects(footprint): bands.append(band)
+	return bands
+
+# Weapon range counts edge to edge (combat.gd), so the reach from the centre adds the defence's own body radius.
+func _range_ring(cells: Array[Vector2i], kind: String) -> Dictionary:
+	if cells.is_empty() or kind.is_empty(): return {}
+	var weapon: Dictionary = CombatDefinitions.weapon(Registry.kind(kind).get("weapon", ""))
+	if weapon.is_empty(): return {}
+	var footprint: Rect2i = _cells_rect(cells)
+	return {"centre": Vector2(footprint.position) + Vector2(footprint.size) / 2.0, "radius": weapon.range + CombatDefinitions.radius(kind)}
+
+func _cells_rect(cells: Array[Vector2i]) -> Rect2i:
+	var rect := Rect2i(cells[0], Vector2i.ONE)
+	for cell in cells: rect = rect.merge(Rect2i(cell, Vector2i.ONE))
+	return rect
 
 func _draw_footprint(origin: Array, size: Vector2i, color: Color) -> void:
 	_canvas.draw_colored_polygon(_cell_polygon(Vector2(origin[0],origin[1]), Vector2(size)),color)

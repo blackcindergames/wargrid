@@ -1239,7 +1239,10 @@ func preview_build(player: int, builder_id: int, kind: String, origin: Vector2i,
 	var key: Array = [_navigation_version, kind, origin]
 	var cached: RefCounted = _standing_grid.grid if standing and _standing_grid.get("key") == key else null
 	var result: Dictionary = Construction.preview(self,player,builder_id,kind,origin,cached)
-	if standing and result.get("navigation") != null: _standing_grid = {"key": key, "grid": result.navigation}
+	if standing:
+		var site: Dictionary = result if result.error != Construction.NO_CREDITS else Construction.preview(self,player,builder_id,kind,origin,cached,false)
+		if site.get("navigation") != null: _standing_grid = {"key": key, "grid": site.navigation}
+		Construction.explain(self,player,kind,origin,site,result)
 	result.erase("navigation")
 	return result
 

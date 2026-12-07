@@ -554,14 +554,19 @@ func test_grid_only_while_placing(runner) -> bool:
 	view.set_state(sim.snapshot(), [])
 	await runner.process_frame
 	var draws: int = terrain.draws
-	runner.check(view.grid_lines().is_empty(), "V22 no grid without a preview")
-	view.set_build_preview([Vector2i(8, 4)], true)
+	runner.check(not view.has_method("grid_lines"), "V22 no map-wide grid while placing")
+	var cells: Array[Vector2i] = [Vector2i(8, 4), Vector2i(9, 4), Vector2i(8, 5), Vector2i(9, 5)]
+	view.set_build_preview(cells, false, cells)
 	await runner.process_frame
-	runner.check(not view.grid_lines().is_empty() and view.grid_lines().size() % 2 == 0, "V22 grid lines while placing")
+	var footprint := Rect2(Iso.world_to_plane(Vector2(8, 4)), Vector2.ZERO).expand(Iso.world_to_plane(Vector2(10, 4))).expand(Iso.world_to_plane(Vector2(10, 6))).expand(Iso.world_to_plane(Vector2(8, 6))).grow(0.01)
+	var outside: Array[Vector2] = []
+	for line: Array in view.collect_marks().passes(1.0):
+		for point: Vector2 in line[0]:
+			if not footprint.has_point(point): outside.append(point)
+	runner.check(outside.is_empty(), "V22 every placement mark stays on the footprint, got %s" % [outside])
 	view.set_build_preview([], false)
 	await runner.process_frame
-	runner.check(view.grid_lines().is_empty(), "V22 the grid ends with the preview")
-	runner.check(terrain.draws == draws, "V22 the grid never redraws the cached terrain")
+	runner.check(terrain.draws == draws, "V22 placing never redraws the cached terrain")
 	view.free()
 	return true
 

@@ -26,7 +26,9 @@ const ORDER_RING_FROM: float = 18.0
 const ORDER_RING_TO: float = 4.0
 const ORDER_RING_USEC: int = 400000
 const ORDER_RING_LINE: float = 1.5
-const CELL_LINE: float = 1.25
+const GHOST_LINE: float = 1.25
+# The mark-colours round's fill under a building spot's coloured lines (user, 2026-12-06).
+const PLACEMENT_TINT: float = 0.35
 const CROSS_LINE: float = 1.5
 const CROSS_FROM: float = 0.22
 const CROSS_TO: float = 0.78
@@ -38,13 +40,17 @@ const FLAG_EDGE: float = 1.5
 const FOOT := Vector2(4, 2)
 const FOOT_LINE: float = 1.0
 const RING_STEPS: int = 24
+# A defence ring spans hundreds of pixels; 24 steps would show its facets.
+const RANGE_RING_STEPS: int = 72
 
 var _strokes := {}
 var _faint := {}
 var _fills: Array[PackedVector2Array] = []
+var _tints: Array = []
 
-func add(segments: PackedVector2Array, width: float) -> void:
-	_append(_strokes, segments, width)
+func add(segments: PackedVector2Array, width: float, colour: Color = Color.WHITE) -> void:
+	if not _strokes.has(colour): _strokes[colour] = {}
+	_append(_strokes[colour], segments, width)
 
 func add_faint(segments: PackedVector2Array, width: float) -> void:
 	_append(_faint, segments, width)
@@ -58,8 +64,12 @@ static func _append(strokes: Dictionary, segments: PackedVector2Array, width: fl
 func fill(polygon: PackedVector2Array) -> void:
 	_fills.append(polygon)
 
-func stroke(width: float) -> PackedVector2Array:
-	return _strokes.get(width, PackedVector2Array())
+# A see-through fill with no dark edge; the lines drawn over it carry one.
+func tint(polygon: PackedVector2Array, colour: Color) -> void:
+	_tints.append([polygon, colour])
+
+func stroke(width: float, colour: Color = Color.WHITE) -> PackedVector2Array:
+	return _strokes.get(colour, {}).get(width, PackedVector2Array())
 
 func faint(width: float) -> PackedVector2Array:
 	return _faint.get(width, PackedVector2Array())
@@ -71,6 +81,7 @@ func clear() -> void:
 	_strokes.clear()
 	_faint.clear()
 	_fills.clear()
+	_tints.clear()
 
 func draw(canvas: CanvasItem, zoom: float) -> void:
 	for line: Array in passes(zoom):
@@ -78,16 +89,19 @@ func draw(canvas: CanvasItem, zoom: float) -> void:
 		else: canvas.draw_multiline(line[0], line[1], line[2], true)
 	clear()
 
-# [points, colour, world width] in draw order, width 0 for a filled polygon. Every under-stroke comes before any white,
+# [points, colour, world width] in draw order, width 0 for a filled polygon. Every under-stroke comes before any line,
 # so one mark's dark edge never cuts another's line.
 func passes(zoom: float) -> Array:
 	var lines: Array = []
-	for width: float in _strokes: lines.append([_strokes[width], UNDER, (width + UNDER_EXTRA) / zoom])
+	for tinted: Array in _tints: lines.append([tinted[0], tinted[1], 0.0])
+	for colour: Color in _strokes:
+		for width: float in _strokes[colour]: lines.append([_strokes[colour][width], UNDER, (width + UNDER_EXTRA) / zoom])
 	for width: float in _faint: lines.append([_faint[width], Color(UNDER, UNDER.a * FAINT), (width + UNDER_EXTRA) / zoom])
 	for polygon in _fills: lines.append([outline(polygon), UNDER, FLAG_EDGE / zoom])
 	for polygon in _fills: lines.append([polygon, Color.WHITE, 0.0])
 	for width: float in _faint: lines.append([_faint[width], Color(1, 1, 1, FAINT), width / zoom])
-	for width: float in _strokes: lines.append([_strokes[width], Color.WHITE, width / zoom])
+	for colour: Color in _strokes:
+		for width: float in _strokes[colour]: lines.append([_strokes[colour][width], colour, width / zoom])
 	return lines
 
 static func outline(polygon: PackedVector2Array) -> PackedVector2Array:
@@ -131,6 +145,11 @@ static func dashed_outline(polygon: PackedVector2Array, zoom: float) -> PackedVe
 static func ellipse(centre: Vector2, radii: Vector2) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	for i in RING_STEPS: points.append(centre + Vector2(cos(TAU * i / RING_STEPS) * radii.x, sin(TAU * i / RING_STEPS) * radii.y))
+	return outline(points)
+
+static func world_ring(centre: Vector2, radius: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for i in RANGE_RING_STEPS: points.append(Iso.world_to_plane(centre + Vector2.from_angle(TAU * i / RANGE_RING_STEPS) * radius))
 	return outline(points)
 
 static func reticle(centre: Vector2) -> PackedVector2Array:
