@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Keep the dark under-stroke as wide as built, or thinner?
+look: A Retina window (2x), 24 selected on sand. The extras add mixed on dark, a building and hover.
+why: >-
+  Every white mark sits on a dark under-stroke 2 units wider than the line: 3.25 under units, 3.5 under
+  buildings. The workshop range for it was 2.5 to 3. B narrows it to 1.5 wider (2.75 and 3.0), inside that
+  range; nothing else changes. A Retina window doubles both widths, so this step shows the 2x pictures.
+  Measured, A and B differ in 1,450 to 12,400 pixels per 2x picture (at most 0.3 %), and only 14 of
+  them by more than a fifth of full brightness: answer on the workshop range, not on the look.
+rec: A
+recWhy: >-
+  Side by side at 2x the two are hard to tell apart, and A is what your match played. Take B if the
+  workshop range should hold by the letter.
+neutral: Can't tell them apart
+view: side
+options:
+  A:
+    name: Under-stroke as built
+    img: docs/images/selection-brackets/sel24-sand-z1-built-1280x800-2x.webp
+    notes: 2 units wider than the white line.
+    sees: The P31 branch, 1280 x 800 at 2x.
+    extra:
+    - label: Mixed selection (rifles, tank, Twin-Gun, factory), one rifle hovered, dark ground
+      img: docs/images/selection-brackets/zoom-dark-z1-built-1280x800-2x.webp
+    - label: Selected factory, sand
+      img: docs/images/selection-brackets/building-sand-z1-built-1280x800-2x.webp
+    - label: Rifle and tank selected, a second tank hovered, dark ground
+      img: docs/images/selection-brackets/hover-dark-z1-built-1280x800-2x.webp
+  B:
+    name: Thinner under-stroke
+    img: docs/images/selection-brackets/sel24-sand-z1-thin-1280x800-2x.webp
+    notes: 1.5 units wider than the white line; the brackets otherwise as A.
+    sees: The P31 branch with only the under-stroke narrowed, 1280 x 800 at 2x.
+    extra:
+    - label: Mixed selection (rifles, tank, Twin-Gun, factory), one rifle hovered, dark ground
+      img: docs/images/selection-brackets/zoom-dark-z1-thin-1280x800-2x.webp
+    - label: Selected factory, sand
+      img: docs/images/selection-brackets/building-sand-z1-thin-1280x800-2x.webp
+    - label: Rifle and tank selected, a second tank hovered, dark ground
+      img: docs/images/selection-brackets/hover-dark-z1-thin-1280x800-2x.webp

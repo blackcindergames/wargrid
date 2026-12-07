@@ -1,0 +1,51 @@
+# P32 Build spots that say why: one page
+
+Workshop package WP4a (placement marks), next in the owner's workshop queue after P31 (user, 2026-12-05; row P32 in `main`'s [packages](../../packages.md)). Input: the owner's match 1 ("placement grid too fat and unclear"; private `owner-match1-feedback.md`), the owner's workshop answers (private `workshop-decisions.md`, Placement (WP4)), the placement engine sweep (private `placement-sweep.md`) and the 2026-12-06 riders from the RTS research sweep (private). Branches from P31's slice (`wp5-selection-brackets` at `f5a2797b`, owner match passed 2026-12-06) because both change `world_view.gd` and `map_marks.gd`; rebased onto `main` after P31 merges.
+
+## What the player will notice
+
+While placing a building, there is no grid over the map any more; the ghost shows one thin outline around the footprint. On a refused spot only the cells that are actually blocked get the strong mark (today's cross); the open cells stay quiet, so the player sees which way to nudge the building. A cause that is not about single cells (site in fog, builder cannot reach it, missing prerequisite) still marks the whole footprint. The HUD line names the reason while hovering, in player words, before any click and without a sound; a click on a refused spot still refuses with its sound as today. Too close to a supply pile draws the pile's clearance band; placing a defence shows its range ring.
+
+## Observations that would refute it
+
+- On partly blocked spots the owner still cannot tell which way to move the ghost (the marks read as one block, or the quiet cells look valid when the spot is refused).
+- The hover reason flickers or lags while sweeping the ghost across ground, or covers something the player needs.
+- The thin outline vanishes on sand or dark ground at zoom 0.63 (the farthest stop), so the footprint size is lost.
+- A spot shown with no blocked cell is refused on click for a per-cell cause (the query and the order disagree).
+
+Existing data first: `main`'s `game/scripts/lab/marks_capture.gd` (`e597dbe9`) has a placement scene (`set_build_preview`); P31's rewrite dropped it, so the slice's capture script brings it back, and the baseline is that script run on an archive of `f5a2797b`.
+
+## How Zero Hour does it
+
+Placement sweep (private, Zero Hour at `0a05454`): the ghost is tinted red as a whole and each blocking object gets a bib under it (`BuildAssistant.cpp:737, 748, 762, 869-894`; `InGameUI.cpp:1471-1502`), so it marks blockers, not cells; no text on hover, a sound and a cause-keyed message after the click (`PlaceEventTranslator.cpp:128-136`); money is refused at the build button before any ghost appears (`ControlBarCommandProcessing.cpp:250-254`), as Wargrid's dock already does (`hud_model.gd:121-122`). Per-cell marks are therefore close to the reference; the hover reason departs from it and is the owner's pick (user, 2026-12-05, after 0 A.D.).
+
+Units in the footprint (engine check 2026-12-06, private): Zero Hour tests shroud first, "since returning other errors for shrouded areas could be used to game the system" (`BuildAssistant.cpp:923-924`), orders own and allied units in the footprint to walk off (`:1452-1476`) and blocks only on enemies; no traced engine (Zero Hour, OpenRA, Recoil, 0 A.D., Warzone 2100) lets a unit's destination block placement. Wargrid blocks on every ground unit's cell and destination of any owner (`simulation.gd:428-441`). This slice keeps that rule and only hides what would leak (below); the Zero Hour rule (destinations never block, own and allied units walk off, only visible enemies block) is a P32 follow-up in the day, with its trace re-pins (user, 2026-12-06).
+
+## First playable slice
+
+1. **Blocked-cell query (simulation, read only).** `Construction.preview` (`game/scripts/simulation/construction.gd:68`) keeps its checks, their order and its `ok`/`error` strings, so orders, refusal texts and traces do not change. The answer of `Simulation.preview_build` (`simulation.gd:1238`) for the drivers' standing request (`standing = true`) gains two fields; `_validate` and `place` never compute them:
+   - `blocked`: one entry per blocked footprint cell, `[x, y, cause]`, first failing cause in this order: `ground` (not walkable or off the map), `edge` (inside `Registry.BUILD_EDGE_MARGIN`), `own_unit` (a ground unit of the placing player stands there), `unit` (any other ground unit stands there: the fog check passed, so the footprint is lit and the unit is in view), `heading` (the destination of a unit of the placing player's team), `supply` (within the kind's `supply_clearance` of a source). Cells blocked only by another team's destination get no entry.
+   - `site_error`: the first refusal ignoring credits, empty when the site is fine; when the only blockers are another team's destinations, `site_error` is `hidden` and `blocked` is empty.
+   The per-cell checks and `footprint_error` (`construction.gd:30-40`) share one per-cell predicate (a behaviour-preserving refactor; its first error stays). `_unavailable_cells` (`simulation.gd:428`) merges positions and destinations of every owner; the query needs them apart and by team. `SimPump` forwards both fields in `note.preview` (`game/scripts/match/sim_pump.gd:792`). Failing test first in `game/tests/test_construction.gd` through `preview_build` only ([sim interface](../../reference/sim-interface.md)): for one footprint per cause, `blocked` names exactly the blocked cells; another team's destination gives `hidden` and no cell; `site_error` is empty iff the site is fine; with credits short and a free site, `error` stays "Insufficient credits" and `site_error` is empty. Every existing construction test passes unchanged. The sim-interface entries for `preview_build` and `Note.preview` document the fields.
+2. **Ghost marks (presentation).** `WorldView.set_build_preview` (`world_view.gd:853`) takes the blocked cells; `_ink_placement` (`:684`) draws one thin outline of the whole footprint (no per-cell outline), the strong cross only on blocked cells, and the cross on every cell for a whole-footprint cause or `hidden`. The map-wide grid while placing goes (`grid_lines()`, `:205-215`, drawn at `:547`). The ghost's refused look follows `site_error`, never credits; with no answer yet it keeps today's refused look (`orders.gd` `show_preview` and `_update_preview`). While a new answer is pending after the ghost moves, old blocked cells that fall inside the new footprint stay, others drop. There is no building body in the ghost; the crosses and outline stay in the marks pass above the pieces, so a standing unit cannot hide its own cross. White as today; colours wait for P36.
+3. **Reason on hover (HUD).** While placing, the HUD line shows the player wording of `site_error` for the hovered spot with no sound, stays while the spot is refused and clears when it is fine or placement ends. It is its own state, never written to `hud.refusal`, with no timer; a click keeps today's refusal path and its 3 s line, after which the hover text returns. The wording table lives in `game/scripts/match/hud_model.gd` and is the placement part of the table P2.3a2 will extend. Starting words: ground "The ground there is blocked"; edge "Too close to the map edge"; supply "Too close to a supply pile"; own_unit "Your unit is in the way"; unit "A unit is in the way"; heading "A unit is heading there"; hidden "Can't build there right now"; fog keeps `Construction.NOT_SEEN`; no approach "Your builder can't reach that spot"; prerequisite keeps today's text. Headless layout test in `game/tests/test_hud.gd`: the hover line fits at 1280x720 and 1280x800 with the longest wording, and plays no sound.
+4. **Supply clearance band.** When `site_error` is the supply cause, the sources within clearance of the footprint draw their clearance band (the cells within `supply_clearance` of the source footprint) as a thin outline, from definitions data in presentation.
+5. **Defence range ring.** While placing a defence kind, a thin ring of its reach around the ghost's centre, from definitions data only (`game/scripts/simulation/definitions/shared.gd`; decided 2026-11-15, design answers): weapon range measured edge to edge (`combat.gd:14`), so the ring's radius is the range plus half the footprint, in world cells, drawn as world-circle points projected with `Iso.world_to_plane` (an ellipse on screen). Marks on a place draw under the pieces (user, 2026-11-15).
+6. **Captures** (`marks_capture.gd`, offscreen in the Linux container, 1280x800 and 2x): free spot; partly blocked by a building, by cliffs or water, by an own standing unit, by an own unit heading there; another team's destination (hidden); map edge; supply band; defence with ring; fog; sand and dark ground; zoom 0.63, 0.79, 1, 2. Baseline from `f5a2797b`, slice from the branch tip; one script for both.
+7. **Focus card** `p32-build-spots` for the owner's short match (first entry in `game/data/playtest/focus.json` and in `SHIPPED` of `game/tests/test_playtest.gd`).
+
+## Out
+
+The Zero Hour unit rule (destinations never block, own and allied units walk off; P32 follow-up), mark colours (P36 after the blocking `mark-colours` round), refusal wording beyond placement (P2.3a2), the range ring when hovering an existing defence (later, 2026-11-15), sounds (the placement tick is in P34's listening round), the guide chapter, benchmark and Deck rows (package gate).
+
+## Decided for you
+
+- Branch from P31's slice, rebase after P31 merges.
+- `blocked` and `site_error` are new answer fields of the standing preview only; `ok`, `error` and the order path stay as they are, so no trace re-pin is expected; a moved trace or digest is a stop, not a re-pin.
+- Starting words above; cause order ground, edge, own_unit, unit, heading, supply.
+- Hover line silent and separate from the click refusal.
+- The ring's radius as reach from the centre; captures in the container, as P31's.
+
+## Changed at the gate
+
+A click on a spot the ghost already shows refused names the same reason as the hover, with its error sound; short of credits it keeps "Not enough credits" and its own sound. "The ground there is blocked" became "Blocked by a building or terrain", and the supply line names a "Supply Pile" (user, 2026-12-07).

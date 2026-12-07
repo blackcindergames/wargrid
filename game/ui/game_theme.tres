@@ -393,6 +393,7 @@ Tokens/colors/muted = Color(0.57647059, 0.64705882, 0.69019608, 1)
 Tokens/colors/sel = Color(0.37647059, 0.89803922, 0.92941176, 1)
 Tokens/colors/amber = Color(0.96862745, 0.78431373, 0.44313725, 1)
 Tokens/colors/warn = Color(0.95686275, 0.48235294, 0.42352941, 1)
+Tokens/colors/free = Color(0.39607843, 0.8745098, 0.76862745, 1)
 HudTitle/base_type = &"Label"
 HudTitle/colors/font_color = Color(0.93333333, 0.95294118, 0.96078431, 1)
 HudTitle/fonts/font = ExtResource("font_bold")

@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Do the brackets hold at your other window sizes?
+look: The built brackets at 1920 x 1080. Extras add hover and the drag box there, then all at 1280 x 720 and 2560 x 1080.
+why: >-
+  The game scales its 1280 x 720 canvas to the window: 1280 x 720 draws at 1x, 1920 x 1080 draws
+  everything 1.5x, 2560 x 1080 is 1.5x with more map at the sides. Steps 1 to 3 showed 1280 x 800 and its
+  Retina 2x. Look for brackets that blur, vanish or crowd at any size; say where in a change note.
+options:
+  A:
+    name: Brackets as built
+    img: docs/images/selection-brackets/sel24-sand-z1-built-1920x1080.webp
+    notes: The P31 branch at three window sizes.
+    sees: Three scenes per size; the first two extras are the rest of 1920 x 1080.
+    extra:
+    - label: Rifle and tank selected, a second tank hovered, dark ground, 1920 x 1080
+      img: docs/images/selection-brackets/hover-dark-z1-built-1920x1080.webp
+    - label: Drag box with its faint preview, sand, 1920 x 1080
+      img: docs/images/selection-brackets/drag-sand-z1-built-1920x1080.webp
+    - label: 24 of 48 selected, sand, 1280 x 720
+      img: docs/images/selection-brackets/sel24-sand-z1-built-1280x720.webp
+    - label: Rifle and tank selected, a second tank hovered, dark ground, 1280 x 720
+      img: docs/images/selection-brackets/hover-dark-z1-built-1280x720.webp
+    - label: Drag box with its faint preview, sand, 1280 x 720
+      img: docs/images/selection-brackets/drag-sand-z1-built-1280x720.webp
+    - label: 24 of 48 selected, sand, 2560 x 1080
+      img: docs/images/selection-brackets/sel24-sand-z1-built-2560x1080.webp
+    - label: Rifle and tank selected, a second tank hovered, dark ground, 2560 x 1080
+      img: docs/images/selection-brackets/hover-dark-z1-built-2560x1080.webp
+    - label: Drag box with its faint preview, sand, 2560 x 1080
+      img: docs/images/selection-brackets/drag-sand-z1-built-2560x1080.webp

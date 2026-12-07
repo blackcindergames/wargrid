@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Keep the corner brackets over the old closed diamonds?
+look: 24 of 48 units selected on sand. The extras add mixed, building, hover, drag box and the starting zoom.
+why: >-
+  Your match note called the old marks too fat. A selected unit now shows four open white corner
+  brackets instead of a closed diamond; a selected building shows them at its footprint corners, on the
+  ground, so the body hides the far corner. Hover and the drag-box preview show the same brackets faint
+  (45 %), so hover is told apart by strength, not shape. On sand that faint pair can read as a mid-grey
+  smudge; step 3 compares a stronger faint white and a weaker under-stroke there. Infantry keep a small closed diamond at the starting view (zoom
+  0.63) and two steps in; the last two extras show the starting view. Line width, white colour and the
+  dark under-stroke are unchanged.
+rec: A
+recWhy: >-
+  The brackets answer the "too fat" note with the same line width, and your match on them passed. B is
+  the old look on main, for comparison.
+neutral: None of these
+view: side
+options:
+  A:
+    name: Corner brackets (as built)
+    img: docs/images/selection-brackets/sel24-sand-z1-built-1280x800.webp
+    notes: Open brackets; buildings bracketed on the ground; hover and drag preview faint.
+    sees: The P31 branch at 1280 x 800; the extras show the same scenes as B's.
+    extra:
+    - label: Mixed selection (rifles, tank, Twin-Gun, factory), one rifle hovered, dark ground
+      img: docs/images/selection-brackets/zoom-dark-z1-built-1280x800.webp
+    - label: Selected factory, sand
+      img: docs/images/selection-brackets/building-sand-z1-built-1280x800.webp
+    - label: Rifle and tank selected, a second tank hovered, dark ground
+      img: docs/images/selection-brackets/hover-dark-z1-built-1280x800.webp
+    - label: Drag box with its faint preview, sand
+      img: docs/images/selection-brackets/drag-sand-z1-built-1280x800.webp
+    - label: Mixed selection at the starting zoom 0.63, sand
+      img: docs/images/selection-brackets/zoom-sand-z063-built-1280x800.webp
+    - label: 24 of 48 selected at the starting zoom 0.63, sand
+      img: docs/images/selection-brackets/sel24-sand-z063-built-1280x800.webp
+  B:
+    name: Old closed diamonds
+    img: docs/images/selection-brackets/sel24-sand-z1-old-1280x800.webp
+    notes: The look before P31 (main), shown to compare.
+    sees: Main before P31 at 1280 x 800, the same scenes.
+    extra:
+    - label: Mixed selection (rifles, tank, Twin-Gun, factory), one rifle hovered, dark ground
+      img: docs/images/selection-brackets/zoom-dark-z1-old-1280x800.webp
+    - label: Selected factory, sand
+      img: docs/images/selection-brackets/building-sand-z1-old-1280x800.webp
+    - label: Rifle and tank selected, a second tank hovered, dark ground
+      img: docs/images/selection-brackets/hover-dark-z1-old-1280x800.webp
+    - label: Drag box with its faint preview, sand
+      img: docs/images/selection-brackets/drag-sand-z1-old-1280x800.webp
+    - label: Mixed selection at the starting zoom 0.63, sand
+      img: docs/images/selection-brackets/zoom-sand-z063-old-1280x800.webp
+    - label: 24 of 48 selected at the starting zoom 0.63, sand
+      img: docs/images/selection-brackets/sel24-sand-z063-old-1280x800.webp

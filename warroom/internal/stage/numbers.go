@@ -13,6 +13,8 @@ type Matrix [9]float64
 var (
 	Deuteranopia = &Matrix{0.367322, 0.860646, -0.227968, 0.280085, 0.672501, 0.047413, -0.01182, 0.04294, 0.968881}
 	Protanopia   = &Matrix{0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998}
+	// Relative luminance (sRGB primaries) in every channel: what is left when hue carries nothing.
+	Greyscale = &Matrix{0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722}
 )
 
 const (

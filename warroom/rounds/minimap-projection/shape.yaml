@@ -1,0 +1,80 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Which minimap shape should every player get?
+why: >-
+  The battlefield is a diamond seen from above at a slant, so a map drawn straight from above is a
+  diamond too. Measured on the plain pictures of the three maps:
+  A (today) squeezes the diamond flat like the battlefield view. For: screen directions stay, and the
+  launcher's wide map preview (380 x 170) is well filled. Cost: the map fills about a quarter of the
+  minimap square.
+  B draws the diamond without squeezing it. For: about 40 % of the square, screen directions stay (up
+  on the screen is up on the minimap), your view's outline nearly square. Cost: in the launcher's
+  wide preview the map is half as large as today.
+  C turns the map 45 degrees so its edges run along the square's edges. For: 60 to 85 % of the
+  square, the map matches the square slot, and the launcher preview keeps about today's size. Cost:
+  screen directions turn diagonal (dragging the view right moves it diagonally, a base at the left of
+  the screen sits bottom left on the minimap), and your view's outline is cut flat where it leaves
+  the map.
+  Precedents (research of 2026-12-05): every traced game with a fixed camera keeps up on the screen
+  as up on the minimap (OpenTTD and openaok draw A, OpenRCT2 draws B); none shows a diamond map as C;
+  Zero Hour's radar is square because its ground grid already lines up with the screen. Rankings: the
+  game director and the player-experience reviewer both ranked B first (the reviewer judged from the
+  desk, not a playtest, that a newcomer would look for their base in the wrong corner on C); the
+  research on Wargrid's own constraints leaned C, after the square minimap slot in the HUD mock-up.
+look: Minimap left, launcher preview right; top to bottom Dry Wells, Breakwater, Ashfall; amber rings at the tips
+neutral: None of these
+options:
+  A:
+    name: 'Today: flat diamond'
+    img: docs/images/minimap-projection/closeup-a.webp
+    notes: Squeezed flat like the battlefield; fills a quarter of the square.
+    sees: >-
+      Today's minimap: the map lies flat across the middle of the square with wide empty bands above
+      and below; your view's outline is a wide, short box.
+    extra:
+    - label: Dry Wells, whole screen
+      img: docs/images/minimap-projection/dry_wells-a-2x.webp
+    - label: Breakwater, whole screen
+      img: docs/images/minimap-projection/breakwater-a-2x.webp
+    - label: Ashfall, whole screen
+      img: docs/images/minimap-projection/ashfall-a-2x.webp
+    - label: Dry Wells at 1x, real size at True 100 %
+      img: docs/images/minimap-projection/dry_wells-a-1x.webp
+  B:
+    name: Upright diamond
+    img: docs/images/minimap-projection/closeup-b-plain.webp
+    notes: Not squeezed; up on the screen stays up on the minimap; about 40 % of the square.
+    sees: >-
+      The map twice as tall as today, same left-right order as the battlefield (on Breakwater your base
+      left, the enemy right); your view's outline nearly square; dark corners around the diamond. In
+      the launcher's wide map preview B is half as large as today; C keeps today's size.
+    extra:
+    - label: With dressed corners (step 2)
+      img: docs/images/minimap-projection/closeup-b-dressed.webp
+    - label: Dry Wells, whole screen
+      img: docs/images/minimap-projection/dry_wells-b-plain-2x.webp
+    - label: Breakwater, whole screen
+      img: docs/images/minimap-projection/breakwater-b-plain-2x.webp
+    - label: Ashfall, whole screen
+      img: docs/images/minimap-projection/ashfall-b-plain-2x.webp
+    - label: Dry Wells at 1x, real size at True 100 %
+      img: docs/images/minimap-projection/dry_wells-b-plain-1x.webp
+  C:
+    name: Square, turned 45 degrees
+    img: docs/images/minimap-projection/closeup-c-plain.webp
+    notes: 60 to 85 % of the square; screen directions turn diagonal.
+    sees: >-
+      The map's edges along the square's edges, biggest of the three; your view's outline a turned
+      box, cut flat where it leaves the map; on Breakwater your base sits bottom left and the enemy top right, though on the battlefield
+      they lie left and right of each other. Dry Wells, a tall map, leaves dark bands left and right.
+    extra:
+    - label: With dressed corners (step 2)
+      img: docs/images/minimap-projection/closeup-c-dressed.webp
+    - label: Dry Wells, whole screen
+      img: docs/images/minimap-projection/dry_wells-c-plain-2x.webp
+    - label: Breakwater, whole screen
+      img: docs/images/minimap-projection/breakwater-c-plain-2x.webp
+    - label: Ashfall, whole screen
+      img: docs/images/minimap-projection/ashfall-c-plain-2x.webp
+    - label: Dry Wells at 1x, real size at True 100 %
+      img: docs/images/minimap-projection/dry_wells-c-plain-1x.webp

@@ -804,7 +804,7 @@ static func run_job(sim: Simulation, command_recorder: CommandRecorder, job: Job
 	if not job.preview.is_empty():
 		var request: Dictionary = job.preview
 		var preview: Dictionary = sim.preview_build(request.player, request.builder_id, request.kind, request.origin, true)
-		note.preview = {"kind": request.kind, "origin": request.origin, "ok": preview.ok, "error": preview.error, "tick": sim.tick()}
+		note.preview = {"kind": request.kind, "origin": request.origin, "ok": preview.ok, "error": preview.error, "blocked": preview.blocked, "site_error": preview.site_error, "tick": sim.tick()}
 	if job.want_digest:
 		note.snapshot = sim.snapshot()
 		note.digest = StateHash.digest(note.snapshot)

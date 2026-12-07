@@ -166,8 +166,8 @@ Single-threaded Godot web export (preset `Web`), served by static-web-server as 
 
 ```sh
 # Exports need game/audio/licensed/ (copy ~/projects/wargrid-private/audio/ into a new worktree); WARGRID_SYNTH_AUDIO=1 builds without it, never for a deploy.
-sh tools/deploy_web.sh                     # export, then fly deploy; needs a release version and explicit approval
-sh tools/deploy_web.sh test                # threaded export plus isolation headers, to https://wargrid-web-test.fly.dev; needs a -dev version and explicit approval
+sh tools/deploy_web.sh                     # export, then fly deploy to production; only when the owner names it (releases go through the release workflow)
+sh tools/deploy_web.sh test                # threaded export plus isolation headers, to https://wargrid-web-test.fly.dev; needs a -dev version
 sh tools/deploy_web.sh test-nothreads      # the production pair on the test app (rollback); same guard
 fly certs add wargrid.blackcindergames.com -a wargrid-web   # then CNAME wargrid -> wargrid-web.fly.dev
 container build -t wargrid-web web         # local image check, after exporting to web/site/

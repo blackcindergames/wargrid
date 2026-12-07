@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: '3v3: can you tell yours, your allies and the enemy apart?'
+why: >-
+  A 3v3 on Ashfall (you, the green and the teal ally against red, orange and yellow). Inside the
+  frame: your army beside the teal ally's (top), the green ally's beside the red enemy's (bottom).
+  Teal beside your blue was flagged as a close pair (STATUS F60).
+look: 'Inside the frame: blue and teal on top, green and red below; your base left, green''s top, teal''s bottom left'
+rec: B
+recWhy: >-
+  With shape saying the class, colour alone says whose; B keeps the four armies as four separate
+  blocks. Measured, your blue and the teal are dE 56 apart in normal vision but only 5.4 in greyscale.
+neutral: 'None reads well'
+options:
+  A:
+    name: 'A: today''s build'
+    img: docs/images/p33-markers/teams-a-today-desktop.webp
+    notes: 'As played: square own, disc ally, diamond enemy; 3 / 5 / 5 px, buildings 7-12.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/teams-a-today-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/teams-a-today-deck.webp
+    - label: 'Whole screen (laptop scale), the world'
+      img: docs/images/p33-markers/teams-b-today-world.webp
+  B:
+    name: 'B: fine'
+    img: docs/images/p33-markers/teams-b-today-desktop.webp
+    notes: 'Infantry 2 px dot, vehicle 3 px square, tank 4 px square, buildings hollow 4-7 px.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/teams-b-today-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/teams-b-today-deck.webp
+    - label: 'Whole screen (laptop scale), the world'
+      img: docs/images/p33-markers/teams-b-today-world.webp
+  C:
+    name: 'C: dots'
+    img: docs/images/p33-markers/teams-c-today-desktop.webp
+    notes: 'Every mobile unit a 2 px dot; buildings hollow 4-7 px. No class cue for units.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/teams-c-today-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/teams-c-today-deck.webp
+    - label: 'Whole screen (laptop scale), the world'
+      img: docs/images/p33-markers/teams-b-today-world.webp
+  D:
+    name: 'B'': bigger vehicles'
+    img: docs/images/p33-markers/teams-bp-today-desktop.webp
+    notes: 'Infantry 2 px dot, vehicle 4 px square, tank 5 px square, buildings hollow 4-7 px.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/teams-bp-today-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/teams-bp-today-deck.webp
+    - label: 'Whole screen (laptop scale), the world'
+      img: docs/images/p33-markers/teams-b-today-world.webp

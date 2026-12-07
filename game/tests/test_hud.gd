@@ -27,13 +27,13 @@ const SeatFixture = preload("res://tests/seat_fixture.gd")
 const LOW: String = "LOW POWER · DEFENCES OFF"
 const MINUS: String = "\u2212"
 const THEME_PATH: String = "res://ui/game_theme.tres"
-const TOKENS: Dictionary = {"bg": "#121c24", "btn": "#223241", "panel2": "#26384a", "quiet": "#16212a", "well": "#0c141a", "line": "#2e3f4b", "text": "#eef3f5", "muted": "#93a5b0", "sel": "#60e5ed", "amber": "#f7c871", "warn": "#f47b6c"}
+const TOKENS: Dictionary = {"bg": "#121c24", "btn": "#223241", "panel2": "#26384a", "quiet": "#16212a", "well": "#0c141a", "line": "#2e3f4b", "text": "#eef3f5", "muted": "#93a5b0", "sel": "#60e5ed", "amber": "#f7c871", "warn": "#f47b6c", "free": "#65dfc4"}
 const TYPE_SCALE: Array[int] = [12, 13, 14, 16, 24, 30]
 const BUTTON_STATES: Array[String] = ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]
 const SMALL: int = 12
 
 func cases() -> Array[Callable]:
-	return [test_theme_tokens, test_type_scale, test_no_rounding_or_shadow, test_match_surfaces_keep_their_size, test_hud_reads_only_its_input, test_side_effects_live_in_the_screen, test_power_reads_used_over_available, test_forecast_forms, test_hover_previews_the_purchase, test_build_button_hover_inset, test_swatch_slot_colour, test_strip_anchor_without_tick, test_strip_patches_values, test_strip_holds_while_on_the_card, test_strip_skips_refused_purchases, test_chip_stack, test_esc_chip_only_when_esc_opens_the_menu, test_menu_chip_keeps_its_width, test_menu_chip_opens_the_menu, test_online_notice_top_centre, test_stack_follows_size_changes, test_slab_rect, test_slab_china_with_overlays, test_armed_button_look, test_slab_order_buttons, test_slab_buttons_hold_still, test_production_runs, test_production_time_left, test_now_producing_reads, test_now_holds_under_pointer, test_hold_ends_with_another_producer, test_queue_fresh_after_kind_rows, test_after_next_list, test_unit_glyphs, test_cell_cost_clear_of_chip, test_newest_of_kind_skips_pending, test_shift_batch_size, test_shift_queues_five, test_pending_cancels_pick_distinct, test_now_cancels_on_either_click, test_held_now_after_a_lost_cancel, test_held_now_release_and_mark, test_after_next_forgets_a_hidden_hover, test_shift_counts_orders_in_flight, test_rematch_forgets_cancels, test_glyphs_warm_with_the_hud, test_cell_card_teaches_cancel, test_accidental_cancels_and_next_clicks, test_next_hover_hint, test_cancel_flashes, test_cancel_while_the_note_is_open, test_cells_count_without_a_bar, test_queue_full_at_9, test_right_click_cell_cancels_newest_of_kind, test_queue_cancels_in_one_frame, test_production_panel_layout, test_unload_row_above_the_orders, test_unload_needs_its_own_rider, test_card_by_selection, test_card_click_equals_key, test_card_lattice, test_cell_names_fit, test_cell_costs_by_credits, test_blocked_cells, test_blocked_press_equals_key, test_build_click_sounds, test_cell_card_timing, test_open_cell_card_waits_for_a_change, test_cell_card_lines, test_prerequisite_hint, test_counter_lines_match_damage, test_faction_guide_counters, test_counter_line_on_the_cell_card, test_right_labels_on_the_name_line, test_key_labels, test_floor_follows_a_resize, test_panel_states_layout, test_panel_values, test_panel_edge_colours, test_owner_colours_contrast, test_side_band_contrast, test_panel_edge_is_the_body_colour, test_kind_rows, test_kind_rows_cap, test_more_cell_bar_is_the_pooled_health, test_more_cell_clicks_and_holds, test_roster_fits, test_row_click_narrows_and_shift_removes, test_rows_hold_under_the_pointer, test_rows_let_go_when_the_pointer_leaves_the_window, test_fresh_selection_over_the_panel_drops_the_hold, test_row_bar_is_the_health_sum, test_row_hover, test_rows_footer, test_collector_label_table, test_no_drop_off_label, test_collector_labels_in_a_mixed_army, test_idle_header, test_rebuild_count, test_unchanged_refresh_keeps_layout, test_refusal_line_place, test_refusal_timer_and_replace, test_hidden_line_lifts_nothing, test_accepted_answer_clears, test_placement_refusal_after_the_click_only, test_local_hints_on_the_line, test_esc_placement_layer, test_esc_attack_move_layer, test_esc_sub_grid_layer, test_esc_selection_layer, test_esc_inspection_layer, test_esc_layers_in_order, test_esc_in_the_frame_of_a_card_key, test_esc_and_back_in_one_frame, test_esc_during_a_drag_with_the_sub_grid_open, test_esc_as_the_builder_dies, test_ping_key_then_click_pings, test_ping_button_then_click_pings, test_armed_ping_esc_disarms, test_alt_click_ground_pings, test_alt_double_click_unit_sends_no_ping, test_ping_replaces_own_older, test_enemy_ping_not_shown, test_ping_expires_30s, test_edge_arrow_click_jumps, test_edge_arrow_outside_edge_band, test_ping_button_only_with_teammate, test_ping_full_frame_refusal_silent, test_ping_invalid_target_silent, test_ping_hud_layout, test_ping_in_dock_band_gets_arrow, test_accepted_ping_keeps_refusal_line, test_ping_hidden_after_teammate_left, test_alt_double_click_ground_pings_once, test_ping_in_leave_tick_applies, test_ping_esc_backs_out_one_layer, test_modes_disarm_ping, test_ping_chip_key_follows_layout, test_edge_arrow_jumps_on_release, test_own_ping_silent_teammate_heard, test_tier_pips_on_the_panel, test_tier_pips_on_kind_rows, test_ability_line_on_the_cell_card, test_building_lines, test_building_line_on_the_cell_card, test_salvage_line_on_the_cell_card, test_tier_flash_housekeeping]
+	return [test_theme_tokens, test_type_scale, test_no_rounding_or_shadow, test_match_surfaces_keep_their_size, test_hud_reads_only_its_input, test_side_effects_live_in_the_screen, test_power_reads_used_over_available, test_forecast_forms, test_hover_previews_the_purchase, test_build_button_hover_inset, test_swatch_slot_colour, test_strip_anchor_without_tick, test_strip_patches_values, test_strip_holds_while_on_the_card, test_strip_skips_refused_purchases, test_chip_stack, test_esc_chip_only_when_esc_opens_the_menu, test_menu_chip_keeps_its_width, test_menu_chip_opens_the_menu, test_online_notice_top_centre, test_stack_follows_size_changes, test_slab_rect, test_slab_china_with_overlays, test_armed_button_look, test_slab_order_buttons, test_slab_buttons_hold_still, test_production_runs, test_production_time_left, test_now_producing_reads, test_now_holds_under_pointer, test_hold_ends_with_another_producer, test_queue_fresh_after_kind_rows, test_after_next_list, test_unit_glyphs, test_cell_cost_clear_of_chip, test_newest_of_kind_skips_pending, test_shift_batch_size, test_shift_queues_five, test_pending_cancels_pick_distinct, test_now_cancels_on_either_click, test_held_now_after_a_lost_cancel, test_held_now_release_and_mark, test_after_next_forgets_a_hidden_hover, test_shift_counts_orders_in_flight, test_rematch_forgets_cancels, test_glyphs_warm_with_the_hud, test_cell_card_teaches_cancel, test_accidental_cancels_and_next_clicks, test_next_hover_hint, test_cancel_flashes, test_cancel_while_the_note_is_open, test_cells_count_without_a_bar, test_queue_full_at_9, test_right_click_cell_cancels_newest_of_kind, test_queue_cancels_in_one_frame, test_production_panel_layout, test_unload_row_above_the_orders, test_unload_needs_its_own_rider, test_card_by_selection, test_card_click_equals_key, test_card_lattice, test_cell_names_fit, test_cell_costs_by_credits, test_blocked_cells, test_blocked_press_equals_key, test_build_click_sounds, test_cell_card_timing, test_open_cell_card_waits_for_a_change, test_cell_card_lines, test_prerequisite_hint, test_counter_lines_match_damage, test_faction_guide_counters, test_counter_line_on_the_cell_card, test_right_labels_on_the_name_line, test_key_labels, test_floor_follows_a_resize, test_panel_states_layout, test_panel_values, test_panel_edge_colours, test_owner_colours_contrast, test_side_band_contrast, test_panel_edge_is_the_body_colour, test_kind_rows, test_kind_rows_cap, test_more_cell_bar_is_the_pooled_health, test_more_cell_clicks_and_holds, test_roster_fits, test_row_click_narrows_and_shift_removes, test_rows_hold_under_the_pointer, test_rows_let_go_when_the_pointer_leaves_the_window, test_fresh_selection_over_the_panel_drops_the_hold, test_row_bar_is_the_health_sum, test_row_hover, test_rows_footer, test_collector_label_table, test_no_drop_off_label, test_collector_labels_in_a_mixed_army, test_idle_header, test_rebuild_count, test_unchanged_refresh_keeps_layout, test_refusal_line_place, test_refusal_timer_and_replace, test_hidden_line_lifts_nothing, test_accepted_answer_clears, test_placement_refusal_after_the_click_only, test_placement_reason_on_hover, test_placement_reason_fits, test_local_hints_on_the_line, test_esc_placement_layer, test_esc_attack_move_layer, test_esc_sub_grid_layer, test_esc_selection_layer, test_esc_inspection_layer, test_esc_layers_in_order, test_esc_in_the_frame_of_a_card_key, test_esc_and_back_in_one_frame, test_esc_during_a_drag_with_the_sub_grid_open, test_esc_as_the_builder_dies, test_ping_key_then_click_pings, test_ping_button_then_click_pings, test_armed_ping_esc_disarms, test_alt_click_ground_pings, test_alt_double_click_unit_sends_no_ping, test_ping_replaces_own_older, test_enemy_ping_not_shown, test_ping_expires_30s, test_edge_arrow_click_jumps, test_edge_arrow_outside_edge_band, test_ping_button_only_with_teammate, test_ping_full_frame_refusal_silent, test_ping_invalid_target_silent, test_ping_hud_layout, test_ping_in_dock_band_gets_arrow, test_accepted_ping_keeps_refusal_line, test_ping_hidden_after_teammate_left, test_alt_double_click_ground_pings_once, test_ping_in_leave_tick_applies, test_ping_esc_backs_out_one_layer, test_modes_disarm_ping, test_ping_chip_key_follows_layout, test_edge_arrow_jumps_on_release, test_own_ping_silent_teammate_heard, test_tier_pips_on_the_panel, test_tier_pips_on_kind_rows, test_ability_line_on_the_cell_card, test_building_lines, test_building_line_on_the_cell_card, test_salvage_line_on_the_cell_card, test_tier_flash_housekeeping]
 
 # The match scene's economy column as skirmish.tscn has it; the Hud adds the rest.
 static func _economy() -> VBoxContainer:
@@ -4592,11 +4592,99 @@ func test_placement_refusal_after_the_click_only(runner) -> bool:
 	helper.hover(main, cell)
 	BaseScene.tick(main)
 	BaseScene.tick(main)
+	main._ensure_sound()
 	helper.hover(main, cell)
-	runner.check(main.orders._known_refused() and not _line_shown(main) and main.hud.refusal == "", "RN5 hovering a refused spot shows no line, got '%s'" % main.hud.refusal)
+	runner.check(main.orders._known_refused() and _line_text(main) == "Your unit is in the way" and main.hud.refusal == "" and _refusal_cues(main).is_empty(), "RN5 hovering a refused spot shows its reason on the line, silent and never as the refusal, got '%s' '%s' %s" % [_line_text(main), main.hud.refusal, _refusal_cues(main)])
 	helper.pointer(main, cell, MOUSE_BUTTON_LEFT, false)
 	runner.check(_line_shown(main) and not main.hud.refusal.is_empty() and _line_text(main) == main.hud.refusal and main.orders._placement_kind == "usa_power_plant", "RN5 the click shows the line and keeps the placement, got '%s'" % _line_text(main))
 	main.free()
+	return true
+
+static func _refusal_cues(main) -> Array:
+	return _cues(main).filter(func(cue: String) -> bool: return cue in ["error", "disabled"])
+
+func test_placement_reason_on_hover(runner) -> bool:
+	var helper = BaseScene.new()
+	var main = await helper._placing(runner)
+	main._ensure_sound()
+	var clock: Array[int] = [10000]
+	main.hud.now_msec = func() -> int: return clock[0]
+	var refused: Vector2 = Iso.world_to_plane(Vector2(4.25, 4.25))
+	var free_spot: Vector2 = Iso.world_to_plane(Vector2(8.25, 4.25))
+	helper.hover(main, free_spot)
+	BaseScene.tick(main)
+	runner.check(not _line_shown(main), "RH1 a fine spot shows no reason, got '%s'" % _line_text(main))
+	helper.hover(main, refused)
+	BaseScene.tick(main)
+	runner.check(_line_text(main) == "Your unit is in the way" and main.hud.refusal == "" and _refusal_cues(main).is_empty(), "RH1 a refused spot names its reason before any click, silently, got '%s' %s" % [_line_text(main), _refusal_cues(main)])
+	helper.hover(main, Iso.world_to_plane(Vector2(3.25, 4.25)))
+	runner.check(_line_text(main) == "Your unit is in the way", "RH1 while the next answer is pending the reason stays, got '%s'" % _line_text(main))
+	helper.hover(main, refused)
+	BaseScene.tick(main)
+	BaseScene.tick(main)
+	helper.hover(main, refused)
+	helper.pointer(main, refused, MOUSE_BUTTON_LEFT, false)
+	var raw: String = main.hud.refusal
+	runner.check(raw == "Your unit is in the way" and _line_text(main) == raw and _refusal_cues(main) == ["error"], "RH2 a click refuses with the hover's words and its sound, got '%s' %s" % [_line_text(main), _refusal_cues(main)])
+	clock[0] = 12999
+	main.hud._process(0.0)
+	runner.check(_line_text(main) == raw, "RH2 the click refusal holds the line for 3 s, got '%s'" % _line_text(main))
+	clock[0] = 13000
+	main.hud._process(0.0)
+	runner.check(_line_text(main) == "Your unit is in the way" and main.hud.refusal == raw, "RH2 after 3 s the hover reason returns and the refusal keeps its words, got '%s' '%s'" % [_line_text(main), main.hud.refusal])
+	helper.hover(main, free_spot)
+	BaseScene.tick(main)
+	runner.check(not _line_shown(main), "RH3 a fine spot clears the reason, got '%s'" % _line_text(main))
+	helper.hover(main, refused)
+	BaseScene.tick(main)
+	runner.check(_line_text(main) == "Your unit is in the way", "RH3 fixture: the reason is back, got '%s'" % _line_text(main))
+	helper.right_click(main, refused)
+	BaseScene.tick(main)
+	runner.check(main.orders._placement_kind.is_empty() and not _line_shown(main), "RH3 ending placement clears the reason, got '%s'" % _line_text(main))
+	var words: Dictionary = {"ground": "Blocked by a building or terrain", "edge": "Too close to the map edge", "supply": "Too close to a Supply Pile", "own_unit": "Your unit is in the way", "unit": "A unit is in the way", "heading": "A unit is heading there", "hidden": "Can't build there right now", "Build site in fog: move a unit closer": "Build site in fog: move a unit closer", "No reachable builder approach": "Your builder can't reach that spot", "Missing completed prerequisite": "Missing completed prerequisite", "": ""}
+	for cause: String in words:
+		runner.check(HudModel.placement_reason(cause) == words[cause], "RH4 '%s' reads '%s', got '%s'" % [cause, words[cause], HudModel.placement_reason(cause)])
+	main.orders._enter_placement("usa_power_plant")
+	helper.hover(main, refused)
+	BaseScene.tick(main)
+	runner.check(_line_text(main) == "Your unit is in the way", "RH6 fixture: placing again on the refused spot, got '%s'" % _line_text(main))
+	main.orders._enter_placement("usa_barracks")
+	runner.check(main.orders._placement_kind == "usa_barracks" and not _line_shown(main), "RH6 entering another kind drops the last kind's reason before its first answer, got '%s'" % _line_text(main))
+	main.orders._enter_placement("usa_power_plant")
+	helper.hover(main, refused)
+	BaseScene.tick(main)
+	runner.check(_line_text(main) == "Your unit is in the way", "RH7 fixture: the reason shows before the restart, got '%s'" % _line_text(main))
+	main._restart()
+	runner.check(not _line_shown(main), "RH7 a restart while placing drops the reason, got '%s'" % _line_text(main))
+	main.free()
+	return true
+
+func test_placement_reason_fits(runner) -> bool:
+	var overlays = OverlayTests.new()
+	var saved: String = overlays._begin()
+	var causes: Array = HudModel.PLACEMENT_REASONS.keys() + ["Build site in fog: move a unit closer", "Missing completed prerequisite"]
+	for pair: Array in BaseScene.HUD_SIZES.slice(0, 2):
+		var size: Vector2i = pair[1]
+		var view := Rect2(Vector2.ZERO, Vector2(size))
+		var port: SubViewport = BaseScene.sized_port(runner, pair[0], size)
+		var main = await overlays._scene(runner, Skirmish, port)
+		var at: String = " at %s" % size
+		var builder: int = main.driver.pump.live().spawn(1, Vector2(12.5, 12.5), "usa_builder")
+		BaseScene.publish(main)
+		_select(main, [builder])
+		BaseScene.new().build_key(main, "usa_power_plant")
+		main._ensure_sound()
+		runner.check(main.orders._placement_kind == "usa_power_plant", "RH5 fixture: placing%s" % at)
+		for cause: String in causes:
+			main.orders.show_preview({"kind": "usa_power_plant", "origin": main.orders._preview_origin, "ok": false, "error": cause, "blocked": [], "site_error": cause, "tick": main.shown_state.tick})
+			await _frames(runner)
+			var rect: Rect2 = _refusal_line(main).get_global_rect()
+			var panels: Dictionary = BaseScene.hud_panels(main)
+			var hits: Array = panels.keys().filter(func(other: String) -> bool: return other != "HUD/Hud/RefusalLine" and panels.has("HUD/Hud/RefusalLine") and panels["HUD/Hud/RefusalLine"].intersects(panels[other]))
+			runner.check(_line_text(main) == HudModel.placement_reason(cause) and rect.size.x <= 416.0 and view.encloses(rect) and Rect2(168.0, 0.0, size.x - 432.0 - 168.0, size.y).encloses(rect) and hits.is_empty(), "RH5 '%s' fits 416 between the minimap's 168 and the slab's W-432, clear of every panel%s, got '%s' %s %s" % [cause, at, _line_text(main), rect, hits])
+		runner.check(_refusal_cues(main).is_empty() and main.hud.refusal == "", "RH5 the hover line plays no sound and is no refusal%s, got %s '%s'" % [at, _refusal_cues(main), main.hud.refusal])
+		port.free()
+	overlays._end(saved)
 	return true
 
 func test_local_hints_on_the_line(runner) -> bool:

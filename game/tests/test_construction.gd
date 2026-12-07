@@ -3,9 +3,10 @@ extends RefCounted
 
 const Fixture = preload("res://tests/economy_fixture.gd")
 const Simulation = preload("res://scripts/simulation/simulation.gd")
+const Construction = preload("res://scripts/simulation/construction.gd")
 
 func cases() -> Array[Callable]:
-	return [test_preview_and_placement,test_travel_and_work,test_pause_resume_builder_loss,test_cancel_refund,test_competing_build_commands,test_prerequisites_and_power,test_construction_power_transition,test_build_navigation_cost,test_heavy_building_needs_a_factory]
+	return [test_preview_and_placement,test_travel_and_work,test_pause_resume_builder_loss,test_cancel_refund,test_competing_build_commands,test_prerequisites_and_power,test_construction_power_transition,test_build_navigation_cost,test_heavy_building_needs_a_factory,test_standing_preview_names_blocked_cells,test_standing_preview_hides_other_team_destinations,test_standing_preview_whole_footprint_causes,test_standing_preview_ignores_credits]
 
 func place(sim, origin: Array = [8,4]) -> Dictionary:
 	return Fixture.send(sim,{"type":"build","builder_id":1,"building_kind":"usa_power_plant","origin":origin})
@@ -227,4 +228,112 @@ func test_heavy_building_needs_a_factory(runner) -> bool:
 	runner.check(not early.ok and early.error == "Missing completed prerequisite","Cn9 no Armor Works before a vehicle factory, got " + str(early.get("error")))
 	Fixture.build(runner,sim,"usa_factory",Vector2i(16,4))
 	runner.check(sim.preview_build(1,1,"usa_heavy_factory",Vector2i(22,4)).ok,"Cn9 the Armor Works can be placed once the factory stands")
+	return true
+
+# Players 1 and 2 share team 1, player 3 is on team 2; player 1's builder is entity 1.
+func _team_world(credits: int = 10000, revealed: bool = true):
+	var sim = Simulation.new([],Vector2i(32,32))
+	sim.add_player(1,credits,"human",1)
+	sim.add_player(2,10000,"human",1)
+	sim.add_player(3,10000,"human",2)
+	sim.spawn(1,Vector2(4.5,4.5),"usa_builder")
+	return Fixture.reveal(sim) if revealed else sim
+
+func _standing(sim, origin: Vector2i, kind: String = "usa_power_plant") -> Dictionary:
+	return sim.preview_build(1,1,kind,origin,true)
+
+func _heading(sim, owner: int, cell: Vector2i) -> void:
+	var unit: int = sim.spawn(owner,Vector2(1.5 + 2 * owner,28.5))
+	Fixture.send(sim,{"type":"move","player":owner,"entity_ids":[unit],"target":[cell.x + .5,cell.y + .5]})
+	sim.step()
+
+func test_standing_preview_names_blocked_cells(runner) -> bool:
+	var sim = _team_world()
+	var free: Dictionary = _standing(sim,Vector2i(8,4))
+	runner.check(free.ok and free.blocked == [] and free.site_error == "","Cn10 a free site has no blocked cell and no site error, got %s" % [free])
+	var plain: Dictionary = sim.preview_build(1,1,"usa_power_plant",Vector2i(8,4))
+	runner.check(not plain.has("blocked") and not plain.has("site_error"),"Cn10 only the standing request carries the fields")
+	var ground = _team_world()
+	var rock: Array[Vector2i] = [Vector2i(9,5)]
+	ground.replace_blocked_cells(rock)
+	var answer: Dictionary = _standing(ground,Vector2i(8,4))
+	runner.check(not answer.ok and answer.error == "Footprint outside map or overlaps obstacle" and answer.blocked == [[9,5,"ground"]] and answer.site_error == "ground","Cn10 ground names the blocked cell, got %s" % [answer])
+	answer = _standing(sim,Vector2i(31,4))
+	runner.check(answer.blocked == [[31,4,"edge"],[32,4,"ground"],[31,5,"edge"],[32,5,"ground"]] and answer.site_error == "ground","Cn10 off the map is ground before edge, got %s" % [answer])
+	answer = _standing(sim,Vector2i(0,8))
+	runner.check(answer.error == "Too close to the map edge" and answer.blocked == [[0,8,"edge"],[0,9,"edge"]] and answer.site_error == "edge","Cn10 edge names the margin cells, got %s" % [answer])
+	var own = _team_world()
+	own.spawn(1,Vector2(9.5,4.5))
+	answer = _standing(own,Vector2i(8,4))
+	runner.check(answer.blocked == [[9,4,"own_unit"]] and answer.site_error == "own_unit","Cn10 own standing unit, got %s" % [answer])
+	var shared = _team_world()
+	shared.spawn(3,Vector2(9.5,4.5))
+	shared.spawn(1,Vector2(9.5,4.5),"",{})
+	answer = _standing(shared,Vector2i(8,4))
+	runner.check(answer.blocked == [[9,4,"own_unit"]] and answer.site_error == "own_unit","Cn10 an own unit wins over another unit on the same cell, got %s" % [answer])
+	var mixed = _team_world()
+	mixed.spawn(1,Vector2(1.5,9.5))
+	answer = _standing(mixed,Vector2i(0,8))
+	runner.check(answer.error == "Footprint covers ground unit or destination" and answer.blocked == [[0,8,"edge"],[0,9,"edge"],[1,9,"own_unit"]] and answer.site_error == "own_unit","Cn10 the site error follows the order's refusal, the unit before the edge, got %s" % [answer])
+	var other = _team_world()
+	other.spawn(2,Vector2(8.5,5.5))
+	other.spawn(3,Vector2(17.5,5.5))
+	answer = _standing(other,Vector2i(8,4))
+	runner.check(answer.blocked == [[8,5,"unit"]] and answer.site_error == "unit","Cn10 allied standing unit, got %s" % [answer])
+	answer = _standing(other,Vector2i(16,4))
+	runner.check(answer.blocked == [[17,5,"unit"]] and answer.site_error == "unit","Cn10 enemy standing unit in view, got %s" % [answer])
+	var heading = _team_world()
+	_heading(heading,1,Vector2i(16,4))
+	_heading(heading,2,Vector2i(9,13))
+	answer = _standing(heading,Vector2i(16,4))
+	runner.check(answer.blocked == [[16,4,"heading"]] and answer.site_error == "heading","Cn10 own unit heading there, got %s" % [answer])
+	heading.spawn(1,Vector2(16.5,4.5),"",{})
+	answer = _standing(heading,Vector2i(16,4))
+	runner.check(answer.blocked == [[16,4,"own_unit"]] and answer.site_error == "own_unit","Cn10 a unit standing on a cell beats a destination there, got %s" % [answer])
+	answer = _standing(heading,Vector2i(8,12))
+	runner.check(answer.blocked == [[9,13,"heading"]] and answer.site_error == "heading","Cn10 allied unit heading there, got %s" % [answer])
+	var supply = _team_world(50000)
+	Fixture.build(runner,supply,"usa_power_plant",Vector2i(8,20))
+	supply.add_supply_source(Vector2i(20,10),8)
+	answer = _standing(supply,Vector2i(17,8),"usa_supply_center")
+	runner.check(answer.error == "Too close to a supply source" and answer.blocked == [[19,9,"supply"],[19,10,"supply"]] and answer.site_error == "supply","Cn10 supply clearance names the cells near the pile, got %s" % [answer])
+	return true
+
+func test_standing_preview_hides_other_team_destinations(runner) -> bool:
+	var sim = _team_world()
+	_heading(sim,3,Vector2i(16,4))
+	var answer: Dictionary = _standing(sim,Vector2i(16,4))
+	runner.check(not answer.ok and answer.error == "Footprint covers ground unit or destination" and answer.blocked == [] and answer.site_error == "hidden","Cn11 another team's destination is hidden, got %s" % [answer])
+	sim.spawn(1,Vector2(17.5,5.5))
+	answer = _standing(sim,Vector2i(16,4))
+	runner.check(answer.blocked == [[17,5,"own_unit"]] and answer.site_error == "own_unit","Cn11 a visible blocker names only its own cell, got %s" % [answer])
+	return true
+
+func test_standing_preview_whole_footprint_causes(runner) -> bool:
+	var sim = _team_world()
+	var wall: Array[Vector2i] = []
+	for y in range(32): wall.append(Vector2i(6,y))
+	sim.replace_blocked_cells(wall)
+	var answer: Dictionary = _standing(sim,Vector2i(8,4))
+	runner.check(answer.error == "No reachable builder approach" and answer.site_error == answer.error and answer.blocked == [],"Cn12 no approach marks the whole footprint, got %s" % [answer])
+	var fog = _team_world(10000,false)
+	fog.spawn(3,Vector2(24.5,24.5))
+	answer = _standing(fog,Vector2i(24,24))
+	runner.check(answer.error == Construction.NOT_SEEN and answer.site_error == Construction.NOT_SEEN and answer.blocked == [],"Cn12 a site in fog names no cell, got %s" % [answer])
+	var early = _team_world()
+	early.spawn(1,Vector2(18.5,8.5))
+	answer = _standing(early,Vector2i(17,8),"usa_supply_center")
+	runner.check(answer.site_error == "Missing completed prerequisite" and answer.blocked == [],"Cn12 a missing prerequisite names no cell, got %s" % [answer])
+	return true
+
+func test_standing_preview_ignores_credits(runner) -> bool:
+	var sim = _team_world(100)
+	sim.step()
+	var before: Dictionary = sim.snapshot()
+	var answer: Dictionary = _standing(sim,Vector2i(8,4))
+	runner.check(sim.snapshot() == before,"Cn13 the standing preview with credits short changes no state")
+	runner.check(not answer.ok and answer.error == "Insufficient credits" and answer.site_error == "" and answer.blocked == [],"Cn13 credits short on a free site, got %s" % [answer])
+	sim.spawn(1,Vector2(9.5,4.5))
+	answer = _standing(sim,Vector2i(8,4))
+	runner.check(answer.error == "Insufficient credits" and answer.site_error == "own_unit" and answer.blocked == [[9,4,"own_unit"]],"Cn13 credits short on a blocked site still names the cell, got %s" % [answer])
 	return true
