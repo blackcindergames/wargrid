@@ -49,7 +49,8 @@ var _fills: Array[PackedVector2Array] = []
 var _tints: Array = []
 
 func add(segments: PackedVector2Array, width: float, colour: Color = Color.WHITE) -> void:
-	_append(_strokes.get_or_add(colour, {}), segments, width)
+	if not _strokes.has(colour): _strokes[colour] = {}
+	_append(_strokes[colour], segments, width)
 
 func add_faint(segments: PackedVector2Array, width: float) -> void:
 	_append(_faint, segments, width)
@@ -91,7 +92,8 @@ func draw(canvas: CanvasItem, zoom: float) -> void:
 # [points, colour, world width] in draw order, width 0 for a filled polygon. Every under-stroke comes before any line,
 # so one mark's dark edge never cuts another's line.
 func passes(zoom: float) -> Array:
-	var lines: Array = _tints.map(func(tinted: Array) -> Array: return [tinted[0], tinted[1], 0.0])
+	var lines: Array = []
+	for tinted: Array in _tints: lines.append([tinted[0], tinted[1], 0.0])
 	for colour: Color in _strokes:
 		for width: float in _strokes[colour]: lines.append([_strokes[colour][width], UNDER, (width + UNDER_EXTRA) / zoom])
 	for width: float in _faint: lines.append([_faint[width], Color(UNDER, UNDER.a * FAINT), (width + UNDER_EXTRA) / zoom])

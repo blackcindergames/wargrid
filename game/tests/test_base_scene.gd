@@ -704,6 +704,15 @@ func test_ghost_funds_refusal_clicks_each_time(runner) -> bool:
 		publish(main)
 		clicks.append(main._sound.last_requests().filter(func(request: Dictionary) -> bool: return request.cue == "disabled").size())
 	runner.check(main.driver.queued().is_empty() and clicks == [1,1],"F33b each click on a ghost known short of credits clicks disabled, like a credit-blocked cell, got %s" % [clicks])
+	main.driver.pump.live().spawn(1,Vector2(8.5,4.5))
+	hover(main,spot)
+	tick(main)
+	tick(main)
+	answer = main.driver.preview_answer()
+	pointer(main,spot,MOUSE_BUTTON_LEFT,false)
+	publish(main)
+	var cues: Array = main._sound.last_requests().map(func(request: Dictionary) -> String: return request.cue)
+	runner.check(answer.get("site_error","") == "own_unit" and main.hud.refusal == "Insufficient credits" and cues.has("disabled") and not cues.has("error"),"F33b short of credits on a blocked spot, the click keeps the credits words and sound, got %s '%s' %s" % [answer, main.hud.refusal, cues])
 	main.free()
 	return true
 
@@ -718,7 +727,7 @@ func test_f33_red_ghost_refused_after_a_two_step_frame(runner) -> bool:
 	main._drain_notes()
 	pointer(main,cell,MOUSE_BUTTON_LEFT,false)
 	var answer: Dictionary = main.driver.preview_answer()
-	runner.check(main.driver.queued().is_empty() and answer.get("tick",-1) == main.shown_state.tick and not answer.get("ok",true) and main.hud.refusal == answer.get("error",""),"F33 a click on a still red ghost after a two-step frame is refused on the spot, held %d, tick %d, answer %s" % [main.driver.queued().size(), main.shown_state.tick, main.driver.preview_answer()])
+	runner.check(main.driver.queued().is_empty() and answer.get("tick",-1) == main.shown_state.tick and not answer.get("ok",true) and main.hud.refusal == HudModel.placement_reason(answer.get("site_error","")),"F33 a click on a still red ghost after a two-step frame is refused on the spot, held %d, tick %d, answer %s" % [main.driver.queued().size(), main.shown_state.tick, main.driver.preview_answer()])
 	main.free()
 	return true
 

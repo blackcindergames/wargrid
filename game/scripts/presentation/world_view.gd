@@ -683,6 +683,7 @@ func _ink_placement() -> void:
 
 # Open cells of a refused spot stay muted, so the blocked ones show which way to nudge it.
 func _tint_placement() -> void:
+	if _preview_cells.is_empty(): return
 	var colour: Color = _placement_colour()
 	for cell in _preview_cells:
 		var share: float = 1.0 if _preview_valid or _preview_crossed.has(cell) else MapMarks.FAINT
@@ -856,11 +857,15 @@ func pick_object(plane_point: Vector2) -> int:
 	return -1
 
 func set_build_preview(cells: Array[Vector2i], valid: bool, crossed: Array[Vector2i] = [], kind: String = "", site_error: String = "") -> void:
+	var bands: Array[Rect2i] = _supply_bands(cells, kind, site_error)
+	var ring: Dictionary = _range_ring(cells, kind)
+	# The ghost's answer repeats every tick while it rests; an unchanged one redraws nothing.
+	if cells == _preview_cells and valid == _preview_valid and crossed == _preview_crossed and bands == _preview_bands and ring == _preview_ring: return
 	_preview_cells = cells.duplicate()
 	_preview_valid = valid
 	_preview_crossed = crossed.duplicate()
-	_preview_bands = _supply_bands(cells, kind, site_error)
-	_preview_ring = _range_ring(cells, kind)
+	_preview_bands = bands
+	_preview_ring = ring
 	_arrival_layer.queue_redraw()
 	queue_redraw()
 

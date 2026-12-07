@@ -111,7 +111,7 @@ const SELECT_ONE_BUILDER := "Select one builder"
 const QUEUE_LIMIT: int = 9
 
 # The placement part of the player wording table P2.3a2 extends; fog and prerequisite keep the simulation's words.
-const PLACEMENT_REASONS := {"ground": "The ground there is blocked", "edge": "Too close to the map edge", "supply": "Too close to a supply pile", "own_unit": "Your unit is in the way", "unit": "A unit is in the way", "heading": "A unit is heading there", "hidden": "Can't build there right now", "No reachable builder approach": "Your builder can't reach that spot"}
+const PLACEMENT_REASONS := {"ground": "Blocked by a building or terrain", "edge": "Too close to the map edge", "supply": "Too close to a Supply Pile", "own_unit": "Your unit is in the way", "unit": "A unit is in the way", "heading": "A unit is heading there", "hidden": "Can't build there right now", "No reachable builder approach": "Your builder can't reach that spot"}
 
 static func placement_reason(site_error: String) -> String:
 	return PLACEMENT_REASONS.get(site_error, site_error)

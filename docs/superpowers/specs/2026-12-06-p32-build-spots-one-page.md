@@ -45,3 +45,7 @@ The Zero Hour unit rule (destinations never block, own and allied units walk off
 - Starting words above; cause order ground, edge, own_unit, unit, heading, supply.
 - Hover line silent and separate from the click refusal.
 - The ring's radius as reach from the centre; captures in the container, as P31's.
+
+## Changed at the gate
+
+A click on a spot the ghost already shows refused names the same reason as the hover, with its error sound; short of credits it keeps "Not enough credits" and its own sound. "The ground there is blocked" became "Blocked by a building or terrain", and the supply line names a "Supply Pile" (user, 2026-12-07).

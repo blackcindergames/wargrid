@@ -73,7 +73,7 @@ static func explain(sim: Simulation, player: int, kind: String, origin: Vector2i
 	result.site_error = "" if site.ok else site.error
 	if not SITE_CAUSES.has(result.site_error): return
 	var footprint: Array[Vector2i] = cells(kind,origin)
-	var occupants: Dictionary = _occupants(sim,player)
+	var occupants: Dictionary = _occupants(sim,player,footprint)
 	result.blocked = _blocked_cells(sim,kind,footprint,occupants)
 	result.site_error = SITE_CAUSES[site.error]
 	if site.error != COVERED: return
@@ -83,15 +83,20 @@ static func explain(sim: Simulation, player: int, kind: String, origin: Vector2i
 			return
 
 # Cell to own_unit, unit or heading (the placing team's destinations only), in that precedence.
-static func _occupants(sim: Simulation, player: int) -> Dictionary:
+static func _occupants(sim: Simulation, player: int, footprint: Array[Vector2i]) -> Dictionary:
 	var team: int = sim.team_of(player)
+	var inside: Dictionary = {}
+	for cell in footprint: inside[cell] = true
 	var result: Dictionary = {}
-	var ground: Array = sim._entities.values().filter(func(unit: Dictionary) -> bool: return not Registry.air_kinds.has(unit.kind) and not unit.has("container_id"))
-	for unit: Dictionary in ground:
+	var heading: Dictionary = {}
+	for id: int in sim._entities:
+		var unit: Dictionary = sim._entities[id]
+		if Registry.air_kinds.has(unit.kind) or unit.has("container_id"): continue
 		var at: Vector2i = sim._cell(unit.position)
-		if unit.owner == player or not result.has(at): result[at] = "own_unit" if unit.owner == player else "unit"
-	for unit: Dictionary in ground:
-		if unit.destination != null and sim.team_of(unit.owner) == team and not result.has(sim._cell(unit.destination)): result[sim._cell(unit.destination)] = "heading"
+		if inside.has(at) and (unit.owner == player or not result.has(at)): result[at] = "own_unit" if unit.owner == player else "unit"
+		if unit.destination != null and sim.team_of(unit.owner) == team and inside.has(sim._cell(unit.destination)): heading[sim._cell(unit.destination)] = true
+	for cell: Vector2i in heading:
+		if not result.has(cell): result[cell] = "heading"
 	return result
 
 static func _blocked_cells(sim: Simulation, kind: String, footprint: Array[Vector2i], occupants: Dictionary) -> Array:

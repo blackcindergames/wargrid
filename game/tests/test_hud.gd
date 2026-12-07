@@ -4625,7 +4625,7 @@ func test_placement_reason_on_hover(runner) -> bool:
 	helper.hover(main, refused)
 	helper.pointer(main, refused, MOUSE_BUTTON_LEFT, false)
 	var raw: String = main.hud.refusal
-	runner.check(not raw.is_empty() and raw != "Your unit is in the way" and _line_text(main) == raw and _refusal_cues(main) == ["error"], "RH2 a click still refuses with the order's words and its sound, got '%s' %s" % [_line_text(main), _refusal_cues(main)])
+	runner.check(raw == "Your unit is in the way" and _line_text(main) == raw and _refusal_cues(main) == ["error"], "RH2 a click refuses with the hover's words and its sound, got '%s' %s" % [_line_text(main), _refusal_cues(main)])
 	clock[0] = 12999
 	main.hud._process(0.0)
 	runner.check(_line_text(main) == raw, "RH2 the click refusal holds the line for 3 s, got '%s'" % _line_text(main))
@@ -4641,7 +4641,7 @@ func test_placement_reason_on_hover(runner) -> bool:
 	helper.right_click(main, refused)
 	BaseScene.tick(main)
 	runner.check(main.orders._placement_kind.is_empty() and not _line_shown(main), "RH3 ending placement clears the reason, got '%s'" % _line_text(main))
-	var words: Dictionary = {"ground": "The ground there is blocked", "edge": "Too close to the map edge", "supply": "Too close to a supply pile", "own_unit": "Your unit is in the way", "unit": "A unit is in the way", "heading": "A unit is heading there", "hidden": "Can't build there right now", "Build site in fog: move a unit closer": "Build site in fog: move a unit closer", "No reachable builder approach": "Your builder can't reach that spot", "Missing completed prerequisite": "Missing completed prerequisite", "": ""}
+	var words: Dictionary = {"ground": "Blocked by a building or terrain", "edge": "Too close to the map edge", "supply": "Too close to a Supply Pile", "own_unit": "Your unit is in the way", "unit": "A unit is in the way", "heading": "A unit is heading there", "hidden": "Can't build there right now", "Build site in fog: move a unit closer": "Build site in fog: move a unit closer", "No reachable builder approach": "Your builder can't reach that spot", "Missing completed prerequisite": "Missing completed prerequisite", "": ""}
 	for cause: String in words:
 		runner.check(HudModel.placement_reason(cause) == words[cause], "RH4 '%s' reads '%s', got '%s'" % [cause, words[cause], HudModel.placement_reason(cause)])
 	main.orders._enter_placement("usa_power_plant")

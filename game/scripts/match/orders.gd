@@ -426,7 +426,8 @@ func _placement_input(event: InputEvent) -> void:
 			_update_preview(_screen._view.make_canvas_position_local(event.position))
 			# As Zero Hour: a spot this view already knows is refused is never sent, so no order voice plays.
 			if _known_refused():
-				_screen.refuse(_answer.error, "disabled" if _answer.error == SoundDirector.FUNDS_ERROR else "error")
+				var funds: bool = _answer.error == SoundDirector.FUNDS_ERROR
+				_screen.refuse(_answer.error if funds or _answer.site_error.is_empty() else HudModel.placement_reason(_answer.site_error), "disabled" if funds else "error")
 				return
 			_screen._submit({"type":"build","builder_id":_builder(),"building_kind":_placement_kind,"origin":[_preview_origin.x,_preview_origin.y]})
 			_awaiting_build = _placement_kind

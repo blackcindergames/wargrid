@@ -37,9 +37,7 @@ func _faint_count(marks: MapMarks, width: float) -> int:
 	return marks.faint(width).size() >> 1
 
 func _all_empty(marks: MapMarks) -> bool:
-	for width: float in [MapMarks.UNIT_LINE, MapMarks.BUILDING_LINE, MapMarks.CROSS_LINE, MapMarks.FOOT_LINE]:
-		if not marks.stroke(width).is_empty() or not marks.faint(width).is_empty(): return false
-	return marks.fills().is_empty()
+	return marks.passes(1.0).is_empty()
 
 func test_unit_selection_is_white_diamond(runner) -> bool:
 	var world: Array = _world()
