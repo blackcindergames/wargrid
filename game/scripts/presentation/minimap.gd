@@ -85,6 +85,8 @@ var terrain: String = "today"
 var keyline: bool = false
 # Marks start on whole slot pixels, so a 2 px mark covers exactly 2 x 2 and never smears over three.
 var aligned: bool = false
+# Buildings as a subdued filled footprint under their outline, so a base outweighs the units beside it.
+var filled: bool = false
 var _cells: Array = []
 var _map_size := Vector2i.ZERO
 var _to_map := Transform2D.IDENTITY
@@ -513,7 +515,9 @@ func _draw_buildings(rows: Array, cell: float, keyline_pass: bool) -> void:
 			_hollow(map_point(_centre(row)), width + 2.0, Palette.CANVAS)
 			continue
 		drawn_ids.append(row.id)
-		_hollow(map_point(_centre(row)), width, owner_colour(row.owner))
+		var colour: Color = owner_colour(row.owner)
+		if filled: _square(map_point(_centre(row)), width, colour.lerp(TERRAINS[terrain].ground, 0.55))
+		_hollow(map_point(_centre(row)), width, colour)
 
 func _draw_units(groups: Array, classes: PackedStringArray, keyline_pass: bool) -> void:
 	var units: RefCounted = _view.units
