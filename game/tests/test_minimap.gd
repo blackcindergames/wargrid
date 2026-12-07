@@ -208,8 +208,10 @@ func test_marker_sizes_by_class(runner) -> bool:
 # Headless draw calls read 0, so batching is checked on the source: discs share one texture, no per-marker polygons or circles.
 func test_dots_stay_batched(runner) -> bool:
 	var source: String = FileAccess.get_file_as_string("res://scripts/presentation/minimap.gd")
-	# Exports ship compiled scripts without source; the editor suites still run this check.
-	if source.is_empty() and OS.has_feature("template"): return true
+	# Exports ship compiled scripts without source; the editor suites run the scan.
+	if OS.has_feature("template") and source.is_empty():
+		runner.check(ResourceLoader.exists("res://scripts/presentation/minimap.gd"), "MM21 an export ships the minimap compiled, without the source this scan reads")
+		return true
 	var start: int = source.find("func _draw_dots")
 	var dots: String = source.substr(start, source.find("func _draw_overlay") - start)
 	runner.check(start != -1 and not dots.is_empty(), "MM21 fixture: the dots code is found")
