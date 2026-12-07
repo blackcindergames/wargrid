@@ -2037,6 +2037,13 @@ Answers to the [bot hosting research](bot-hosting-research.md)'s review proposal
 - **Server bot seat:** spiked after P8, and only if host-run bots fail P9's Deck measurement or P8's fresh-brain restart test (user, 2026-12-06).
 - **Browser or Deck bot host bar:** over 3 runs each, the Deck Firefox host's median guest stall time per minute stays within 25 % of the Mac host's (or within 1 s per minute, whichever is larger), and its median "Waiting for player N" count per run is at most 2 above the Mac host's; otherwise bots need a desktop host, with a reason line in Create match (user, 2026-12-06).
 
+## Workshop rounds answered (user, 2026-12-06; recorded 2026-12-07)
+
+War Room picks from the evening of 2026-12-06, read back at the 2026-12-07 kickoff (the rounds ran on branch servers and were missed by the morning read-back).
+- **Minimap shape (`minimap-projection`):** B, the upright diamond, for every player; corners B, dressed, so the map reaches the edges of the minimap square (user, 2026-12-06). Built on `p33-minimap-lab` (P33).
+- **Mark colours (`mark-colours`):** B with C's placement: building spots are coloured, a turquoise free spot and a coral blocked one in the fill, lines and crosses ("B, what with the placement looking like in C) (not white)"); move, attack and rally marks stay white on their dark edge (user, 2026-12-06). Placement thereby leaves the art direction's white-marks rule; the colours fold into P32 before its match (user, 2026-12-07), so P36 keeps only what P32 does not take.
+- **Twin-Gun weight (`twin-gun-weight`):** body C, taller (today's body stretched to 4.3); shadow B, a flat 2:1 shadow as far as each vehicle's hull reaches (riflemen keep 12 x 12 px); sides B, a lighter lit side (mid slate) on owned units and buildings (user, 2026-12-06). The owner asks for a director, player-experience and accessibility check of the shadow and lit-side picks before P37 builds them.
+
 ## Night reviews at kickoff (user, 2026-12-07)
 
 - **Dry Wells balance input:** the wp5 night's bot lab had China win 37 of 40 against USA on Dry Wells in the Twin-Gun era (unverified, private `wp5-night/p30-botlab.md`); it is input for P37 and the P15 heavy tank numbers, after P30's varied matches confirm it (user, 2026-12-07).
