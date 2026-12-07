@@ -24,6 +24,7 @@ intro: >-
   effort on the Deck. "None reads well" records no winner; say why in the note.
 steps: [tanks, scattered, base, edge, established, dense, teams, supply, shore, terrain, keyline, set]
 earlier: [minimap-projection]
+closed: 2026-12-07
 controls:
   fit: true
   cvd: true
