@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'Should enemy marks carry a 1 px dark keyline?'
+why: >-
+  A 1 px dark rim around every enemy mark, so ally and enemy differ by more than hue for colour-blind
+  players; a packed enemy group gets one rim around its outside. Press Shift+C for deuteranopia: the
+  green ally beside the red enemy at the bottom of the frame is the hardest pair. Measured under
+  deuteranopia, green ally against red enemy as the build lifts them: 30.8 on today's dark ground on
+  Ashfall, but 5.6 on any map with water (Breakwater), 5.4 on the grey ground and 3.2 to 3.7 on sand;
+  under 10 the hues look alike, so there only the rim tells them apart. Shown with set B on today's
+  ground; extras on sand and grey.
+look: 'Bottom of the frame: the green ally beside the red enemy; try Shift+C (deuteranopia)'
+rec: B
+recWhy: >-
+  On water maps and on grey, deuteranopia leaves green and red 5.4 to 5.6 apart, so the rim is the
+  only cue there; elsewhere it adds a dark edge to every enemy group. Judged with the War Room's
+  colour-vision filter; no colour-blind player has tried it.
+neutral: 'Neither'
+options:
+  A:
+    name: 'Without keyline'
+    img: docs/images/p33-markers/teams-b-today-desktop.webp
+    notes: 'Enemy marks as the other sets draw them.'
+    extra:
+    - label: 'On grey'
+      img: docs/images/p33-markers/teams-b-grey-desktop.webp
+    - label: 'On sand'
+      img: docs/images/p33-markers/teams-b-sand-desktop.webp
+    - label: 'Breakwater shore'
+      img: docs/images/p33-markers/shore-b-today-desktop.webp
+    - label: 'Supply beside the yellow enemy'
+      img: docs/images/p33-markers/supply-b-today-desktop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/teams-b-today-deck.webp
+  B:
+    name: 'With keyline'
+    img: docs/images/p33-markers/teams-b-today-key-desktop.webp
+    notes: 'A 1 px dark rim around every enemy mark and group.'
+    extra:
+    - label: 'On grey'
+      img: docs/images/p33-markers/teams-b-grey-key-desktop.webp
+    - label: 'On sand'
+      img: docs/images/p33-markers/teams-b-sand-key-desktop.webp
+    - label: 'Breakwater shore'
+      img: docs/images/p33-markers/shore-b-today-key-desktop.webp
+    - label: 'Supply beside the yellow enemy'
+      img: docs/images/p33-markers/supply-b-today-key-desktop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/teams-b-today-key-deck.webp

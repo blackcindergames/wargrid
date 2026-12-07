@@ -500,6 +500,7 @@
 
   [data-cvd=deut] :is(.pic > .sc, .pic img, .pic video) { filter: url(#dp-deut); }
   [data-cvd=prot] :is(.pic > .sc, .pic img, .pic video) { filter: url(#dp-prot); }
+  [data-cvd=grey] :is(.pic > .sc, .pic img, .pic video) { filter: url(#dp-grey); }
   .true100 {
     .k-gallery .gmain { overflow: auto; justify-content: flex-start; max-height: calc(100vh - 220px); }
     :is(.v-flip .stage, .k-gallery .gmain) .pic[data-cw] { width: calc(var(--cw) * 1px / var(--dpr, 1)); flex: none; }

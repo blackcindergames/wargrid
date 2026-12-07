@@ -23,6 +23,7 @@ const PlaytestSettings = preload("res://scripts/playtest/playtest_settings.gd")
 const Credits = preload("res://scripts/presentation/credits.gd")
 const DashedPanel = preload("res://scripts/presentation/dashed_panel.gd")
 const MapPreview = preload("res://scripts/presentation/map_preview.gd")
+const MapProjection = preload("res://scripts/presentation/map_projection.gd")
 const REGULAR := "res://fonts/PublicSans-Regular.ttf"
 const CYAN := Color("#60e5ed")
 const ACTION := Color("#f7c871")
@@ -40,7 +41,7 @@ const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1920, 1080), Vecto
 const STRETCHED: Array[Array] = [[Vector2i(1920, 1080), Vector2i(1280, 720)], [Vector2i(2576, 1145), Vector2i(1620, 720)]]
 
 func cases() -> Array[Callable]:
-	return [test_picks_defaults, test_picks_fallback_per_field, test_picks_keep_other_sections, test_picks_bot_list_and_old_files, test_fullscreen_target, test_fullscreen_switch, test_this_build_line, test_graphics_group, test_graphics_shows_stored, test_graphics_mirror_esc_menu, test_no_selection_colour_on_switches, test_primary_button_is_amber_with_dark_ink, test_mute_is_a_switch, test_public_sans_font, test_launcher_effective_sizes, test_font_rendering, test_dropdown_arrow, test_control_heights, test_round4_minors, test_long_dropdown_text_keeps_a_gap, test_footer_error_hugs_text, test_waiting_bold_codes_and_dashed_slots, test_sidebar_switches_pages, test_aspect_expand_and_restore, test_layout_every_page, test_opens_on_bot_with_picks, test_toggle_friend, test_map_info_and_summary, test_own_faction_shared, test_start_saves_picks, test_offline_setup_seats_extra_bots, test_relay_in_settings, test_link_opens_join, test_lock_while_connecting, test_waiting_view, test_join_error_footer, test_join_takes_a_pasted_line, test_join_needs_code, test_relay_fields_follow, test_column_widths, test_player_rows_padded, test_footer_status_style, test_vertical_rhythm, test_waiting_two_columns, test_enter_submits_join_code, test_enter_joins_after_link, test_connecting_footers_fit, test_connecting_elapsed_and_cancel, test_lobby_countdown_and_expiry, test_hidden_host_survives_lobby, test_ticking_texts_through_process, test_default_focus, test_stray_enter_does_nothing, test_enter_after_faction_pick, test_click_targets_32, test_quit_button, test_invite_label, test_focus_differs_from_hover, test_focus_ring_fits, test_mode_row_two_modes, test_team_mode_shows_bot_rows, test_team_bot_factions_remembered, test_team_hello_carries_bots, test_team_changes_while_connecting, test_waiting_lists_bot_slots, test_waiting_edges_neon, test_start_sets_bot_factions_and_teams, test_version_mismatch_plain_line, test_team_layout_hud_sizes, test_guest_start_matches_host, test_lobby_one_click_bot_match, test_lobby_add_bot_up_to_starts, test_lobby_host_caps_bots, test_lobby_remove_bot, test_lobby_guide, test_lobby_random_faction, test_lobby_code_at_host_game, test_lobby_settings_coalesced, test_lobby_friend_joins_and_leaves, test_lobby_start_request_when_full, test_lobby_guest_live_view, test_lobby_guest_change_lines, test_lobby_host_left, test_lobby_stop_hosting, test_lobby_countdown_resets, test_lobby_hour_cap, test_lobby_expiry_texts, test_lobby_changes_wait_for_open_lists, test_lobby_picks_both_ways, test_relay_reasons, test_prerelease_build_in_hello, test_join_lookalike_letters, test_lobby_guest_team_move_line, test_lobby_small_px, test_lobby_guest_random_resolved, test_lobby_copy_turns_copied, test_launcher_theme_stays_in_the_launcher, test_lobby_layout_sizes, test_join_card_placement, test_lobby_look_lines_up, test_start_pick_offline, test_start_pick_host_folds_guest, test_start_pick_guest_view, test_start_pick_guest_repicks, test_start_pick_bots_stay_in_skirmish, test_start_pick_host_removes_bot, test_start_pick_rejoin_adopts_nothing, test_start_pick_offline_refuses_overflow, test_start_pick_hint, test_start_pick_hover, test_every_mode_leaves, test_start_pick_ask_follows_the_room, test_host_trusts_only_the_guest_seat, test_own_faction_before_welcome, test_lobby_ally_bots, test_lobby_full_map_without_opponent, test_lobby_ally_picks_kept, test_lobby_mode_round_trip_keeps_an_opponent, test_lobby_maps_name_player_counts, test_lobby_colours_by_family, test_preview_draws_water, test_maps_listed_smallest_first, test_hover_pressed_keeps_margins, test_lobby_team_list_fits, test_lobby_bot_names_carry_the_faction]
+	return [test_picks_defaults, test_picks_fallback_per_field, test_picks_keep_other_sections, test_picks_bot_list_and_old_files, test_fullscreen_target, test_fullscreen_switch, test_this_build_line, test_graphics_group, test_graphics_shows_stored, test_graphics_mirror_esc_menu, test_no_selection_colour_on_switches, test_primary_button_is_amber_with_dark_ink, test_mute_is_a_switch, test_public_sans_font, test_launcher_effective_sizes, test_font_rendering, test_dropdown_arrow, test_control_heights, test_round4_minors, test_long_dropdown_text_keeps_a_gap, test_footer_error_hugs_text, test_waiting_bold_codes_and_dashed_slots, test_sidebar_switches_pages, test_aspect_expand_and_restore, test_layout_every_page, test_opens_on_bot_with_picks, test_toggle_friend, test_map_info_and_summary, test_own_faction_shared, test_start_saves_picks, test_offline_setup_seats_extra_bots, test_relay_in_settings, test_link_opens_join, test_lock_while_connecting, test_waiting_view, test_join_error_footer, test_join_takes_a_pasted_line, test_join_needs_code, test_relay_fields_follow, test_column_widths, test_player_rows_padded, test_footer_status_style, test_vertical_rhythm, test_waiting_two_columns, test_enter_submits_join_code, test_enter_joins_after_link, test_connecting_footers_fit, test_connecting_elapsed_and_cancel, test_lobby_countdown_and_expiry, test_hidden_host_survives_lobby, test_ticking_texts_through_process, test_default_focus, test_stray_enter_does_nothing, test_enter_after_faction_pick, test_click_targets_32, test_quit_button, test_invite_label, test_focus_differs_from_hover, test_focus_ring_fits, test_mode_row_two_modes, test_team_mode_shows_bot_rows, test_team_bot_factions_remembered, test_team_hello_carries_bots, test_team_changes_while_connecting, test_waiting_lists_bot_slots, test_waiting_edges_neon, test_start_sets_bot_factions_and_teams, test_version_mismatch_plain_line, test_team_layout_hud_sizes, test_guest_start_matches_host, test_lobby_one_click_bot_match, test_lobby_add_bot_up_to_starts, test_lobby_host_caps_bots, test_lobby_remove_bot, test_lobby_guide, test_lobby_random_faction, test_lobby_code_at_host_game, test_lobby_settings_coalesced, test_lobby_friend_joins_and_leaves, test_lobby_start_request_when_full, test_lobby_guest_live_view, test_lobby_guest_change_lines, test_lobby_host_left, test_lobby_stop_hosting, test_lobby_countdown_resets, test_lobby_hour_cap, test_lobby_expiry_texts, test_lobby_changes_wait_for_open_lists, test_lobby_picks_both_ways, test_relay_reasons, test_prerelease_build_in_hello, test_join_lookalike_letters, test_lobby_guest_team_move_line, test_lobby_small_px, test_lobby_guest_random_resolved, test_lobby_copy_turns_copied, test_launcher_theme_stays_in_the_launcher, test_lobby_layout_sizes, test_join_card_placement, test_lobby_look_lines_up, test_start_pick_offline, test_start_pick_host_folds_guest, test_start_pick_guest_view, test_start_pick_guest_repicks, test_start_pick_bots_stay_in_skirmish, test_start_pick_host_removes_bot, test_start_pick_rejoin_adopts_nothing, test_start_pick_offline_refuses_overflow, test_start_pick_hint, test_start_pick_hover, test_every_mode_leaves, test_start_pick_ask_follows_the_room, test_host_trusts_only_the_guest_seat, test_own_faction_before_welcome, test_lobby_ally_bots, test_lobby_full_map_without_opponent, test_lobby_ally_picks_kept, test_lobby_mode_round_trip_keeps_an_opponent, test_lobby_maps_name_player_counts, test_lobby_colours_by_family, test_preview_draws_water, test_preview_projections, test_maps_listed_smallest_first, test_hover_pressed_keeps_margins, test_lobby_team_list_fits, test_lobby_bot_names_carry_the_faction]
 
 func _picked(selector: OptionButton) -> String:
 	return selector.get_item_metadata(selector.selected)
@@ -3263,6 +3264,38 @@ func test_preview_draws_water(runner) -> bool:
 	preview.show_map(JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/ashfall.json")))
 	await runner.process_frame
 	runner.check(triangles.drawn.is_empty(), "MP1 a map without water draws none")
+	preview.free()
+	return true
+
+# The launcher's preview draws the minimap's projection, and every start's hover ring stays inside it.
+func test_preview_projections(runner) -> bool:
+	var preview = MapPreview.new()
+	runner.check(preview.projection == MapProjection.B and preview.dressed, "MP7 the preview starts on the minimap's default, B dressed, got %d %s" % [preview.projection, preview.dressed])
+	runner.root.add_child(preview)
+	var maps: Dictionary = {"corner starts": {"size": [40, 30], "starts": [{"seat": 1, "cell": [0, 0]}, {"seat": 2, "cell": [40, 0]}, {"seat": 3, "cell": [40, 30]}, {"seat": 4, "cell": [0, 30]}], "sources": [], "cells": []}}
+	for id: String in ["dry_wells", "breakwater", "ashfall", "broken_crown", "flashpoint", "skirmish"]:
+		maps[id] = JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/%s.json" % id))
+	for id: String in maps:
+		var data: Dictionary = maps[id]
+		for shape: int in [MapProjection.A, MapProjection.B, MapProjection.C]:
+			for dressed: bool in [false, true]:
+				for size: Vector2 in [Vector2(300, 200), Vector2(220, 260)]:
+					preview.size = size
+					preview.projection = shape
+					preview.dressed = dressed
+					preview.show_map(data)
+					await runner.process_frame
+					var label: String = "%s %s%s %s" % [id, "ABC"[shape], " dressed" if dressed else "", size]
+					var area: Rect2 = Rect2(Vector2.ZERO, size) if dressed else Rect2(Vector2.ZERO, size).grow(-MapPreview.PAD)
+					var cells := Vector2(data.size[0], data.size[1])
+					var fit: Transform2D = MapProjection.fit(cells, area, shape)
+					var corners: Array[Vector2] = [Vector2.ZERO, Vector2(cells.x, 0), cells, Vector2(0, cells.y)]
+					runner.check(corners.all(func(cell: Vector2) -> bool: return preview._point(cell).distance_to(fit * cell) < 1e-3), "MP7 %s: the preview draws the shared projection" % label)
+					for start: Dictionary in data.starts:
+						var seat: int = int(start.seat)
+						var at: Vector2 = preview.point_of(seat)
+						runner.check(Rect2(Vector2.ZERO, size).grow(-MapPreview.PAD + 0.01).has_point(at) and preview.seat_at(at) == seat, "MP8 %s: start %d's ring fits inside the preview and takes the click, got %s" % [label, seat, at])
+						runner.check(preview.drawn_starts.get(seat, Vector2.INF).distance_to(at) < 1e-3, "MP8 %s: start %d is drawn where it takes the click, drawn %s, target %s" % [label, seat, preview.drawn_starts.get(seat), at])
 	preview.free()
 	return true
 

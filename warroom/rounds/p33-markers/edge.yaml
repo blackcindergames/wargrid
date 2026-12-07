@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'A mixed group under the camera edge: which reads?'
+why: >-
+  Your second failing moment: light and heavy vehicles beside infantry while the white camera frame
+  crosses the group. Six Riflemen, three Scout Cars and three Heavy Tanks, packed, on the frame's left
+  edge mid-map. No set separates the classes in a packed group (about 5 slot pixels across in every
+  set); what differs is the frame: B, B' and C draw it one screen pixel wide, A one slot pixel, about
+  three screen pixels on your display.
+look: 'A mixed group on the left edge of the white frame, middle of the minimap'
+neutral: 'None reads well'
+options:
+  A:
+    name: 'A: today''s build'
+    img: docs/images/p33-markers/edge-a-today-desktop.webp
+    notes: 'As played: square own, disc ally, diamond enemy; 3 / 5 / 5 px, buildings 7-12.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/edge-a-today-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/edge-a-today-deck.webp
+    - label: 'Whole screen (laptop scale), the world'
+      img: docs/images/p33-markers/edge-b-today-world.webp
+  B:
+    name: 'B: fine'
+    img: docs/images/p33-markers/edge-b-today-desktop.webp
+    notes: 'Infantry 2 px dot, vehicle 3 px square, tank 4 px square, buildings hollow 4-7 px.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/edge-b-today-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/edge-b-today-deck.webp
+    - label: 'Whole screen (laptop scale), the world'
+      img: docs/images/p33-markers/edge-b-today-world.webp
+  C:
+    name: 'C: dots'
+    img: docs/images/p33-markers/edge-c-today-desktop.webp
+    notes: 'Every mobile unit a 2 px dot; buildings hollow 4-7 px. No class cue for units.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/edge-c-today-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/edge-c-today-deck.webp
+    - label: 'Whole screen (laptop scale), the world'
+      img: docs/images/p33-markers/edge-b-today-world.webp
+  D:
+    name: 'B'': bigger vehicles'
+    img: docs/images/p33-markers/edge-bp-today-desktop.webp
+    notes: 'Infantry 2 px dot, vehicle 4 px square, tank 5 px square, buildings hollow 4-7 px.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/edge-bp-today-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/edge-bp-today-deck.webp
+    - label: 'Whole screen (laptop scale), the world'
+      img: docs/images/p33-markers/edge-b-today-world.webp

@@ -1,0 +1,85 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'Can you find your forces and the enemy''s at a glance?'
+why: >-
+  The same 3v3 in the four building styles. Every unit is the same 2 px dot in all four; only the
+  buildings change, so the question is whether the bases pull your eye from the armies. Extras: lone units
+  six cells apart (yours and China's), your scout by the remembered yellow base, a group under the
+  camera's left edge. Four minutes in, most of the enemy is in fog: one red group stands in view, beside
+  green.
+look: 'Your groups and base (blue); one red group inside the white frame beside green; the other enemies are in fog'
+rec: B
+recWhy: >-
+  The plate is dE 54 from a unit's dot and 19 from the ground, so bases recede and the armies are the
+  brightest marks; hollow outlines are unit-bright, solid footprints only 21 from a dot. From the desk,
+  not a match.
+neutral: 'None reads well'
+options:
+  A:
+    name: 'Hollow'
+    img: docs/images/p33-jobs/teams-c-grey-hollow-desktop-full.webp
+    notes: 'Outline only, as today.'
+    extra:
+    - label: '16-inch laptop (1.5x), whole screen'
+      img: docs/images/p33-jobs/teams-c-grey-hollow-laptop-full.webp
+    - label: 'Desktop corner (diagnosis)'
+      img: docs/images/p33-jobs/teams-c-grey-hollow-desktop.webp
+    - label: 'Lone units (corner)'
+      img: docs/images/p33-jobs/scattered-c-grey-hollow-desktop.webp
+    - label: 'Scout by the remembered yellow base (corner)'
+      img: docs/images/p33-jobs/supply-c-grey-hollow-desktop.webp
+    - label: 'Group under the camera edge (corner)'
+      img: docs/images/p33-jobs/edge-c-grey-hollow-desktop.webp
+    - label: 'Steam Deck (1x) corner'
+      img: docs/images/p33-jobs/teams-c-grey-hollow-deck.webp
+  B:
+    name: 'Plate'
+    img: docs/images/p33-jobs/teams-c-grey-plate-desktop-full.webp
+    notes: 'Dark filled footprint, owner colour 70 % toward the canvas.'
+    extra:
+    - label: '16-inch laptop (1.5x), whole screen'
+      img: docs/images/p33-jobs/teams-c-grey-plate-laptop-full.webp
+    - label: 'Desktop corner (diagnosis)'
+      img: docs/images/p33-jobs/teams-c-grey-plate-desktop.webp
+    - label: 'Lone units (corner)'
+      img: docs/images/p33-jobs/scattered-c-grey-plate-desktop.webp
+    - label: 'Scout by the remembered yellow base (corner)'
+      img: docs/images/p33-jobs/supply-c-grey-plate-desktop.webp
+    - label: 'Group under the camera edge (corner)'
+      img: docs/images/p33-jobs/edge-c-grey-plate-desktop.webp
+    - label: 'Steam Deck (1x) corner'
+      img: docs/images/p33-jobs/teams-c-grey-plate-deck.webp
+  C:
+    name: 'Framed'
+    img: docs/images/p33-jobs/teams-c-grey-framed-desktop-full.webp
+    notes: 'The plate with an outline halfway to the ground.'
+    extra:
+    - label: '16-inch laptop (1.5x), whole screen'
+      img: docs/images/p33-jobs/teams-c-grey-framed-laptop-full.webp
+    - label: 'Desktop corner (diagnosis)'
+      img: docs/images/p33-jobs/teams-c-grey-framed-desktop.webp
+    - label: 'Lone units (corner)'
+      img: docs/images/p33-jobs/scattered-c-grey-framed-desktop.webp
+    - label: 'Scout by the remembered yellow base (corner)'
+      img: docs/images/p33-jobs/supply-c-grey-framed-desktop.webp
+    - label: 'Group under the camera edge (corner)'
+      img: docs/images/p33-jobs/edge-c-grey-framed-desktop.webp
+    - label: 'Steam Deck (1x) corner'
+      img: docs/images/p33-jobs/teams-c-grey-framed-deck.webp
+  D:
+    name: 'Solid'
+    img: docs/images/p33-jobs/teams-c-grey-solid-desktop-full.webp
+    notes: 'Mid-tone footprint 40 % toward the ground (OpenRA, AoE4).'
+    extra:
+    - label: '16-inch laptop (1.5x), whole screen'
+      img: docs/images/p33-jobs/teams-c-grey-solid-laptop-full.webp
+    - label: 'Desktop corner (diagnosis)'
+      img: docs/images/p33-jobs/teams-c-grey-solid-desktop.webp
+    - label: 'Lone units (corner)'
+      img: docs/images/p33-jobs/scattered-c-grey-solid-desktop.webp
+    - label: 'Scout by the remembered yellow base (corner)'
+      img: docs/images/p33-jobs/supply-c-grey-solid-desktop.webp
+    - label: 'Group under the camera edge (corner)'
+      img: docs/images/p33-jobs/edge-c-grey-solid-desktop.webp
+    - label: 'Steam Deck (1x) corner'
+      img: docs/images/p33-jobs/teams-c-grey-solid-deck.webp

@@ -1,0 +1,85 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'Can you tell a scout from an army, and see where two armies meet?'
+why: >-
+  The clip (2x, 8 s): your thirty against China's thirty, sixteen cells apart in open ground mid-map,
+  attack-move into each other; your camera stays home; the amber rings are today's attack flash on your
+  hit units. Extras: the army ladder, your groups of 1, 5, 15, 30 and 100 in a line from your base toward
+  the map centre (one dot covers 4 slot pixels; 100 packed units cover 84), the 30-against-30 still and
+  two groups in open ground. In open ground the four styles draw alike; they differ only at your base, so
+  pick on the base and say in the note if size alone does not tell a scout from an army.
+look: 'Play the clip (Space): blue and red meet in the middle; extras: the ladder from your base toward the centre (the short blue streak by the frame is two bot units, in every scene)'
+rec: B
+recWhy: >-
+  Size tells the ladder's five groups apart in every style; plate keeps your base, at the ladder's start,
+  from looking like one more group. From the desk, not a match.
+neutral: 'None reads well'
+options:
+  A:
+    name: 'Hollow'
+    video: docs/images/p33-jobs/clip-meet-c-grey-hollow.webm
+    notes: 'Outline only, as today.'
+    extra:
+    - label: 'Army ladder 1 / 5 / 15 / 30 / 100, whole screen'
+      img: docs/images/p33-jobs/ladder-c-grey-hollow-desktop-full.webp
+    - label: 'Army ladder, laptop (1.5x) whole screen'
+      img: docs/images/p33-jobs/ladder-c-grey-hollow-laptop-full.webp
+    - label: 'Army ladder (corner)'
+      img: docs/images/p33-jobs/ladder-c-grey-hollow-desktop.webp
+    - label: 'Two armies of thirty (corner)'
+      img: docs/images/p33-jobs/dense-c-grey-hollow-desktop.webp
+    - label: 'Two groups in open ground (corner)'
+      img: docs/images/p33-jobs/groups-c-grey-hollow-desktop.webp
+    - label: 'Steam Deck (1x) corner'
+      img: docs/images/p33-jobs/ladder-c-grey-hollow-deck.webp
+  B:
+    name: 'Plate'
+    video: docs/images/p33-jobs/clip-meet-c-grey-plate.webm
+    notes: 'Dark filled footprint, owner colour 70 % toward the canvas.'
+    extra:
+    - label: 'Army ladder 1 / 5 / 15 / 30 / 100, whole screen'
+      img: docs/images/p33-jobs/ladder-c-grey-plate-desktop-full.webp
+    - label: 'Army ladder, laptop (1.5x) whole screen'
+      img: docs/images/p33-jobs/ladder-c-grey-plate-laptop-full.webp
+    - label: 'Army ladder (corner)'
+      img: docs/images/p33-jobs/ladder-c-grey-plate-desktop.webp
+    - label: 'Two armies of thirty (corner)'
+      img: docs/images/p33-jobs/dense-c-grey-plate-desktop.webp
+    - label: 'Two groups in open ground (corner)'
+      img: docs/images/p33-jobs/groups-c-grey-plate-desktop.webp
+    - label: 'Steam Deck (1x) corner'
+      img: docs/images/p33-jobs/ladder-c-grey-plate-deck.webp
+  C:
+    name: 'Framed'
+    video: docs/images/p33-jobs/clip-meet-c-grey-framed.webm
+    notes: 'The plate with an outline halfway to the ground.'
+    extra:
+    - label: 'Army ladder 1 / 5 / 15 / 30 / 100, whole screen'
+      img: docs/images/p33-jobs/ladder-c-grey-framed-desktop-full.webp
+    - label: 'Army ladder, laptop (1.5x) whole screen'
+      img: docs/images/p33-jobs/ladder-c-grey-framed-laptop-full.webp
+    - label: 'Army ladder (corner)'
+      img: docs/images/p33-jobs/ladder-c-grey-framed-desktop.webp
+    - label: 'Two armies of thirty (corner)'
+      img: docs/images/p33-jobs/dense-c-grey-framed-desktop.webp
+    - label: 'Two groups in open ground (corner)'
+      img: docs/images/p33-jobs/groups-c-grey-framed-desktop.webp
+    - label: 'Steam Deck (1x) corner'
+      img: docs/images/p33-jobs/ladder-c-grey-framed-deck.webp
+  D:
+    name: 'Solid'
+    video: docs/images/p33-jobs/clip-meet-c-grey-solid.webm
+    notes: 'Mid-tone footprint 40 % toward the ground (OpenRA, AoE4).'
+    extra:
+    - label: 'Army ladder 1 / 5 / 15 / 30 / 100, whole screen'
+      img: docs/images/p33-jobs/ladder-c-grey-solid-desktop-full.webp
+    - label: 'Army ladder, laptop (1.5x) whole screen'
+      img: docs/images/p33-jobs/ladder-c-grey-solid-laptop-full.webp
+    - label: 'Army ladder (corner)'
+      img: docs/images/p33-jobs/ladder-c-grey-solid-desktop.webp
+    - label: 'Two armies of thirty (corner)'
+      img: docs/images/p33-jobs/dense-c-grey-solid-desktop.webp
+    - label: 'Two groups in open ground (corner)'
+      img: docs/images/p33-jobs/groups-c-grey-solid-desktop.webp
+    - label: 'Steam Deck (1x) corner'
+      img: docs/images/p33-jobs/ladder-c-grey-solid-deck.webp

@@ -50,7 +50,7 @@ Early development; the latest build is on the [Releases](https://github.com/blac
 What is done and what comes next (generated from [packages](docs/packages.md) and [STATUS](docs/STATUS.md)):
 
 <!-- roadmap:begin -->
-**34 of 66 parts done**
+**35 of 66 parts done**
 
 | | What | State |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 | ⏭ | Slimmer selection marks | Next |
 | 📋 | Build spots that say why | Planned |
 | 📋 | See the building before you place it | Planned |
-| 📋 | A minimap that fills its slot | Planned |
+| ✅ | A minimap that fills its slot | Done |
 | 📋 | Radar that shows when it drops | Planned |
 | 📋 | Orders you can see | Planned |
 | 📋 | Build-spot colours | Planned |
@@ -127,7 +127,7 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 <!-- perf-table:begin -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/perf-overview-dark.svg">
-  <img alt="Steam Deck OLED · Firefox · 3v3 match with six bots, about 250 units. Frame rate 52 FPS, goal ≥ 57: not met. Stutters (over 33 ms) 1.2/s, goal ≤ 1 per second: not met. CPU, slowest frames 32.5 ms, limit 16.7 ms: not met." src="docs/images/perf-overview-light.svg" width="720">
+  <img alt="Steam Deck OLED · Firefox · 3v3 match with six bots, about 250 units. Frame rate 51 FPS, goal ≥ 57: not met. Stutters (over 33 ms) 1.4/s, goal ≤ 1 per second: not met. CPU, slowest frames 32.4 ms, limit 16.7 ms: not met." src="docs/images/perf-overview-light.svg" width="720">
 </picture>
 
 [Performance details](docs/reference/performance.md)

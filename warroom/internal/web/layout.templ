@@ -40,6 +40,7 @@ templ CvdFilters() {
 	<svg width="0" height="0" style="position:absolute" aria-hidden="true">
 		<filter id="dp-deut" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values={ cvdMatrix(stage.Deuteranopia) }></feColorMatrix></filter>
 		<filter id="dp-prot" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values={ cvdMatrix(stage.Protanopia) }></feColorMatrix></filter>
+		<filter id="dp-grey" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values={ cvdMatrix(stage.Greyscale) }></feColorMatrix></filter>
 	</svg>
 }
 

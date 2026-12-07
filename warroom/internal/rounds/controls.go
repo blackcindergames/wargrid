@@ -85,8 +85,8 @@ var ControlDefs = map[string]ControlDef{
 	"owner":   {Key: "o", Label: "Owner", Values: []string{"drawn", "1", "2", "3", "4", "5", "6", "7", "8"}, Omit: "drawn", Name: ownerName},
 	"set":     {Key: "shift+o", Label: "Colours", Values: []string{"default", "neon"}, App: true, Name: capitalise},
 	"heading": {Key: "r", Label: "Heading", Values: []string{"0", "1", "2", "3", "4", "5", "6", "7"}, Name: headingName},
-	"cvd": {Key: "shift+c", Label: "Colour vision", Values: []string{"normal", "deut", "prot"}, App: true, Name: func(v string) string {
-		return map[string]string{"normal": "Normal", "deut": "Deuteranopia", "prot": "Protanopia"}[v]
+	"cvd": {Key: "shift+c", Label: "Colour vision", Values: []string{"normal", "deut", "prot", "grey"}, App: true, Name: func(v string) string {
+		return map[string]string{"normal": "Normal", "deut": "Deuteranopia", "prot": "Protanopia", "grey": "Greyscale"}[v]
 	}},
 	"marker": {Key: "m", Label: "Marker", Values: []string{"on", "off"}, App: true, Name: capitalise},
 }
