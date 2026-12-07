@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'P31 Selection brackets: shape, under-stroke, window sizes'
+advisory: true
+intro: >-
+  Advisory: P31's corner brackets are built and your short match on them passed (2026-12-06). Yes or A
+  keeps what is built; another letter or a change note goes into a follow-up. Nothing waits on this round:
+  an unanswered step ships as built (A). Every picture is an offscreen capture of the match world (no HUD)
+  drawn the way the game's window scales it: 1280 x 800 unless the label says otherwise; 2x is a Retina
+  window. The old look is main before P31. Not in this round: mark colours (the mark-colours round), move,
+  rally and placement marks, health bars.
+steps: [brackets, under-stroke, faint-hover, window-sizes]
+controls:
+  fit: true

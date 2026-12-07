@@ -22,7 +22,7 @@ const TEAM_LAYOUT: String = "team2v2"
 const LAYOUTS: Array[String] = ["open", "dense", "ashfall", "horde", TEAM_LAYOUT]
 const HUD_LAYOUT: String = "hud_select"
 const HUD_SELECTED: int = 120
-const SELECTION_LINE_POINTS: int = 8
+const SELECTION_LINE_POINTS: int = 16
 const DEFAULT_WINDOW := Vector2i(1280, 720)
 const GraphicsSettings = preload("res://scripts/presentation/graphics_settings.gd")
 const ViewCaps = preload("res://scripts/presentation/view_caps.gd")
@@ -332,6 +332,7 @@ static func team_camera(rows: RefCounted) -> Vector2:
 static func hud_failure(header: String, drawn_lines: int, selected: int, match_started: bool) -> String:
 	if not header.begins_with("%d selected" % selected):
 		return "hud_select panel header reads '%s', not %d selected" % [header, selected]
+	# Infantry at zoom 0.5 draws closed diamonds, 8 points, so the hud_select workload must stay vehicles.
 	if drawn_lines >= 0 and drawn_lines != selected * SELECTION_LINE_POINTS:
 		return "hud_select drew %d selection line points, not %d" % [drawn_lines, selected * SELECTION_LINE_POINTS]
 	if match_started: return "hud_select started a match"

@@ -7,8 +7,12 @@ const UNDER := Color(14.0 / 255.0, 18.0 / 255.0, 22.0 / 255.0, 0.78)
 const UNDER_EXTRA: float = 2.0
 const UNIT_LINE: float = 1.25
 const BUILDING_LINE: float = 1.5
-const TICK_LINE: float = 1.5
-const TICK_SHARE: float = 0.32
+# Selection brackets (user, 2026-12-05); share, minimum and closed limit are starting values for the captures.
+const BRACKET_SHARE: float = 0.25
+const BRACKET_MIN: float = 4.0
+const BRACKET_CLOSED: float = 0.45
+# Hover and drag preview: the selection mark at this opacity, white and under-stroke both (user, 2026-12-05).
+const FAINT: float = 0.45
 # Reticle and dash sizes are agent proposals for the advisory round.
 const RETICLE_RADIUS: float = 6.0
 const RETICLE_TICK: float = 3.0
@@ -36,13 +40,20 @@ const FOOT_LINE: float = 1.0
 const RING_STEPS: int = 24
 
 var _strokes := {}
+var _faint := {}
 var _fills: Array[PackedVector2Array] = []
 
 func add(segments: PackedVector2Array, width: float) -> void:
+	_append(_strokes, segments, width)
+
+func add_faint(segments: PackedVector2Array, width: float) -> void:
+	_append(_faint, segments, width)
+
+static func _append(strokes: Dictionary, segments: PackedVector2Array, width: float) -> void:
 	if segments.is_empty(): return
-	var held: PackedVector2Array = _strokes.get(width, PackedVector2Array())
+	var held: PackedVector2Array = strokes.get(width, PackedVector2Array())
 	held.append_array(segments)
-	_strokes[width] = held
+	strokes[width] = held
 
 func fill(polygon: PackedVector2Array) -> void:
 	_fills.append(polygon)
@@ -50,11 +61,15 @@ func fill(polygon: PackedVector2Array) -> void:
 func stroke(width: float) -> PackedVector2Array:
 	return _strokes.get(width, PackedVector2Array())
 
+func faint(width: float) -> PackedVector2Array:
+	return _faint.get(width, PackedVector2Array())
+
 func fills() -> Array[PackedVector2Array]:
 	return _fills
 
 func clear() -> void:
 	_strokes.clear()
+	_faint.clear()
 	_fills.clear()
 
 func draw(canvas: CanvasItem, zoom: float) -> void:
@@ -68,8 +83,10 @@ func draw(canvas: CanvasItem, zoom: float) -> void:
 func passes(zoom: float) -> Array:
 	var lines: Array = []
 	for width: float in _strokes: lines.append([_strokes[width], UNDER, (width + UNDER_EXTRA) / zoom])
+	for width: float in _faint: lines.append([_faint[width], Color(UNDER, UNDER.a * FAINT), (width + UNDER_EXTRA) / zoom])
 	for polygon in _fills: lines.append([outline(polygon), UNDER, FLAG_EDGE / zoom])
 	for polygon in _fills: lines.append([polygon, Color.WHITE, 0.0])
+	for width: float in _faint: lines.append([_faint[width], Color(1, 1, 1, FAINT), width / zoom])
 	for width: float in _strokes: lines.append([_strokes[width], Color.WHITE, width / zoom])
 	return lines
 
@@ -78,13 +95,21 @@ static func outline(polygon: PackedVector2Array) -> PackedVector2Array:
 	for i in polygon.size(): segments.append_array([polygon[i], polygon[(i + 1) % polygon.size()]])
 	return segments
 
-static func corner_ticks(polygon: PackedVector2Array) -> PackedVector2Array:
+static func corner_ticks(polygon: PackedVector2Array, share: float) -> PackedVector2Array:
 	var ticks := PackedVector2Array()
 	var count: int = polygon.size()
 	for i in count:
 		var corner: Vector2 = polygon[i]
-		ticks.append_array([corner.lerp(polygon[(i + count - 1) % count], TICK_SHARE), corner, corner, corner.lerp(polygon[(i + 1) % count], TICK_SHARE)])
+		ticks.append_array([corner.lerp(polygon[(i + count - 1) % count], share), corner, corner, corner.lerp(polygon[(i + 1) % count], share)])
 	return ticks
+
+# A shape too small for a BRACKET_MIN screen-px tick within BRACKET_CLOSED of its shortest edge stays closed.
+static func brackets(polygon: PackedVector2Array, zoom: float) -> PackedVector2Array:
+	if polygon.is_empty(): return polygon
+	var edge: float = INF
+	for i in polygon.size(): edge = minf(edge, polygon[i].distance_to(polygon[(i + 1) % polygon.size()]))
+	var share: float = maxf(BRACKET_SHARE, BRACKET_MIN / zoom / edge)
+	return outline(polygon) if share > BRACKET_CLOSED else corner_ticks(polygon, share)
 
 # Godot's dashed line has equal dash and gap, so the 6/4 segments are cut here, in screen px.
 static func dashed(from: Vector2, to: Vector2, zoom: float) -> PackedVector2Array:

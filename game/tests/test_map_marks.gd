@@ -12,7 +12,7 @@ const Scene = preload("res://scenes/skirmish.tscn")
 const SelectionBox = preload("res://scripts/match/selection_box.gd")
 
 func cases() -> Array[Callable]:
-	return [test_unit_selection_is_white_diamond, test_inspected_and_selected_footprints, test_hover_ticks_on_any_object, test_hover_leaves_a_boarded_unit, test_drag_preview_ticks, test_attack_reticle, test_placement_cells, test_rally_pole_and_flag, test_dashed_target_line, test_resume_footprint_dashed, test_dashes_keep_screen_length, test_line_widths_keep_screen_size, test_order_ring_closes_on_its_own, test_map_edge_faces, test_canvas_colour_follows_the_match, test_selection_box_is_white]
+	return [test_unit_selection_is_white_diamond, test_inspected_and_selected_footprints, test_small_infantry_keeps_a_closed_diamond, test_building_brackets_draw_under_the_bodies, test_hover_brackets_on_any_object, test_hover_is_the_selection_at_45_percent, test_building_hover_draws_under_the_bodies, test_hover_leaves_a_boarded_unit, test_drag_preview_brackets, test_attack_reticle, test_placement_cells, test_rally_pole_and_flag, test_dashed_target_line, test_resume_footprint_dashed, test_dashes_keep_screen_length, test_line_widths_keep_screen_size, test_order_ring_closes_on_its_own, test_map_edge_faces, test_canvas_colour_follows_the_match, test_selection_box_is_white]
 
 func _world() -> Array:
 	var sim = Simulation.new([], Vector2i(32, 32))
@@ -30,9 +30,12 @@ func _marks(view) -> MapMarks:
 func _count(marks: MapMarks, width: float) -> int:
 	return marks.stroke(width).size() >> 1
 
+func _faint_count(marks: MapMarks, width: float) -> int:
+	return marks.faint(width).size() >> 1
+
 func _all_empty(marks: MapMarks) -> bool:
-	for width: float in [MapMarks.UNIT_LINE, MapMarks.BUILDING_LINE, MapMarks.TICK_LINE, MapMarks.CROSS_LINE, MapMarks.FOOT_LINE]:
-		if not marks.stroke(width).is_empty(): return false
+	for width: float in [MapMarks.UNIT_LINE, MapMarks.BUILDING_LINE, MapMarks.CROSS_LINE, MapMarks.FOOT_LINE]:
+		if not marks.stroke(width).is_empty() or not marks.faint(width).is_empty(): return false
 	return marks.fills().is_empty()
 
 func test_unit_selection_is_white_diamond(runner) -> bool:
@@ -43,7 +46,11 @@ func test_unit_selection_is_white_diamond(runner) -> bool:
 	var picked: Array[int] = [world[1]]
 	view.set_state(world[0].snapshot(), picked)
 	var marks: MapMarks = _marks(view)
-	runner.check(_count(marks, MapMarks.UNIT_LINE) == 4 and marks.stroke(MapMarks.UNIT_LINE) == view.selected_unit_lines(), "MM1 a selected unit is one diamond at 1.25")
+	runner.check(_count(marks, MapMarks.UNIT_LINE) == 8 and marks.stroke(MapMarks.UNIT_LINE) == view.selected_unit_lines(), "MM1 a selected unit is four corner brackets at 1.25")
+	var lines: PackedVector2Array = view.selected_unit_lines()
+	var diamond: PackedVector2Array = view._diamond_corners("usa_tank", Vector2(6.5, 7.5))
+	var edge: float = diamond[0].distance_to(diamond[1])
+	runner.check(lines[1] == diamond[0] and lines[2] == diamond[0] and is_equal_approx(lines[0].distance_to(lines[1]), edge * 0.25) and is_equal_approx(lines[2].distance_to(lines[3]), edge * 0.25), "MM1 each bracket runs 0.25 of the ground diamond's edge from its corner")
 	runner.check(MapMarks.UNDER == Color(14.0 / 255.0, 18.0 / 255.0, 22.0 / 255.0, 0.78) and MapMarks.UNDER_EXTRA == 2.0, "MM1 under-stroke rgba(14,18,22,0.78), 2 px wider")
 	view.free()
 	return true
@@ -56,32 +63,139 @@ func test_inspected_and_selected_footprints(runner) -> bool:
 	view.set_state(state, [])
 	view.set_inspected(world[2])
 	var marks: MapMarks = _marks(view)
-	runner.check(_count(marks, MapMarks.UNIT_LINE) == 4 and _count(marks, MapMarks.BUILDING_LINE) == 0, "MM2 an inspected enemy unit takes the white diamond, no red box")
+	runner.check(_count(marks, MapMarks.UNIT_LINE) == 8 and _count(marks, MapMarks.BUILDING_LINE) == 0, "MM2 an inspected enemy unit takes the white brackets, no red box")
 	view.set_inspected(900)
-	marks = _marks(view)
-	runner.check(_count(marks, MapMarks.BUILDING_LINE) == 4 and marks.stroke(MapMarks.BUILDING_LINE)[0] == Iso.world_to_plane(Vector2(2, 20)), "MM2 an inspected pile takes its white footprint at 1.5")
+	var ground: MapMarks = view.collect_ground_marks()
+	runner.check(_count(_marks(view), MapMarks.BUILDING_LINE) == 0 and _count(ground, MapMarks.BUILDING_LINE) == 8 and ground.stroke(MapMarks.BUILDING_LINE)[1] == Iso.world_to_plane(Vector2(2, 20)), "MM2 an inspected pile takes white brackets at its footprint corners at 1.5, on the ground")
 	view.set_inspected(-1)
 	var building: Array[int] = [world[3]]
 	view.set_state(state, building)
 	marks = _marks(view)
-	runner.check(_count(marks, MapMarks.BUILDING_LINE) == 4 and _count(marks, MapMarks.UNIT_LINE) == 0, "MM2 a selected building is its white footprint at 1.5")
+	ground = view.collect_ground_marks()
+	runner.check(_count(ground, MapMarks.BUILDING_LINE) == 8 and _count(marks, MapMarks.BUILDING_LINE) == 0 and _count(marks, MapMarks.UNIT_LINE) == 0, "MM2 a selected building is its white brackets at 1.5, on the ground")
 	view.free()
 	return true
 
-func test_hover_ticks_on_any_object(runner) -> bool:
+func test_small_infantry_keeps_a_closed_diamond(runner) -> bool:
+	var sim = Fixture.make_world(10000, Vector2i(32, 32))
+	var rifle: Array[int] = [sim.spawn(1, Vector2(10.5, 10.5), "usa_rifle_infantry")]
+	var view = View.new()
+	view.set_state(sim.snapshot(), rifle)
+	var diamond: PackedVector2Array = view._diamond_corners("usa_rifle_infantry", Vector2(10.5, 10.5))
+	var edge: float = diamond[0].distance_to(diamond[1])
+	view.set_zoom(2.0)
+	var lines: PackedVector2Array = view.selected_unit_lines()
+	runner.check(lines.size() == 16 and is_equal_approx(lines[0].distance_to(lines[1]), edge * 0.25), "MM16 zoomed in, infantry brackets run 0.25 of the edge")
+	view.set_zoom(1.0)
+	lines = view.selected_unit_lines()
+	runner.check(lines.size() == 16 and is_equal_approx(lines[0].distance_to(lines[1]), 4.0), "MM16 when 0.25 of the edge is under 4 screen px, the tick is 4 px, got %f" % lines[0].distance_to(lines[1]))
+	view.set_zoom(0.5)
+	runner.check(view.selected_unit_lines() == MapMarks.outline(diamond), "MM16 when 4 px exceeds 0.45 of the edge, the unit keeps the small closed diamond")
+	for zoom: float in [0.63, 0.79]:
+		view.set_zoom(zoom)
+		runner.check(view.selected_unit_lines() == MapMarks.outline(diamond), "MM16 at the zoom stop %.2f the infantry diamond is still closed" % zoom)
+	view.set_zoom(0.89)
+	runner.check(view.selected_unit_lines() == MapMarks.corner_ticks(diamond, 4.0 / 0.89 / edge), "MM16 at the zoom stop 0.89 the infantry diamond opens into brackets")
+	view.free()
+	return true
+
+func test_building_brackets_draw_under_the_bodies(runner) -> bool:
+	var world: Array = _world()
+	var state: Dictionary = world[0].snapshot()
+	state.sources = [{"id": 900, "origin": [2, 20], "boxes": 10, "active_collector_id": null}]
+	var view = View.new()
+	runner.root.add_child(view)
+	view.set_state(state, [])
+	await runner.process_frame
+	var ground: Node2D = view.get_node("Arrival")
+	runner.check(ground.show_behind_parent and ground.get_index() < view.get_node("Bodies").get_index() and view.hints().is_empty() and view.drawn_ground_marks.is_empty(), "MM17 fixture: the ground layer sits under Bodies, no ring, nothing marked")
+	var factory: Dictionary = state.buildings.filter(func(row: Dictionary) -> bool: return row.id == world[3])[0]
+	var factory_marks: PackedVector2Array = MapMarks.brackets(view._footprint(factory), 1.0)
+	var picked: Array[int] = [world[3]]
+	view.set_state(state, picked)
+	await runner.process_frame
+	runner.check(factory_marks.size() == 16 and view.drawn_ground_marks == factory_marks and _count(_marks(view), MapMarks.BUILDING_LINE) == 0, "MM17 a selected building's brackets draw on the ground layer with no live ring, none above the bodies")
+	var none: Array[int] = []
+	view.set_state(state, none)
+	await runner.process_frame
+	runner.check(view.drawn_ground_marks.is_empty(), "MM17 deselecting clears the ground brackets")
+	view.set_inspected(900)
+	await runner.process_frame
+	runner.check(view.drawn_ground_marks == MapMarks.brackets(view._footprint(state.sources[0]), 1.0), "MM17 an inspected pile draws its ground brackets")
+	view.set_inspected(world[3])
+	await runner.process_frame
+	runner.check(view.drawn_ground_marks == factory_marks, "MM17 switching the inspected object moves the ground brackets")
+	view.set_inspected(-1)
+	await runner.process_frame
+	runner.check(view.drawn_ground_marks.is_empty(), "MM17 clearing the inspection clears the ground brackets")
+	view.free()
+	return true
+
+func test_hover_brackets_on_any_object(runner) -> bool:
 	var world: Array = _world()
 	var view = View.new()
 	view.set_state(world[0].snapshot(), [])
-	for id: int in [world[1], world[2], world[3]]:
+	for id: int in [world[1], world[2]]:
 		view.set_hovered(id)
-		runner.check(_count(_marks(view), MapMarks.TICK_LINE) == 8, "MM3 hovering %d draws eight corner ticks" % id)
+		var marks: MapMarks = _marks(view)
+		runner.check(_faint_count(marks, MapMarks.UNIT_LINE) == 8 and _count(marks, MapMarks.UNIT_LINE) == 0, "MM3 hovering unit %d draws faint brackets at 1.25" % id)
 	view.set_hovered(world[1])
-	var ticks: PackedVector2Array = _marks(view).stroke(MapMarks.TICK_LINE)
 	var diamond: PackedVector2Array = view._diamond_corners("usa_tank", Vector2(6.5, 7.5))
-	var edge: float = diamond[0].distance_to(diamond[1])
-	runner.check(is_equal_approx(ticks[0].distance_to(ticks[1]), edge * MapMarks.TICK_SHARE) and ticks[1] == diamond[0], "MM3 a tick runs 0.32 of the edge from its corner")
+	runner.check(_marks(view).faint(MapMarks.UNIT_LINE) == MapMarks.brackets(diamond, 1.0), "MM3 a hovered unit takes the selection's bracket shape")
+	var picked: Array[int] = [world[1]]
+	view.set_state(world[0].snapshot(), picked)
+	runner.check(_marks(view).faint(MapMarks.UNIT_LINE) == view.selected_unit_lines(), "MM3 hovering a selected unit repeats its brackets exactly")
+	var none: Array[int] = []
+	view.set_state(world[0].snapshot(), none)
+	view.set_hovered(world[3])
+	var footprint: PackedVector2Array = view._footprint(world[0].snapshot().buildings[0])
+	var ground: MapMarks = view.collect_ground_marks()
+	runner.check(ground.faint(MapMarks.BUILDING_LINE) == MapMarks.brackets(footprint, 1.0) and _all_empty(_marks(view)), "MM3 a hovered building draws faint brackets at 1.5 on the ground, nothing above the bodies")
 	view.set_hovered(-1)
-	runner.check(_all_empty(_marks(view)), "MM3 nothing hovered, no ticks")
+	runner.check(_all_empty(_marks(view)) and _all_empty(view.collect_ground_marks()), "MM3 nothing hovered, no marks")
+	view.free()
+	return true
+
+func test_hover_is_the_selection_at_45_percent(runner) -> bool:
+	var marks := MapMarks.new()
+	marks.add(PackedVector2Array([Vector2.ZERO, Vector2(10, 0)]), MapMarks.UNIT_LINE)
+	marks.add_faint(PackedVector2Array([Vector2.ZERO, Vector2(0, 10)]), MapMarks.UNIT_LINE)
+	marks.fill(MapMarks.flag(Vector2.ZERO))
+	var passes: Array = marks.passes(1.0)
+	var colors: Array = passes.map(func(line: Array) -> Color: return line[1])
+	var widths: Array = passes.map(func(line: Array) -> float: return line[2])
+	var faint_under := Color(MapMarks.UNDER, MapMarks.UNDER.a * 0.45)
+	runner.check(colors == [MapMarks.UNDER, faint_under, MapMarks.UNDER, Color.WHITE, Color(1, 1, 1, 0.45), Color.WHITE], "MM3 white and under-stroke both at 45 %%, every under-stroke before any white, got %s" % [colors])
+	runner.check(widths == [MapMarks.UNIT_LINE + MapMarks.UNDER_EXTRA, MapMarks.UNIT_LINE + MapMarks.UNDER_EXTRA, MapMarks.FLAG_EDGE, 0.0, MapMarks.UNIT_LINE, MapMarks.UNIT_LINE], "MM3 the faint marks keep the selection's widths, got %s" % [widths])
+	for zoom: float in [0.5, 1.0, 2.0]:
+		var scaled: Array = marks.passes(zoom).map(func(line: Array) -> float: return line[2] * zoom)
+		runner.check(scaled == widths, "MM3 at zoom %.1f the faint under-stroke and white keep their screen widths, got %s" % [zoom, scaled])
+	return true
+
+func test_building_hover_draws_under_the_bodies(runner) -> bool:
+	var world: Array = _world()
+	var state: Dictionary = world[0].snapshot()
+	var view = View.new()
+	runner.root.add_child(view)
+	view.set_state(state, [])
+	await runner.process_frame
+	var footprint: PackedVector2Array = MapMarks.brackets(view._footprint(state.buildings[0]), 1.0)
+	view.set_hovered(world[3])
+	await runner.process_frame
+	runner.check(view.drawn_ground_hover == footprint and _all_empty(_marks(view)), "MM3 a hovered building redraws the ground layer with its faint brackets, none above the bodies")
+	var picked: Array[int] = [world[3]]
+	view.set_state(state, picked)
+	await runner.process_frame
+	runner.check(view.drawn_ground_hover == footprint and view.drawn_ground_marks == footprint and _all_empty(_marks(view)), "MM3 hovering a selected building keeps both marks on the ground, so its far corner stays hidden")
+	view.set_hovered(world[1])
+	await runner.process_frame
+	runner.check(view.drawn_ground_hover.is_empty() and _faint_count(_marks(view), MapMarks.UNIT_LINE) == 8, "MM3 moving the hover to a unit clears the ground hover")
+	state.sources = [{"id": 900, "origin": [2, 20], "boxes": 10, "active_collector_id": null}]
+	var nothing: Array[int] = []
+	view.set_state(state, nothing)
+	view.set_hovered(900)
+	await runner.process_frame
+	runner.check(view.drawn_ground_hover == MapMarks.brackets(view._footprint(state.sources[0]), 1.0) and not view.drawn_ground_hover.is_empty(), "MM3 a hovered supply pile draws faint brackets on the ground")
 	view.free()
 	return true
 
@@ -92,23 +206,27 @@ func test_hover_leaves_a_boarded_unit(runner) -> bool:
 	var view = View.new()
 	view.set_state(sim.snapshot(), [])
 	view.set_hovered(rider)
-	runner.check(_count(_marks(view), MapMarks.TICK_LINE) == 8, "MM3 fixture: the rider outside is ticked")
+	runner.check(_faint_count(_marks(view), MapMarks.UNIT_LINE) == 8, "MM3 fixture: the rider outside is bracketed")
 	Fixture.load_unit(runner, sim, rider, car)
 	view.set_state(sim.snapshot(), [])
-	runner.check(_count(_marks(view), MapMarks.TICK_LINE) == 0, "MM3 a hovered unit that boards loses its ticks with its body")
+	runner.check(_all_empty(_marks(view)), "MM3 a hovered unit that boards loses its brackets with its body")
 	view.free()
 	return true
 
-func test_drag_preview_ticks(runner) -> bool:
+func test_drag_preview_brackets(runner) -> bool:
 	var world: Array = _world()
 	var view = View.new()
 	view.set_state(world[0].snapshot(), [])
 	var ids: Array[int] = [world[1]]
 	view.set_drag_preview(ids)
-	runner.check(_count(_marks(view), MapMarks.TICK_LINE) == 8 and view.drag_preview() == ids, "MM4 the drag preview ticks the unit the release would pick")
+	var diamond: PackedVector2Array = view._diamond_corners("usa_tank", Vector2(6.5, 7.5))
+	runner.check(_marks(view).faint(MapMarks.UNIT_LINE) == MapMarks.brackets(diamond, 1.0) and _count(_marks(view), MapMarks.UNIT_LINE) == 0 and view.drag_preview() == ids, "MM4 the drag preview draws faint selection brackets on the unit the release would pick")
+	view.set_hovered(world[1])
+	runner.check(_faint_count(_marks(view), MapMarks.UNIT_LINE) == 8, "MM4 a unit both hovered and previewed is bracketed once, not darker")
+	view.set_hovered(-1)
 	var none: Array[int] = []
 	view.set_drag_preview(none)
-	runner.check(_count(_marks(view), MapMarks.TICK_LINE) == 0, "MM4 a cleared preview draws no ticks")
+	runner.check(_all_empty(_marks(view)), "MM4 a cleared preview draws no brackets")
 	view.free()
 	return true
 
@@ -209,10 +327,10 @@ func test_resume_footprint_dashed(runner) -> bool:
 	var footprint: PackedVector2Array = view._footprint(state.buildings[0])
 	var dashed: PackedVector2Array = MapMarks.dashed_outline(footprint, 1.0)
 	var lines: PackedVector2Array = _marks(view).stroke(MapMarks.BUILDING_LINE)
-	runner.check(dashed.size() > 8 and is_equal_approx(dashed[0].distance_to(dashed[1]), 6.0) and lines.slice(lines.size() - dashed.size()) == dashed, "MM9 the paused site's footprint is dashed 6/4, over its hover ticks")
+	runner.check(dashed.size() > 8 and is_equal_approx(dashed[0].distance_to(dashed[1]), 6.0) and lines.slice(lines.size() - dashed.size()) == dashed, "MM9 the paused site's footprint is dashed 6/4, its hover brackets on the ground")
 	var none: Array[int] = []
 	view.set_state(state, none)
-	runner.check(_marks(view).stroke(MapMarks.BUILDING_LINE) == MapMarks.corner_ticks(footprint), "MM9 without a builder selected only the hover ticks remain")
+	runner.check(_all_empty(_marks(view)) and view.collect_ground_marks().faint(MapMarks.BUILDING_LINE) == MapMarks.brackets(footprint, 1.0), "MM9 without a builder selected only the hover brackets remain")
 	view.free()
 	return true
 
