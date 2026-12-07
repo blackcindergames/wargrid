@@ -26,6 +26,8 @@ Existing data first: the B1c captures already show every shape with today's mark
 
 The removal of the other projections and of the lab switch (after the owner's match, at harden, so a changed mind costs a default change); radar transitions and sounds (P34); marker colours (the `mark-colours` round, P35/P36); a reduced-motion setting; any setting to choose the shape.
 
+Ruling at harden (user, 2026-12-07): the other projections, marker sets, grounds and building styles stay as lab looks with the minimap lab, which the `mark-colours` work can reuse; their removal is a later cleanup, not part of P33.
+
 ## Decided for you (reversible on the owner's word)
 
 - Starting sizes: infantry 3 px, vehicle 5 px, building floor 7 px and ceiling 12 px (diamond widths 1.4 times these, disc radius half), at 1x. The floor sits above the vehicle size because a 3x3 footprint spans under 5 px on every shipped map in every shape, so without it a base would read as a tank. The captures may move the sizes once against a plainly refuting observation, recorded as a ruling.
