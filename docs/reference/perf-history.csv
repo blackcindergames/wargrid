@@ -3686,3 +3686,50 @@ date,commit,label,machine,metric,scenario,run,p95_ms,p99_ms,mean_ms,method,load,
 2026-12-08,760b5d89,auto 760b5d89,dev,plumbing,team_match_fog:profile,1,,,0.6097,P1,1.08,log sha256:b09c3272cc99
 2026-12-08,760b5d89,auto 760b5d89,dev,team_tick,team_match:profile,1,2.595,,1.0948,P1,1.08,log sha256:b09c3272cc99
 2026-12-08,760b5d89,auto 760b5d89,dev,step,team_match:profile,1,2.079,,0.986,P1,1.08,log sha256:b09c3272cc99
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,frame_interval,open,1,3.161,3.651,,P1,2.35,log sha256:d37c582400bd
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,tick_frame,open,1,2.327,2.443,,tick-frame,2.35,log sha256:d37c582400bd
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,frame_interval,dense,1,3.357,3.776,,P1,2.35,log sha256:d37c582400bd
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,tick_frame,dense,1,2.324,3.437,,tick-frame,2.35,log sha256:d37c582400bd
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,frame_interval,ashfall,1,3.399,3.907,,P1,2.35,log sha256:d37c582400bd
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,tick_frame,ashfall,1,2.576,2.762,,tick-frame,2.35,log sha256:d37c582400bd
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,frame_interval,horde,1,3.711,5.76,,P1,2.35,log sha256:d37c582400bd
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,tick_frame,horde,1,5.286,5.686,,tick-frame,2.35,log sha256:d37c582400bd
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,frame_interval,team2v2,1,3.158,3.715,,P1,2.35,log sha256:d37c582400bd
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,tick_frame,team2v2,1,2.213,2.938,,tick-frame,2.35,log sha256:d37c582400bd
+2026-12-08,0997b632,"P37 Twin-Gun weight, Low",dev,frame_interval,open,1,3.144,3.53,,P1,2.35,log sha256:d6de669692fe
+2026-12-08,0997b632,"P37 Twin-Gun weight, Low",dev,tick_frame,open,1,2.255,2.414,,tick-frame,2.35,log sha256:d6de669692fe
+2026-12-08,0997b632,"P37 Twin-Gun weight, Low",dev,frame_interval,dense,1,3.281,3.61,,P1,2.35,log sha256:d6de669692fe
+2026-12-08,0997b632,"P37 Twin-Gun weight, Low",dev,tick_frame,dense,1,2.302,3.446,,tick-frame,2.35,log sha256:d6de669692fe
+2026-12-08,0997b632,"P37 Twin-Gun weight, Low",dev,frame_interval,ashfall,1,3.351,3.824,,P1,2.35,log sha256:d6de669692fe
+2026-12-08,0997b632,"P37 Twin-Gun weight, Low",dev,tick_frame,ashfall,1,2.561,2.741,,tick-frame,2.35,log sha256:d6de669692fe
+2026-12-08,0997b632,"P37 Twin-Gun weight, Low",dev,frame_interval,horde,1,3.562,5.674,,P1,2.35,log sha256:d6de669692fe
+2026-12-08,0997b632,"P37 Twin-Gun weight, Low",dev,tick_frame,horde,1,5.174,5.601,,tick-frame,2.35,log sha256:d6de669692fe
+2026-12-08,0997b632,"P37 Twin-Gun weight, Low",dev,frame_interval,team2v2,1,3.192,3.816,,P1,2.35,log sha256:d6de669692fe
+2026-12-08,0997b632,"P37 Twin-Gun weight, Low",dev,tick_frame,team2v2,1,2.194,2.902,,tick-frame,2.35,log sha256:d6de669692fe
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,movement_tick,open,2,0.772,0.935,,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,movement_tick,dense,2,0.765,1.899,,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,combat_tick,open,2,1.696,2.071,,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,combat_tick,dense,2,1.677,2.07,,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,combat_tick,contact,2,1.159,1.728,,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,combat_tick,skirmish3v3,2,1.294,1.462,,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,combat_tick,transports,2,1.205,1.35,,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,combat_tick,defences,2,0.808,1.081,,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,combat_tick,docks,2,0.561,0.587,,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,combat_tick,hordes300,2,2.881,3.503,,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,combat_tick,ramp,2,0.585,0.855,,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,combat_tick,frc,2,0.647,1.002,,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,lockstep_overhead,contact,2,0.016,0.082,,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,plumbing,movement_open:profile,2,,,1.272,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,plumbing,movement_dense:profile,2,,,1.2935,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,plumbing,combat_contact:profile,2,,,0.3537,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,plumbing,combat_skirmish3v3:profile,2,,,0.5191,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,plumbing,combat_open:profile,2,,,0.536,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,plumbing,skirmish_match:profile,2,,,0.2332,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,plumbing,large_196:profile,2,,,1.6904,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,plumbing,combat_dense:profile,2,,,0.5163,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,plumbing,combat_hordes300:profile,2,,,1.8904,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,plumbing,team_match:profile,2,,,0.835,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,plumbing,team_match_pump:profile,2,,,0.8354,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,plumbing,team_match_fog:profile,2,,,0.6194,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,team_tick,team_match:profile,2,2.6,,1.0949,P1,1.2,log sha256:891671009cc8
+2026-12-08,0997b632,P37 Twin-Gun weight,dev,step,team_match:profile,2,2.078,,0.9857,P1,1.2,log sha256:891671009cc8

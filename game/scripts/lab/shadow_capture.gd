@@ -1,7 +1,8 @@
 extends SceneTree
 
 # p37-shadow-looks round: hull shadow looks under the China Twin-Gun and a mixed group per owner, framed like the picked
-# heavies.html groups (twin-gun-grey), drawn by this lab script under today's bodies; never in the game.
+# heavies.html groups (twin-gun-grey), drawn by this lab script under the game's bodies; the built-* looks keep the game's own
+# shadows for P37's pair look.
 const WorldView = preload("res://scripts/presentation/world_view.gd")
 const WorldBatch = preload("res://scripts/presentation/world_batch.gd")
 const Director = preload("res://scripts/presentation/visual_director.gd")
@@ -32,13 +33,19 @@ const GROUP := [
 ]
 const PLANT_CENTRE := Vector2(-2, -2)
 const VEHICLES: Array[String] = ["china_heavy_tank", "china_tank", "usa_tank"]
+# The vehicles the picked picture never drew.
+const UNPICTURED: Array[String] = ["usa_light_vehicle", "frc_light_vehicle", "usa_builder", "china_builder", "china_collector", "frc_tank", "china_light_vehicle", "usa_heavy_tank", "frc_heavy_tank"]
 # Nothing collides and each unit of a group gets its own end cell (guide chapter 6), so one per cell is the tightest a group rests.
 const HORDE_STEP: float = 1.0
 # Defaults are the picked look: grid rhombus as far as the hull reaches, centred, 30 % black, High quality, overlaps darken.
-const BASE := {"turn": "grid", "offset": 0.0, "quality": GraphicsSettings.HIGH, "alpha": 0.3, "cap": false, "drawn": true, "infantry": true, "scene": "group", "today": false, "grounds": ["sand", "grey"]}
+const BASE := {"turn": "grid", "offset": 0.0, "quality": GraphicsSettings.HIGH, "alpha": 0.3, "cap": false, "drawn": true, "infantry": true, "scene": "group", "own": false, "grounds": ["sand", "grey"], "zooms": ["z1", "z063"]}
 const LOOKS := {
 	"picked": {},
-	"today": {"today": true, "drawn": false},
+	# The game's own shadows, as built.
+	"built": {"own": true, "drawn": false},
+	"built-low": {"own": true, "drawn": false, "quality": GraphicsSettings.LOW, "grounds": ["sand"], "zooms": ["z063"]},
+	"built-marks": {"own": true, "drawn": false, "scene": "marks"},
+	"built-vehicles": {"own": true, "drawn": false, "scene": "vehicles", "grounds": ["sand"]},
 	# No unit shadows: the baseline the visible shadow pixels are counted against.
 	"none": {"drawn": false},
 	"turn-rhombus": {"turn": "rhombus"},
@@ -100,7 +107,7 @@ func _run(directory: String, only: String) -> void:
 		if not only.is_empty() and look != only: continue
 		var spec: Dictionary = BASE.merged(LOOKS[look], true)
 		for ground: String in spec.grounds:
-			for zoom: String in ZOOMS:
+			for zoom: String in spec.zooms:
 				var path: String = directory.path_join("%s-%s-%s.png" % [look, ground, zoom])
 				if not await _shoot(spec, GROUNDS[ground], ZOOMS[zoom], path): return
 				print("saved ", path)
@@ -111,23 +118,18 @@ func _run(directory: String, only: String) -> void:
 	print("SHADOW CAPTURE DONE %d shots" % count)
 	quit(0)
 
-# The shape audit's ground reach (test_shape_audit.gd SA1, heavies.html reach()): hull parts, detail 0, every heading.
+# The shape audit's ground reach (WorldBatch.hull_reach) and the hull parts' ground box at heading 0, detail 0.
 func _measure(kind: String) -> void:
 	var role: StringName = WorldBatch.kind_info(kind)[0]
 	var specs: Array[Dictionary] = Shapes.parts(role, 0)
-	var far: float = 0.0
 	var ahead := PackedVector2Array()
 	for part in specs.size():
 		if specs[part].angle == &"turret": continue
-		for bucket in Shapes.HEADING_BUCKETS:
-			var mesh: Dictionary = Bake.mesh(role, part, bucket, 0)
-			for i: int in mesh.points.size():
-				var point: Vector2 = Iso.plane_to_world(mesh.points[i] + Vector2(0, mesh.lifts[i]))
-				far = maxf(far, point.length())
-				if bucket == 0: ahead.append(point)
+		var mesh: Dictionary = Bake.mesh(role, part, 0, 0)
+		for i: int in mesh.points.size(): ahead.append(Iso.plane_to_world(mesh.points[i] + Vector2(0, mesh.lifts[i])))
 	var box := Rect2(ahead[0], Vector2.ZERO)
 	for point in ahead: box = box.expand(point)
-	_reach[kind] = far
+	_reach[kind] = WorldBatch.hull_reach(role)
 	_hull_box[kind] = box
 
 func _shoot(spec: Dictionary, biome: int, zoom: float, path: String) -> bool:
@@ -150,9 +152,11 @@ func _shoot(spec: Dictionary, biome: int, zoom: float, path: String) -> bool:
 	view.set_biome(biome)
 	view.set_quality(spec.quality)
 	view.set_zoom(zoom)
-	view.set_state(placed.state, [] as Array[int])
-	if not spec.today:
-		for item: Dictionary in view._items: item.shadow = 0.0
+	view.set_state(placed.state, placed.selected)
+	if not spec.own:
+		for item: Dictionary in view._items:
+			item.shadow = 0.0
+			item.hull_shadow = Vector2.ZERO
 		view._rebuild_batch()
 	if spec.drawn: _add_shadows(view, placed.state, spec)
 	for i in SETTLE_FRAMES: await process_frame
@@ -234,11 +238,19 @@ func _world(scene: String, zoom: float) -> Variant:
 			var origin: Vector2 = centre + PLANT_CENTRE - Vector2.ONE
 			plants[Fixture.add_completed(sim, place[0], "china_power_plant", Vector2i(origin.round()))] = origin
 	var state: Dictionary = sim.snapshot()
+	var selected: Array[int] = []
 	for entity: Dictionary in state.entities:
 		entity.heading = [cos(headings[entity.id]), sin(headings[entity.id])]
+		if scene == "marks": _mark(entity, selected)
 	for building: Dictionary in state.buildings:
 		building.origin = [plants[building.id].x, plants[building.id].y]
-	return {"state": state, "turrets": turrets}
+	return {"state": state, "turrets": turrets, "selected": selected}
+
+# Selected and damaged, so brackets and bars show; the kinds that horde wear their ring.
+func _mark(entity: Dictionary, selected: Array[int]) -> void:
+	selected.append(entity.id)
+	entity.hp = entity.max_hp * 3 / 5
+	if Registry.kind(entity.kind).has("horde") and entity.combat != null: entity.combat.horde = 1
 
 # Owner, screen centre, units; "headings" is one Twin-Gun per compass heading, 160 px apart across the band.
 func _places(scene: String) -> Array:
@@ -246,8 +258,11 @@ func _places(scene: String) -> Array:
 	if scene == "headings":
 		for k in 8: places.append([1, Vector2(80 + 160 * k, GROUP_Y), [["china_heavy_tank", Vector2.ZERO, k * PI / 4, k * PI / 4]]])
 		return places
+	if scene == "vehicles":
+		for k in UNPICTURED.size(): places.append([1, Vector2(1280.0 / UNPICTURED.size() * (k + 0.5), GROUP_Y), [[UNPICTURED[k], Vector2.ZERO, 0.6, 0.6]]])
+		return places
 	for owner in range(1, 5):
-		var units: Array = GROUP if scene == "group" else _horde(Vector2.ZERO)
+		var units: Array = GROUP if scene == "group" else _marked_horde() if scene == "marks" else _horde(Vector2.ZERO)
 		if scene == "passing": units = units + _horde(Vector2(0.5, 0.5))
 		places.append([owner, Vector2(160 + 320 * (owner - 1), GROUP_Y), units])
 	return places
@@ -257,6 +272,13 @@ func _horde(shift: Vector2) -> Array:
 	for row in 3:
 		for column in 3:
 			units.append(["china_heavy_tank", Vector2(column - 1, row - 1) * HORDE_STEP + shift, 0.6, 0.6])
+	return units
+
+# Five Medium Tanks, a horde, at the corners and centre of the block; Twin-Guns between them.
+func _marked_horde() -> Array:
+	var units: Array = _horde(Vector2.ZERO)
+	for k in units.size():
+		if k % 2 == 0: units[k][0] = "china_light_vehicle"
 	return units
 
 func _fail(message: String) -> void:

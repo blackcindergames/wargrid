@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: "At Low, as you picked: tanks keep shadows, riflemen lose theirs?"
+look: Under the tanks and under the riflemen, against the High picture.
+why: >-
+  You picked vehicle shadows at every quality; riflemen keep today's rule (High only). The game drops to
+  Low by itself when frames run slow, so a slow machine sees this. What differs from the High picture:
+  everything listed in the first step, plus the riflemen have no shadow; nothing else changes at Low in
+  this frame (flip with the "As built, High" extra). The frame cost of shadows on Low is not measured yet;
+  it is owed before the merge, and if it breaks the budget this comes back to you.
+rec: ''
+ref:
+  label: 'Picked: twin-gun-grey A, sand, farthest zoom (High)'
+  img: docs/images/p37-shadow-looks/picture-sand-z063.webp
+options:
+  A:
+    name: As built, Low quality
+    img: docs/images/p37-pair-look/built-low-sand-z063.webp
+    sees: The same scene at Low quality, sand, farthest zoom.
+    extra:
+    - label: As built, High
+      img: docs/images/p37-pair-look/built-sand-z063.webp

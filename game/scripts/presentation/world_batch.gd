@@ -79,6 +79,7 @@ var bright_owners: bool = false
 var fog_brightness: float = 0.55
 
 static var _top_lifts: Dictionary = {}
+static var _hull_reaches: Dictionary = {}
 static var _pick_extents: Dictionary = {}
 static var _kind_info: Dictionary = {}
 static var _kind_air: Dictionary = {}
@@ -108,6 +109,26 @@ static func top_lift(kind: String) -> float:
 		for part in Shapes.parts(role, 0).size(): top = maxf(top, Array(Bake.mesh(role, part, 0, 0).lifts).max())
 		_top_lifts[role] = top
 	return _top_lifts[role]
+
+# Farthest ground point in cells of the parts that turn with the hull, over every heading (the shape audit's measure, detail 0).
+static func hull_reach(role: StringName) -> float:
+	if not _hull_reaches.has(role):
+		var far: float = 0.0
+		var specs: Array[Dictionary] = Shapes.parts(role, 0)
+		for part in specs.size():
+			if specs[part].angle == &"turret": continue
+			for bucket in Shapes.HEADING_BUCKETS:
+				var mesh: Dictionary = Bake.mesh(role, part, bucket, 0)
+				var lifts: PackedFloat32Array = mesh.lifts
+				var mesh_points: PackedVector2Array = mesh.points
+				for i in mesh_points.size(): far = maxf(far, Iso.plane_to_world(mesh_points[i] + Vector2(0, lifts[i])).length())
+		_hull_reaches[role] = far
+	return _hull_reaches[role]
+
+# Half size in px of a vehicle's grid-fixed 2:1 shadow as far as its hull reaches (p37-shadow-looks, user, 2026-12-08); zero for others.
+static func hull_shadow(role: StringName, layer: int) -> Vector2:
+	if layer == LAYER_AIR or INFANTRY_ROLES.has(role): return Vector2.ZERO
+	return Vector2(32.0, 16.0) * sqrt(2.0) * hull_reach(role)
 
 # Screen box around the anchor that covers the baked body at every heading (detail 1), so a click on any drawn pixel picks the unit.
 static func pick_extent(kind: String) -> Rect2:
@@ -146,7 +167,8 @@ static func write_unit_item(item: Dictionary, rows: ViewRows, i: int) -> void:
 		item.kind = kind
 		item.role = info[0]
 		item.layer = info[1]
-		item.shadow = SHADOW_RADIUS if info[1] == LAYER_AIR else GROUND_SHADOW_RADIUS
+		item.hull_shadow = hull_shadow(info[0], info[1])
+		item.shadow = 0.0 if item.hull_shadow != Vector2.ZERO else SHADOW_RADIUS if info[1] == LAYER_AIR else GROUND_SHADOW_RADIUS
 		item.footprint = Vector2i.ONE
 		item.rise = 1.0
 		item.boxes = 0
@@ -212,7 +234,7 @@ static func mask_of(state: Dictionary) -> PackedByteArray:
 	return fog if fog is PackedByteArray else PackedByteArray()
 
 static func _item(row: Dictionary, kind: String, role: StringName, layer: int, anchor: Vector2, footprint: Vector2i, heading: float, rise: float, target_id: int) -> Dictionary:
-	return {"id": row.id, "kind": kind, "owner": row.get("owner", 0), "role": role, "layer": layer, "anchor": anchor, "footprint": footprint, "heading": heading, "target_id": target_id, "hp": row.get("hp", 0), "max_hp": row.get("max_hp", 0), "rise": rise, "boxes": 0, "variant": 0, "tier": 0, "shadow": 0.0, "horde": false, "ghost": false, "dim": false}
+	return {"id": row.id, "kind": kind, "owner": row.get("owner", 0), "role": role, "layer": layer, "anchor": anchor, "footprint": footprint, "heading": heading, "target_id": target_id, "hp": row.get("hp", 0), "max_hp": row.get("max_hp", 0), "rise": rise, "boxes": 0, "variant": 0, "tier": 0, "shadow": 0.0, "hull_shadow": Vector2.ZERO, "horde": false, "ghost": false, "dim": false}
 
 # Integer percent maths: exactly 70 % and 35 % count as the worse stage.
 static func damage_stage(hp: int, max_hp: int) -> int:
@@ -248,9 +270,13 @@ func build(items: Array[Dictionary], turret_angles: Dictionary, detail: int, sha
 	keys.sort()
 	var mask: int = (1 << INDEX_BITS) - 1
 	var shadow_colors: PackedColorArray = _quad_colors_for(Palette.SHADOW)
+	# Hull shadows show at every quality (user, 2026-12-08); the flag gates only the small ones.
 	for key in keys:
 		var item: Dictionary = items[key & mask]
-		if shadows and item.shadow > 0.0: _append_quad(Iso.world_to_plane(item.anchor), item.shadow, shadow_colors)
+		if item.hull_shadow != Vector2.ZERO: _append_rhombus(Iso.world_to_plane(item.anchor), item.hull_shadow, shadow_colors)
+		elif shadows and item.shadow > 0.0: _append_quad(Iso.world_to_plane(item.anchor), item.shadow, shadow_colors)
+	for key in keys:
+		var item: Dictionary = items[key & mask]
 		if item.horde: _append_ring(Iso.world_to_plane(item.anchor), item.owner)
 		if item.has("ring"): _append_crate_ring(Iso.world_to_plane(item.anchor), item.ring, item.claimed_by)
 	for key in keys:
@@ -521,9 +547,12 @@ static func _quad_colors_for(color: Color) -> PackedColorArray:
 	return _quad_colors[color]
 
 func _append_quad(center: Vector2, radius: float, quad_colors: PackedColorArray) -> void:
-	if not _quads.has(radius):
+	_append_rhombus(center, Vector2(radius, radius), quad_colors)
+
+func _append_rhombus(center: Vector2, half: Vector2, quad_colors: PackedColorArray) -> void:
+	if not _quads.has(half):
 		if _quads.size() >= BODY_CACHE_CAP: _quads.clear()
-		var corners: Array[Vector2] = [Vector2(0, -radius), Vector2(radius, 0), Vector2(0, radius), Vector2(-radius, 0)]
-		_quads[radius] = PackedVector2Array([corners[0], corners[1], corners[2], corners[0], corners[2], corners[3]])
-	points.append_array(Transform2D(0.0, center) * _quads[radius])
+		var corners: Array[Vector2] = [Vector2(0, -half.y), Vector2(half.x, 0), Vector2(0, half.y), Vector2(-half.x, 0)]
+		_quads[half] = PackedVector2Array([corners[0], corners[1], corners[2], corners[0], corners[2], corners[3]])
+	points.append_array(Transform2D(0.0, center) * _quads[half])
 	colors.append_array(quad_colors)

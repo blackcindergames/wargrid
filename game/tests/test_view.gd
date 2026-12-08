@@ -631,6 +631,7 @@ func test_bodies_submitted_each_frame(runner) -> bool:
 
 func test_quality_change_rebuilds(runner) -> bool:
 	var duel := _duel()
+	duel[0].spawn(1, Vector2(7.5, 7.5), "usa_rifle_infantry")
 	var view = View.new()
 	view.set_state(duel[0].snapshot(), [])
 	var high: int = view._batch.triangle_count

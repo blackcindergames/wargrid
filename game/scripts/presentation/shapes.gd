@@ -108,9 +108,9 @@ static func _build_parts(role_name: StringName, detail: int, variant: int) -> Ar
 			found.append(_part(&"turret", &"turret", [_prim(&"box", Vector3(0, 0, 2.0), Vector3(0.66, 0.46, 0.7), SLOT_ROOF), _prim(&"box", Vector3(0, 0, 2.7), Vector3(0.36, 0.3, 0.35), SLOT_ROOF),
 				_prim(&"box", Vector3(0.49, 0, 2.25), Vector3(0.32, 0.11, 0.4), SLOT_MACHINE), _prim(&"box", Vector3(0.69, 0, 2.2), Vector3(0.08, 0.18, 0.5), SLOT_MACHINE)], Vector2(-0.04, 0)))
 		&"tank_china_heavy":
-			found.append(_part(&"body", &"heading", [_prim(&"box", Vector3.ZERO, Vector3(1.24, 0.58, 1.6), SLOT_ROOF_DARK)] + _tracks(1.2, 0.37, 1.3, 0.16)))
-			found.append(_part(&"deck", &"heading", [_prim(&"box", Vector3(0, 0, 1.6), Vector3(0.92, 0.46, 0.6), SLOT_ROOF_DARK)]))
-			found.append(_part(&"turret", &"turret", [_prim(&"box", Vector3(0, 0, 2.2), Vector3(0.56, 0.48, 0.7), SLOT_ROOF), _prim(&"box", Vector3(0, 0, 2.9), Vector3(0.32, 0.3, 0.45), SLOT_ROOF)] + _twin(0.62, 0.12, 2.45, 0.68, 0.09), Vector2(-0.04, 0)))
+			found.append(_part(&"body", &"heading", _taller([_prim(&"box", Vector3.ZERO, Vector3(1.24, 0.58, 1.6), SLOT_ROOF_DARK)] + _tracks(1.2, 0.37, 1.3, 0.16))))
+			found.append(_part(&"deck", &"heading", _taller([_prim(&"box", Vector3(0, 0, 1.6), Vector3(0.92, 0.46, 0.6), SLOT_ROOF_DARK)])))
+			found.append(_part(&"turret", &"turret", _taller([_prim(&"box", Vector3(0, 0, 2.2), Vector3(0.56, 0.48, 0.7), SLOT_ROOF), _prim(&"box", Vector3(0, 0, 2.9), Vector3(0.32, 0.3, 0.45), SLOT_ROOF)] + _twin(0.62, 0.12, 2.45, 0.68, 0.09)), Vector2(-0.04, 0)))
 		&"tank_frc_heavy":
 			found.append(_part(&"body", &"heading", [_prim(&"box", Vector3.ZERO, Vector3(0.84, 0.34, 1.9), SLOT_ROOF_DARK)] + _tracks(0.8, 0.22, 1.4, 0.1)))
 			found.append(_part(&"turret", &"turret", _scrap_turret(variant), Vector2(-0.16, -0.06)))
@@ -188,6 +188,11 @@ static func _append_tank(found: Array[Dictionary], hull: Vector2, dome: Vector3,
 
 static func _tracks(length: float, lateral: float, height: float, width: float) -> Array:
 	return [_prim(&"box", Vector3(0, -lateral, 0), Vector3(length, width, height), SLOT_SIDE), _prim(&"box", Vector3(0, lateral, 0), Vector3(length, width, height), SLOT_SIDE)]
+
+# The Twin-Gun's picked body (twin-gun-weight round, user, 2026-12-06): today's 3.35-unit body stretched to 4.3, ground sizes kept.
+static func _taller(prims: Array) -> Array:
+	const STRETCH: float = 4.3 / 3.35
+	return prims.map(func(prim: Dictionary) -> Dictionary: return _prim(prim.type, Vector3(prim.offset.x, prim.offset.y, prim.offset.z * STRETCH), Vector3(prim.size.x, prim.size.y, prim.size.z * STRETCH), prim.slot))
 
 static func _twin(forward: float, gap: float, height: float, length: float, width: float) -> Array:
 	return [_prim(&"box", Vector3(forward, -gap, height), Vector3(length, width, 0.3), SLOT_MACHINE), _prim(&"box", Vector3(forward, gap, height), Vector3(length, width, 0.3), SLOT_MACHINE)]

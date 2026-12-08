@@ -64,3 +64,5 @@
   title: 'P15 defaults: the heavy building and the strip glyphs'
 - id: p37-shadow-looks
   title: 'P37 shadow looks: turn, offset, quality, grey ground, overlap'
+- id: p37-pair-look
+  title: 'P37 pair look: the taller Twin-Gun and hull shadows beside the picked picture'

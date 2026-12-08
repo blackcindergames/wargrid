@@ -147,7 +147,7 @@ func test_pending_bounded(runner) -> bool:
 
 func test_turret_angle_changes_triangles(runner) -> bool:
 	var tank: Array[Dictionary] = [_obj(1, Vector2(3, 3))]
-	tank[0].merge({"owner": 1, "layer": 1, "footprint": Vector2i.ONE, "rise": 1.0, "boxes": 0, "variant": 0, "shadow": 0.0, "horde": false, "hp": 1, "max_hp": 1}, true)
+	tank[0].merge({"owner": 1, "layer": 1, "footprint": Vector2i.ONE, "rise": 1.0, "boxes": 0, "variant": 0, "shadow": 0.0, "hull_shadow": Vector2.ZERO, "horde": false, "hp": 1, "max_hp": 1}, true)
 	var plain := WorldBatch.new()
 	plain.build(tank, {}, 1, false)
 	var turned := WorldBatch.new()
