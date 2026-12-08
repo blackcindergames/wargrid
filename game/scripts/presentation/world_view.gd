@@ -76,6 +76,14 @@ var drawn_ground_marks := PackedVector2Array()
 var _ground_hover := PackedVector2Array()
 var drawn_ground_hover := PackedVector2Array()
 var _drag_preview: Array[int] = []
+var _ghost := CanvasGroup.new()
+var _ghost_layer := Node2D.new()
+var _ghost_batch := WorldBatch.new()
+var _placement_kind: String = ""
+var _placement_rect := Rect2i()
+var _placement_key: Array = []
+var ghost_builds: int = 0
+const GHOST_OPACITY: float = 0.55
 const WIDE_PICK_WIDTH: float = 36.0
 const MUZZLE_LIFT: float = 20.0
 const HEALTH_BAR := Vector2(24, 3)
@@ -107,6 +115,14 @@ func _init() -> void:
 	_bodies.name = "Bodies"
 	_bodies.show_behind_parent = true
 	add_child(_bodies)
+	# One group faded as a whole, so the body's own faces do not show through each other (one page P40).
+	_ghost.name = "PlacementGhost"
+	_ghost.show_behind_parent = true
+	_ghost.self_modulate.a = GHOST_OPACITY
+	_ghost.visible = false
+	_ghost_layer.draw.connect(_draw_placement_body)
+	_ghost.add_child(_ghost_layer)
+	add_child(_ghost)
 	_canvas = self
 
 static func owner_color(owner_id: int, bright: bool = false) -> Color:
@@ -133,6 +149,7 @@ func set_quality(quality: int) -> void:
 	_quality = quality
 	_settle_if_not_interpolating()
 	_rebuild_batch()
+	_refresh_placement_body()
 
 func set_smooth(smooth: bool) -> void:
 	_smooth = smooth
@@ -153,6 +170,7 @@ func set_zoom(zoom: float) -> void:
 	_refresh_ground_marks()
 	_arrival_layer.queue_redraw()
 	_rebuild_batch()
+	_refresh_placement_body()
 
 func detail() -> int:
 	return GraphicsSettings.detail(_quality, _zoom)
@@ -170,6 +188,7 @@ func set_bright_owners(bright: bool) -> void:
 	_structure_key = []
 	_structures.queue_redraw()
 	_rebuild_batch()
+	_refresh_placement_body()
 
 # Lab: any ground colours; the next set_biome call applies again.
 func set_ground_colors(colors: Dictionary) -> void:
@@ -859,6 +878,10 @@ func pick_object(plane_point: Vector2) -> int:
 func set_build_preview(cells: Array[Vector2i], valid: bool, crossed: Array[Vector2i] = [], kind: String = "", site_error: String = "") -> void:
 	var bands: Array[Rect2i] = _supply_bands(cells, kind, site_error)
 	var ring: Dictionary = _range_ring(cells, kind)
+	# Before the early return: two kinds can share one footprint and one answer.
+	_placement_kind = "" if cells.is_empty() else kind
+	if not cells.is_empty(): _placement_rect = _cells_rect(cells)
+	_refresh_placement_body()
 	# The ghost's answer repeats every tick while it rests; an unchanged one redraws nothing.
 	if cells == _preview_cells and valid == _preview_valid and crossed == _preview_crossed and bands == _preview_bands and ring == _preview_ring: return
 	_preview_cells = cells.duplicate()
@@ -868,6 +891,35 @@ func set_build_preview(cells: Array[Vector2i], valid: bool, crossed: Array[Vecto
 	_preview_ring = ring
 	_arrival_layer.queue_redraw()
 	queue_redraw()
+
+# {kind, owner, anchor} of the body under the placement marks, empty when not placing.
+func placement_body() -> Dictionary:
+	if _placement_key.is_empty(): return {}
+	var rect: Rect2i = _placement_key[1]
+	return {"kind": _placement_key[0], "owner": _placement_key[2], "anchor": Vector2(rect.position) + Vector2(rect.size) / 2.0}
+
+func placement_batch() -> WorldBatch:
+	return _ghost_batch
+
+# Validity never reaches the body: the marks say whether the spot is free.
+func _refresh_placement_body() -> void:
+	var key: Array = [] if _placement_kind.is_empty() else [_placement_kind, _placement_rect, local_player, detail(), _bright]
+	if key == _placement_key: return
+	_placement_key = key
+	ghost_builds += 1
+	var items: Array[Dictionary] = []
+	if not key.is_empty(): items = _finished_building(_placement_kind, _placement_rect.position, local_player)
+	_ghost_batch.bright_owners = _bright
+	_ghost_batch.build(items, {}, detail(), false)
+	_ghost.visible = not key.is_empty()
+	_ghost_layer.queue_redraw()
+
+static func _finished_building(kind: String, origin: Vector2i, owner_id: int) -> Array[Dictionary]:
+	var building := {"id": 0, "kind": kind, "owner": owner_id, "origin": [origin.x, origin.y], "completed": true}
+	return WorldBatch.structure_items({"buildings": [building]})
+
+func _draw_placement_body() -> void:
+	_ghost_batch.submit(_ghost_layer.get_canvas_item())
 
 # Clearance bands (cells within the placed kind's supply_clearance of a pile) that the footprint enters.
 func placement_bands() -> Array[Rect2i]:

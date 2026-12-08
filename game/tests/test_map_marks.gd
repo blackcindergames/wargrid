@@ -17,7 +17,7 @@ const WorldBatch = preload("res://scripts/presentation/world_batch.gd")
 const Economy = preload("res://scripts/simulation/economy_definitions.gd")
 
 func cases() -> Array[Callable]:
-	return [test_unit_selection_is_white_diamond, test_inspected_and_selected_footprints, test_small_infantry_keeps_a_closed_diamond, test_building_brackets_draw_under_the_bodies, test_hover_brackets_on_any_object, test_hover_is_the_selection_at_45_percent, test_building_hover_draws_under_the_bodies, test_hover_leaves_a_boarded_unit, test_drag_preview_brackets, test_attack_reticle, test_placement_cells, test_placement_colours, test_placement_body_at_55_percent, test_placement_body_draws_under_the_marks, test_placement_body_follows_the_spot, test_placement_body_ends_with_placement, test_other_marks_stay_white, test_supply_band, test_defence_ring, test_rally_pole_and_flag, test_dashed_target_line, test_resume_footprint_dashed, test_dashes_keep_screen_length, test_line_widths_keep_screen_size, test_order_ring_closes_on_its_own, test_map_edge_faces, test_canvas_colour_follows_the_match, test_selection_box_is_white]
+	return [test_unit_selection_is_white_diamond, test_inspected_and_selected_footprints, test_small_infantry_keeps_a_closed_diamond, test_building_brackets_draw_under_the_bodies, test_hover_brackets_on_any_object, test_hover_is_the_selection_at_45_percent, test_building_hover_draws_under_the_bodies, test_hover_leaves_a_boarded_unit, test_drag_preview_brackets, test_attack_reticle, test_placement_cells, test_placement_colours, test_placement_body_at_55_percent, test_placement_body_draws_under_the_marks, test_placement_body_follows_the_spot, test_placement_body_ends_with_placement, test_placement_body_swaps_kind_in_place, test_placement_body_follows_zoom_and_neon, test_other_marks_stay_white, test_supply_band, test_defence_ring, test_rally_pole_and_flag, test_dashed_target_line, test_resume_footprint_dashed, test_dashes_keep_screen_length, test_line_widths_keep_screen_size, test_order_ring_closes_on_its_own, test_map_edge_faces, test_canvas_colour_follows_the_match, test_selection_box_is_white]
 
 func _world() -> Array:
 	var sim = Simulation.new([], Vector2i(32, 32))
@@ -400,6 +400,41 @@ func test_placement_body_ends_with_placement(runner) -> bool:
 	runner.check(ghost != null and not ghost.visible and _ghost_body(view).is_empty() and _ghost_points(view) == 0, "PG4 ending placement drops the body, got %s and %d points" % [_ghost_body(view), _ghost_points(view)])
 	view.free()
 	return true
+
+# Power plant and barracks share a 2x2 footprint and have no range ring, so the preview's early return sees one answer.
+func test_placement_body_swaps_kind_in_place(runner) -> bool:
+	var view = View.new()
+	view.set_state(_world()[0].snapshot(), [])
+	var cells: Array[Vector2i] = Construction.cells("usa_power_plant", Vector2i(8, 4))
+	view.set_build_preview(cells, true, [], "usa_power_plant", "")
+	var builds = view.get("ghost_builds")
+	view.set_build_preview(cells, true, [], "usa_barracks", "")
+	runner.check(_ghost_body(view).get("kind") == "usa_barracks" and _ghost_drawn(view, "usa_barracks", Vector2i(8, 4)), "PG7 another kind on the same footprint replaces the body, got %s" % [_ghost_body(view)])
+	runner.check(builds != null and view.get("ghost_builds") == builds + 1, "PG7 the swap builds the body once, got %s after %s" % [view.get("ghost_builds"), builds])
+	view.set_build_preview(cells, true, [], "usa_barracks", "")
+	runner.check(builds != null and view.get("ghost_builds") == builds + 1, "PG7 a repeated answer does not rebuild the body, got %s" % [view.get("ghost_builds")])
+	view.free()
+	return true
+
+func test_placement_body_follows_zoom_and_neon(runner) -> bool:
+	var view = View.new()
+	view.set_state(_world()[0].snapshot(), [])
+	var kind := "usa_power_plant"
+	view.set_build_preview(Construction.cells(kind, Vector2i(8, 4)), true, [], kind, "")
+	var near: int = view.detail()
+	view.set_zoom(0.63)
+	runner.check(view.detail() != near and _ghost_drawn(view, kind, Vector2i(8, 4)), "PG8 zooming out redraws the body at the far detail, got detail %d after %d" % [view.detail(), near])
+	view.set_bright_owners(true)
+	var bright: WorldBatch = _built_at_8_4(view, kind, true)
+	runner.check(view.has_method("placement_batch") and view.placement_batch().colors == bright.colors and bright.colors != _built_at_8_4(view, kind, false).colors, "PG8 neon mode redraws the body in the bright owner colours")
+	view.free()
+	return true
+
+func _built_at_8_4(view, kind: String, bright: bool) -> WorldBatch:
+	var batch := WorldBatch.new()
+	batch.bright_owners = bright
+	batch.build(WorldBatch.structure_items({"buildings": [{"id": 0, "kind": kind, "owner": view.local_player, "origin": [8, 4], "completed": true}]}), {}, view.detail(), false)
+	return batch
 
 func test_other_marks_stay_white(runner) -> bool:
 	var world: Array = _world()
