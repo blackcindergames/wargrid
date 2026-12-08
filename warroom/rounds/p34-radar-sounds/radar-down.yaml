@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: audio
+question: "Radar goes offline on low power: which sound?"
+why: >-
+  No sound today: only the "Low power" line, which stays. The workshop asks for a short descending synth
+  cutoff under the 150 to 250 ms collapse. Zero Hour plays one UI sound on this edge, about 1.35 s long
+  (RadarOff, soundeffects.ini:3981-3985). The owner's sound direction (2026-12-01, private) gives a
+  descending pitch to "energy release" and warns against long sweeps. B and C mirror B and C of radar up.
+neutral: "None of these fit"
+options:
+  A:
+    name: "Low Down"
+    audio: game/audio/licensed/preview/p34-radar-down-lowdown.mp3
+    level: "-18.0 LUFS, 0.75 s"
+    notes: "Kenney Digital Audio (CC0), `lowDown`. Mostly under 150 Hz: check on laptop speakers."
+  B:
+    name: "Phaser Down 3"
+    audio: game/audio/licensed/preview/p34-radar-down-phaserdown3.mp3
+    level: "-18.0 LUFS, 0.43 s"
+    notes: "Kenney Digital Audio (CC0), `phaserDown3`."
+  C:
+    name: "Minimize 005"
+    audio: game/audio/licensed/preview/p34-radar-down-minimize-005.mp3
+    level: "-18.2 LUFS, 0.53 s"
+    notes: "Kenney Interface Sounds (CC0), `minimize_005`."
+  D:
+    name: "Glitching Robot 005"
+    audio: game/audio/licensed/preview/p34-radar-down-glitching-robot-005.mp3
+    level: "-19.2 LUFS, 1.87 s"
+    notes: "Ovani Sci-Fi III, Robots: an electronic glitch. Peak-capped, 1.2 LU under."
+  E:
+    name: "Door 02 Close"
+    audio: game/audio/licensed/preview/p34-radar-down-door-02-close.mp3
+    level: "-18.0 LUFS, 1.07 s"
+    notes: "Ovani Sci-Fi, Doors: a mechanical shut. Heavy under 150 Hz: check on laptop speakers."

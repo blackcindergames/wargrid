@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: audio
+question: "Placing a building: which tick?"
+why: >-
+  Today is option A, the generic click at 0.8 pitch; keep it if nothing beats it. B to E are level-matched
+  to it (-21.5 LUFS; B stops at the -1 dBFS peak cap, 0.2 LU under). The owner's sound direction (2026-12-01,
+  private) puts a component locking into place in its synthetic mechanical family, a mechanical click at 50
+  to 150 ms: D and E are 120 ms heads of Ovani gun-mechanism takes. Zero Hour plays a 3.47 s construction
+  sound at the builder instead of a tick (PlaceBuilding, soundeffects.ini:339-343).
+neutral: "Can't tell them apart"
+options:
+  A:
+    name: "Today"
+    audio: game/audio/licensed/preview/p34-placement-tick-today.mp3
+    level: "-21.5 LUFS, 0.06 s"
+    notes: "Today's generated click at 0.8 pitch, for comparison."
+  B:
+    name: "Tick 004"
+    audio: game/audio/licensed/preview/p34-placement-tick-tick-004.mp3
+    level: "-21.7 LUFS, 0.06 s"
+    notes: "Kenney Interface Sounds (CC0), `tick_004`. Level-matched to Today."
+  C:
+    name: "Drop 002"
+    audio: game/audio/licensed/preview/p34-placement-tick-drop-002.mp3
+    level: "-21.5 LUFS, 0.19 s"
+    notes: "Kenney Interface Sounds (CC0), `drop_002`. Level-matched to Today."
+  D:
+    name: "Gun Mechanics 1 A, head"
+    audio: game/audio/licensed/preview/p34-placement-tick-gun-mechanics-1a-head.mp3
+    level: "-21.5 LUFS, 0.12 s"
+    notes: "Ovani Sci-Fi, Weapon, Mechanics: the first clunk, 120 ms. Level-matched to Today."
+  E:
+    name: "Gun Mechanics 2 A, head"
+    audio: game/audio/licensed/preview/p34-placement-tick-gun-mechanics-2a-head.mp3
+    level: "-21.7 LUFS, 0.12 s"
+    notes: "Ovani Sci-Fi, Weapon, Mechanics: the first latch, 120 ms. Level-matched to Today."

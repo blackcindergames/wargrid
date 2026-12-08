@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: audio
+question: "Radar down with the \"Low power\" line: which still works?"
+why: >-
+  A match starts the cue and the "Low power" line on one tick (sound_director.gd:302). Here the line
+  sits 3 LU over the cue, as the Effects trim (-6 dB) and the announcer (-3 dB) put it in game at equal
+  source levels; each mix is then trimmed to a -1 dBFS peak. Listen
+  for a muddle; if the pick differs from the first radar-down step, say which matters in the note.
+neutral: "None of these fit"
+options:
+  A:
+    name: "Low Down"
+    audio: game/audio/licensed/preview/p34-radar-down-line-lowdown.mp3
+    level: "-17.3 LUFS with the line, 1.12 s"
+    notes: "Kenney Digital Audio (CC0), `lowDown`. Mostly under 150 Hz: check on laptop speakers."
+  B:
+    name: "Phaser Down 3"
+    audio: game/audio/licensed/preview/p34-radar-down-line-phaserdown3.mp3
+    level: "-15.3 LUFS with the line, 1.12 s"
+    notes: "Kenney Digital Audio (CC0), `phaserDown3`."
+  C:
+    name: "Minimize 005"
+    audio: game/audio/licensed/preview/p34-radar-down-line-minimize-005.mp3
+    level: "-16.2 LUFS with the line, 1.12 s"
+    notes: "Kenney Interface Sounds (CC0), `minimize_005`."
+  D:
+    name: "Glitching Robot 005"
+    audio: game/audio/licensed/preview/p34-radar-down-line-glitching-robot-005.mp3
+    level: "-16.3 LUFS with the line, 1.87 s"
+    notes: "Ovani Sci-Fi III, Robots: an electronic glitch. Peak-capped, 1.2 LU under."
+  E:
+    name: "Door 02 Close"
+    audio: game/audio/licensed/preview/p34-radar-down-line-door-02-close.mp3
+    level: "-13.6 LUFS with the line, 1.12 s"
+    notes: "Ovani Sci-Fi, Doors: a mechanical shut. Heavy under 150 Hz: check on laptop speakers."

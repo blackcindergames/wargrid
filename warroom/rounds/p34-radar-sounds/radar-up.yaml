@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: audio
+question: "Radar comes back with the cyan sweep: which sound?"
+why: >-
+  No sound today. The workshop asks for an ascending restoration cue with the 250 to 400 ms acquisition
+  sweep; it is the only "back online" signal (no brackets). Zero Hour plays one UI sound on this edge,
+  about 1.84 s long (RadarOn, soundeffects.ini:3974-3978). The owner's sound direction (2026-12-01, private) gives
+  "improvement" an ascending pitch from its minimalist electronic family. B and C mirror B and C of radar down.
+neutral: "None of these fit"
+options:
+  A:
+    name: "Power Up 3"
+    audio: game/audio/licensed/preview/p34-radar-up-powerup3.mp3
+    level: "-18.0 LUFS, 1.11 s"
+    notes: "Kenney Digital Audio (CC0), `powerUp3`."
+  B:
+    name: "Phaser Up 3"
+    audio: game/audio/licensed/preview/p34-radar-up-phaserup3.mp3
+    level: "-18.0 LUFS, 0.45 s"
+    notes: "Kenney Digital Audio (CC0), `phaserUp3`."
+  C:
+    name: "Maximize 005"
+    audio: game/audio/licensed/preview/p34-radar-up-maximize-005.mp3
+    level: "-18.2 LUFS, 0.53 s"
+    notes: "Kenney Interface Sounds (CC0), `maximize_005`."
+  D:
+    name: "Zap Three Tone Up"
+    audio: game/audio/licensed/preview/p34-radar-up-zapthreetoneup.mp3
+    level: "-18.0 LUFS, 1.16 s"
+    notes: "Kenney Digital Audio (CC0), `zapThreeToneUp`. Rise unverified: brightness falls."
+  E:
+    name: "Power-Up Metalic Short B"
+    audio: game/audio/licensed/preview/p34-radar-up-power-up-metalic-short-b.mp3
+    level: "-18.1 LUFS, 1.61 s"
+    notes: "Ovani Sci-Fi, Power-Ups. Heavy under 150 Hz: check on laptop speakers."

@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'P34 radar sounds: radar down, radar up and the placement tick'
+intro: >-
+  Blocking: P34 builds its radar cues and the placement tick from these picks. Plays only from this machine:
+  the clips are gitignored previews in game/audio/licensed/preview/ of this tree, so the deploy has none.
+  Each step offers whole clips (two ticks are 120 ms heads) from the Ovani Sci-Fi and Sci-Fi III packs (bought, never committed) and
+  Kenney's CC0 packs, picked by file name and length; nobody has listened to them yet. Every clip is
+  level-matched to -18 LUFS as in the licensed-audio round, never past a -1 dBFS peak; the ticks match
+  today's click instead. Radar down plays once when low power takes the radar offline, radar up once when
+  power returns with the cyan sweep; neither repeats while power stays low, and the "Low power" line stays
+  as it is. The tick replaces today's click when a building is placed. Pick by character and length;
+  the build trims and sets the level. None of these, with a note, asks for another search. Radar down plays
+  a second time with the "Low power" line, as a match starts both on one tick. Play the radar steps once more on
+  laptop speakers: radar down A and E and radar up E carry much of their weight under 150 Hz.
+steps: [radar-down, radar-down-with-line, radar-up, placement-tick]
