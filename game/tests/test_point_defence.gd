@@ -11,7 +11,7 @@ const ROCKET: int = 40000
 const HEAVY_AT := Vector2(10.5, 15.5)
 
 func cases() -> Array[Callable]:
-	return [test_rocket_is_shot_down_in_flight, test_one_rocket_per_30_ticks_nearest_first, test_tie_goes_to_the_lowest_id, test_scan_reaches_4_8_but_fire_needs_2_5, test_rescan_every_15_ticks, test_rescan_2_ticks_after_a_lost_target, test_two_lasers_take_one_missile_each, test_squad_volley_loses_one_rocket_per_30_ticks, test_shells_are_never_lasered, test_allied_missiles_are_not_lasered, test_contained_unit_does_not_defend, test_lasered_missile_does_no_harm_and_gives_no_credit, test_laser_acts_before_the_landing, test_laser_that_dies_the_same_tick_still_fires, test_laser_state_in_snapshot_and_hash, test_ready_tick_changes_the_hash, test_battery_missile_is_shot_down]
+	return [test_rocket_is_shot_down_in_flight, test_one_rocket_per_30_ticks_nearest_first, test_tie_goes_to_the_lowest_id, test_scan_reaches_4_8_but_fire_needs_2_5, test_rescan_every_15_ticks, test_rescan_2_ticks_after_a_lost_target, test_two_lasers_take_one_missile_each, test_squad_volley_loses_one_rocket_per_30_ticks, test_shells_are_never_lasered, test_allied_missiles_are_not_lasered, test_contained_unit_does_not_defend, test_lasered_missile_does_no_harm_and_gives_no_credit, test_laser_acts_before_the_landing, test_laser_that_dies_the_same_tick_still_fires, test_laser_state_in_snapshot_and_hash, test_ready_tick_changes_the_hash, test_battery_missile_is_shot_down, test_laser_hash_sequence_survives_a_removed_laser]
 
 func _world() -> RefCounted:
 	var sim = Fixture.world()
@@ -366,4 +366,29 @@ func test_battery_missile_is_shot_down(runner) -> bool:
 	var heavy: int = sim.spawn(1, Vector2(12.5, 16.5), "usa_heavy_tank")
 	var shots: Array = _run(sim, 60)
 	runner.check(shots.size() >= 1 and shots[0].attacker_id == battery and shots[0].defender_id == heavy and shots[0].target_id == covered and shots[0].tick > 0, "PD16 a Missile Battery's missile at a tank beside a Heavy Tank is shot down in flight, got %s" % [shots])
+	return true
+
+const LASER_RUN_HASHES := "bb9e4b95632ab79712d9bc9b3e50a1c04ebb1216252463a3ef229dc8d55256bd"
+const LASER_RUN_FINAL_HASH := "12a84fd4c2ab9313"
+const LASER_RUN_DIGEST := "6f225df95ed5fc26"
+
+# Pinned before the laser ids were kept in a list; a laser removed mid-run must leave the hash words as the per-unit scan did.
+func test_laser_hash_sequence_survives_a_removed_laser(runner) -> bool:
+	var sim = _world()
+	var lasers: Array[int] = []
+	for column in 4:
+		lasers.append(sim.spawn(1 + column % 2, Vector2(8.5 + 2.0 * column, 15.5), "usa_heavy_tank"))
+		sim.spawn(1, Vector2(8.5 + 2.0 * column, 18.5), "usa_tank")
+	var hashes: PackedStringArray = []
+	for tick in 90:
+		if tick % 10 == 0: _hover(sim, 1 + int(tick % 20 >= 10), Vector2(9.0 + tick % 7, 17.0), 40)
+		if tick == 35: sim.remove_object(lasers[1])
+		if tick == 50: lasers.append(sim.spawn(1, Vector2(16.5, 15.5), "usa_heavy_tank"))
+		sim.step()
+		hashes.append(sim.tick_hash())
+	runner.check(sim.snapshot().entities.size() == 8 and Fixture.object(sim, lasers[1]).is_empty(), "PD17 fixture: one laser removed, one added, got %d units" % sim.snapshot().entities.size())
+	runner.check("".join(hashes).sha256_text() == LASER_RUN_HASHES, "PD17 the per-tick hash sequence is unchanged, got %s" % "".join(hashes).sha256_text())
+	runner.check(hashes[-1] == LASER_RUN_FINAL_HASH, "PD17 the final tick hash is unchanged, got %s" % hashes[-1])
+	var digest: String = StateHash.digest(sim.snapshot())
+	runner.check(digest == LASER_RUN_DIGEST, "PD17 the final digest is unchanged, got %s" % digest)
 	return true
