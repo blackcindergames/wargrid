@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Scene differences between the pictures and the captures, fine?
+look: 0 shows the picked picture. Each line of the list is a difference in the scene, not in the building.
+why: >-
+  These differences come from how the captures were staged, not from the build. A Change note naming a
+  line restages that capture; it changes nothing in the game.
+checklist:
+- 'Blockers: the picture blocks the spot with a neighbouring building and a unit at its back; the capture with a Power Plant corner and your tank inside.'
+- 'Free spot: the picture places a 1 x 1 defence tower; the capture places the 3 x 3 Vehicle Factory, so free and blocked compare.'
+- 'The selected Bulldozer and its health bar are cut off at the bottom of the capture crops; the picture shows them whole.'
+- 'Surroundings: the picture places in the middle of a full base of your buildings; the captures place on open sand with one Power Plant at the corner, so the see-through building is barely seen beside your base.'
+- 'No pointer in the captures: the system pointer never shows in an offscreen capture.'
+rec: ''
+ref:
+  label: 'Picked: HUD v5 blocked placement, sand, zoom 1'
+  img: docs/images/p40-pair-look/picked-blocked.webp
+options:
+  A:
+    name: The captures as staged
+    img: docs/images/p40-pair-look/refused-sand-z1.webp
+    notes: Refused spot; the free spot is the extra.
+    sees: Refused spot, sand, zoom 1.
+    extra:
+    - label: Free spot, sand, zoom 1
+      img: docs/images/p40-pair-look/free-sand-z1.webp
+    - label: 'Picked: HUD v5 placement on a free spot'
+      img: docs/images/p40-pair-look/picked-place.webp

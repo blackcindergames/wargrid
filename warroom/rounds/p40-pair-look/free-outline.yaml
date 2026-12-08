@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Free spot outline, turquoise or the picture's white?
+look: The outline round a free spot, over the see-through building.
+why: >-
+  The picked free-spot picture has a white outline; `mark-colours` later made the free spot turquoise
+  "in the fill, lines and crosses" (user, 2026-12-06; design answers, "Mark colours"). A is that later
+  pick, as built. The picture places a small 1 x 1 tower; the capture places the same 3 x 3 Vehicle
+  Factory as the blocked steps, so free and blocked compare (see the last step).
+rec: ''
+options:
+  A:
+    name: Turquoise (your later pick)
+    img: docs/images/p40-pair-look/free-sand-z1.webp
+    notes: 'As built: turquoise outline over the see-through building; your tank stands beside.'
+    sees: Free spot, sand, zoom 1.
+    extra:
+    - label: Grey ground, zoom 1
+      img: docs/images/p40-pair-look/free-dark-z1.webp
+    - label: Sand, farthest zoom
+      img: docs/images/p40-pair-look/free-sand-z063.webp
+  B:
+    name: White (the picture)
+    img: docs/images/p40-pair-look/picked-place.webp
+    mark: {x: 544, y: 377, w: 186, h: 98, label: picked free spot}
+    notes: White outline round a see-through tower, as in the picked picture.
+    sees: HUD v5 placement on a free spot, sand, zoom 1.
+    extra:
+    - label: 'Picked picture, the free spot enlarged 3x (no smoothing)'
+      img: docs/images/p40-pair-look/picked-place-spot-3x.webp

@@ -4503,6 +4503,7 @@ func test_refusal_timer_and_replace(runner) -> bool:
 	hud.now_msec = func() -> int: return clock[0]
 	var line: Control = hud.get_node("RefusalLine")
 	var text: Label = line.find_child("Text", true, false)
+	runner.check(_colour(text).to_html(false) == "f47b6c", "RN2 the refusal words keep the HUD's warn #f47b6c, placement's lighter coral is not the HUD's, got #%s" % _colour(text).to_html(false))
 	hud.refuse("A")
 	for step: Array in [[12999, true], [13000, false]]:
 		clock[0] = step[0]
