@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'P37 pair look: the taller Twin-Gun and hull shadows beside the picked picture'
+intro: >-
+  Re-pick before the P37 match. The build draws the Twin-Gun taller and gives every ground vehicle a
+  flat shadow the size of its hull, at every quality, as picked in twin-gun-weight, twin-gun-grey and
+  p37-shadow-looks. Each step pairs the picked picture (0) with offscreen captures of the build in the
+  same frame. One-option steps are "Yes, as drawn" or "Change" with a note. Judge sizes at True 100 % (F).
+steps: [group, low, marks, vehicles]
+earlier: [twin-gun-weight, twin-gun-grey, p37-shadow-looks]
+controls:
+  fit: true
+  marker: true

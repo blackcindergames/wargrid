@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: The taller Twin-Gun and the hull shadows match the picture?
+look: Flip 0 and A at the farthest zoom first; the shadow under each tank and the Twin-Gun's height.
+why: >-
+  Shadow sizes, positions and darkness show no difference from the picture in a difference mask. What
+  differs: the Power Plant sits on a lighter plate with an owner-coloured rim and no roof seams; edges are
+  hard pixel steps where the picture's are soft, so thin barrels stair-step at 0.63; the Twin-Gun's roof
+  shows dark streaks beside the barrels and a lighter left deck face; the ground pattern is the game's; the
+  picture's labels are not in the game.
+rec: ''
+ref:
+  label: 'Picked: twin-gun-grey A, sand, farthest zoom'
+  img: docs/images/p37-shadow-looks/picture-sand-z063.webp
+options:
+  A:
+    name: As built
+    img: docs/images/p37-pair-look/built-sand-z063.webp
+    sees: Four owners, each a Power Plant, a Twin-Gun, line tanks and riflemen, sand, farthest zoom.
+    extra:
+    - label: Grey ground, farthest zoom
+      img: docs/images/p37-pair-look/built-grey-z063.webp
+    - label: Sand, zoom 1
+      img: docs/images/p37-pair-look/built-sand-z1.webp
+    - label: Grey ground, zoom 1
+      img: docs/images/p37-pair-look/built-grey-z1.webp
