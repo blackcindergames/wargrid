@@ -22,7 +22,7 @@ options:
   B:
     name: White (the picture)
     img: docs/images/p40-pair-look/picked-place.webp
-    mark: {x: 544, y: 309, w: 186, h: 98, label: picked free spot}
+    mark: {x: 544, y: 377, w: 186, h: 98, label: picked free spot}
     notes: White outline round a see-through tower, as in the picked picture.
     sees: HUD v5 placement on a free spot, sand, zoom 1.
     extra:

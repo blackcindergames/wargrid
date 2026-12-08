@@ -27,7 +27,7 @@ folds:
     script (committed in 936589bd); "before" is main at 45480a5a. A's pictures come from a lab copy of
     the build with the placement fill moved from the ground pass into the marks pass (never in the game).
     Crops are 1000 x 700 from the 2560 x 1600 captures, the scale of the HUD v5 pictures (a 3 x 3
-    footprint is about 380 px wide in both); the picture crops sit about 68 px higher in their frame.
+    footprint is about 380 px wide in both); the picture crops are framed on the same footprint centre as the captures.
     Under the roof the coral fill moves the roof colour only from #828FB4 to #888FB6 (grey ground #6E84B8
     to #7786BA); the turquoise fill moves it to #779CC3.
 options:
