@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: One outline round the spot, or every cell outlined as in the picture?
+look: The lines inside the footprint. The crosses sit on the blocked cells in both.
+why: >-
+  The picture outlines every cell of the 3 x 3 footprint. P32, after the picture, decided "Thin footprint
+  outline, no grid beyond the footprint", with the strong mark only on blocked cells (user, 2026-12-05;
+  design answers, "Visual polish workshop"), and built one outline round the whole footprint, which you
+  matched at P32's gate (user, 2026-12-07). A is that later decision, as built. These are P32's marks;
+  P40 does not change them.
+rec: ''
+options:
+  A:
+    name: One outline round the footprint (P32)
+    img: docs/images/p40-pair-look/refused-sand-z1.webp
+    notes: 'As built and matched in P32: one thin outline, crosses on the blocked cells.'
+    sees: Refused spot, sand, zoom 1.
+  B:
+    name: Every cell outlined (the picture)
+    img: docs/images/p40-pair-look/picked-blocked.webp
+    notes: The picture's 3 x 3 grid of cell outlines, a cross on each blocked cell.
+    sees: HUD v5 blocked placement, sand, zoom 1.

@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: The see-through building finished, full height, no shadow?
+look: 0 shows the picked picture. Look at the building's height, its faces and the ground round it.
+why: >-
+  P40's one page chose these without a pick of yours: the see-through building is the finished building
+  at full height, with no construction or damage stage and no shadow on the ground, and it fades to 55 %
+  as one piece. The picked picture draws its see-through building the same way, but nobody picked these
+  points on their own. On the captures it fades as one piece: no seams between faces and no hidden faces
+  showing through. Change, with a note, for a lower or shadowed see-through building.
+rec: ''
+ref:
+  label: 'Picked: HUD v5 blocked placement, sand, zoom 1'
+  img: docs/images/p40-pair-look/picked-blocked.webp
+options:
+  A:
+    name: Finished, full height, no shadow (as built)
+    img: docs/images/p40-pair-look/refused-sand-z1.webp
+    notes: The finished Vehicle Factory at 55 %, no shadow, the same on free and blocked spots.
+    sees: Refused spot, sand, zoom 1.
+    extra:
+    - label: Free spot, sand, zoom 1
+      img: docs/images/p40-pair-look/free-sand-z1.webp
+    - label: Grey ground, farthest zoom
+      img: docs/images/p40-pair-look/refused-dark-z063.webp

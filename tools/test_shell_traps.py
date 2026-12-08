@@ -95,9 +95,17 @@ class TrapsKillGrandchildren(unittest.TestCase):
 
     def test_run_tests(self):
         engine = self.stub("fake_tests")
-        self.run_and_term(
-            "run_tests.sh", 2, {"WARGRID_TEST_EXE": str(engine), "WARGRID_TEST_SHARDS": "2", "WARGRID_TEST_ONLY": ""}
-        )
+        godot = self.stub("fake_godot", "#!/bin/sh\necho 1.0.stable\n")
+        shutil.copy(TOOLS / "check_godot.sh", self.root / "tools" / "check_godot.sh")
+        (self.root / ".github/workflows").mkdir(parents=True)
+        (self.root / ".github/workflows/ci.yml").write_text("  GODOT_VERSION: 1.0\n")
+        env = {
+            "WARGRID_TEST_EXE": str(engine),
+            "WARGRID_TEST_SHARDS": "2",
+            "WARGRID_TEST_ONLY": "",
+            "GODOT_BIN": str(godot),
+        }
+        self.run_and_term("run_tests.sh", 2, env)
 
 
 if __name__ == "__main__":
