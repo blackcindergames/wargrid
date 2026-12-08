@@ -1,5 +1,6 @@
 # yaml-language-server: $schema=../round.schema.json
 title: 'Day run 2026-12-05 defaults: water, team colours, sounds'
+closed: '2026-12-08'
 advisory: true
 intro: >-
   Advisory: every answer here is already built on the day run branch. Yes or A keeps it; another letter or a

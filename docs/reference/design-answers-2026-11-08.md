@@ -2069,9 +2069,9 @@ Round `p37-shadow-looks`, answered before P37 builds: the hull shadow stays the 
 
 Round `p37-pair-look`, answered before the P37 match: yes on all four steps. The taller Twin-Gun and the hull shadows stay as built, with the differences the round listed (Power Plant pad and rim, hard pixel edges, roof streaks, ground pattern). The Low-quality look, the marks over the shadows and the vehicle shadows also stay as built (user, 2026-12-08).
 
-## Day 2026-12-05 advisory round, sound steps (user, 2026-12-08)
+## Day 2026-12-05 advisory round (user, 2026-12-08)
 
-Round `day-2026-12-05-advisory`, answered from matches because its two mixed clips were not kept: the announcer stays 3 dB lower as built (`announcer`, F59; user, 2026-12-08). The refusal beep stays at +10 dB; its step (`error-beep`, F30) waits for a match with a refusal on purpose, since none was noticed (user, 2026-12-08).
+Round `day-2026-12-05-advisory`, every default kept as built: water A, teal-blue with a shore line; team colours A, green first; "Structure lost." and "Not enough credits." yes; refusal beep A, +10 dB (F30). The announcer stays 3 dB lower (F59), answered from matches because the step's mixed clips were not kept; the beep's clips were missing too and no refusal was noticed in recent matches, so a later match with a refusal on purpose can still reopen its level (user, 2026-12-08).
 
 ## Night reviews at kickoff (user, 2026-12-07)
 
