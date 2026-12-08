@@ -1,0 +1,68 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'Should hull shadows draw at Low quality too?'
+look: 'Under the tanks at Low: is B''s weight worth having there?'
+why: >-
+  On Low quality, the setting the game falls back to when frames run slow, nobody sees the weight your
+  pick adds; drawing it there costs a little frame time, not measured yet.
+rec: 'B'
+recWhy: >-
+  The weight should not depend on a setting, and a quad per vehicle is the cheapest thing the batch
+  draws. Only a cost in P37's benchmark row would make me keep A.
+neutral: 'None of these: note what you want'
+ref:
+  label: 'Your picked picture: twin-gun-grey, sand, zoom 0.63'
+  img: docs/images/p37-shadow-looks/picture-sand-z063.webp
+folds:
+- label: 'Numbers'
+  text: >-
+    Today shadows draw at High quality only. B draws the hull shadows at Low on vehicles only, as the
+    director suggested; riflemen stay without, as today at Low. Both pictures are Low quality, which
+    draws every body at its lowest detail. Visible shadow pixels per group at zoom 0.63: A 0, B 154. The
+    cost is one more quad per vehicle in the batch that already draws the bodies, so probably small, but
+    not measured: P37 needs a benchmark row before it ships at Low.
+- label: 'Differs from your picked picture'
+  text: >-
+    Every option: differs: the Twin-Gun is today's 3.35-tall body, not your taller 4.3 body (P37 builds
+    it); differs: the Power Plant is today's game building, one slab on a sand pad with an
+    owner-coloured rim, where the picture draws four slabs with seams and no pad; differs: edges, shadow
+    edges included, are hard pixel steps where the picture smooths them; differs: the ground cells shade
+    in the game's pattern, not the picture's; differs: the picture's labels (zoom line, owner names) are
+    not in the captures. A and B: differs: Low quality bodies, the lowest detail at every zoom, where
+    the picture draws High. A: differs: no shadows at all. B: differs: riflemen have no shadow. Same in
+    B: vehicle shadow sizes and darkness.
+- label: 'Your picked picture at the other grounds and zooms'
+  text: >-
+    The twin-gun-grey picture (taller body, hull shadow, today's lit side) in the captures' crop.
+  pics:
+  - label: 'Picked: sand, zoom 1'
+    img: docs/images/p37-shadow-looks/picture-sand-z1.webp
+  - label: 'Picked: grey ground, zoom 1'
+    img: docs/images/p37-shadow-looks/picture-grey-z1.webp
+  - label: 'Picked: grey ground, zoom 0.63'
+    img: docs/images/p37-shadow-looks/picture-grey-z063.webp
+options:
+  A:
+    name: 'High only (as picked)'
+    notes: 'Low quality as today: no unit shadows.'
+    img: docs/images/p37-shadow-looks/low-none-sand-z063.webp
+    sees: 'Sand, zoom 0.63.'
+    extra:
+    - label: 'Sand, zoom 1'
+      img: docs/images/p37-shadow-looks/low-none-sand-z1.webp
+    - label: 'Grey ground, zoom 1'
+      img: docs/images/p37-shadow-looks/low-none-grey-z1.webp
+    - label: 'Grey ground, zoom 0.63'
+      img: docs/images/p37-shadow-looks/low-none-grey-z063.webp
+  B:
+    name: 'Every quality, vehicles'
+    notes: 'Low quality with the hull shadows; riflemen stay without.'
+    img: docs/images/p37-shadow-looks/low-hull-sand-z063.webp
+    sees: 'Sand, zoom 0.63.'
+    extra:
+    - label: 'Sand, zoom 1'
+      img: docs/images/p37-shadow-looks/low-hull-sand-z1.webp
+    - label: 'Grey ground, zoom 1'
+      img: docs/images/p37-shadow-looks/low-hull-grey-z1.webp
+    - label: 'Grey ground, zoom 0.63'
+      img: docs/images/p37-shadow-looks/low-hull-grey-z063.webp
