@@ -702,6 +702,7 @@ func step() -> void:
 	ids.sort()
 	var armed: Array[int] = []
 	var lasers: Array[int] = []
+	# A copy, so a laser produced later this tick first scans next tick, as before F92.
 	lasers.assign(_laser_ids)
 	for id in ids:
 		var combat: Variant = _entities[id].combat

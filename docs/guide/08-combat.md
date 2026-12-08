@@ -222,7 +222,7 @@ A profile of 2026-11-11 on the Mac mini ([data layout decision](../reference/dat
 - `game/scripts/simulation/definitions/shared.gd` — `WEAPONS`, `ARMOR`, `HORDE_RATE_PERCENT`.
 - `game/scripts/simulation/horde.gd` — `step`, `rate`, `first_check`, `_level`, `_set_level`.
 - `game/scripts/simulation/containers.gd` — `enter_error`, `head_for`, `step`, `_board`, `unload`, `object_removed`, `building_removed`.
-- `game/scripts/simulation/simulation.gd` — `step` (phases 2, 7 and 8), `_set_intent`, `_stop_unit`, `remove_object`, `combat_events`.
+- `game/scripts/simulation/simulation.gd` — `step` (phases 2, 7 and 8), `_set_intent`, `_stop_unit`, `remove_object`, `combat_events`, `_laser_ids` (kept by `spawn` and `remove_object`).
 - `game/scripts/presentation/visual_director.gd` — `collect_step`, `update`, `_aim` and `TURRET_RATE`: turret and flash effects, drawn from the shot events.
 - Tests: `game/tests/test_combat.gd`, `test_combat_navigation.gd` (the P29 cases: a boxed-in tank shoots, the same-tick orders, removals, a walled-in bot and attack-move that let go), `test_defences.gd`, `test_ramp.gd`, `test_point_defence.gd`, `test_projectiles.gd`, `test_horde.gd`, `test_containers.gd`, `test_tunnels.gd`.
 
