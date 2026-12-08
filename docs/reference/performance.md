@@ -7,41 +7,41 @@ Current numbers and rules on one page. Old measurements and the dated History ro
 
 | Area | Status | Budget used | vs last run | As of |
 | --- | --- | --- | --- | --- |
-| **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 206% | 🔻 10% better | 2026-12-08 |
+| **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 205% | ➖ same | 2026-12-08 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 199% | 🔺 2% worse | 2026-12-07 |
-| **Combat, huge battles** | 🔴 Over | ██████████▶ 160% | 🔻 9% better | 2026-12-08 |
-| **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 145% | 🔻 9% better | 2026-12-08 |
-| **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 141% | 🔻 12% better | 2026-12-08 |
-| **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 116% | 🔻 10% better | 2026-12-08 |
+| **Combat, huge battles** | 🔴 Over | ██████████▶ 160% | ➖ same | 2026-12-08 |
+| **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 144% | 🔻 1% better | 2026-12-08 |
+| **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 141% | ➖ same | 2026-12-08 |
+| **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 115% | 🔻 1% better | 2026-12-08 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 111% | ➖ same | 2026-12-07 |
-| 3v3 match, background upkeep (real 3v3) | 🟡 Close | █████████░ 90% | 🔻 10% better | 2026-12-08 |
-| Drawing the screen, big map (Ashfall) | 🟡 Close | ████████░░ 89% | 🔻 2% better | 2026-12-07 |
-| Drawing the screen | 🟢 OK | ████████░░ 81% | 🔻 9% better | 2026-12-07 |
-| Combat, normal fights | 🟢 OK | ███████░░░ 71% | 🔻 10% better | 2026-12-08 |
-| Unit movement, slowest moments | 🟢 OK | █████░░░░░ 53% | 🔻 4% better | 2026-12-08 |
-| Combat, normal fights, slowest moments | 🟢 OK | ████░░░░░░ 47% | 🔻 10% better | 2026-12-08 |
-| Unit movement | 🟢 OK | ████░░░░░░ 44% | 🔻 4% better | 2026-12-08 |
-| Online play overhead | 🟢 OK | █░░░░░░░░░ 14% | ➖ same | 2026-12-08 |
+| 3v3 match, background upkeep (real 3v3) | 🟡 Close | █████████░ 90% | ➖ same | 2026-12-08 |
+| Drawing the screen, big map (Ashfall) | 🟢 OK | ████████░░ 84% | 🔻 6% better | 2026-12-08 |
+| Drawing the screen | 🟢 OK | ████████░░ 80% | 🔻 2% better | 2026-12-08 |
+| Combat, normal fights | 🟢 OK | ███████░░░ 72% | 🔺 1% worse | 2026-12-08 |
+| Unit movement, slowest moments | 🟢 OK | █████░░░░░ 53% | ➖ same | 2026-12-08 |
+| Combat, normal fights, slowest moments | 🟢 OK | ████░░░░░░ 48% | 🔺 1% worse | 2026-12-08 |
+| Unit movement | 🟢 OK | ████░░░░░░ 44% | 🔺 2% worse | 2026-12-08 |
+| Online play overhead | 🟢 OK | █░░░░░░░░░ 14% | 🔻 3% better | 2026-12-08 |
 
 Percent of the limit for a low-end device, estimated from this Mac, except the Steam Deck rows, which are measured on the Deck (see the ledger for how). 🔺 = used more of the limit than last run. Small changes can be run-to-run noise. As of = when that area was last measured; areas drawn from rendered runs update only at milestone gates.
 
 Details:
 
-- movement p95: 44% of budget (auto 45480a5a, 2026-12-08), 4% faster than auto fe9f8064 (worst vs worst); run-to-run spread up to 50%
-- movement p99: 53% of budget (auto 45480a5a, 2026-12-08), 4% faster than auto fe9f8064 (worst vs worst); run-to-run spread up to 50%
-- combat gated p95: 71% of budget (auto 45480a5a, 2026-12-08), 10% faster than auto fe9f8064 (worst vs worst); run-to-run spread up to 58%
-- combat gated p99: 47% of budget (auto 45480a5a, 2026-12-08), 10% faster than auto fe9f8064 (worst vs worst); run-to-run spread up to 58%
-- combat stress p95: 160% of budget, exceeded (auto 45480a5a, 2026-12-08), 9% faster than auto fe9f8064 (worst vs worst); run-to-run spread up to 41%
-- plumbing, movement layouts: 141% of budget, exceeded (auto 45480a5a, 2026-12-08), 12% faster than auto fe9f8064 (worst vs worst); run-to-run spread not measured
-- plumbing, horde: 206% of budget, exceeded (auto 45480a5a, 2026-12-08), 10% faster than auto fe9f8064 (worst vs worst); run-to-run spread not measured
-- rendered tick-frame p95: 81% of budget (P31 Slimmer selection marks, 2026-12-07), 9% faster than worker-go-blockers merge rendered (worst vs worst); run-to-run spread not measured
-- Ashfall tick-frame p95: 89% of budget (P31 Slimmer selection marks, 2026-12-07), 2% faster than worker-go-blockers merge rendered (worst vs worst); run-to-run spread not measured
-- lockstep p99: 14% of budget (auto 45480a5a, 2026-12-08), unchanged vs auto fe9f8064 (worst vs worst); run-to-run spread not measured
+- movement p95: 44% of budget (P40 harden, 2026-12-08), 2% slower than auto 45480a5a (worst vs worst); run-to-run spread up to 50%
+- movement p99: 53% of budget (P40 harden, 2026-12-08), unchanged vs auto 45480a5a (worst vs worst); run-to-run spread up to 50%
+- combat gated p95: 72% of budget (P40 harden, 2026-12-08), 1% slower than auto 45480a5a (worst vs worst); run-to-run spread up to 58%
+- combat gated p99: 48% of budget (P40 harden, 2026-12-08), 1% slower than auto 45480a5a (worst vs worst); run-to-run spread up to 58%
+- combat stress p95: 160% of budget, exceeded (P40 harden, 2026-12-08), unchanged vs auto 45480a5a (worst vs worst); run-to-run spread up to 41%
+- plumbing, movement layouts: 141% of budget, exceeded (P40 harden, 2026-12-08), unchanged vs auto 45480a5a (worst vs worst); run-to-run spread not measured
+- plumbing, horde: 205% of budget, exceeded (P40 harden, 2026-12-08), unchanged vs auto 45480a5a (worst vs worst); run-to-run spread not measured
+- rendered tick-frame p95: 80% of budget (P40 harden, 2026-12-08), 2% faster than P31 Slimmer selection marks (worst vs worst); run-to-run spread not measured
+- Ashfall tick-frame p95: 84% of budget (P40 harden, 2026-12-08), 6% faster than P31 Slimmer selection marks (worst vs worst); run-to-run spread not measured
+- lockstep p99: 14% of budget (P40 harden, 2026-12-08), 3% faster than auto 45480a5a (worst vs worst); run-to-run spread not measured
 - deck frame p95: 199% of budget, exceeded (Deck frame goal P32, 2026-12-07), 2% slower than Deck frame goal P33 (worst vs worst); run-to-run spread not measured
 - deck frame p99: 111% of budget, exceeded (Deck frame goal P32, 2026-12-07), unchanged vs Deck frame goal P33 (worst vs worst); run-to-run spread not measured
-- 3v3 upkeep: 90% of budget (auto 45480a5a, 2026-12-08), 10% faster than auto fe9f8064 (worst vs worst); run-to-run spread not measured
-- 3v3 sim p95: 116% of budget, exceeded (auto 45480a5a, 2026-12-08), 10% faster than auto fe9f8064 (worst vs worst); run-to-run spread not measured
-- 3v3 bots + sim p95: 145% of budget, exceeded (auto 45480a5a, 2026-12-08), 9% faster than auto fe9f8064 (worst vs worst); run-to-run spread not measured
+- 3v3 upkeep: 90% of budget (P40 harden, 2026-12-08), unchanged vs auto 45480a5a (worst vs worst); run-to-run spread not measured
+- 3v3 sim p95: 115% of budget, exceeded (P40 harden, 2026-12-08), 1% faster than auto 45480a5a (worst vs worst); run-to-run spread not measured
+- 3v3 bots + sim p95: 144% of budget, exceeded (P40 harden, 2026-12-08), 1% faster than auto 45480a5a (worst vs worst); run-to-run spread not measured
 <!-- perf-charts:end -->
 
 ## Target device (measured 2026-11-06)
