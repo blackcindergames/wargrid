@@ -40,7 +40,7 @@ Existing data first. The `p37-shadow-looks` captures are already the game's rend
 - Body 4.3 tall, today's body stretched: picked (user, 2026-12-06).
 - Shadow 2:1, as far as the hull reaches, 30 % black on every ground, centred, grid-fixed, overlaps darken, vehicles at every quality, troops on foot unchanged: picked (user, 2026-12-06 and 2026-12-08).
 - Lit side `#1c2e39` unchanged: picked (user, 2026-12-07).
-- Not picked, pair-look images: the rule's result on vehicles the pictures never drew. Owner question: aircraft keep today's 16 px diamond, High only (recommended; a lifted body's hull reach is not where its shadow falls), or take the hull rule?
+- Not picked, pair-look images: the rule's result on vehicles the pictures never drew. Aircraft keep today's 16 px diamond, High only (user, 2026-12-08).
 
 ## Decided for you
 
