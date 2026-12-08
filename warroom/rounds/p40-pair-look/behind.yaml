@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: "Tank behind the building reads as a roof bump zoomed out: fine?"
+look: Press F for true 100 %. The tank just behind the spot's back corner, under the roof's back edge.
+why: >-
+  No picked picture shows a unit behind the see-through building. P40's one page named this as a
+  refuting observation: a unit behind or under the building can no longer be seen. Under the see-through
+  building your tanks and the Power Plant stay readable. Behind it, the tank's turret pokes above the roof
+  unchanged, but its hull under the roof turns from dark navy to blue, so its dark edge is gone. At zoom 1
+  it still reads as a tank (extra); at the farthest zoom it reads as a small blue bump on the roof, more
+  like part of the building than a unit. This tank does not block the spot: what you lose is seeing your
+  own or an enemy unit just behind the spot while you place. 0 shows the same frame before P40. If this
+  matters, say how in a Change note (for example units outlined over the see-through building, or a lower
+  opacity): a change after the match.
+mark: {x: 622, y: 303, w: 38, h: 25, label: tank behind}
+rec: ''
+ref:
+  label: Before P40, sand, farthest zoom (1280 x 800)
+  img: docs/images/p40-pair-look/behind-sand-z063-full-before.webp
+options:
+  A:
+    name: As built, the tank behind tinted by the building
+    img: docs/images/p40-pair-look/behind-sand-z063-full.webp
+    notes: Full 1280 x 800 capture at the farthest zoom; the spot is in the middle.
+    sees: Refused spot, a tank one cell behind its back corner and one beside it, sand, farthest zoom.
+    extra:
+    - label: Grey ground, farthest zoom (1280 x 800)
+      img: docs/images/p40-pair-look/behind-dark-z063-full.webp
+    - label: Sand, zoom 1 (crop of the 2560 x 1600 capture)
+      img: docs/images/p40-pair-look/behind-sand-z1.webp

@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Free spot, keep the turquoise fill or no fill as in the picture?
+look: The tint inside the outline, on the ground and through the roof.
+why: >-
+  The picked picture has no tint on a free spot. `mark-colours` later made the free spot turquoise in
+  the fill too (user, 2026-12-06; design answers, "Mark colours"), at P32's 35 %. A is that later pick, as
+  built. In the build the fill draws under the see-through building, so it shows as a lighter blue
+  diamond on the roof and a green tint on the front faces; whether it draws over it is the first step.
+rec: ''
+options:
+  A:
+    name: Turquoise fill (your later pick)
+    img: docs/images/p40-pair-look/free-sand-z1.webp
+    notes: 'As built: 35 % turquoise fill under the see-through building, tinting it.'
+    sees: Free spot, sand, zoom 1.
+    extra:
+    - label: Grey ground, zoom 1
+      img: docs/images/p40-pair-look/free-dark-z1.webp
+    - label: 'Before P40: the fill with no building, sand, zoom 1'
+      img: docs/images/p40-pair-look/free-sand-z1-before.webp
+  B:
+    name: No fill (the picture)
+    img: docs/images/p40-pair-look/picked-place.webp
+    mark: {x: 544, y: 309, w: 186, h: 98, label: picked free spot}
+    notes: Only the outline; the ground inside stays untinted.
+    sees: HUD v5 placement on a free spot, sand, zoom 1.
+    extra:
+    - label: 'Picked picture, the free spot enlarged 3x (no smoothing)'
+      img: docs/images/p40-pair-look/picked-place-spot-3x.webp

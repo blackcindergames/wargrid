@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: The see-through Vehicle Factory, today's shared block or China's own?
+look: The building's shape. The roof colour measures the same; the shape differs.
+why: >-
+  The picture's see-through building is China's Vehicle Factory body, a low hall that steps inwards, in
+  your colours (the deck with a gantry beside it is the USA Supply Depot). You picked an own body per
+  faction for the Vehicle Factory in the map art faction shapes round ("bold", user, 2026-11-13; design
+  answers, "Map art: faction shapes"); P2.6 "Three kinds of base" builds those bodies and is not built
+  yet. Until then the game draws one shared block with a door for every faction, and the see-through
+  building is always the building as it will stand when done, so the build shows the block. A keeps that
+  and the faction bodies arrive with P2.6; B asks for the faction body before this package's match, which
+  moves part of P2.6 forward.
+rec: ''
+options:
+  A:
+    name: Today's shared block (as built)
+    img: docs/images/p40-pair-look/refused-sand-z1.webp
+    notes: The shared Vehicle Factory block with a door; faction bodies come with P2.6.
+    sees: Refused spot, sand, zoom 1.
+  B:
+    name: China's own factory body (the picture)
+    img: docs/images/p40-pair-look/picked-blocked.webp
+    notes: Your picked China factory body; building it now moves part of P2.6 forward.
+    sees: HUD v5 blocked placement, sand, zoom 1.

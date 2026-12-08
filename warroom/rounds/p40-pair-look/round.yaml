@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'P40 pair look: the see-through building beside the picked pictures'
+intro: >-
+  Re-pick before the P40 match. While you place a building, P40 shows the see-through building at 55 %
+  in your colours under P32's outline and crosses. Every step pairs a picked picture with offscreen
+  captures of the build: a Vehicle Factory spot for your selected Bulldozer, on sand and grey ground, at
+  zoom 1 and at the farthest zoom. The captures are at the same scale as the picked pictures; the
+  picture crops sit a little higher in their frame. "Before" means the game before P40. Where a later
+  pick explains a difference, option A is that later pick and is what the build has, except the first
+  step, where A is the recorded decision the build departs from. One-option steps are "Yes, as drawn" or
+  "Change" with a note. Judge sizes at True 100 % (F) or in Large view (L). How the captures were made is
+  in the first step's fold.
+steps: [fill-layer, marks-colour, marks-layout, free-outline, free-fill, coral-body, model, body-finish, behind, staging]
+earlier: [mark-colours, coral-lightness]
+controls:
+  fit: true
+  marker: true

@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: "Blocked spot: coral fill and lines, or the picture's white lines?"
+look: The fill inside the outline, the outline and the crosses on the blocked cells.
+why: >-
+  The picture predates two later picks: `mark-colours` made the blocked spot coral "in the fill, lines and
+  crosses" (user, 2026-12-06; design answers, "Mark colours") and `coral-lightness` chose the lighter
+  coral for placement (option B, user, 2026-12-07; design answers, "Coral lightness round"). The build has
+  both, so A is what you picked after the picture. B goes back to the picture: white outlines and crosses
+  on a dark edge and no fill; the dark cells in it are the see-through building's own faces.
+rec: ''
+options:
+  A:
+    name: Lighter coral (your later picks)
+    img: docs/images/p40-pair-look/refused-sand-z1.webp
+    notes: 'As built: lighter coral fill, outline and crosses.'
+    sees: Refused spot, sand, zoom 1.
+    extra:
+    - label: Grey ground, zoom 1
+      img: docs/images/p40-pair-look/refused-dark-z1.webp
+    - label: Sand, farthest zoom
+      img: docs/images/p40-pair-look/refused-sand-z063.webp
+  B:
+    name: White (the picture)
+    img: docs/images/p40-pair-look/picked-blocked.webp
+    notes: White outlines and crosses, no fill, as in the picked picture.
+    sees: HUD v5 blocked placement, sand, zoom 1.

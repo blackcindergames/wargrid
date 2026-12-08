@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Should the spot's coloured fill draw over the see-through building?
+look: Inside the outline. On B the coral fill is gone under the roof; only a thin strip shows at the front edges.
+why: >-
+  The P32 row puts the blocked spot's marks "in the fill, lines and crosses, drawn above the placement
+  ghost" (user, 2026-12-07), and the P40 row has the see-through building "at 55 % under P32's coloured
+  marks". The visual polish workshop's line "Blocked-cell marks draw above the placement ghost" says the
+  same, but it is an agent default there, not your decision. P40's one page put the 35 % fill under the
+  see-through building instead, and the build follows the one page. On the captures 92 % of the refused
+  footprint lies under the see-through building (87 % on a free spot); there the coral cannot be seen, so
+  the refusal rests on the outline and the crosses. The turquoise free fill does show through, as a lighter
+  blue diamond on the roof and a green tint on the front faces (extras of B). A is not in the game yet:
+  its pictures are lab captures of the same scenes with only the fill moved over the see-through building
+  (open cells of a refused spot stay muted, as P32 draws them). 0 shows the picked picture, which draws
+  its white outlines and crosses over its see-through building (the next steps cover those). Choosing A is
+  a small draw-order change before the match.
+rec: ''
+ref:
+  label: 'Picked: HUD v5 blocked placement, sand, zoom 1'
+  img: docs/images/p40-pair-look/picked-blocked.webp
+folds:
+- label: How the captures were made
+  text: >-
+    Offscreen captures in the Linux container (Godot 4.8 rc2, opengl3) with
+    `game/scripts/lab/placement_capture.gd`: the build is branch p40-ghost-body at d4d8d038 plus that
+    script (committed in 936589bd); "before" is main at 45480a5a. A's pictures come from a lab copy of
+    the build with the placement fill moved from the ground pass into the marks pass (never in the game).
+    Crops are 1000 x 700 from the 2560 x 1600 captures, the scale of the HUD v5 pictures (a 3 x 3
+    footprint is about 380 px wide in both); the picture crops sit about 68 px higher in their frame.
+    Under the roof the coral fill moves the roof colour only from #828FB4 to #888FB6 (grey ground #6E84B8
+    to #7786BA); the turquoise fill moves it to #779CC3.
+options:
+  A:
+    name: Fill over the building (recorded decision)
+    img: docs/images/p40-pair-look/fill-over-refused-sand-z1.webp
+    notes: Captured with the fill over the see-through building (lab only, not in the game yet).
+    sees: Refused spot (a Power Plant corner and your tank inside), sand, zoom 1.
+    extra:
+    - label: Sand, farthest zoom
+      img: docs/images/p40-pair-look/fill-over-refused-sand-z063.webp
+    - label: Grey ground, zoom 1
+      img: docs/images/p40-pair-look/fill-over-refused-dark-z1.webp
+    - label: Grey ground, farthest zoom
+      img: docs/images/p40-pair-look/fill-over-refused-dark-z063.webp
+    - label: Free spot, sand, zoom 1
+      img: docs/images/p40-pair-look/fill-over-free-sand-z1.webp
+  B:
+    name: Fill under the building (as built)
+    img: docs/images/p40-pair-look/refused-sand-z1.webp
+    notes: 'The build: the 35 % coral fill under the see-through building, 92 % of it hidden.'
+    sees: Refused spot (a Power Plant corner and your tank inside), sand, zoom 1.
+    extra:
+    - label: Sand, farthest zoom
+      img: docs/images/p40-pair-look/refused-sand-z063.webp
+    - label: Grey ground, zoom 1
+      img: docs/images/p40-pair-look/refused-dark-z1.webp
+    - label: Grey ground, farthest zoom
+      img: docs/images/p40-pair-look/refused-dark-z063.webp
+    - label: Free spot (turquoise shows through the roof), sand, zoom 1
+      img: docs/images/p40-pair-look/free-sand-z1.webp
+    - label: 'Before P40: the fill with no building (older, darker coral), sand, zoom 1'
+      img: docs/images/p40-pair-look/refused-sand-z1-before.webp
