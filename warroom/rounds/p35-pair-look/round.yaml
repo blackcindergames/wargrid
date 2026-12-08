@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'P35 pair look: move chevrons and the quiet mark beside the picked sheet'
+intro: >-
+  Re-pick before the P35 match. A move click now shows four white chevrons that close in on the
+  clicked point, hold and fade, about 400 ms in all, in place of today's closing ring; while the units
+  stay selected, one faint quiet mark stays on their destination. Every step pairs the picked sheet
+  (the workshop's "10-command-details": Move and its 0, 150 and 400 ms frames) with offscreen captures
+  of the build: three selected tanks sent to one point, on sand and grey ground, at zoom 1 and at the
+  farthest zoom. The picked sheet's crops show only on this machine: they are never committed, so 0
+  and the "Picked" extras are missing anywhere else. Crops are cut at the same tank scale as the
+  sheet (its tanks scaled to the captures' tanks) and framed on the click point, so a flip never
+  jumps. Sizes in px are at a 1280 x 800 window; most pictures are cut from 2560 x 1600 shots, so
+  they show twice that. "Before" means the game before P35. On the steps for numbers nobody picked,
+  A is the one page's starting value, as built, and B, where there is one, is the sheet's value
+  (the picture, shown only here); one-option steps are "Yes, as drawn" or "Change" with a note. A
+  pick other than A changes the build before the match. Stills cannot show the motion: the ten-minute match judges the close
+  and fade. Judge sizes at True 100 % (F) or in Large view (L). How the captures were made is in the
+  first step's fold.
+steps: [chevrons-or-ring, selected-there, size, arms, centre-plus, line-weight, colour, timing, hand-over, quiet-level, quiet-plus, destinations-on, attack-move-rally, scene]
+earlier: [mark-colours, selection-brackets]
+controls:
+  fit: true

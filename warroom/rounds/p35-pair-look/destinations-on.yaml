@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: With Destinations on, the green cross covers the quiet mark's +. Fine?
+look: 0 shows the quiet mark with Destinations off. Look at the centre of the mark.
+why: >-
+  The Graphics setting "Destinations" (Show unit destinations, off by default) draws a green cross on
+  each ordered unit's destination, selected or not. P35 leaves it as it is. With it on, the green
+  cross draws over the quiet mark and covers its +, so both show at once. Before P35 only the green
+  cross showed. The sheet has no such setting. Change, with a note (for example no quiet mark while
+  Destinations is on), before the match.
+rec: ''
+ref:
+  label: Destinations off (as built), sand, zoom 1
+  img: docs/images/p35-pair-look/quiet-sand-dest-off-z1-2x.webp
+options:
+  A:
+    name: Quiet mark and green cross together (as built)
+    img: docs/images/p35-pair-look/quiet-sand-dest-on-z1-2x.webp
+    notes: Destinations on, sand, zoom 1.
+    sees: Three selected tanks heading right, Destinations on, sand, zoom 1.
+    extra:
+    - label: Grey ground, zoom 1
+      img: docs/images/p35-pair-look/quiet-grey-dest-on-z1-2x.webp
+    - label: Sand, farthest zoom
+      img: docs/images/p35-pair-look/quiet-sand-dest-on-z063-2x.webp
+    - label: 'Before P35: only the green cross, sand, zoom 1'
+      img: docs/images/p35-pair-look/quiet-sand-dest-on-z1-2x-before.webp

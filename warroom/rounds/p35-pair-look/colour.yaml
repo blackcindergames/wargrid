@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: White chevrons on a dark edge, from your mark-colours pick?
+look: 0 shows the sheet, turquoise. Look at the chevrons' colour on sand and on grey ground.
+why: >-
+  The sheet draws the move chevrons and the quiet mark turquoise. Your later `mark-colours` pick made
+  the move marks white on their dark edge, and the P35 row says the chevrons and the quiet mark
+  are white like them (user, 2026-12-07), so the build differs from the sheet here on purpose. On grey
+  ground the white stands out more than on sand. The quiet mark is the same white, fainter (the
+  quiet-level step). Change, with a note, only if the white itself is wrong.
+rec: ''
+uses: [mark-colours/colours]
+ref:
+  label: 'Picked: the sheet at 150 ms, zoom 1'
+  img: docs/images/p35-pair-look/picked-150ms-z1-2x.webp
+  local: true
+options:
+  A:
+    name: White on the dark edge (mark-colours pick, as built)
+    img: docs/images/p35-pair-look/move-sand-150ms-z1-2x.webp
+    notes: The closed set at 150 ms, sand, zoom 1.
+    sees: Three selected tanks just sent right, sand, zoom 1, 150 ms after the click.
+    extra:
+    - label: 150 ms, grey ground, zoom 1
+      img: docs/images/p35-pair-look/move-grey-150ms-z1-2x.webp
+    - label: The quiet mark, sand, zoom 1
+      img: docs/images/p35-pair-look/quiet-sand-dest-off-z1-2x.webp
