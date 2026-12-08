@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Keep the Sapper's strip glyph, the boxy robot without a rifle?
+look: 'Top right, FRC: the Sapper chip first, then Insurgent, Light Tank and Scrap Tank. True 100 %.'
+why: >-
+  The Sapper's glyph is drawn from the robot body you picked in the Sapper round (C: dark body, shoulder
+  plates, a cream visor band and a cream chest core). Like every glyph it is one grey, with the faces
+  turned away drawn fainter; the visor and the core are among its brightest faces and drawn larger than
+  on the body, but at 18 px they do not show as marks of their own. Beside it the Insurgent's glyph is
+  also boxy; what tells the two apart is the rifle across the Insurgent's chest. Here two Barracks are busy, one with a Sapper and one with an
+  Insurgent, so both infantry glyphs sit side by side. The 4x extra enlarges the 1x strip with hard
+  pixel edges; the game never draws it that large.
+rec: A
+recWhy: >-
+  The robot without a rifle is the one infantry glyph with empty hands, so it tells apart from the
+  Insurgent beside it, and the hover card names the unit. If it reads as just another soldier at strip
+  size, say so in the note: a cream core would make it the first glyph with a second colour.
+options:
+  A:
+    name: As built, the robot glyph
+    img: docs/images/p15-advisory/strip-frc.webp
+    notes: One grey like every glyph; visor and core are its brightest faces; no rifle across it.
+    sees: The top right corner of an FRC screen at 1280 x 800, at real size.
+    extra:
+    - label: FRC strip, Retina window (2x)
+      img: docs/images/p15-advisory/strip-frc-2x.webp
+    - label: FRC strip enlarged 4x from 1x, hard pixel edges
+      img: docs/images/p15-advisory/strip-frc-x4.webp
+    - label: 'The Sapper and the Insurgent: the two small figures at the bottom, zoom 1'
+      img: docs/images/p15-advisory/building-frc-z1.webp
