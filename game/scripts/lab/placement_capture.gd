@@ -1,6 +1,6 @@
 extends SceneTree
 
-# P32 placement marks in the real match screen (ghost, band, ring, HUD line) at 1280x800 and 2x; one script for the base and slice trees.
+# P32 placement marks and P40's ghost body in the real match screen (ghost, band, ring, HUD line) at 1280x800 and 2x; one script for the base and slice trees.
 const Skirmish = preload("res://scenes/skirmish.tscn")
 const BaseScene = preload("res://tests/test_base_scene.gd")
 const OverlayTests = preload("res://tests/test_playtest_overlay.gd")
@@ -12,6 +12,7 @@ const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Fixture = preload("res://tests/economy_fixture.gd")
 const Iso = preload("res://scripts/presentation/isometric.gd")
 const Palette = preload("res://scripts/presentation/palette.gd")
+const Offline = preload("res://scripts/match/offline_driver.gd")
 const SIZE := Vector2i(1280, 800)
 const SETTLE_FRAMES: int = 4
 const FRAME_CAP: int = 2000
@@ -29,6 +30,10 @@ const SCENES := {
 	"supply": ["usa_supply_center", GHOST, "supply"],
 	"defence": ["usa_defence", Vector2i(21, 21), ""],
 	"fog": ["usa_factory", GHOST, Construction.NOT_SEEN],
+	"ghost-free": ["usa_factory", GHOST, ""],
+	"ghost-refused": ["usa_factory", GHOST, "ground"],
+	"ghost-behind": ["usa_factory", GHOST, "ground"],
+	"coral": ["usa_factory", GHOST, "heading"],
 }
 
 var _frames: int = 0
@@ -40,13 +45,16 @@ var _main: Node
 var _saved: String = ""
 var _begun: bool = false
 var _builder: int = -1
+var _scene: String = ""
+var _only: String = ""
 
 func _initialize() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	if args.size() != 1:
-		printerr("usage: godot --path game --script res://scripts/lab/placement_capture.gd -- OUTPUT_DIR")
+	if args.size() not in [1, 2]:
+		printerr("usage: godot --path game --script res://scripts/lab/placement_capture.gd -- OUTPUT_DIR [SHOT_NAME]")
 		quit(1)
 		return
+	if args.size() == 2: _only = args[1]
 	process_frame.connect(_watch)
 	_run(args[0])
 
@@ -63,10 +71,14 @@ func _run(directory: String) -> void:
 	var count: int = 0
 	for scale: int in [1, 2]:
 		for shot: Dictionary in _shots():
+			if not _only.is_empty() and shot.name != _only: continue
 			var path: String = directory.path_join(shot.name + ("-2x" if scale == 2 else "") + ".png")
 			if not await _shoot(shot, scale, path): return
 			print("saved ", path)
 			count += 1
+	if count == 0:
+		_fail("no shot named %s" % _only)
+		return
 	print("PLACEMENT CAPTURE DONE %d shots" % count)
 	quit(0)
 
@@ -78,12 +90,17 @@ func _shots() -> Array[Dictionary]:
 		for ground: String in ["sand", "dark"]:
 			for stop: int in ZOOM_NAMES:
 				if ground != "sand" or stop != 0: all.append({"scene": scene, "ground": ground, "stop": stop})
+	for scene: String in ["ghost-free", "ghost-refused", "ghost-behind", "coral"]:
+		for ground: String in ["sand", "dark"]:
+			for stop: int in [0, -4]:
+				if ground != "sand" or stop != 0: all.append({"scene": scene, "ground": ground, "stop": stop})
 	for shot: Dictionary in all: shot.name = "%s-%s-z%s" % [shot.scene, shot.ground, ZOOM_NAMES[shot.stop]]
 	return all
 
 func _shoot(shot: Dictionary, scale: int, path: String) -> bool:
 	var kind: String = SCENES[shot.scene][0]
 	var origin: Vector2i = SCENES[shot.scene][1]
+	_scene = shot.scene
 	# Scratch settings with the helper off, so the owner's files stay untouched and no card covers the map.
 	_saved = _overlays._begin(false)
 	_begun = true
@@ -131,6 +148,10 @@ func _shoot(shot: Dictionary, scale: int, path: String) -> bool:
 	return true
 
 func _settle() -> void:
+	if _scene == "coral":
+		# As coral_capture.gd: offline colours for four seats, and no "You vs ..." start line.
+		Palette.set_relation_colours(1, [1, 2, 1, 2])
+		_main.driver.first_note.tick = -Offline.START_LINE_TICKS
 	for i in SETTLE_FRAMES: await process_frame
 	await RenderingServer.frame_post_draw
 
@@ -147,10 +168,12 @@ func _problem(scene: String, kind: String, origin: Vector2i) -> String:
 	var view: Node = _main._view
 	if view.has_method("placement_bands") and view.placement_bands().is_empty() == (scene == "supply"): return "bands %s" % [view.placement_bands()]
 	if view.has_method("placement_ring") and view.placement_ring().is_empty() == (scene == "defence"): return "ring %s" % [view.placement_ring()]
+	if view.has_method("placement_body") and view.placement_body().get("kind") != kind: return "body %s" % [view.placement_body()]
 	return ""
 
 # The builder lights the ghost's ground, except in the fog scene; the base sits far below it, so the scenes differ only near the ghost.
 func _world(scene: String) -> Simulation:
+	if scene == "coral": return _coral_world()
 	var rock: Array[Vector2i] = []
 	if scene == "rock":
 		for cell: Vector2i in [Vector2i(19, 22), Vector2i(20, 22), Vector2i(21, 22), Vector2i(19, 23), Vector2i(20, 23), Vector2i(21, 23)]: rock.append(cell)
@@ -167,8 +190,37 @@ func _world(scene: String) -> Simulation:
 		"heading": _send_to(sim, 1, Vector2(21.5, 21.5))
 		"hidden": _send_to(sim, 3, Vector2(21.5, 21.5))
 		"supply": sim.add_supply_source(Vector2i(23, 20), 200)
+		"ghost-free": sim.spawn(1, Vector2(21.5, 18.5), "usa_tank")
+		"ghost-refused":
+			Fixture.add_completed(sim, 1, "usa_power_plant", Vector2i(22, 20))
+			sim.spawn(1, Vector2(20.5, 21.5), "usa_tank")
+		"ghost-behind":
+			Fixture.add_completed(sim, 1, "usa_power_plant", Vector2i(22, 20))
+			# One cell behind the back corner, where a tall body covers it on screen, and one beside the spot.
+			sim.spawn(1, Vector2(19.2, 19.2), "usa_tank")
+			sim.spawn(1, Vector2(18.5, 22.5), "usa_tank")
 	sim.step()
 	return sim if scene == "fog" else Fixture.reveal(sim)
+
+# coral_capture.gd's spot, so the slice pairs with the coral-lightness pictures crop for crop.
+func _coral_world() -> Simulation:
+	var sim := Simulation.new([], Vector2i(48, 48))
+	for player in range(1, 5): sim.add_player(player, 20000, "human", 2 - player % 2)
+	_builder = sim.spawn(1, Vector2(GHOST) + Vector2(5.5, 6.5), "usa_builder")
+	Fixture.add_completed(sim, 1, "usa_command_center", Vector2i(40, 40))
+	Fixture.add_completed(sim, 1, "usa_power_plant", Vector2i(30, 40))
+	Fixture.add_completed(sim, 1, "usa_supply_center", Vector2i(34, 40))
+	Fixture.add_completed(sim, 1, "usa_power_plant", Vector2i(22, 22))
+	_send_to(sim, 1, Vector2(20.5, 20.5))
+	for seat: Array in [[2, Vector2i(40, 4)], [3, Vector2i(4, 40)], [4, Vector2i(4, 4)]]: Fixture.add_completed(sim, seat[0], "usa_power_plant", seat[1])
+	for unit: Array in [
+		[1, Vector2(18.5, 23.5), "usa_tank"], [1, Vector2(17.5, 22.5), "usa_rifle_infantry"],
+		[3, Vector2(18.5, 18.5), "usa_tank"], [2, Vector2(26.5, 22.5), "usa_tank"],
+		[2, Vector2(26.5, 23.5), "usa_rifle_infantry"], [4, Vector2(21.5, 26.5), "usa_tank"]]:
+		if sim.spawn(unit[0], unit[1], unit[2]) == -1: _fail("%s refused at %s" % [unit[2], unit[1]])
+	if not sim.start_match([1, 2, 3, 4]).ok: _fail("match did not start")
+	sim.step()
+	return Fixture.reveal(sim)
 
 static func _send_to(sim: Simulation, owner: int, target: Vector2) -> void:
 	var tank: int = sim.spawn(owner, Vector2(31.5, 21.5), "usa_tank")
