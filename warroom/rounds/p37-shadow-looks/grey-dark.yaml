@@ -1,19 +1,14 @@
 # yaml-language-server: $schema=../step.schema.json
 kind: pictures
-question: On grey ground, keep the shadow at 30 % or make it darker?
-look: Under the tanks on grey. Does A sit on the ground? Does a darker shadow swallow the tank's lit side?
+question: 'On grey ground, keep the shadow at 30 % or make it darker?'
+look: 'Under the tanks on grey. Does A sit on the ground? Does a darker shadow swallow the tank''s lit side?'
 why: >-
-  On grey ground #7b7566 your 30 % shadow is #565247, 1.70:1 against the ground (1.84:1 on sand); the
-  accessibility check measured ΔE 15 to 17 there, under the project's bar of 20, in every colour vision.
-  Darker shows the shadow more but swallows the lit side (#1c2e39) of the tank standing on it. Against
-  the ground: 30 % 1.70, 40 % 2.05, 50 % 2.46; lit side against the shadow: 1.80, 1.49, 1.24; dark side
-  against the shadow: 2.25, 1.86, 1.55 (numbers panel). Sand stays 30 % in every option. Every map is sand
-  today; grey ground arrives with a later biome package.
-rec: A
+  Darker shows the shadow on grey, but the tank's lit side sinks into it. No map is grey yet.
+rec: 'A'
 recWhy: >-
-  The accessibility seat recommends keeping 30 % and revisiting with the biome package: darker trades the
-  lit side's edge for the shadow's, and no map is grey yet.
-neutral: None of these (build as picked)
+  The accessibility seat recommends keeping 30 % and revisiting with the biome package that brings grey
+  ground.
+neutral: 'None of these: note what you want'
 pairs:
 - [shadow 30 %, '#565247', grey ground, '#7b7566']
 - [shadow 40 %, '#4a463d', grey ground, '#7b7566']
@@ -28,43 +23,49 @@ ref:
   label: 'Your picked picture: twin-gun-grey, grey ground, zoom 1'
   img: docs/images/p37-shadow-looks/picture-grey-z1.webp
 folds:
-- label: Differs from your picked picture
+- label: 'Numbers'
+  text: >-
+    Contrast on grey ground #7b7566 (numbers panel): shadow against the ground 30 % 1.70:1, 40 % 2.05,
+    50 % 2.46 (30 % on sand: 1.84); lit side #1c2e39 against the shadow 1.80, 1.49, 1.24; dark side
+    against the shadow 2.25, 1.86, 1.55. The accessibility check measured the 30 % shadow on grey at ΔE
+    15 to 17, under the project's bar of 20, in every colour vision. Sand stays 30 % in every option.
+- label: 'Differs from your picked picture'
   text: >-
     Every option: differs: the Twin-Gun is today's 3.35-tall body, not your taller 4.3 body (P37 builds
-    it); differs: the Power Plant is today's game building, one slab on a sand pad with an owner-coloured
-    rim, where the picture draws four slabs with seams and no pad; differs: edges, shadow edges included,
-    are hard pixel steps where the picture smooths them; differs: the ground cells shade in the game's
-    pattern, not the picture's; differs: the picture's labels (zoom line, owner names) are not in the
-    captures. B and C:
-    differs: darker shadows than the picture's. Same in A: unit places, headings, turrets, shadow sizes and
-    darkness.
-- label: Your picked picture at zoom 0.63
-  text: The twin-gun-grey picture (taller body, hull shadow, today's lit side) in the captures' crop.
+    it); differs: the Power Plant is today's game building, one slab on a sand pad with an
+    owner-coloured rim, where the picture draws four slabs with seams and no pad; differs: edges, shadow
+    edges included, are hard pixel steps where the picture smooths them; differs: the ground cells shade
+    in the game's pattern, not the picture's; differs: the picture's labels (zoom line, owner names) are
+    not in the captures. B and C: differs: darker shadows than the picture's. Same in A: unit places,
+    headings, turrets, shadow sizes and darkness.
+- label: 'Your picked picture at zoom 0.63'
+  text: >-
+    The twin-gun-grey picture (taller body, hull shadow, today's lit side) in the captures' crop.
   pics:
   - label: 'Picked: grey ground, zoom 0.63'
     img: docs/images/p37-shadow-looks/picture-grey-z063.webp
 options:
   A:
-    name: 30 % (as picked)
-    notes: Your 30 % black on every ground.
+    name: '30 % (as picked)'
+    notes: 'Your 30 % black on every ground.'
     img: docs/images/p37-shadow-looks/as-picked-grey-z1.webp
-    sees: Grey ground, zoom 1.
+    sees: 'Grey ground, zoom 1.'
     extra:
-    - label: Grey ground, zoom 0.63
+    - label: 'Grey ground, zoom 0.63'
       img: docs/images/p37-shadow-looks/as-picked-grey-z063.webp
   B:
-    name: 40 % on grey
-    notes: 40 % black on grey ground only; sand stays 30 %.
+    name: '40 % on grey'
+    notes: '40 % black on grey ground only; sand stays 30 %.'
     img: docs/images/p37-shadow-looks/grey-40-grey-z1.webp
-    sees: Grey ground, zoom 1.
+    sees: 'Grey ground, zoom 1.'
     extra:
-    - label: Grey ground, zoom 0.63
+    - label: 'Grey ground, zoom 0.63'
       img: docs/images/p37-shadow-looks/grey-40-grey-z063.webp
   C:
-    name: 50 % on grey
-    notes: 50 % black on grey ground only; sand stays 30 %.
+    name: '50 % on grey'
+    notes: '50 % black on grey ground only; sand stays 30 %.'
     img: docs/images/p37-shadow-looks/grey-50-grey-z1.webp
-    sees: Grey ground, zoom 1.
+    sees: 'Grey ground, zoom 1.'
     extra:
-    - label: Grey ground, zoom 0.63
+    - label: 'Grey ground, zoom 0.63'
       img: docs/images/p37-shadow-looks/grey-50-grey-z063.webp

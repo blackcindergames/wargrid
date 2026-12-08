@@ -52,6 +52,16 @@ const LOOKS := {
 	"grey-50": {"alpha": 0.5, "grounds": ["grey"]},
 	"horde-darken": {"scene": "horde"},
 	"horde-cap": {"scene": "horde", "cap": true},
+	# Two blocks half a cell apart, as when one group drives through another.
+	"passing-darken": {"scene": "passing", "grounds": ["sand"]},
+	"passing-cap": {"scene": "passing", "cap": true, "grounds": ["sand"]},
+	"heads-none": {"scene": "headings", "drawn": false, "grounds": ["sand"]},
+	"heads-grid": {"scene": "headings", "grounds": ["sand"]},
+	"heads-rhombus": {"scene": "headings", "turn": "rhombus", "grounds": ["sand"]},
+	"heads-hull": {"scene": "headings", "turn": "hull", "grounds": ["sand"]},
+	# Not picks: turning plus the offset step's third.
+	"turn-rhombus-third": {"turn": "rhombus", "offset": 1.0 / 3.0, "grounds": ["sand"]},
+	"turn-hull-third": {"turn": "hull", "offset": 1.0 / 3.0, "grounds": ["sand"]},
 }
 
 class FixedTurrets extends Director:
@@ -210,12 +220,11 @@ func _world(scene: String, zoom: float) -> Variant:
 	var headings := {}
 	var turrets := {}
 	var plants := {}
-	for owner in range(1, 5):
-		var screen := Vector2(160 + 320 * (owner - 1), GROUP_Y) - Vector2(SIZE) / 2.0
+	for place: Array in _places(scene):
+		var screen: Vector2 = place[1] - Vector2(SIZE) / 2.0
 		var centre: Vector2 = Iso.plane_to_world(Iso.world_to_plane(WORLD_CENTRE) + screen / zoom)
-		var units: Array = GROUP if scene == "group" else _horde()
-		for entry: Array in units:
-			var id: int = sim.spawn(owner, centre + entry[1], entry[0], {})
+		for entry: Array in place[2]:
+			var id: int = sim.spawn(place[0], centre + entry[1], entry[0], {})
 			if id == -1:
 				_fail("spawn of %s refused" % entry[0])
 				return null
@@ -223,7 +232,7 @@ func _world(scene: String, zoom: float) -> Variant:
 			turrets[id] = entry[3]
 		if scene == "group":
 			var origin: Vector2 = centre + PLANT_CENTRE - Vector2.ONE
-			plants[Fixture.add_completed(sim, owner, "china_power_plant", Vector2i(origin.round()))] = origin
+			plants[Fixture.add_completed(sim, place[0], "china_power_plant", Vector2i(origin.round()))] = origin
 	var state: Dictionary = sim.snapshot()
 	for entity: Dictionary in state.entities:
 		entity.heading = [cos(headings[entity.id]), sin(headings[entity.id])]
@@ -231,11 +240,23 @@ func _world(scene: String, zoom: float) -> Variant:
 		building.origin = [plants[building.id].x, plants[building.id].y]
 	return {"state": state, "turrets": turrets}
 
-func _horde() -> Array:
+# Owner, screen centre, units; "headings" is one Twin-Gun per compass heading, 160 px apart across the band.
+func _places(scene: String) -> Array:
+	var places: Array = []
+	if scene == "headings":
+		for k in 8: places.append([1, Vector2(80 + 160 * k, GROUP_Y), [["china_heavy_tank", Vector2.ZERO, k * PI / 4, k * PI / 4]]])
+		return places
+	for owner in range(1, 5):
+		var units: Array = GROUP if scene == "group" else _horde(Vector2.ZERO)
+		if scene == "passing": units = units + _horde(Vector2(0.5, 0.5))
+		places.append([owner, Vector2(160 + 320 * (owner - 1), GROUP_Y), units])
+	return places
+
+func _horde(shift: Vector2) -> Array:
 	var units: Array = []
 	for row in 3:
 		for column in 3:
-			units.append(["china_heavy_tank", Vector2(column - 1, row - 1) * HORDE_STEP, 0.6, 0.6])
+			units.append(["china_heavy_tank", Vector2(column - 1, row - 1) * HORDE_STEP + shift, 0.6, 0.6])
 	return units
 
 func _fail(message: String) -> void:
