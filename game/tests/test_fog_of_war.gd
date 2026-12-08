@@ -27,7 +27,7 @@ const TC := 13
 const GUARD_SCAN := 13.2
 
 func cases() -> Array[Callable]:
-	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_foundation_lights_nothing, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_unit_visibility_outcomes, test_one_lit_footprint_cell_is_visible, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_order_grace_at_execute, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_auto_target_needs_vision, test_auto_target_skips_ghost, test_bot_state_filtered, test_view_state_filtered, test_hidden_shooter_not_in_view, test_first_wave_goes_to_unchecked_start, test_scout_heads_for_unchecked_start, test_released_scout_returns_home, test_first_wave_attacks_what_scout_lit, test_no_scout_from_builders_and_collectors, test_only_a_vehicle_scouts, test_wave_goes_to_last_seen_unit, test_wave_goes_to_longest_unlit_pile, test_same_commands_same_fog, test_grey_deadline_is_hashed, test_passenger_adds_no_disc, test_enemy_passenger_not_in_bot_state, test_last_seen_is_hashed, test_defence_attack_on_ghost_judged_by_range, test_hidden_attacker_does_not_pull_guards, test_order_grace_edge, test_order_grace_online_slack, test_masked_ghost_attack_becomes_move, test_masked_ghost_attack_walks_to_the_cell, test_defence_attack_on_masked_ghost_judged_by_range, test_joining_bot_searches_with_the_wave, test_joiner_ignores_a_seen_unit_when_no_building_is_known, test_wave_ignores_a_seen_aircraft, test_team_view_map_equals_reference, test_hidden_footprint_not_in_nav, test_bot_commands_ignore_the_hidden_enemy_start, test_blind_bot_ignores_scrambled_hidden_enemy, test_fogged_pile_shows_last_seen_amount, test_pile_removed_in_fog_stays_until_lit, test_bot_state_has_no_live_piles, test_pile_freezes_at_the_amount_seen_last, test_build_needs_every_footprint_cell_lit, test_hidden_blocker_reads_as_fog, test_build_rechecks_fog_at_execute, test_bot_walks_to_a_fogged_site, test_unloaded_passenger_lights_nothing_mid_tick, test_bot_state_has_only_its_own_sequence, test_pile_search_skips_a_closed_side, test_bot_build_spot_skips_rock, test_fog_check_edges, test_shot_events_carry_impact, test_last_seen_after_reveal_and_late_team, test_still_enemy_seen_by_arriving_viewer]
+	return [test_static_data, test_initial_counters_and_team_sharing, test_grey_after_persist_ticks, test_returning_viewer_cancels_grey, test_disc_edge_update, test_foundation_lights_nothing, test_ghost_recorded_with_hp, test_ghost_survives_death_and_drops_when_lit, test_unit_visibility_outcomes, test_one_lit_footprint_cell_is_visible, test_hidden_target_refused_at_send, test_bot_seat_gets_same_refusal, test_order_grace_at_execute, test_ghost_of_dead_building_becomes_move, test_attack_under_way_keeps_target, test_auto_target_needs_vision, test_auto_target_skips_ghost, test_bot_state_filtered, test_view_state_filtered, test_hidden_shooter_not_in_view, test_first_wave_goes_to_unchecked_start, test_scout_heads_for_unchecked_start, test_released_scout_returns_home, test_first_wave_attacks_what_scout_lit, test_no_scout_from_builders_and_collectors, test_only_a_vehicle_scouts, test_wave_goes_to_last_seen_unit, test_wave_goes_to_longest_unlit_pile, test_same_commands_same_fog, test_grey_deadline_is_hashed, test_passenger_adds_no_disc, test_enemy_passenger_not_in_bot_state, test_last_seen_is_hashed, test_defence_attack_on_ghost_judged_by_range, test_hidden_attacker_does_not_pull_guards, test_order_grace_edge, test_order_grace_online_slack, test_masked_ghost_attack_becomes_move, test_masked_ghost_attack_walks_to_the_cell, test_defence_attack_on_masked_ghost_judged_by_range, test_joining_bot_searches_with_the_wave, test_joiner_ignores_a_seen_unit_when_no_building_is_known, test_wave_ignores_a_seen_aircraft, test_team_view_map_equals_reference, test_hidden_footprint_not_in_nav, test_bot_commands_ignore_the_hidden_enemy_start, test_blind_bot_ignores_scrambled_hidden_enemy, test_fogged_pile_shows_last_seen_amount, test_pile_removed_in_fog_stays_until_lit, test_bot_state_has_no_live_piles, test_pile_freezes_at_the_amount_seen_last, test_build_needs_every_footprint_cell_lit, test_hidden_blocker_reads_as_fog, test_build_rechecks_fog_at_execute, test_bot_walks_to_a_fogged_site, test_unloaded_passenger_lights_nothing_mid_tick, test_bot_state_has_only_its_own_sequence, test_pile_search_skips_a_closed_side, test_bot_build_spot_skips_rock, test_fog_check_edges, test_shot_events_carry_impact, test_last_seen_after_reveal_and_late_team, test_still_enemy_seen_by_arriving_viewer, test_fog_trace_of_moving_dying_and_new_viewers]
 
 func world() -> RefCounted:
 	var sim = Simulation.new([], SIZE)
@@ -1511,4 +1511,31 @@ func test_still_enemy_seen_by_arriving_viewer(runner) -> bool:
 		if visibility(sim, 1, still) == "visible": break
 	runner.check(last_seen_of(sim, still) == sim.tick() - 1, "FOG30 an enemy that never moved is seen the tick a viewer's disc reaches its cell, got %d at tick %d" % [last_seen_of(sim, still), sim.tick()])
 	runner.check(sim.fog_mismatches() == 0, "FOG30 the rebuild agrees, got %d mismatches" % sim.fog_mismatches())
+	return true
+
+const TRACE_FOG := 314632987
+const TRACE_DIGEST := "08e2fad0483bd90f"
+
+func test_fog_trace_of_moving_dying_and_new_viewers(runner) -> bool:
+	var sim = world()
+	var walker: int = sim.spawn(1, Vector2(6.5, 6.5), "usa_light_vehicle")
+	var mover: int = sim.spawn(2, Vector2(40.5, 8.5), "usa_rifle_infantry")
+	var rifles: Array = [sim.spawn(2, Vector2(24.5, 24.5), "usa_rifle_infantry"), sim.spawn(3, Vector2(25.5, 25.5), "usa_rifle_infantry"), sim.spawn(3, Vector2(26.5, 24.5), "usa_tank")]
+	sim.spawn(1, Vector2(23.5, 26.5), SCOUT)
+	Fixture.send(sim, {"type": "move", "entity_ids": [walker], "target": [38.5, 40.5], "player": 1})
+	Fixture.send(sim, {"type": "move", "entity_ids": [mover], "target": [8.5, 36.5], "player": 2})
+	var trace: int = 0
+	var start: int = sim.snapshot().entities.size()
+	for tick in 330:
+		if tick == 40: sim.remove_object(mover)
+		if tick == 60: Fixture.add_completed(sim, 3, "usa_barracks", Vector2i(36, 30))
+		if tick == 90: sim.spawn(1, Vector2(30.5, 6.5), "usa_light_vehicle")
+		if tick == 120: sim.remove_object(walker)
+		if tick == 150: Fixture.send(sim, {"type": "move", "entity_ids": [sim.spawn(2, Vector2(5.5, 44.5), SCOUT)], "target": [44.5, 44.5], "player": 2})
+		sim.step()
+		trace = hash([trace, grid(sim, TA), grid(sim, TB), grid(sim, TC), sim.fog_cell_updates(), sim.tick_hash()]) & 0xFFFFFFFF
+	var digest: String = StateHash.digest(sim.snapshot())
+	runner.check(sim.fog_mismatches() == 0, "FOG46 the rebuild agrees on every tick's end state, got %d" % sim.fog_mismatches())
+	runner.check(sim.snapshot().entities.size() < start, "FOG46 fixture: a unit died to fire, beyond the two removed and with two spawned")
+	runner.check(trace == TRACE_FOG and digest == TRACE_DIGEST, "FOG46 the per-tick fog trace and final digest match the pins (they fold in tick_hash and the digest, so a re-pin is expected after an intended change to movement, combat or production): got %d and %s" % [trace, digest])
 	return true

@@ -279,7 +279,8 @@ func _relook(fog: TeamFog, before: Array, after: Array) -> void:
 	var deadlines: Dictionary = fog.deadlines
 	var flipped: PackedInt32Array = fog.flipped
 	var grey: int = _tick + _persist
-	var due: Array = fog.due.get_or_add(grey, [])
+	if not fog.due.has(grey): fog.due[grey] = []
+	var due: Array = fog.due[grey]
 	var bx: int = before[1] if not before.is_empty() else 0
 	var by: int = before[2] if not before.is_empty() else 0
 	var br: int = before[3] if not before.is_empty() else -1
@@ -290,7 +291,11 @@ func _relook(fog: TeamFog, before: Array, after: Array) -> void:
 	var adisc: PackedInt32Array = _disc(ar) if ar >= 0 else PackedInt32Array()
 	var last: int = _width - 1
 	var written: int = 0
-	for y in range(maxi(mini(_first_row(before), _first_row(after)), 0), mini(maxi(_last_row(before), _last_row(after)), _height - 1) + 1):
+	var first_row: int = by - br if br >= 0 else _height
+	if ar >= 0 and ay - ar < first_row: first_row = ay - ar
+	var last_row: int = by + br if br >= 0 else -1
+	if ar >= 0 and ay + ar > last_row: last_row = ay + ar
+	for y in range(maxi(first_row, 0), mini(last_row, _height - 1) + 1):
 		var wlo: int = _width
 		var whi: int = last
 		if absi(y - by) <= br:
@@ -333,12 +338,6 @@ func _relook(fog: TeamFog, before: Array, after: Array) -> void:
 				flipped.append(base + x)
 			grid[base + x] = 3 if value < 3 else value + 1
 	_writes += written
-
-func _first_row(found: Array) -> int:
-	return found[2] - found[3] if not found.is_empty() else _height
-
-func _last_row(found: Array) -> int:
-	return found[2] + found[3] if not found.is_empty() else -1
 
 func _expire(fog: TeamFog) -> void:
 	if not fog.due.has(_tick): return
