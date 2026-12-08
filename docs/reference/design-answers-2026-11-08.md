@@ -2057,6 +2057,10 @@ Round `coral-lightness`, owed from P32's gate: a refused building spot's fill, o
 
 Round `p40-pair-look`, every pick as built: the 35 % fill draws under the see-through building, so on a refused spot the outline and crosses carry the refusal (B; this replaces "under P32's coloured marks" for the fill); the free spot keeps the turquoise fill and outline, the refused spot the lighter coral fill, outline and crosses, one outline round the footprint as P32 matched, today's shared block as the model; the body finish, the coral body, staging and the unit behind the ghost confirmed (user, 2026-12-08).
 
+## P15 advisory round (user, 2026-12-08)
+
+Advisory round `p15-advisory`, defaults already built in P15, all kept: one stand-in heavy building shape for all three factions, the heavy tank's strip glyph tells apart from the Rotary Gun's, and the Sapper keeps its glyph, the boxy robot without a rifle (user, 2026-12-08).
+
 ## P37 shadow looks (user, 2026-12-08)
 
 Round `p37-shadow-looks`, answered before P37 builds: the hull shadow stays the grid-aligned rhombus as picked, centred, 30 % on every ground, darkening where shadows overlap (A on turn, offset, grey-dark, overlap); vehicle hull shadows show at every quality, not only High (B; riflemen keep today's rule), so P37 needs a benchmark row for that pass on Low (user, 2026-12-08). Shadows draw before the horde and crate rings, and P37's pair look adds a capture with marks, health bars and a tight horde (build details).

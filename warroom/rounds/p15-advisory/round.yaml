@@ -1,5 +1,6 @@
 # yaml-language-server: $schema=../round.schema.json
 title: 'P15 defaults: the heavy building and the strip glyphs'
+closed: '2026-12-08'
 advisory: true
 intro: >-
   Advisory: P15 built these looks and they have been in the game since it merged (2026-12-01). Yes keeps
