@@ -20,7 +20,7 @@ const Economy = preload("res://scripts/simulation/economy_definitions.gd")
 const REFUSED := Color("ff9585")
 
 func cases() -> Array[Callable]:
-	return [test_unit_selection_is_white_diamond, test_inspected_and_selected_footprints, test_small_infantry_keeps_a_closed_diamond, test_building_brackets_draw_under_the_bodies, test_hover_brackets_on_any_object, test_hover_is_the_selection_at_45_percent, test_building_hover_draws_under_the_bodies, test_hover_leaves_a_boarded_unit, test_drag_preview_brackets, test_attack_reticle, test_placement_cells, test_placement_colours, test_placement_body_at_55_percent, test_placement_body_draws_under_the_marks, test_placement_body_follows_the_spot, test_placement_body_ends_with_placement, test_placement_body_swaps_kind_in_place, test_placement_body_follows_zoom_and_neon, test_other_marks_stay_white, test_supply_band, test_defence_ring, test_rally_pole_and_flag, test_dashed_target_line, test_resume_footprint_dashed, test_dashes_keep_screen_length, test_line_widths_keep_screen_size, test_order_ring_closes_on_its_own, test_map_edge_faces, test_canvas_colour_follows_the_match, test_selection_box_is_white]
+	return [test_unit_selection_is_white_diamond, test_inspected_and_selected_footprints, test_small_infantry_keeps_a_closed_diamond, test_building_brackets_draw_under_the_bodies, test_hover_brackets_on_any_object, test_hover_is_the_selection_at_45_percent, test_building_hover_draws_under_the_bodies, test_hover_leaves_a_boarded_unit, test_drag_preview_brackets, test_attack_reticle, test_placement_cells, test_placement_colours, test_placement_body_at_55_percent, test_placement_body_draws_under_the_marks, test_placement_body_follows_the_spot, test_placement_body_ends_with_placement, test_placement_body_swaps_kind_in_place, test_placement_body_follows_zoom_and_neon, test_other_marks_stay_white, test_destination_mark_for_selected_ordered_units, test_destination_mark_dedups_by_cell, test_destination_mark_lifetime, test_destination_mark_not_for_attack_on_unit, test_destination_mark_not_for_chasing_units, test_destination_mark_not_for_collectors_or_attack_move, test_supply_band, test_defence_ring, test_rally_pole_and_flag, test_dashed_target_line, test_resume_footprint_dashed, test_dashes_keep_screen_length, test_line_widths_keep_screen_size, test_order_ring_closes_on_its_own, test_map_edge_faces, test_canvas_colour_follows_the_match, test_selection_box_is_white]
 
 func _world() -> Array:
 	var sim = Simulation.new([], Vector2i(32, 32))
@@ -471,6 +471,203 @@ func test_other_marks_stay_white(runner) -> bool:
 	runner.check(_line_colours(marks) == [Color.WHITE, REFUSED], "PC4 while placing, the selection, reticle and rally stay white beside the coral spot, got %s" % [_line_colours(marks)])
 	var ground: MapMarks = view.collect_ground_marks(now + 100000)
 	runner.check(ground.stroke(MapMarks.ORDER_RING_LINE).size() > 0 and _line_colours(ground) == [Color.WHITE], "PC4 the move ring stays white, got %s" % [_line_colours(ground)])
+	view.free()
+	return true
+
+# A view without the field reads as a mark nobody asked for, so "none" checks fail too until it exists.
+func _destination_marks(view) -> PackedVector2Array:
+	return view.get("drawn_destination_marks") if "drawn_destination_marks" in view else PackedVector2Array([Vector2.INF])
+
+# The quiet mark is the move hint's converged chevrons, at 200 ms inside the hold.
+func _converged_hint(point: Vector2) -> PackedVector2Array:
+	var view = View.new()
+	view.add_hint(point, 0)
+	var lines: PackedVector2Array = view.collect_ground_marks(200000).stroke(MapMarks.ORDER_RING_LINE)
+	view.free()
+	return lines
+
+static func _same(a: PackedVector2Array, b: PackedVector2Array) -> bool:
+	if a.size() != b.size(): return false
+	for i in a.size():
+		if not a[i].is_equal_approx(b[i]): return false
+	return true
+
+# One mark per point, in any order, and nothing else.
+func _marks_at(drawn: PackedVector2Array, points: Array) -> bool:
+	var marks: Array = points.map(func(point: Vector2) -> PackedVector2Array: return _converged_hint(point))
+	var size: int = marks[0].size() if not marks.is_empty() else 0
+	if size == 0 or drawn.size() != size * marks.size(): return drawn.is_empty() and marks.is_empty()
+	for mark: PackedVector2Array in marks:
+		var found: bool = false
+		for start in range(0, drawn.size(), size): found = found or _same(drawn.slice(start, start + size), mark)
+		if not found: return false
+	return true
+
+func _ordered(state: Dictionary, ids: Array) -> bool:
+	for entity: Dictionary in state.entities:
+		if ids.has(entity.id) and entity.get("order") == null: return false
+	return true
+
+func _entity(state: Dictionary, id: int) -> Dictionary:
+	for entity: Dictionary in state.entities:
+		if entity.id == id: return entity
+	return {}
+
+func _open_world(size: int = 48, controller: String = "human") -> RefCounted:
+	var sim = Simulation.new([], Vector2i(size, size))
+	sim.add_player(1, 10000, controller)
+	sim.add_player(2, 10000)
+	return Fixture.reveal(sim)
+
+func _spawn_row(sim, kind: String, from: Vector2, count: int) -> Array[int]:
+	var ids: Array[int] = []
+	for i in count: ids.append(sim.spawn(1, from + Vector2(i % 10, floorf(i / 10.0)), kind))
+	return ids
+
+func _move(sim, ids: Array[int], to: Vector2) -> void:
+	Fixture.send(sim, {"type": "move", "entity_ids": ids, "target": [to.x, to.y]})
+
+static func _both(a: Array[int], b: Array[int]) -> Array[int]:
+	var ids: Array[int] = a.duplicate()
+	ids.append_array(b)
+	return ids
+
+func _shown(runner, view, sim, selected: Array[int]) -> PackedVector2Array:
+	view.set_state(sim.snapshot(), selected)
+	await runner.process_frame
+	return _destination_marks(view)
+
+func test_destination_mark_for_selected_ordered_units(runner) -> bool:
+	var sim = _open_world()
+	var tanks: Array[int] = _spawn_row(sim, "usa_tank", Vector2(4.5, 4.5), 3)
+	_move(sim, tanks, Vector2(30.5, 30.5))
+	Fixture.steps(sim, 2)
+	runner.check(_ordered(sim.snapshot(), tanks), "OD1 fixture: the three tanks carry the move order")
+	var view = View.new()
+	runner.root.add_child(view)
+	var drawn: PackedVector2Array = await _shown(runner, view, sim, tanks)
+	runner.check(_marks_at(drawn, [Vector2(30.5, 30.5)]), "OD1 three selected tanks moved to one cell show one quiet mark there, got %d points" % drawn.size())
+	var none: Array[int] = []
+	drawn = await _shown(runner, view, sim, none)
+	runner.check(drawn.is_empty(), "OD1 the same tanks unselected show no mark")
+	view.free()
+	return true
+
+func test_destination_mark_dedups_by_cell(runner) -> bool:
+	var sim = _open_world()
+	var first: Array[int] = _spawn_row(sim, "usa_tank", Vector2(4.5, 4.5), 2)
+	var second: Array[int] = _spawn_row(sim, "usa_tank", Vector2(4.5, 8.5), 2)
+	_move(sim, first, Vector2(30.5, 30.5))
+	_move(sim, second, Vector2(30.5, 10.5))
+	Fixture.steps(sim, 2)
+	runner.check(_ordered(sim.snapshot(), _both(first, second)), "OD2 fixture: both groups carry their move orders")
+	var view = View.new()
+	runner.root.add_child(view)
+	var drawn: PackedVector2Array = await _shown(runner, view, sim, _both(first, second))
+	runner.check(_marks_at(drawn, [Vector2(30.5, 30.5), Vector2(30.5, 10.5)]), "OD2 two groups sent to two cells show two marks, got %d points" % drawn.size())
+	var crowd_sim = _open_world()
+	var crowd: Array[int] = _spawn_row(crowd_sim, "usa_rifle_infantry", Vector2(2.5, 2.5), 100)
+	_move(crowd_sim, crowd, Vector2(40.5, 40.5))
+	Fixture.steps(crowd_sim, 2)
+	runner.check(_ordered(crowd_sim.snapshot(), crowd), "OD2 fixture: all 100 soldiers carry the move order")
+	drawn = await _shown(runner, view, crowd_sim, crowd)
+	runner.check(_marks_at(drawn, [Vector2(40.5, 40.5)]), "OD2 100 units sent to one cell show one mark, got %d points" % drawn.size())
+	view.free()
+	return true
+
+func test_destination_mark_lifetime(runner) -> bool:
+	var sim = _open_world()
+	var tanks: Array[int] = _spawn_row(sim, "usa_tank", Vector2(4.5, 4.5), 3)
+	_move(sim, tanks, Vector2(30.5, 30.5))
+	Fixture.steps(sim, 2)
+	var view = View.new()
+	runner.root.add_child(view)
+	var drawn: PackedVector2Array = await _shown(runner, view, sim, tanks)
+	runner.check(_marks_at(drawn, [Vector2(30.5, 30.5)]), "OD3 the ground layer draws the mark after a frame, got %d points" % drawn.size())
+	var none: Array[int] = []
+	drawn = await _shown(runner, view, sim, none)
+	runner.check(drawn.is_empty(), "OD3 deselecting removes the mark")
+	drawn = await _shown(runner, view, sim, tanks)
+	runner.check(_marks_at(drawn, [Vector2(30.5, 30.5)]), "OD3 selecting again brings it back")
+	_move(sim, tanks, Vector2(12.5, 20.5))
+	Fixture.steps(sim, 2)
+	drawn = await _shown(runner, view, sim, tanks)
+	runner.check(_marks_at(drawn, [Vector2(12.5, 20.5)]), "OD3 a new order moves the mark to the new point, got %d points" % drawn.size())
+	var near: Array[int] = [tanks[0]]
+	_move(sim, near, Vector2(6.5, 4.5))
+	sim.step()
+	drawn = await _shown(runner, view, sim, near)
+	runner.check(_marks_at(drawn, [Vector2(6.5, 4.5)]), "OD3 one tank selected on a short move shows its mark, got %d points" % drawn.size())
+	for i in 600:
+		if _entity(sim.snapshot(), near[0]).get("order") == null: break
+		sim.step()
+	runner.check(_entity(sim.snapshot(), near[0]).get("order") == null, "OD3 fixture: the tank arrived and its order cleared")
+	drawn = await _shown(runner, view, sim, near)
+	runner.check(drawn.is_empty(), "OD3 the mark goes when the ORDERED flag clears on arrival, the selection unchanged")
+	view.free()
+	return true
+
+func test_destination_mark_not_for_attack_on_unit(runner) -> bool:
+	var sim = _open_world()
+	var attacker: int = sim.spawn(1, Vector2(4.5, 4.5), "usa_tank")
+	var control: Array[int] = [sim.spawn(1, Vector2(4.5, 12.5), "usa_tank")]
+	var foe: int = sim.spawn(2, Vector2(26.5, 4.5), "usa_tank")
+	Fixture.send(sim, {"type": "attack", "entity_ids": [attacker], "target_id": foe})
+	_move(sim, control, Vector2(10.5, 30.5))
+	Fixture.steps(sim, 3)
+	var state: Dictionary = sim.snapshot()
+	var unit: Dictionary = _entity(state, attacker)
+	var gap: float = Vector2(unit.position[0], unit.position[1]).distance_to(Vector2(26.5, 4.5)) - 2.0 * Registry.kind("usa_tank").get("radius", 0.0)
+	runner.check(gap > 5.9 and unit.get("order") != null and unit.combat.target_id == foe, "OD4 fixture: the attacker walks at a target beyond weapon reach with an order, gap %f" % gap)
+	var view = View.new()
+	runner.root.add_child(view)
+	var picked: Array[int] = [attacker, control[0]]
+	var drawn: PackedVector2Array = await _shown(runner, view, sim, picked)
+	runner.check(_marks_at(drawn, [Vector2(10.5, 30.5)]), "OD4 an attacker walking to its firing cell shows no mark; the moved control tank shows its own, got %d points" % drawn.size())
+	view.free()
+	return true
+
+func test_destination_mark_not_for_chasing_units(runner) -> bool:
+	var sim = _open_world(32, "ai")
+	var guards: Array[int] = [sim.spawn(1, Vector2(2.5, 2.5), "usa_rifle_infantry"), sim.spawn(1, Vector2(2.5, 3.5), "usa_rifle_infantry")]
+	var control: Array[int] = [sim.spawn(1, Vector2(20.5, 24.5), "usa_tank")]
+	sim.spawn(2, Vector2(7.5, 2.5), "usa_builder")
+	_move(sim, control, Vector2(26.5, 26.5))
+	Fixture.steps(sim, 2)
+	var state: Dictionary = sim.snapshot()
+	var chasing: bool = true
+	for id in guards: chasing = chasing and _entity(state, id).combat.mode == "guard" and _entity(state, id).combat.target_id != null and _entity(state, id).get("order") != null
+	runner.check(chasing, "OD5 fixture: both guards chase the builder out of their reach with an order")
+	var view = View.new()
+	runner.root.add_child(view)
+	var drawn: PackedVector2Array = await _shown(runner, view, sim, _both(guards, control))
+	runner.check(_marks_at(drawn, [Vector2(26.5, 26.5)]), "OD5 guards chasing to their firing cells show no mark beside the control tank's, got %d points" % drawn.size())
+	view.free()
+	return true
+
+func test_destination_mark_not_for_collectors_or_attack_move(runner) -> bool:
+	var sim = _open_world()
+	var collector: int = sim.spawn(1, Vector2(4.5, 4.5), "usa_collector")
+	var pile: int = sim.add_supply_source(Vector2i(30, 30), 8)
+	var group: Array[int] = _spawn_row(sim, "usa_tank", Vector2(4.5, 12.5), 3)
+	var control: Array[int] = [sim.spawn(1, Vector2(4.5, 20.5), "usa_tank")]
+	Fixture.send(sim, {"type": "gather", "entity_ids": [collector], "source_id": pile})
+	Fixture.send(sim, {"type": "attack_move", "entity_ids": group, "target": [24.5, 12.5]})
+	_move(sim, control, Vector2(12.5, 40.5))
+	Fixture.steps(sim, 3)
+	var state: Dictionary = sim.snapshot()
+	var walking: bool = _entity(state, collector).get("order") != null and _entity(state, collector).collection.enabled
+	runner.check(walking, "OD6 fixture: the collector is on its way to the pile with an order")
+	var marching: bool = _ordered(state, group)
+	for id in group: marching = marching and _entity(state, id).combat.mode == "attack_move"
+	runner.check(marching, "OD6 fixture: the attack-move group marches with orders")
+	var view = View.new()
+	runner.root.add_child(view)
+	var picked: Array[int] = [collector]
+	picked.append_array(group)
+	picked.append_array(control)
+	var drawn: PackedVector2Array = await _shown(runner, view, sim, picked)
+	runner.check(_marks_at(drawn, [Vector2(12.5, 40.5)]), "OD6 a collector on its way and an attack-move group show no mark beside the control tank's, got %d points" % drawn.size())
 	view.free()
 	return true
 
