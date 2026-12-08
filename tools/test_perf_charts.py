@@ -810,6 +810,7 @@ class AutoRecordTest(unittest.TestCase):
 
 STUB_GODOT = """#!/bin/sh
 case "$*" in
+--version) echo 1.0.stable ;;
 *--import*)
 	case "$*" in
 	*"$STUB_REPO/game"*) ;;
@@ -867,8 +868,17 @@ class RunBenchmarkTest(unittest.TestCase):
         (self.repo / "tools").mkdir(parents=True)
         (self.repo / "game").mkdir()
         (self.repo / "game" / ".keep").write_text("")
-        for name in ("run_benchmark.sh", "run_bench_pairs.sh", "perf_pairs.py", "perf_record.py", "perf_chart.py"):
+        for name in (
+            "check_godot.sh",
+            "run_benchmark.sh",
+            "run_bench_pairs.sh",
+            "perf_pairs.py",
+            "perf_record.py",
+            "perf_chart.py",
+        ):
             shutil.copy(tools / name, self.repo / "tools" / name)
+        (self.repo / ".github/workflows").mkdir(parents=True)
+        (self.repo / ".github/workflows/ci.yml").write_text("  GODOT_VERSION: 1.0\n")
         ref = self.repo / "docs" / "reference"
         ref.mkdir(parents=True)
         # Fixtures, not the real files: an edit to README or the ledger must never fail CI.
