@@ -1,0 +1,72 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'Attack: which cursor over an enemy your selection can attack?'
+look: The cursor on the enemy tank, right of centre. Does it read on the dark hull, and how big does it feel?
+why: >-
+  Shown when a right-click would attack the unit or building under the pointer. Today the pointer stays the
+  system arrow there. A and B are Kenney's `target_round_b` (agent's pick), a thin ring with four ticks; at
+  1x it is 24 px across (A) and 28 px with its edge (B). C is the reticle the map already draws on what your
+  selection is attacking (a ring with four inward ticks), at 1.5 times its size, so the cursor and the mark
+  that follows the click share one shape; it is about 22 px across, smaller than A and B. C's attack and
+  move cursors share the same ring and differ only by the ticks against the centre dot (compare them in the
+  last step). On the dark hull C's dark edge disappears and the white lines carry it alone.
+rec: ''
+folds:
+- label: How the captures were made
+  text: >-
+    Offscreen captures in the Linux container (Godot 4.8 rc2, opengl3) with
+    `game/scripts/lab/cursor_capture.gd` on main at a4c90e20: the real match screen at 1280 x 800 (2x:
+    2560 x 1600), zoom 1, the playtest helper off, cropped to 480 x 300 (960 x 600 at 2x) around the same
+    centre in every picture. The 1920 x 1080 extras in the last step are the match at a 1920 x 1080 window
+    (the view scaled 1.5 times from 1280 x 720), cropped to 720 x 450. The cursor is drawn by the script on
+    top of the frame; no system cursor is in any picture. At 1x and 1920 x 1080 the Kenney sets use their
+    32 px files, at 2x their 64 px "Double" files, each cursor pixel on one screen pixel. The pointer also
+    hovers the spot, so the game's own hover marks show as in play (the corner brackets on the enemy here).
+    Kenney's files are read from the asset folder at capture time; none is in the repository.
+- label: "C's starting values (nobody picked)"
+  text: >-
+    All C cursors: white #FFFFFF lines 2.5 px wide over a #0E1216 edge 4.5 px wide (the map marks'
+    under-stroke colour, here opaque); filled shapes have a 1.5 px edge outside. Attack: the map reticle
+    (radius 6 px, ticks 3 px inward) scaled 1.5 times, so a ring of radius 9 px with ticks from 9 px to 4.5
+    px. Sizes are 1x pixels; 2x doubles them.
+- label: Other Kenney cursors for attack
+  text: >-
+    From the same pack: `target_a` (four short dashes, no ring) and `target_round_a` (a bolder ring with
+    thick ticks). Name one in a note to see it instead.
+options:
+  A:
+    name: Kenney, white fill
+    img: docs/images/p39-cursors/attack-a-sand-2x.webp
+    notes: Kenney `target_round_b` (agent's pick), white fill, no edge; hotspot in the centre.
+    sees: Enemy tank under the pointer, sand, 2x.
+    extra:
+    - label: Grey ground, 2x
+      img: docs/images/p39-cursors/attack-a-grey-2x.webp
+    - label: Sand, 1x
+      img: docs/images/p39-cursors/attack-a-sand.webp
+    - label: Grey ground, 1x
+      img: docs/images/p39-cursors/attack-a-grey.webp
+  B:
+    name: Kenney, outlined
+    img: docs/images/p39-cursors/attack-b-sand-2x.webp
+    notes: Kenney `target_round_b` (agent's pick), white with a black edge; hotspot in the centre.
+    sees: Enemy tank under the pointer, sand, 2x.
+    extra:
+    - label: Grey ground, 2x
+      img: docs/images/p39-cursors/attack-b-grey-2x.webp
+    - label: Sand, 1x
+      img: docs/images/p39-cursors/attack-b-sand.webp
+    - label: Grey ground, 1x
+      img: docs/images/p39-cursors/attack-b-grey.webp
+  C:
+    name: Wargrid-drawn reticle
+    img: docs/images/p39-cursors/attack-c-sand-2x.webp
+    notes: The map's attack reticle as a cursor, white over a dark edge; hotspot in the centre.
+    sees: Enemy tank under the pointer, sand, 2x.
+    extra:
+    - label: Grey ground, 2x
+      img: docs/images/p39-cursors/attack-c-grey-2x.webp
+    - label: Sand, 1x
+      img: docs/images/p39-cursors/attack-c-sand.webp
+    - label: Grey ground, 1x
+      img: docs/images/p39-cursors/attack-c-grey.webp

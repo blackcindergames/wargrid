@@ -1,0 +1,66 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'Cannot move: which cursor where your selection cannot go?'
+look: The cursor on the rock step below your tank. Does it say "no" at a glance on the light rock top?
+why: >-
+  Shown where a right-click cannot send your selection, such as a rock step or a cell they cannot reach
+  (Zero Hour shows a hint like this for an invalid order). Today the pointer stays the system arrow and nothing warns you
+  before the click. A and B are Kenney's `disabled` (agent's pick), a ring with a slash (24 px across at 1x, 28 px with B's
+  edge). C is the move ring struck through, so "move" and "cannot move" read as one family; it is about 22
+  px across and its slash runs from top left to bottom right, the opposite way to Kenney's. The agent proposes
+  the same cursor wherever a right-click cannot give its order, so it also shows over an enemy your
+  selection cannot attack (the "Cannot attack" extra: your Bulldozer selected, the pointer on the enemy
+  tank).
+rec: ''
+folds:
+- label: "C's starting values (nobody picked)"
+  text: >-
+    White #FFFFFF lines 2.5 px over a #0E1216 edge 4.5 px. Cannot move: a ring of radius 9 px with one
+    slash across it at 45 degrees. Sizes are 1x pixels; 2x doubles them.
+- label: Other Kenney cursors for cannot move
+  text: >-
+    From the same pack: `cursor_disabled` (an arrow with a small no-sign badge) and `cross_large` (an X).
+    Name one in a note to see it instead.
+options:
+  A:
+    name: Kenney, white fill
+    img: docs/images/p39-cursors/cannot-move-a-sand-2x.webp
+    notes: Kenney `disabled` (agent's pick), white fill, no edge; hotspot in the centre.
+    sees: Rock step under the pointer, your tank selected, sand, 2x.
+    extra:
+    - label: Grey ground, 2x
+      img: docs/images/p39-cursors/cannot-move-a-grey-2x.webp
+    - label: Sand, 1x
+      img: docs/images/p39-cursors/cannot-move-a-sand.webp
+    - label: Grey ground, 1x
+      img: docs/images/p39-cursors/cannot-move-a-grey.webp
+    - label: Cannot attack (Bulldozer selected, pointer on the enemy tank), sand, 2x
+      img: docs/images/p39-cursors/cannot-attack-a-sand-2x.webp
+  B:
+    name: Kenney, outlined
+    img: docs/images/p39-cursors/cannot-move-b-sand-2x.webp
+    notes: Kenney `disabled` (agent's pick), white with a black edge; hotspot in the centre.
+    sees: Rock step under the pointer, your tank selected, sand, 2x.
+    extra:
+    - label: Grey ground, 2x
+      img: docs/images/p39-cursors/cannot-move-b-grey-2x.webp
+    - label: Sand, 1x
+      img: docs/images/p39-cursors/cannot-move-b-sand.webp
+    - label: Grey ground, 1x
+      img: docs/images/p39-cursors/cannot-move-b-grey.webp
+    - label: Cannot attack (Bulldozer selected, pointer on the enemy tank), sand, 2x
+      img: docs/images/p39-cursors/cannot-attack-b-sand-2x.webp
+  C:
+    name: Wargrid-drawn struck ring
+    img: docs/images/p39-cursors/cannot-move-c-sand-2x.webp
+    notes: The move ring struck through, white over a dark edge; hotspot in the centre.
+    sees: Rock step under the pointer, your tank selected, sand, 2x.
+    extra:
+    - label: Grey ground, 2x
+      img: docs/images/p39-cursors/cannot-move-c-grey-2x.webp
+    - label: Sand, 1x
+      img: docs/images/p39-cursors/cannot-move-c-sand.webp
+    - label: Grey ground, 1x
+      img: docs/images/p39-cursors/cannot-move-c-grey.webp
+    - label: Cannot attack (Bulldozer selected, pointer on the enemy tank), sand, 2x
+      img: docs/images/p39-cursors/cannot-attack-c-sand-2x.webp

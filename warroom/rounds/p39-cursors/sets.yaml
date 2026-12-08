@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'All five together: which set tells its cursors apart best?'
+look: The row above the tanks (attack, move, cannot move, pointer, pan). Can you tell them apart at a glance?
+why: >-
+  The earlier steps judge one cursor at a time; in play they swap under your hand, so they must not look
+  alike. A and B use five different outlines. In C, attack, move and cannot move are the same ring and differ
+  only inside (four ticks, a dot, a slash). Your pick here can differ from the steps; say in a note if one
+  set should win everywhere. Extras: the same row at a 1920 x 1080 window, where the map is 1.5 times
+  bigger and the cursor stays its pixel size, and the row over a supply pile. Today's 200-box pile draws
+  amber pallets on a dark pad with its "Boxes" label, not white boxes, so all three sets read on it; the
+  white cargo on collectors is not captured.
+rec: ''
+options:
+  A:
+    name: Kenney, white fill
+    img: docs/images/p39-cursors/set-a-sand-2x.webp
+    notes: The five A cursors in a row, each centred on its spot.
+    sees: Sand, 2x.
+    extra:
+    - label: Grey ground, 2x
+      img: docs/images/p39-cursors/set-a-grey-2x.webp
+    - label: Sand, 1x
+      img: docs/images/p39-cursors/set-a-sand.webp
+    - label: Grey ground, 1x
+      img: docs/images/p39-cursors/set-a-grey.webp
+    - label: 1920 x 1080 window, sand
+      img: docs/images/p39-cursors/set-a-sand-1080.webp
+    - label: Over a supply pile, sand, 2x
+      img: docs/images/p39-cursors/pile-a-sand-2x.webp
+  B:
+    name: Kenney, outlined
+    img: docs/images/p39-cursors/set-b-sand-2x.webp
+    notes: The five B cursors in a row, each centred on its spot.
+    sees: Sand, 2x.
+    extra:
+    - label: Grey ground, 2x
+      img: docs/images/p39-cursors/set-b-grey-2x.webp
+    - label: Sand, 1x
+      img: docs/images/p39-cursors/set-b-sand.webp
+    - label: Grey ground, 1x
+      img: docs/images/p39-cursors/set-b-grey.webp
+    - label: 1920 x 1080 window, sand
+      img: docs/images/p39-cursors/set-b-sand-1080.webp
+    - label: Over a supply pile, sand, 2x
+      img: docs/images/p39-cursors/pile-b-sand-2x.webp
+  C:
+    name: Wargrid-drawn
+    img: docs/images/p39-cursors/set-c-sand-2x.webp
+    notes: The five C cursors in a row, each centred on its spot.
+    sees: Sand, 2x.
+    extra:
+    - label: Grey ground, 2x
+      img: docs/images/p39-cursors/set-c-grey-2x.webp
+    - label: Sand, 1x
+      img: docs/images/p39-cursors/set-c-sand.webp
+    - label: Grey ground, 1x
+      img: docs/images/p39-cursors/set-c-grey.webp
+    - label: 1920 x 1080 window, sand
+      img: docs/images/p39-cursors/set-c-sand-1080.webp
+    - label: Over a supply pile, sand, 2x
+      img: docs/images/p39-cursors/pile-c-sand-2x.webp

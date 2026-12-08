@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'Pointer: which arrow everywhere, including over units?'
+look: The pointer on your other tank, top left, over the game's hover brackets. Its size against the tank.
+why: >-
+  Shown when a left-click would select the unit or building under the pointer, and as the plain pointer
+  elsewhere. Today it is the system arrow. A and B are Kenney's `pointer_c` (agent's pick), an arrowhead without a tail
+  (18 x 24 px at 1x, 22 x 28 px with B's edge). C is a Wargrid-drawn arrowhead of the same kind, white over a
+  dark edge, about 17 x 23 px. All three point with their top-left tip; the click lands there.
+rec: ''
+folds:
+- label: "C's starting values (nobody picked)"
+  text: >-
+    White #FFFFFF fill with a #0E1216 edge 1.5 px outside. Select: an arrowhead 14 px wide and 20 px tall
+    (points 0,0 / 0,20 / 5.5,14.5 / 14,14 from the tip). Sizes are 1x pixels; 2x doubles them.
+- label: Other Kenney cursors for the pointer
+  text: >-
+    From the same pack: `cursor_none` (the classic arrow with a tail, like the system arrow) and
+    `pointer_a` (a smaller arrowhead). Name one in a note to see it instead.
+options:
+  A:
+    name: Kenney, white fill
+    img: docs/images/p39-cursors/select-a-sand-2x.webp
+    notes: Kenney `pointer_c` (agent's pick), white fill, no edge; hotspot at the tip.
+    sees: Your other tank under the pointer, sand, 2x.
+    extra:
+    - label: Grey ground, 2x
+      img: docs/images/p39-cursors/select-a-grey-2x.webp
+    - label: Sand, 1x
+      img: docs/images/p39-cursors/select-a-sand.webp
+    - label: Grey ground, 1x
+      img: docs/images/p39-cursors/select-a-grey.webp
+  B:
+    name: Kenney, outlined
+    img: docs/images/p39-cursors/select-b-sand-2x.webp
+    notes: Kenney `pointer_c` (agent's pick), white with a black edge; hotspot at the tip.
+    sees: Your other tank under the pointer, sand, 2x.
+    extra:
+    - label: Grey ground, 2x
+      img: docs/images/p39-cursors/select-b-grey-2x.webp
+    - label: Sand, 1x
+      img: docs/images/p39-cursors/select-b-sand.webp
+    - label: Grey ground, 1x
+      img: docs/images/p39-cursors/select-b-grey.webp
+  C:
+    name: Wargrid-drawn arrowhead
+    img: docs/images/p39-cursors/select-c-sand-2x.webp
+    notes: A geometric arrowhead, white over a dark edge; hotspot at the tip.
+    sees: Your other tank under the pointer, sand, 2x.
+    extra:
+    - label: Grey ground, 2x
+      img: docs/images/p39-cursors/select-c-grey-2x.webp
+    - label: Sand, 1x
+      img: docs/images/p39-cursors/select-c-sand.webp
+    - label: Grey ground, 1x
+      img: docs/images/p39-cursors/select-c-grey.webp

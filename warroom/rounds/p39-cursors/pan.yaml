@@ -1,0 +1,59 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'Eight-way pan: which set of arrows while the view scrolls?'
+look: The eight arrows around your tank; in play only one shows at a time, pointing where the view moves.
+why: >-
+  Shown while you right-drag to pan (P17's anchor pan, the first use the P39 row names) and while edge
+  scrolling, pointing in the scroll direction. Today right-drag shows the system four-way arrow and edge
+  scrolling shows no cursor change. A and B are Kenney's `navigation_n` to `navigation_nw` (agent's pick), rounded
+  arrowheads (20 x 14 px at 1x, 24 x 18 px with B's edge). C is a sharper notched arrowhead, white over a dark
+  edge, about 18 x 16 px. The ring the arrows sit on exists only in this picture.
+rec: ''
+folds:
+- label: "C's starting values (nobody picked)"
+  text: >-
+    White #FFFFFF fill with a #0E1216 edge 1.5 px outside. Pan: an arrowhead 15 px long (9 px ahead of the
+    point, 6 px behind), 13 px wide, with a 3 px notch in its back. Sizes are 1x pixels; 2x doubles them.
+    In the picture the arrows sit on an oval 340 x 210 px around the centre.
+- label: Other Kenney cursors for the pan
+  text: >-
+    From the same pack: `arrow_n` to `arrow_nw` (straight arrows with a shaft) and `resize_a_cross` (one
+    four-way arrow, close to today's system cursor, without a direction). Name one in a note to see it
+    instead.
+options:
+  A:
+    name: Kenney, white fill
+    img: docs/images/p39-cursors/pan-a-sand-2x.webp
+    notes: Kenney `navigation_*` (agent's pick), white fill, no edge; hotspot in the centre.
+    sees: All eight pan arrows around your selected tank, sand, 2x.
+    extra:
+    - label: Grey ground, 2x
+      img: docs/images/p39-cursors/pan-a-grey-2x.webp
+    - label: Sand, 1x
+      img: docs/images/p39-cursors/pan-a-sand.webp
+    - label: Grey ground, 1x
+      img: docs/images/p39-cursors/pan-a-grey.webp
+  B:
+    name: Kenney, outlined
+    img: docs/images/p39-cursors/pan-b-sand-2x.webp
+    notes: Kenney `navigation_*` (agent's pick), white with a black edge; hotspot in the centre.
+    sees: All eight pan arrows around your selected tank, sand, 2x.
+    extra:
+    - label: Grey ground, 2x
+      img: docs/images/p39-cursors/pan-b-grey-2x.webp
+    - label: Sand, 1x
+      img: docs/images/p39-cursors/pan-b-sand.webp
+    - label: Grey ground, 1x
+      img: docs/images/p39-cursors/pan-b-grey.webp
+  C:
+    name: Wargrid-drawn notched arrowheads
+    img: docs/images/p39-cursors/pan-c-sand-2x.webp
+    notes: Sharper notched arrowheads, white over a dark edge; hotspot in the centre.
+    sees: All eight pan arrows around your selected tank, sand, 2x.
+    extra:
+    - label: Grey ground, 2x
+      img: docs/images/p39-cursors/pan-c-grey-2x.webp
+    - label: Sand, 1x
+      img: docs/images/p39-cursors/pan-c-sand.webp
+    - label: Grey ground, 1x
+      img: docs/images/p39-cursors/pan-c-grey.webp

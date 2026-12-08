@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'P39 cursors: Kenney white, Kenney outlined, or Wargrid-drawn'
+intro: >-
+  Pick P39's cursors before it is built. Today the match shows the system arrow, the system cross for
+  attack-move and the system four-way arrow while you pan; P39 gives the pointer one look per context:
+  attack, move, cannot move, the pointer over units and the eight-way pan. Attack-move and the ping keep the
+  system cross they show today; P39 changes them only if you say so in a note. Every step offers the same
+  three sets. A and B are from Kenney's Cursor Pack (Kenney, CC0): A the white-fill version, B the outlined
+  version (white with a black edge); which pack cursor stands for each context is the agent's pick. C is
+  Wargrid-drawn in the map marks' language (white over a dark edge, told apart by shape); its sizes and line
+  widths are starting values nobody has picked, listed in each step's fold. The round assumes P39 sets them
+  as system cursors, so a cursor keeps its pixel size while the match view grows with the window (it scales
+  from 1280 x 720): 32 px on a normal screen, 64 px from Kenney's double-size files on a Retina screen. C's
+  shapes can be drawn sharp at any size; Kenney's exist only at 32 and 64 px, so any other size would be a
+  resampled picture. Say in a note if the cursor should grow with the window instead. Each picture is an
+  offscreen capture of a match at zoom 1 with the cursor drawn into the frame: your selected tank in the
+  middle, another of your tanks top left, an enemy tank right and a rock step below. The main picture is
+  sand at 2x (a Retina window); the extras are grey ground and both grounds at 1x (480 x 300, the cursor's
+  real size on a 1x screen). The last step shows each set's five cursors side by side, also at a 1920 x 1080
+  window and over a supply pile. Judge sizes at True 100 % (F). Pick one set per step; mixing sets is
+  allowed. How the captures were made is in the first step's fold.
+steps: [attack, move, cannot-move, select, pan, sets]
+earlier: [mark-colours, selection-brackets]
+controls:
+  fit: true
+  marker: true
