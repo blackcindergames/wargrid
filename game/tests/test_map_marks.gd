@@ -14,6 +14,7 @@ const Construction = preload("res://scripts/simulation/construction.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const CombatDefinitions = preload("res://scripts/simulation/combat_definitions.gd")
 const WorldBatch = preload("res://scripts/presentation/world_batch.gd")
+const GraphicsSettings = preload("res://scripts/presentation/graphics_settings.gd")
 const Economy = preload("res://scripts/simulation/economy_definitions.gd")
 # The coral-lightness pick B for refused placement (user, 2026-12-07); the HUD's warn stays #f47b6c.
 const REFUSED := Color("ff9585")
@@ -375,13 +376,21 @@ func test_placement_body_draws_under_the_marks(runner) -> bool:
 
 func test_placement_body_follows_the_spot(runner) -> bool:
 	var view = View.new()
+	runner.root.add_child(view)
 	view.set_state(_world()[0].snapshot(), [])
 	var kind := "usa_power_plant"
 	view.set_build_preview(Construction.cells(kind, Vector2i(8, 4)), true, [], kind, "")
 	runner.check(_ghost_drawn(view, kind, Vector2i(8, 4)), "PG3 fixture: a free spot draws the body")
+	await runner.process_frame
+	var layer: Node2D = view.get_node("PlacementGhost").get_child(0)
+	var draws: Array[int] = [0]
+	layer.draw.connect(func() -> void: draws[0] += 1)
 	var refused: Array[Vector2i] = Construction.cells(kind, Vector2i(12, 6))
 	view.set_build_preview(refused, false, refused, kind, "edge")
+	await runner.process_frame
+	runner.check(draws[0] > 0 and layer.draw.is_connected(view._draw_placement_body), "PG3 the layer under the ghost redraws with the body's draw callback after the spot moves, got %d redraws" % draws[0])
 	var ghost: Node = view.get_node_or_null("PlacementGhost")
+	runner.check(ghost != null and ghost.self_modulate == Color(1, 1, 1, 0.55) and ghost.modulate == Color.WHITE, "PG3 a refused spot tints nothing: the group is white at 55 %%, got %s and %s" % [ghost.self_modulate, ghost.modulate])
 	runner.check(_ghost_body(view).get("anchor") == _anchor(kind, Vector2i(12, 6)) and ghost != null and ghost.visible and is_equal_approx(ghost.self_modulate.a, 0.55), "PG3 a refused spot keeps the body at 55 %% and moves it with the ghost, got %s" % [_ghost_body(view)])
 	runner.check(_ghost_drawn(view, kind, Vector2i(12, 6)), "PG3 a refused spot draws the body in the owner's colours, never coral (the picked blocked picture)")
 	var defence := "usa_defence"
@@ -426,6 +435,10 @@ func test_placement_body_follows_zoom_and_neon(runner) -> bool:
 	var near: int = view.detail()
 	view.set_zoom(0.63)
 	runner.check(view.detail() != near and _ghost_drawn(view, kind, Vector2i(8, 4)), "PG8 zooming out redraws the body at the far detail, got detail %d after %d" % [view.detail(), near])
+	view.set_zoom(1.0)
+	var high: int = view.detail()
+	view.set_quality(GraphicsSettings.LOW)
+	runner.check(view.detail() != high and _ghost_drawn(view, kind, Vector2i(8, 4)), "PG8 a quality change while placing redraws the body at the new detail, got detail %d after %d" % [view.detail(), high])
 	view.set_bright_owners(true)
 	var bright: WorldBatch = _built_at_8_4(view, kind, true)
 	runner.check(view.has_method("placement_batch") and view.placement_batch().colors == bright.colors and bright.colors != _built_at_8_4(view, kind, false).colors, "PG8 neon mode redraws the body in the bright owner colours")
