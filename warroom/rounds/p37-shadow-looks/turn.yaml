@@ -1,0 +1,92 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Should the hull shadow turn with the hull?
+look: Under each tank in the groups. Which reads as the tank's own shadow? Then flip to 0, your picture.
+why: >-
+  Asked first: it changes what the match judges. Your pick is a rhombus fixed to the grid: it never turns,
+  so while a hull turns, its corners grow and shrink beside it. B turns the same rhombus with the hull; C
+  turns a box the size of the hull itself (Twin-Gun 1.24 x 0.9 cells). Turning hides most of the shadow
+  under the body. Visible shadow pixels per group at zoom 1: today 91, A 488, B 385, C 119 (at 0.63: 55,
+  209, 164, 64). The seats split. Director: turn it, since a fixed rhombus under a turning hull makes the
+  wings grow and shrink, and Zero Hour's shadows follow the model. Accessibility: keep the rhombus, the
+  shape its darkness and contrast were checked on. Player experience: the veteran would like it to turn.
+  Stills cannot show a hull turning; B and C differ from A most on hulls that face away from the grid.
+rec: A
+recWhy: >-
+  Weight comes from shadow you can see: B keeps 79 % and C 24 % of A's visible shadow. Only the match can
+  show whether a fixed rhombus looks wrong under a turning hull; if it does, B keeps the size.
+neutral: None of these (build as picked)
+ref:
+  label: 'Your picked picture: twin-gun-grey, sand, zoom 1'
+  img: docs/images/p37-shadow-looks/picture-sand-z1.webp
+folds:
+- label: Differs from your picked picture
+  text: >-
+    Every option: differs: the Twin-Gun is today's 3.35-tall body, not your taller 4.3 body (P37 builds
+    it); differs: the Power Plant is today's game building, one slab on a sand pad with an owner-coloured
+    rim, where the picture draws four slabs with seams and no pad; differs: edges, shadow edges included,
+    are hard pixel steps where the picture smooths them; differs: the ground cells shade in the game's
+    pattern, not the picture's; differs: the picture's labels (zoom line, owner names) are not in the
+    captures. B: differs: the shadow's corners follow the hull, so most of it sits under the body. C:
+    differs: a box the hull's own size instead of the rhombus, mostly under the body. Same in A: unit
+    places, headings, turrets, shadow sizes and darkness, checked by laying each capture over the picture
+    at 50 %.
+- label: Your picked picture at the other grounds and zooms
+  text: The twin-gun-grey picture (taller body, hull shadow, today's lit side) in the captures' crop.
+  pics:
+  - label: 'Picked: sand, zoom 0.63'
+    img: docs/images/p37-shadow-looks/picture-sand-z063.webp
+  - label: 'Picked: grey ground, zoom 1'
+    img: docs/images/p37-shadow-looks/picture-grey-z1.webp
+  - label: 'Picked: grey ground, zoom 0.63'
+    img: docs/images/p37-shadow-looks/picture-grey-z063.webp
+- label: How the captures were made
+  text: >-
+    Offscreen captures in the Linux container (Godot 4.8 rc2, opengl3 under Xvfb) with
+    `game/scripts/lab/shadow_capture.gd` on main at 9f6e17c6 plus that script: a WorldView on a
+    simulation snapshot at 1280 x 720, one group per owner placed where your picture draws its groups,
+    headings and turrets set on the snapshot. The script turns today's shadows off and draws each look's
+    shadows as polygons just under the bodies, where the game draws them; capped (overlap step), they sit
+    in one group faded as a whole. Shadow size is the shape audit's ground reach of the hull parts
+    (Twin-Gun 0.75, Rotary Gun Tank 0.48, Battle Tank 0.43 cells), the measure your picture used. Your
+    picture is heavies.html (`grey-today`) shot with headless Firefox. Every picture is the 1280 x 384
+    band from y 336 of its 1280 x 720 frame.
+options:
+  A:
+    name: Fixed to the grid (as picked)
+    notes: Your rhombus as picked, corners on the screen axes; it never turns.
+    img: docs/images/p37-shadow-looks/as-picked-sand-z1.webp
+    sees: Sand, zoom 1.
+    extra:
+    - label: Sand, zoom 0.63
+      img: docs/images/p37-shadow-looks/as-picked-sand-z063.webp
+    - label: Grey ground, zoom 1
+      img: docs/images/p37-shadow-looks/as-picked-grey-z1.webp
+    - label: Grey ground, zoom 0.63
+      img: docs/images/p37-shadow-looks/as-picked-grey-z063.webp
+    - label: 'Before P37: today''s 12 x 12 px shadow under every unit, sand, zoom 1'
+      img: docs/images/p37-shadow-looks/today-sand-z1.webp
+  B:
+    name: Rhombus turns with the hull
+    notes: The same rhombus turned with the hull's heading; same size and darkness.
+    img: docs/images/p37-shadow-looks/turn-rhombus-sand-z1.webp
+    sees: Sand, zoom 1.
+    extra:
+    - label: Sand, zoom 0.63
+      img: docs/images/p37-shadow-looks/turn-rhombus-sand-z063.webp
+    - label: Grey ground, zoom 1
+      img: docs/images/p37-shadow-looks/turn-rhombus-grey-z1.webp
+    - label: Grey ground, zoom 0.63
+      img: docs/images/p37-shadow-looks/turn-rhombus-grey-z063.webp
+  C:
+    name: Hull-shaped, turns with the hull
+    notes: A box the hull's own size, turned with it; mostly hidden under the body.
+    img: docs/images/p37-shadow-looks/turn-hull-sand-z1.webp
+    sees: Sand, zoom 1.
+    extra:
+    - label: Sand, zoom 0.63
+      img: docs/images/p37-shadow-looks/turn-hull-sand-z063.webp
+    - label: Grey ground, zoom 1
+      img: docs/images/p37-shadow-looks/turn-hull-grey-z1.webp
+    - label: Grey ground, zoom 0.63
+      img: docs/images/p37-shadow-looks/turn-hull-grey-z063.webp

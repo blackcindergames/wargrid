@@ -62,3 +62,5 @@
   title: 'P40 pair look: the see-through building beside the picked pictures'
 - id: p15-advisory
   title: 'P15 defaults: the heavy building and the strip glyphs'
+- id: p37-shadow-looks
+  title: 'P37 shadow looks: turn, offset, quality, grey ground, overlap'

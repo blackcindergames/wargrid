@@ -1,0 +1,86 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Should the shadow shift away from the light to show height?
+look: Below and right of each tank. Does a shift lift the tank off the ground, or does the shadow come loose?
+why: >-
+  The sides are lit from the left, but your shadow sits centred, as if lit from above. Zero Hour casts its
+  model shadows away from the light; the director and the player-experience seat's Zero Hour fan suggest an
+  offset to sell height. B to D shift each vehicle's shadow down-right by a share of its own half width and
+  half height: the Twin-Gun at zoom 1 by 6 x 3 px (a sixth), 11 x 6 px (a third) and 17 x 8 px (a half);
+  riflemen stay centred. The size of the shift is a visual number, so it is yours: none is decided. Visible
+  shadow pixels per group at zoom 1: A 488, B 676, C 1065, D 1519.
+rec: ''
+recWhy: 'No pick from me: the size of the shift is a visual number and your taste.'
+neutral: None of these (build as picked)
+ref:
+  label: 'Your picked picture: twin-gun-grey, sand, zoom 1'
+  img: docs/images/p37-shadow-looks/picture-sand-z1.webp
+folds:
+- label: Differs from your picked picture
+  text: >-
+    Every option: differs: the Twin-Gun is today's 3.35-tall body, not your taller 4.3 body (P37 builds
+    it); differs: the Power Plant is today's game building, one slab on a sand pad with an owner-coloured
+    rim, where the picture draws four slabs with seams and no pad; differs: edges, shadow edges included,
+    are hard pixel steps where the picture smooths them; differs: the ground cells shade in the game's
+    pattern, not the picture's; differs: the picture's labels (zoom line, owner names) are not in the
+    captures. B to D:
+    differs: every vehicle shadow sits down-right of the picture's by the step's amount. Same in A: unit
+    places, headings, turrets, shadow sizes and darkness.
+- label: Your picked picture at the other grounds and zooms
+  text: The twin-gun-grey picture (taller body, hull shadow, today's lit side) in the captures' crop.
+  pics:
+  - label: 'Picked: sand, zoom 0.63'
+    img: docs/images/p37-shadow-looks/picture-sand-z063.webp
+  - label: 'Picked: grey ground, zoom 1'
+    img: docs/images/p37-shadow-looks/picture-grey-z1.webp
+  - label: 'Picked: grey ground, zoom 0.63'
+    img: docs/images/p37-shadow-looks/picture-grey-z063.webp
+options:
+  A:
+    name: Centred (as picked)
+    notes: Your rhombus centred under the vehicle.
+    img: docs/images/p37-shadow-looks/as-picked-sand-z1.webp
+    sees: Sand, zoom 1.
+    extra:
+    - label: Sand, zoom 0.63
+      img: docs/images/p37-shadow-looks/as-picked-sand-z063.webp
+    - label: Grey ground, zoom 1
+      img: docs/images/p37-shadow-looks/as-picked-grey-z1.webp
+    - label: Grey ground, zoom 0.63
+      img: docs/images/p37-shadow-looks/as-picked-grey-z063.webp
+  B:
+    name: A sixth down-right
+    notes: Twin-Gun shadow 6 x 3 px down-right at zoom 1.
+    img: docs/images/p37-shadow-looks/offset-sixth-sand-z1.webp
+    sees: Sand, zoom 1.
+    extra:
+    - label: Sand, zoom 0.63
+      img: docs/images/p37-shadow-looks/offset-sixth-sand-z063.webp
+    - label: Grey ground, zoom 1
+      img: docs/images/p37-shadow-looks/offset-sixth-grey-z1.webp
+    - label: Grey ground, zoom 0.63
+      img: docs/images/p37-shadow-looks/offset-sixth-grey-z063.webp
+  C:
+    name: A third down-right
+    notes: Twin-Gun shadow 11 x 6 px down-right at zoom 1.
+    img: docs/images/p37-shadow-looks/offset-third-sand-z1.webp
+    sees: Sand, zoom 1.
+    extra:
+    - label: Sand, zoom 0.63
+      img: docs/images/p37-shadow-looks/offset-third-sand-z063.webp
+    - label: Grey ground, zoom 1
+      img: docs/images/p37-shadow-looks/offset-third-grey-z1.webp
+    - label: Grey ground, zoom 0.63
+      img: docs/images/p37-shadow-looks/offset-third-grey-z063.webp
+  D:
+    name: A half down-right
+    notes: Twin-Gun shadow 17 x 8 px down-right at zoom 1.
+    img: docs/images/p37-shadow-looks/offset-half-sand-z1.webp
+    sees: Sand, zoom 1.
+    extra:
+    - label: Sand, zoom 0.63
+      img: docs/images/p37-shadow-looks/offset-half-sand-z063.webp
+    - label: Grey ground, zoom 1
+      img: docs/images/p37-shadow-looks/offset-half-grey-z1.webp
+    - label: Grey ground, zoom 0.63
+      img: docs/images/p37-shadow-looks/offset-half-grey-z063.webp
