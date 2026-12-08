@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Does the heavy tank's strip glyph tell apart from the Rotary Gun's?
+look: 'Top right, China: two tank chips. Which one is the Twin-Gun Tank? True 100 %.'
+why: >-
+  The production strip shows one chip per busy building: how many are queued, an 18 px glyph of the unit
+  being built and a progress bar. The three heavy tanks share one glyph, drawn for P15. In the picture
+  the first chip is the Rotary Gun Tank (Vehicle Factory), the second the Twin-Gun Tank (Tank Arsenal).
+  Both glyphs have the same hull, the same size; only the guns differ: two long barrels on the heavy,
+  three short barrels side by side on a bigger turret block on the Rotary Gun. At 18 px both read as a
+  hull with a bundle of barrels, so they may be mistaken for each other, most of all when only one of
+  them is busy and there is no neighbour to compare with (extra: the Twin-Gun chip alone). USA and FRC
+  put the heavy glyph beside the plain tank glyph with one barrel, which differs more. The
+  4x extra enlarges the 1x strip with hard pixel edges so every pixel shows; the game never draws it
+  that large.
+rec: A
+recWhy: >-
+  The heavy's two barrels are about 1.7 times as long as the Rotary Gun's three, and when
+  both are busy the Vehicle Factory's chip comes first, so a
+  China player learns which is which. The lone chip is the harder case. If you had to look twice, say
+  so in the note: the heavy glyph gets a redraw, for example a longer hull or one long double barrel.
+options:
+  A:
+    name: As built, one heavy glyph for all three
+    img: docs/images/p15-advisory/strip-china.webp
+    notes: Same hull as the Rotary Gun's; two long barrels instead of three short ones.
+    sees: The top right corner of a China screen at 1280 x 800, at real size.
+    extra:
+    - label: China strip, the Twin-Gun Tank chip alone, real size
+      img: docs/images/p15-advisory/strip-china-lone.webp
+    - label: China strip, Retina window (2x)
+      img: docs/images/p15-advisory/strip-china-2x.webp
+    - label: China strip enlarged 4x from 1x, hard pixel edges
+      img: docs/images/p15-advisory/strip-china-x4.webp
+    - label: USA strip, Battle Tank then Heavy Tank, real size
+      img: docs/images/p15-advisory/strip-usa.webp
+    - label: USA strip enlarged 4x from 1x
+      img: docs/images/p15-advisory/strip-usa-x4.webp
+    - label: The whole screen, China at zoom 1
+      img: docs/images/p15-advisory/screen-china-z1.webp
