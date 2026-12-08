@@ -1,13 +1,13 @@
 # yaml-language-server: $schema=../step.schema.json
 kind: pictures
-question: In a selected block, shadows stay clear of rings and bars?
+question: A selected block with hull shadows reads fine?
 look: The edges of each block, and whether any ring, bracket or health bar looks darkened.
 why: >-
   No picked picture shows a selected group. Per owner, a block of nine, one per cell: five Medium Tanks in
-  a horde and four Twin-Guns, all selected at 60 % health. Shadows draw before the horde rings, and bars
-  and brackets draw above everything, so nothing is darkened; inside the block the bodies cover both the
-  shadows and the horde rings, so shadows show only at the block's edges. 0 is the picked picture of a
-  loose group for scale.
+  a horde and four Twin-Guns, all selected at 60 % health. Inside the block the bodies hide the horde
+  rings, so this picture shows shadows only at the block's edges; a test pins rings above shadows. Bars,
+  brackets and their placement are today's, unchanged by P37. 0 is the picked picture of a loose group,
+  for scale only.
 rec: ''
 ref:
   label: 'Picked: twin-gun-grey A, sand, farthest zoom'

@@ -1,10 +1,12 @@
 # yaml-language-server: $schema=../step.schema.json
 kind: pictures
-question: The taller Twin-Gun and the hull shadows match the picture?
+question: Keep the taller Twin-Gun and hull shadows, with the differences below?
 look: Flip 0 and A at the farthest zoom first; the shadow under each tank and the Twin-Gun's height.
 why: >-
-  Shadow sizes, positions and darkness show no difference from the picture in a difference mask. What
-  differs: the Power Plant sits on a lighter plate with an owner-coloured rim and no roof seams; edges are
+  Shadow sizes and positions line up with the picture; darkness differs by less than a 10 % luminance
+  mask (the build's shadow samples a few levels lighter). At the farthest zoom the taller Twin-Gun stands
+  about 2 px above today's (about 3 px at zoom 1), so much of its extra weight there comes from the wider
+  shadow; the "Today" extra shows the game before P37. What differs: the Power Plant sits on a lighter plate with an owner-coloured rim and no roof seams; edges are
   hard pixel steps where the picture's are soft, so thin barrels stair-step at 0.63; the Twin-Gun's roof
   shows dark streaks beside the barrels and a lighter left deck face; the ground pattern is the game's; the
   picture's labels are not in the game.
@@ -18,6 +20,8 @@ options:
     img: docs/images/p37-pair-look/built-sand-z063.webp
     sees: Four owners, each a Power Plant, a Twin-Gun, line tanks and riflemen, sand, farthest zoom.
     extra:
+    - label: Today, before P37 (3.35 units, small shadow), farthest zoom
+      img: docs/images/p37-shadow-looks/today-sand-z063.webp
     - label: Grey ground, farthest zoom
       img: docs/images/p37-pair-look/built-grey-z063.webp
     - label: Sand, zoom 1

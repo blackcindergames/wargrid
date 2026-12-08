@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../step.schema.json
 kind: pictures
 question: The hull shadow on vehicles the picture never drew looks right?
-look: Each vehicle's shadow against its hull, at the farthest zoom.
+look: At zoom 1 first (extra), then the farthest zoom; each vehicle's shadow against its hull.
 why: >-
   The rule you picked (a flat shadow the size of the hull) reaches every ground vehicle, but the picture
   drew only the tanks. Here: Scout Car, Armed Pickup, the USA and China Bulldozers, Supply Truck, the FRC
@@ -15,7 +15,7 @@ options:
   A:
     name: As built, other vehicles
     img: docs/images/p37-pair-look/built-vehicles-sand-z063.webp
-    sees: A row of every other ground vehicle, sand, farthest zoom.
+    sees: "Left to right: Scout Car, Armed Pickup, USA Bulldozer, China Bulldozer, Supply Truck, FRC tank, Medium Tank, USA heavy, FRC heavy; sand, farthest zoom."
     extra:
     - label: Sand, zoom 1
       img: docs/images/p37-pair-look/built-vehicles-sand-z1.webp
