@@ -708,8 +708,11 @@ func _tint_placement() -> void:
 		var share: float = 1.0 if _preview_valid or _preview_crossed.has(cell) else MapMarks.FAINT
 		_ground_ink.tint(_cell_polygon(Vector2(cell), Vector2.ONE), Color(colour, MapMarks.PLACEMENT_TINT * share))
 
+# Lighter than the HUD's warn so a refused spot reads on sand and grey ground (coral-lightness pick, user, 2026-12-07).
+const PLACEMENT_REFUSED := Color("ff9585")
+
 func _placement_colour() -> Color:
-	return ThemeDB.get_project_theme().get_color("free" if _preview_valid else "warn", &"Tokens")
+	return ThemeDB.get_project_theme().get_color("free", &"Tokens") if _preview_valid else PLACEMENT_REFUSED
 
 # It plays once the glide lands (the round's picture), so `delay` is the glide's time left.
 func show_arrival(origin: Vector2, size: Vector2, color: Color, delay: float) -> void:
