@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Ground and tanks differ from the sheet. Judge only the marks?
+look: 0 shows the sheet. Everything here except the marks is today's game, not P35.
+why: >-
+  These differences are not part of P35; each is listed so none is passed over. Ground: the sheet is
+  flat sand with a thin cell grid; the game has shaded tiles and no grid lines. Tanks: the sheet's are
+  flat blue with grey barrels, heading down-right; the game's have dark navy hulls with blue tops and
+  barrels pointing right. Spacing: in the sheet the lower tank sits about 21 px below the top pair, in
+  the game about 16 px; the game's group sits about 5 px higher against the click (its top tanks level
+  with it, the sheet's a little below). Motion: by 150 ms the game's tanks have turned toward the click,
+  by 250 ms they start to move, and by 400 ms they have left their start; the sheet's stand still.
+  The selection brackets are the subject of the second step. Change, with a note, to send any of these
+  to a later package; it changes nothing before the match.
+rec: ''
+ref:
+  label: 'Picked: the sheet at 0 ms, zoom 1'
+  img: docs/images/p35-pair-look/picked-0ms-z1-2x.webp
+  local: true
+options:
+  A:
+    name: Today's ground and tanks around the new marks
+    img: docs/images/p35-pair-look/move-sand-0ms-z1-2x.webp
+    notes: 0 ms, sand, zoom 1; the extras show the tanks turning and moving.
+    sees: Three selected tanks just sent right, sand, zoom 1, 0 ms after the click.
+    extra:
+    - label: 150 ms, the tanks turned toward the click
+      img: docs/images/p35-pair-look/move-sand-150ms-z1-2x.webp
+    - label: 400 ms, the tanks on their way
+      img: docs/images/p35-pair-look/move-sand-400ms-z1-2x.webp

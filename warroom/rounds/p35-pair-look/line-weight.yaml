@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: The same line width at every zoom, even where the set clumps?
+look: Farthest zoom first. Look for the gaps between the top and bottom chevrons and the +.
+why: >-
+  The line is today's order-ring width (1.5 px) in white over the dark edge, from your `mark-colours`
+  pick, not a new number. At the same tank scale the sheet's line is about as thick (1.7 px over a 3.5 px
+  edge), but on a set 0.42x the sheet's size the build's line reads heavy and blunt at zoom 1. At the
+  farthest zoom the line keeps its 1.5 px while the set shrinks to 0.63: the top and bottom chevrons
+  nearly touch the + at 0 ms and touch it once closed, so the set reads as one clump. The sheet keeps
+  open gaps between every chevron and the +. Attack-move draws the same. A bigger set (the size step)
+  would also open the gaps. Change, with a note, before the match.
+rec: ''
+ref:
+  label: 'Picked: the sheet at 150 ms, farthest zoom'
+  img: docs/images/p35-pair-look/picked-150ms-z063-2x.webp
+  local: true
+options:
+  A:
+    name: 1.5 px at every zoom (as built)
+    img: docs/images/p35-pair-look/move-sand-150ms-z063-2x.webp
+    notes: The closed set at the farthest zoom, 150 ms.
+    sees: Three selected tanks just sent right, sand, farthest zoom, 150 ms after the click.
+    extra:
+    - label: The same at 1280 x 800 (1x); judge at True 100 % (F)
+      img: docs/images/p35-pair-look/move-sand-150ms-z063.webp
+    - label: 0 ms, open, farthest zoom
+      img: docs/images/p35-pair-look/move-sand-0ms-z063-2x.webp
+    - label: 'Picked: the sheet at 0 ms, farthest zoom'
+      img: docs/images/p35-pair-look/picked-0ms-z063-2x.webp
+      local: true
+    - label: Attack-move, 150 ms, farthest zoom
+      img: docs/images/p35-pair-look/attack-move-sand-150ms-z063-2x.webp
+    - label: 150 ms, zoom 1
+      img: docs/images/p35-pair-look/move-sand-150ms-z1-2x.webp

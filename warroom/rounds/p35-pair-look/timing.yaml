@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Close by 150 ms, hold to 250 ms, gone by 400 ms?
+look: Stills only; the match judges the motion. Step through A's pictures in order, 0 to 400 ms.
+why: >-
+  Nobody picked these numbers. The one page starts the chevrons closing over 150 ms, holding to 250 ms
+  and fading so they are gone at 400 ms, the row's "about 400 ms in all". The sheet has frames at 0, 150
+  and 400 ms only: its set is at full strength at 0 ms, 90 % at 150 ms and 28 % at 400 ms. The build is
+  at full strength until 250 ms (no sheet frame there; the nearest is its 150 ms frame), then fades the
+  line and its dark edge together to nothing at 400 ms. The 400 ms picture shows the quiet mark, not
+  the chevrons (the next step). Nothing between 300 and 399 ms was captured. These stills cannot show
+  whether the close feels quick or slow: say so after the ten-minute match. B is the sheet's fade
+  (from 150 ms, down to 28 % at 400 ms); Change, with a note, for other times. B here goes with B
+  in the timing, hand-over and quiet-level steps: the sheet's chevrons fade to 28 % and stay as the
+  quiet mark, so mixing A and B across those three cannot be built.
+rec: ''
+ref:
+  label: 'Picked: the sheet at 0 ms, zoom 1'
+  img: docs/images/p35-pair-look/picked-0ms-z1-2x.webp
+  local: true
+options:
+  A:
+    name: 150 ms close, hold to 250, gone at 400 (as built)
+    img: docs/images/p35-pair-look/move-sand-0ms-z1-2x.webp
+    notes: 0 ms; the extras go on through 150, 250 and 400 ms.
+    sees: Three selected tanks just sent right, sand, zoom 1, 0 ms after the click.
+    extra:
+    - label: 150 ms, closed
+      img: docs/images/p35-pair-look/move-sand-150ms-z1-2x.webp
+    - label: 'Picked: the sheet at 150 ms (90 %)'
+      img: docs/images/p35-pair-look/picked-150ms-z1-2x.webp
+      local: true
+    - label: 250 ms, held at full strength (the sheet has no 250 ms frame)
+      img: docs/images/p35-pair-look/move-sand-250ms-z1-2x.webp
+    - label: 400 ms, chevrons gone, the quiet mark stays
+      img: docs/images/p35-pair-look/move-sand-400ms-z1-2x.webp
+    - label: 'Picked: the sheet at 400 ms (28 %)'
+      img: docs/images/p35-pair-look/picked-400ms-z1-2x.webp
+      local: true
+  B:
+    name: Fading as it closes, 28 % at 400 ms (the picture)
+    img: docs/images/p35-pair-look/picked-0ms-z1-2x.webp
+    local: true
+    notes: Full strength at 0 ms, 90 % at 150 ms, 28 % at 400 ms; no 250 ms frame.
+    sees: The picked sheet's frames, scaled to the build's tank size, zoom 1.
+    extra:
+    - label: 'Picked: 150 ms (90 %)'
+      img: docs/images/p35-pair-look/picked-150ms-z1-2x.webp
+      local: true
+    - label: 'Picked: 400 ms (28 %)'
+      img: docs/images/p35-pair-look/picked-400ms-z1-2x.webp
+      local: true

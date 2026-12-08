@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Do the chevrons say "go here", not "something is selected here"?
+look: Compare the chevrons at the click with the white corner brackets on each selected tank.
+why: >-
+  This is the first thing P35's one page said could prove it wrong. In the build the move chevrons are
+  white "< > ^ v" marks, the same shape and white as the selection brackets on each selected tank
+  (your `selection-brackets` pick). The open set (36 px at zoom 1) is about one tank's bracket set
+  (about 40 px); the closed set (24 x 12 px) is smaller, so it reads as a small white bracket set with a
+  + in it. The sheet kept the two apart by colour (turquoise against white brackets) and by size (its
+  open set is twice a tank's bracket set). With 100 tanks selected, the one quiet mark sits beside a
+  field of look-alike brackets. Change, with a note, for a fix before the match: a bigger set (the size
+  step), another shape, or today's ring (the first step).
+rec: ''
+ref:
+  label: 'Picked: the sheet at 0 ms, zoom 1'
+  img: docs/images/p35-pair-look/picked-0ms-z1-2x.webp
+  local: true
+options:
+  A:
+    name: White chevrons beside white brackets (as built)
+    img: docs/images/p35-pair-look/move-sand-150ms-z1-2x.webp
+    notes: The closed set at 150 ms, smaller than a tank's brackets.
+    sees: Three selected tanks just sent right, sand, zoom 1, 150 ms after the click.
+    extra:
+    - label: 0 ms, open, sand, zoom 1
+      img: docs/images/p35-pair-look/move-sand-0ms-z1-2x.webp
+    - label: 100 selected tanks sent to one point, the quiet mark at the click, zoom 1
+      img: docs/images/p35-pair-look/group100-sand-z1-2x.webp
+    - label: The same 100 tanks, full frame (1280 x 800)
+      img: docs/images/p35-pair-look/group100-sand-z1-full.webp

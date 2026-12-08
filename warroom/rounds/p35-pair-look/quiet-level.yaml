@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'Quiet mark: small at 60 %, or the sheet''s, larger at 28 %?'
+look: Grey ground at the farthest zoom at 1280 x 800 is the hard case (third extra). Is the mark still there?
+why: >-
+  Nobody picked this number. While the units stay selected, one quiet mark stays on their destination:
+  the one page draws it as the closed chevrons at the faint level the hover marks use, white at 60 %
+  on a 45 % edge, 24 x 12 px at zoom 1. The sheet's 400 ms set is 47 x 24 px at 28 %, so the build's is
+  0.51x the size and brighter. The one page said it could be proved wrong if the mark is lost on sand
+  or grey ground at the farthest zoom: on grey there, at 1280 x 800, it is a faint smudge about 15 x 8
+  px close to the ground's tone; on sand it reads as a faint grey mark. It could also be proved wrong
+  by clutter: 100 tanks sent to one point show one mark, the same small size, not one per tank. Before
+  P35 there was no quiet mark. B is the sheet's quiet mark; Change, with a note (bigger,
+  brighter or fainter), for another. Either changes the build before the match. B here goes with B
+  in the timing, hand-over and quiet-level steps: the sheet's chevrons fade to 28 % and stay as the
+  quiet mark, so mixing A and B across those three cannot be built.
+rec: ''
+ref:
+  label: 'Picked: the sheet at 400 ms, zoom 1'
+  img: docs/images/p35-pair-look/picked-400ms-z1-2x.webp
+  local: true
+options:
+  A:
+    name: Closed set, white 60 % on a 45 % edge (as built)
+    img: docs/images/p35-pair-look/quiet-sand-dest-off-z1-2x.webp
+    notes: Three selected tanks on their way, half a second after the click.
+    sees: Three selected tanks heading right, the quiet mark at their destination, sand, zoom 1.
+    extra:
+    - label: Grey ground, zoom 1
+      img: docs/images/p35-pair-look/quiet-grey-dest-off-z1-2x.webp
+    - label: Grey ground, farthest zoom
+      img: docs/images/p35-pair-look/quiet-grey-dest-off-z063-2x.webp
+    - label: Grey ground, farthest zoom, at 1280 x 800 (1x); judge at True 100 % (F)
+      img: docs/images/p35-pair-look/quiet-grey-dest-off-z063.webp
+    - label: 'Picked: the sheet at 400 ms, farthest zoom'
+      img: docs/images/p35-pair-look/picked-400ms-z063-2x.webp
+      local: true
+    - label: Sand, farthest zoom
+      img: docs/images/p35-pair-look/quiet-sand-dest-off-z063-2x.webp
+    - label: 100 selected tanks sent to one point, one mark, zoom 1
+      img: docs/images/p35-pair-look/group100-sand-z1-2x.webp
+    - label: 'Before P35: no quiet mark, sand, zoom 1'
+      img: docs/images/p35-pair-look/quiet-sand-dest-off-z1-2x-before.webp
+  B:
+    name: The sheet's quiet mark, larger and fainter (the picture)
+    img: docs/images/p35-pair-look/picked-400ms-z1-2x.webp
+    local: true
+    notes: 47 x 24 px at 28 % at zoom 1, 0.85x the sheet's closed set.
+    sees: The picked sheet at 400 ms, scaled to the build's tank size, zoom 1.
+    extra:
+    - label: 'Picked: farthest zoom'
+      img: docs/images/p35-pair-look/picked-400ms-z063-2x.webp
+      local: true

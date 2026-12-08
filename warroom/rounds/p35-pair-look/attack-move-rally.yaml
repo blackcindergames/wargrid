@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Attack-move and rally clicks show the same chevrons as a move?
+look: Rally at 150 ms (third extra) is the hard case. Can you still see the chevrons under the flag?
+why: >-
+  Attack-move, rally-point and resume-build clicks share the move's chevrons (user, 2026-12-08), and
+  attack-move gets no quiet mark. The sheet gives attack-move a coral ">>+" mark and the rally an
+  amber flag; those shapes are left out of P35. On a rally, once the point is set (150 ms), today's
+  rally flag, its small foot ring and the line from the factory draw over the closed chevrons: the
+  flag's foot hides the + and most of the top and left chevrons, and at the farthest zoom the chevrons
+  are nearly lost under it. The rally scene has the selected factory at the left edge and no tanks;
+  the fog darkens the right edge, since no unit stands there to light it. Before P35 both clicks drew
+  the closing ring. Resume-build clicks were not captured. Change, with a note, before the match.
+rec: ''
+ref:
+  label: 'Picked: the sheet''s move at 0 ms, zoom 1'
+  img: docs/images/p35-pair-look/picked-0ms-z1-2x.webp
+  local: true
+options:
+  A:
+    name: The move's chevrons on every click (as built)
+    img: docs/images/p35-pair-look/attack-move-sand-0ms-z1-2x.webp
+    notes: Attack-move at 0 ms; the extras show 150 ms and the rally.
+    sees: Three selected tanks given an attack-move to the right, sand, zoom 1, 0 ms after the click.
+    extra:
+    - label: Attack-move, 150 ms, closed
+      img: docs/images/p35-pair-look/attack-move-sand-150ms-z1-2x.webp
+    - label: Rally, 0 ms
+      img: docs/images/p35-pair-look/rally-sand-0ms-z1-2x.webp
+    - label: Rally, 150 ms, the flag over the chevrons
+      img: docs/images/p35-pair-look/rally-sand-150ms-z1-2x.webp
+    - label: Rally, 150 ms, farthest zoom
+      img: docs/images/p35-pair-look/rally-sand-150ms-z063-2x.webp
+    - label: 'Picked: the sheet''s closed move set'
+      img: docs/images/p35-pair-look/picked-move-z1-2x.webp
+      local: true
+    - label: 'Before P35: attack-move, 0 ms'
+      img: docs/images/p35-pair-look/attack-move-sand-0ms-z1-2x-before.webp
+    - label: 'Before P35: rally, 0 ms'
+      img: docs/images/p35-pair-look/rally-sand-0ms-z1-2x-before.webp

@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'Set size: as built, under a tank wide, or the sheet''s, twice a tank?'
+look: 0 shows the sheet at the same tank scale. Compare the set's width with a tank's.
+why: >-
+  Nobody picked this number. The one page starts the chevrons open at 18 and closed at 12 ground units
+  either side of the click, half that up and down, after the sheet's proportions (its closed set is
+  about 0.65 of its open set). On screen that is 36 x 18 px open and 24 x 12 px closed at zoom 1, less
+  than one tank wide. At the same tank scale the sheet's set is 86 x 43 px open and 55 x 28 px closed,
+  twice a tank's width: the build's set is 0.42x the sheet's. B is the
+  sheet's size; Change, with a note, for another size. Either changes the build before the match.
+rec: ''
+ref:
+  label: 'Picked: the sheet at 0 ms, zoom 1'
+  img: docs/images/p35-pair-look/picked-0ms-z1-2x.webp
+  local: true
+options:
+  A:
+    name: Open 18, closed 12 (one page's start, as built)
+    img: docs/images/p35-pair-look/move-sand-0ms-z1-2x.webp
+    notes: 36 x 18 px open at zoom 1; the sheet's is 86 x 43 at the same tank scale.
+    sees: Three selected tanks just sent right, sand, zoom 1, 0 ms after the click.
+    extra:
+    - label: 150 ms, closed, sand, zoom 1
+      img: docs/images/p35-pair-look/move-sand-150ms-z1-2x.webp
+    - label: 'Picked: the sheet at 150 ms, zoom 1'
+      img: docs/images/p35-pair-look/picked-150ms-z1-2x.webp
+      local: true
+    - label: 0 ms, sand, farthest zoom
+      img: docs/images/p35-pair-look/move-sand-0ms-z063-2x.webp
+    - label: 'Picked: the sheet at 0 ms, farthest zoom'
+      img: docs/images/p35-pair-look/picked-0ms-z063-2x.webp
+      local: true
+  B:
+    name: The sheet's size (the picture)
+    img: docs/images/p35-pair-look/picked-0ms-z1-2x.webp
+    local: true
+    notes: 86 x 43 px open, 55 x 28 closed at zoom 1, about twice a tank's width.
+    sees: The picked sheet at 0 ms, scaled to the build's tank size, zoom 1.
+    extra:
+    - label: 'Picked: 150 ms, closed'
+      img: docs/images/p35-pair-look/picked-150ms-z1-2x.webp
+      local: true
+    - label: 'Picked: farthest zoom, 0 ms'
+      img: docs/images/p35-pair-look/picked-0ms-z063-2x.webp
+      local: true
