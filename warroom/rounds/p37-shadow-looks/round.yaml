@@ -1,5 +1,6 @@
 # yaml-language-server: $schema=../round.schema.json
 title: 'P37 shadow looks: turn, offset, quality, grey ground, overlap'
+closed: '2026-12-08'
 intro: >-
   Blocking: P37 builds the hull shadows you picked in twin-gun-weight after this round, which asks the
   five look questions left by the check of that pick, one per step. Option A is always your pick as
