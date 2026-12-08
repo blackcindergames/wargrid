@@ -19,7 +19,7 @@ const CombatFixture = preload("res://tests/combat_fixture.gd")
 const MovementWorkload = preload("res://scripts/debug/movement_workload.gd")
 
 func cases() -> Array[Callable]:
-	return [test_pick, test_pile_label_drawn_over_buildings, test_box_and_order,test_economy_picking,test_build_preview,test_click_hint_lifetime,test_hint_replaced_and_fades, test_move_chevrons_close_then_fade, test_new_order_restarts_chevrons, test_chevrons_white_on_dark_edge, test_mark_clock_draws_that_age, test_resume_hint,test_depth_order_matches_comparator,test_battery_target_line,test_building_label_has_no_kind_id,test_horde_count,test_rebuild_laborer_unselectable, test_crates_frc_only, test_passengers_not_pickable, test_terrain_redraws_only_when_map_changes, test_structures_redraw_only_when_they_change, test_small_pile_view, test_structures_redraw_when_a_pile_vanishes, test_pick_under_roof, test_structure_bodies_in_shared_list, test_building_health_bar_in_overlay_pass, test_health_bar_rule, test_health_color_ends, test_selection_is_ground_diamond, test_twin_gun_diamond_is_wider, test_biome_change_redraws_terrain, test_grid_only_while_placing, test_cues_draw_on_low_in_the_view, test_effects_age_per_tick_not_per_refresh, test_bodies_submitted_each_frame, test_quality_change_rebuilds, test_draw_timing_only_on_request, test_air_pick_box_follows_lift, test_pick_covers_drawn_body, test_selected_battery_line_without_a_shot, test_kind_info_follows_air_kinds, test_custom_ground_colors_rearm_the_biome, test_default_biome_is_sand, test_ground_is_built_once, test_shells_blend_between_ticks, test_blend_between_ticks, test_overlays_and_picks_follow_the_drawn_pose, test_stall_holds_and_does_not_rebuild, test_catch_up_and_restart_snap, test_same_tick_refresh_keeps_the_pose, test_heading_wraps, test_low_never_blends, test_smooth_off_never_blends, test_blend_leaves_effects_alone, test_wide_infantry_pick_default, test_pivot_roles_pick_extent_covers_every_pose, test_horde_ring_in_the_batch, test_neon_reaches_structures_and_rings, test_selection_is_a_set_for_per_frame_loops, test_resolve_pick_table, test_pick_target_skips_teammate, test_contained_units_leave_the_view, test_riders_still_shoot_visibly]
+	return [test_pick, test_pile_label_drawn_over_buildings, test_box_and_order,test_economy_picking,test_build_preview, test_move_chevrons_close_then_fade, test_new_order_restarts_chevrons, test_chevrons_white_on_dark_edge, test_mark_clock_draws_that_age, test_resume_hint,test_depth_order_matches_comparator,test_battery_target_line,test_building_label_has_no_kind_id,test_horde_count,test_rebuild_laborer_unselectable, test_crates_frc_only, test_passengers_not_pickable, test_terrain_redraws_only_when_map_changes, test_structures_redraw_only_when_they_change, test_small_pile_view, test_structures_redraw_when_a_pile_vanishes, test_pick_under_roof, test_structure_bodies_in_shared_list, test_building_health_bar_in_overlay_pass, test_health_bar_rule, test_health_color_ends, test_selection_is_ground_diamond, test_twin_gun_diamond_is_wider, test_biome_change_redraws_terrain, test_grid_only_while_placing, test_cues_draw_on_low_in_the_view, test_effects_age_per_tick_not_per_refresh, test_bodies_submitted_each_frame, test_quality_change_rebuilds, test_draw_timing_only_on_request, test_air_pick_box_follows_lift, test_pick_covers_drawn_body, test_selected_battery_line_without_a_shot, test_kind_info_follows_air_kinds, test_custom_ground_colors_rearm_the_biome, test_default_biome_is_sand, test_ground_is_built_once, test_shells_blend_between_ticks, test_blend_between_ticks, test_overlays_and_picks_follow_the_drawn_pose, test_stall_holds_and_does_not_rebuild, test_catch_up_and_restart_snap, test_same_tick_refresh_keeps_the_pose, test_heading_wraps, test_low_never_blends, test_smooth_off_never_blends, test_blend_leaves_effects_alone, test_wide_infantry_pick_default, test_pivot_roles_pick_extent_covers_every_pose, test_horde_ring_in_the_batch, test_neon_reaches_structures_and_rings, test_selection_is_a_set_for_per_frame_loops, test_resolve_pick_table, test_pick_target_skips_teammate, test_contained_units_leave_the_view, test_riders_still_shoot_visibly]
 
 func test_pick(runner) -> bool:
 	var view = View.new()
@@ -112,36 +112,6 @@ func _tick_state(sim, ticks: int) -> Dictionary:
 	for i in ticks: sim.step()
 	return sim.snapshot()
 
-func test_click_hint_lifetime(runner) -> bool:
-	var view = View.new()
-	var sim = Simulation.new()
-	sim.spawn(1, Vector2(2.5, 2.5))
-	var state: Dictionary = sim.snapshot()
-	view.set_state(state, [])
-	view.add_hint(Vector2(5, 5), 1000)
-	view.set_state(_tick_state(sim, 60), [])
-	runner.check(view.hints().size() == 1, "H1 one click is one hint, ticks do not end it")
-	var start: Dictionary = view.order_ring(1000)
-	runner.check(start.centre == Iso.world_to_plane(Vector2(5, 5)) and start.radii == Vector2(18, 9), "H1 the ring starts at radius 18, half as high, got %s" % start)
-	runner.check(view.order_ring(201000).radii.is_equal_approx(Vector2(11, 5.5)), "H1 halfway through 0.4 s it is at radius 11")
-	runner.check(view.order_ring(1000 + 399999).radii.x > 4.0 and view.order_ring(1000 + 399999).radii.x < 4.01, "H1 alive just before 0.4 s, nearly closed to 4")
-	runner.check(view.order_ring(401000).is_empty(), "H1 gone at 0.4 s of wall time")
-	view.free()
-	return true
-
-func test_hint_replaced_and_fades(runner) -> bool:
-	var view = View.new()
-	var sim = Simulation.new()
-	sim.spawn(1, Vector2(2.5, 2.5))
-	var state: Dictionary = sim.snapshot()
-	view.set_state(state, [])
-	view.add_hint(Vector2(5, 5), 1000)
-	view.add_hint(Vector2(7, 3), 2000)
-	runner.check(view.hints().size() == 1 and view.hints()[0].point == Vector2(7, 3), "H2 a new command replaces the previous marker")
-	runner.check(view.order_ring(2000).radii.x == 18.0, "H2 the new marker's ring starts over")
-	view.free()
-	return true
-
 const CHEVRON_POINTS: int = 20
 
 # The hint as the ground layer draws it at `now`: white segments at the ring width, their alpha and the under-stroke's.
@@ -184,7 +154,7 @@ func test_move_chevrons_close_then_fade(runner) -> bool:
 	runner.check(start.segments.size() == CHEVRON_POINTS, "OB1 at 0 ms four chevrons and a centre + (10 segments), got %d points" % start.segments.size())
 	runner.check(_chevrons_at(view, 1000, Vector2(5, 5), 18.0), "OB1 (H1) at 0 ms the chevron apexes sit at radius 18 around the click, half as high, got %s" % _box(start.segments))
 	var closing: Rect2 = _box(_drawn_hint(view, 1000 + 75000).segments)
-	runner.check(_drawn_hint(view, 1000 + 75000).segments.size() == CHEVRON_POINTS and closing.size.x > 24.0 and closing.size.x < 36.0, "OB1 at 75 ms the chevrons are closing between radius 18 and 12, got %s" % closing)
+	runner.check(_drawn_hint(view, 1000 + 75000).segments.size() == CHEVRON_POINTS and closing.size.x > 24.0 and closing.size.x < 36.0, "OB1 (H1) at 75 ms the chevrons are closing between radius 18 and 12, got %s" % closing)
 	for age: int in [150000, 200000, 249000]:
 		runner.check(_chevrons_at(view, 1000 + age, Vector2(5, 5), 12.0), "OB1 at %.0f ms the chevrons have closed to radius 12 and hold, got %s" % [age / 1000.0, _box(_drawn_hint(view, 1000 + age).segments)])
 	var held: Dictionary = _drawn_hint(view, 1000 + 249000)
@@ -192,6 +162,8 @@ func test_move_chevrons_close_then_fade(runner) -> bool:
 	var fading: Dictionary = _drawn_hint(view, 1000 + 325000)
 	runner.check(fading.alpha > 0.0 and fading.alpha < 1.0 and is_equal_approx(fading.under, MapMarks.UNDER.a * fading.alpha), "OB1 after the hold the stroke fades and the under-stroke fades with it, got alpha %f under %f" % [fading.alpha, fading.under])
 	runner.check(_drawn_hint(view, 1000 + 375000).alpha < fading.alpha, "OB1 the fade keeps falling toward 400 ms")
+	var last: Dictionary = _drawn_hint(view, 1000 + 399999)
+	runner.check(last.segments.size() == CHEVRON_POINTS and last.alpha > 0.0 and last.alpha < 0.01, "OB1 (H1) alive just before 0.4 s, nearly faded, got alpha %f" % last.alpha)
 	runner.check(view.collect_ground_marks(1000 + 400000).passes(1.0).is_empty(), "OB1 (H1) gone at 0.4 s of wall time")
 	view.free()
 	return true

@@ -463,14 +463,14 @@ func test_other_marks_stay_white(runner) -> bool:
 	view.set_state(state, picked)
 	var now: int = Time.get_ticks_usec()
 	view.add_hint(Vector2(5, 5), now)
-	runner.check(not view.focus_targets().is_empty() and not view.rally_marker().is_empty() and not view.order_ring(now + 100000).is_empty(), "PC4 fixture: an attack reticle, a rally and a move ring are shown")
+	runner.check(not view.focus_targets().is_empty() and not view.rally_marker().is_empty() and not view.order_hint(now + 100000).is_empty(), "PC4 fixture: an attack reticle, a rally and the move chevrons are shown")
 	var cells: Array[Vector2i] = [Vector2i(8, 4), Vector2i(9, 4)]
 	view.set_build_preview(cells, false, cells)
 	var marks: MapMarks = _marks(view)
 	runner.check(marks.stroke(MapMarks.RETICLE_LINE).size() > 0 and marks.stroke(MapMarks.RALLY_LINE).size() > 0 and marks.fills().size() == 1, "PC4 the reticle, rally line and flag stay in the white strokes")
 	runner.check(_line_colours(marks) == [Color.WHITE, REFUSED], "PC4 while placing, the selection, reticle and rally stay white beside the coral spot, got %s" % [_line_colours(marks)])
 	var ground: MapMarks = view.collect_ground_marks(now + 100000)
-	runner.check(ground.stroke(MapMarks.ORDER_RING_LINE).size() > 0 and _line_colours(ground) == [Color.WHITE], "PC4 the move ring stays white, got %s" % [_line_colours(ground)])
+	runner.check(ground.stroke(MapMarks.ORDER_RING_LINE).size() > 0 and _line_colours(ground) == [Color.WHITE], "PC4 the move chevrons stay white, got %s" % [_line_colours(ground)])
 	view.free()
 	return true
 

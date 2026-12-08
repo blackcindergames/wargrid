@@ -28,6 +28,15 @@ const ORDER_RING_FROM: float = 18.0
 const ORDER_RING_TO: float = 4.0
 const ORDER_RING_USEC: int = 400000
 const ORDER_RING_LINE: float = 1.5
+# Order chevrons (one page P35): starting values for the pair look.
+const CHEVRON_FROM: float = 18.0
+const CHEVRON_TO: float = 12.0
+const CHEVRON_ARM: float = 3.0
+const CHEVRON_PLUS: float = 2.0
+const CHEVRON_CLOSE_USEC: int = 150000
+const CHEVRON_HOLD_USEC: int = 250000
+const CHEVRON_USEC: int = 400000
+const ISO_ARMS: Array[Vector2] = [Vector2(1, 0.5), Vector2(1, -0.5), Vector2(-1, 0.5), Vector2(-1, -0.5)]
 const GHOST_LINE: float = 1.25
 # The mark-colours round's fill under a building spot's coloured lines (user, 2026-12-06).
 const PLACEMENT_TINT: float = 0.35
@@ -97,7 +106,7 @@ func passes(zoom: float) -> Array:
 	var lines: Array = []
 	for tinted: Array in _tints: lines.append([tinted[0], tinted[1], 0.0])
 	for colour: Color in _strokes:
-		for width: float in _strokes[colour]: lines.append([_strokes[colour][width], UNDER, (width + UNDER_EXTRA) / zoom])
+		for width: float in _strokes[colour]: lines.append([_strokes[colour][width], Color(UNDER, UNDER.a * colour.a), (width + UNDER_EXTRA) / zoom])
 	for width: float in _faint: lines.append([_faint[width], Color(UNDER, UNDER.a * FAINT), (width + UNDER_EXTRA) / zoom])
 	for polygon in _fills: lines.append([outline(polygon), UNDER, FLAG_EDGE / zoom])
 	for polygon in _fills: lines.append([polygon, Color.WHITE, 0.0])
@@ -169,6 +178,21 @@ static func cell_cross(cell: Vector2) -> PackedVector2Array:
 static func order_ring_radius(age_usec: int) -> float:
 	if age_usec < 0 or age_usec >= ORDER_RING_USEC: return -1.0
 	return lerpf(ORDER_RING_FROM, ORDER_RING_TO, float(age_usec) / ORDER_RING_USEC)
+
+# Four chevrons, apex outward at the tips of the 2:1 ellipse with arms along the ground grid, and a small centre +.
+static func chevrons(centre: Vector2, radius: float) -> PackedVector2Array:
+	var segments := PackedVector2Array()
+	for tip: Vector2 in [Vector2(-radius, 0), Vector2(radius, 0), Vector2(0, -radius / 2.0), Vector2(0, radius / 2.0)]:
+		for arm: Vector2 in ISO_ARMS:
+			if arm.dot(tip) < 0.0: segments.append_array([centre + tip, centre + tip + arm * CHEVRON_ARM])
+	segments.append_array([centre - Vector2(CHEVRON_PLUS, 0), centre + Vector2(CHEVRON_PLUS, 0), centre - Vector2(0, CHEVRON_PLUS), centre + Vector2(0, CHEVRON_PLUS)])
+	return segments
+
+static func chevron_radius(age_usec: int) -> float:
+	return lerpf(CHEVRON_FROM, CHEVRON_TO, minf(float(age_usec) / CHEVRON_CLOSE_USEC, 1.0))
+
+static func chevron_alpha(age_usec: int) -> float:
+	return clampf(float(CHEVRON_USEC - age_usec) / (CHEVRON_USEC - CHEVRON_HOLD_USEC), 0.0, 1.0)
 
 static func flag(foot: Vector2) -> PackedVector2Array:
 	var top: Vector2 = foot + Vector2(0, -POLE)
