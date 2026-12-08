@@ -1,5 +1,6 @@
 # yaml-language-server: $schema=../round.schema.json
 title: 'P37 pair look: the taller Twin-Gun and hull shadows beside the picked picture'
+closed: '2026-12-08'
 intro: >-
   Re-pick before the P37 match. The build draws the Twin-Gun taller and gives every ground vehicle a
   flat shadow the size of its hull, at every quality, as picked in twin-gun-weight, twin-gun-grey and

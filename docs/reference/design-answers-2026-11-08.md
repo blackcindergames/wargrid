@@ -2065,6 +2065,10 @@ Advisory round `p15-advisory`, defaults already built in P15, all kept: one stan
 
 Round `p37-shadow-looks`, answered before P37 builds: the hull shadow stays the grid-aligned rhombus as picked, centred, 30 % on every ground, darkening where shadows overlap (A on turn, offset, grey-dark, overlap); vehicle hull shadows show at every quality, not only High (B; riflemen keep today's rule), so P37 needs a benchmark row for that pass on Low (user, 2026-12-08). Shadows draw before the horde and crate rings, and P37's pair look adds a capture with marks, health bars and a tight horde (build details).
 
+## P37 pair look (user, 2026-12-08)
+
+Round `p37-pair-look`, answered before the P37 match: yes on all four steps. The taller Twin-Gun and the hull shadows stay as built, with the differences the round listed (Power Plant pad and rim, hard pixel edges, roof streaks, ground pattern). The Low-quality look, the marks over the shadows and the vehicle shadows also stay as built (user, 2026-12-08).
+
 ## Night reviews at kickoff (user, 2026-12-07)
 
 - **Dry Wells balance input:** the wp5 night's bot lab had China win 37 of 40 against USA on Dry Wells in the Twin-Gun era (unverified, private `wp5-night/p30-botlab.md`); it is input for P37 and the P15 heavy tank numbers, after P30's varied matches confirm it (user, 2026-12-07).
