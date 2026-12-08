@@ -3074,16 +3074,30 @@ const CATCH_UP_FPS: Array = [[10, [3], [3, 3, 3, 3, 3, 3, 3, 3, 3, 3]], [6, [5],
 func test_sb5a_catch_up_bound_per_frame(runner) -> bool:
 	var modes: Array[String] = []
 	modes.assign(PumpTests.new()._modes())
-	if not SimPump.worker_wanted(): modes.append("")
+	modes.append("")
 	for mode in modes:
 		var label: String = mode if not mode.is_empty() else "default"
 		for row: Array in CATCH_UP_FPS:
-			var taken: Array[int] = await _frame_script(runner, mode, row[1], 12)
+			var taken: Array[int] = []
+			if mode.is_empty(): taken = await _default_frame_script(runner, row[1])
+			else: taken = await _frame_script(runner, mode, row[1], 12)
 			runner.check(taken.all(func(count: int) -> bool: return count <= 5), "SB5A at most 5 ticks per rendered frame at %d fps in %s mode, got %s" % [row[0], label, taken])
 			if mode != "worker": runner.check(taken.slice(2) == row[2], "SB5A %s mode takes the same ticks per frame at %d fps with the switch on or off, got %s" % [label, row[0], taken])
 			if mode != "worker" and row[0] == 6: runner.check(taken.slice(2, 8).reduce(func(sum: int, count: int) -> int: return sum + count, 0) == 30, "SB5A %s mode at 6 fps keeps pace, 30 ticks per 6 rendered frames, got %s" % [label, taken])
 	await _record_pace(runner, modes)
 	return true
+
+# The switch-off path whatever the shell sets (the forced worker row covers the worker); its pump is a probe, not the suite's own count.
+func _default_frame_script(runner, steps: Array) -> Array[int]:
+	var switch: String = OS.get_environment("WARGRID_SIM_THREAD")
+	var before: Dictionary = SimPump.pump_counts()
+	OS.unset_environment("WARGRID_SIM_THREAD")
+	var taken: Array[int] = await _frame_script(runner, "", steps, 12)
+	if not switch.is_empty(): OS.set_environment("WARGRID_SIM_THREAD", switch)
+	var after: Dictionary = SimPump.pump_counts()
+	runner.check(after["inline"] - before["inline"] == 1 and after["worker"] == before["worker"] and after["forced"] == before["forced"] and after["fallback"] == before["fallback"], "SB5A the default row builds one inline pump, got %s then %s" % [before, after])
+	SimPump._counts = before
+	return taken
 
 # Printed for the ledger only; no assertion, the pace floor is a record.
 func _record_pace(runner, modes: Array[String]) -> void:
