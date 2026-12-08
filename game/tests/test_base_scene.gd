@@ -45,7 +45,7 @@ static func sized_port(runner, window: Vector2i, logical: Vector2i) -> SubViewpo
 	return port
 
 func cases() -> Array[Callable]:
-	return [test_base_ready,test_placement_input,test_production_ui,test_context_orders,test_execution_feedback,test_sb2_preview_cost,test_sb2_ghost_colour_after_step,test_sb2_red_ghost_click_refused_locally,test_sb2_red_answer_elsewhere_does_not_block,test_sb2_restart_drops_pending_preview,test_sb2_reenter_placement_ignores_old_answer,test_ghost_crosses_only_blocked_cells,test_ghost_short_of_credits_looks_valid,test_band_and_ring_follow_the_placement,test_sb2_preview_waits_for_unpause,test_resume_status,test_queue_label,test_one_snapshot_per_refresh,test_ticks_take_no_snapshot,test_refresh_waits_for_next_frame,test_rejection_survives_two_steps,test_sb1_repaint_keeps_step_pending,test_sb2_placement_waits_for_build_answer,test_f23_placement_closes_when_builder_dies,test_f23_builder_dies_in_the_click_step,test_f23_builder_lost_after_an_earlier_refusal,test_f51_builder_boards_with_placement_armed,test_ghost_funds_refusal_clicks_each_time,test_f33_red_ghost_refused_after_a_two_step_frame,test_preview_once_per_physics_step,test_build_menu_from_capabilities,test_build_menu_wraps_eleven,test_build_menu_quantity_label]
+	return [test_base_ready,test_placement_input,test_production_ui,test_context_orders,test_execution_feedback,test_sb2_preview_cost,test_sb2_ghost_colour_after_step,test_sb2_red_ghost_click_refused_locally,test_sb2_red_answer_elsewhere_does_not_block,test_sb2_restart_drops_pending_preview,test_sb2_reenter_placement_ignores_old_answer,test_ghost_crosses_only_blocked_cells,test_ghost_short_of_credits_looks_valid,test_ghost_body_follows_placement,test_band_and_ring_follow_the_placement,test_sb2_preview_waits_for_unpause,test_resume_status,test_queue_label,test_one_snapshot_per_refresh,test_ticks_take_no_snapshot,test_refresh_waits_for_next_frame,test_rejection_survives_two_steps,test_sb1_repaint_keeps_step_pending,test_sb2_placement_waits_for_build_answer,test_f23_placement_closes_when_builder_dies,test_f23_builder_dies_in_the_click_step,test_f23_builder_lost_after_an_earlier_refusal,test_f51_builder_boards_with_placement_armed,test_ghost_funds_refusal_clicks_each_time,test_f33_red_ghost_refused_after_a_two_step_frame,test_preview_once_per_physics_step,test_build_menu_from_capabilities,test_build_menu_wraps_eleven,test_build_menu_quantity_label]
 
 func _m3_world() -> Simulation:
 	var sim: Simulation = Fixture.make_world()
@@ -446,6 +446,34 @@ func test_ghost_short_of_credits_looks_valid(runner) -> bool:
 	var answer: Dictionary = main.driver.preview_answer()
 	runner.check(answer.get("error","") == "Insufficient credits" and answer.get("site_error","?") == "","GM4 fixture: a free site short of credits, got %s" % [answer])
 	runner.check(view._preview_valid and view._preview_crossed.is_empty(),"GM4 credits short on a free site draws the valid look")
+	main.free()
+	return true
+
+func _ghost_body(view) -> Dictionary:
+	return view.placement_body() if view.has_method("placement_body") else {}
+
+func test_ghost_body_follows_placement(runner) -> bool:
+	var main = await setup(runner)
+	main.driver.adopt(Fixture.make_world(800))
+	main.orders.selected_ids.assign([1])
+	main._refresh()
+	build_key(main,"usa_power_plant")
+	Fixture.send(main.driver.pump.live(),{"type":"build","builder_id":1,"building_kind":"usa_power_plant","origin":[12,4],"tick":0})
+	var view = main.get_node("WorldView")
+	var half: Vector2 = Vector2(Registry.kind("usa_power_plant").footprint) / 2.0
+	hover(main,Iso.world_to_plane(Vector2(4.25,4.25)))
+	tick(main)
+	runner.check(not view._preview_valid and _ghost_body(view).get("anchor") == Vector2(4,4) + half,"PG5 a refused spot (the builder's cell) shows the body there, got %s" % [_ghost_body(view)])
+	hover(main,Iso.world_to_plane(Vector2(8.25,4.25)))
+	tick(main)
+	tick(main)
+	var answer: Dictionary = main.driver.preview_answer()
+	runner.check(answer.get("error","") == "Insufficient credits" and answer.get("site_error","?") == "","PG5 fixture: a free site short of credits, got %s" % [answer])
+	var expected := {"kind":"usa_power_plant","owner":main.local_player,"anchor":Vector2(8,4) + half}
+	runner.check(_ghost_body(view) == expected,"PG5 credits short on a free spot shows the plain body, credits never colour it, got %s" % [_ghost_body(view)])
+	key(main,KEY_ESCAPE)
+	var ghost: Node = view.get_node_or_null("PlacementGhost")
+	runner.check(main.orders._placement_kind.is_empty() and _ghost_body(view).is_empty() and ghost != null and not ghost.visible,"PG6 Esc ends placement and the body goes with it, got %s" % [_ghost_body(view)])
 	main.free()
 	return true
 
