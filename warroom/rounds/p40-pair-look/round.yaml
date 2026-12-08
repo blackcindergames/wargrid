@@ -1,5 +1,6 @@
 # yaml-language-server: $schema=../round.schema.json
 title: 'P40 pair look: the see-through building beside the picked pictures'
+closed: '2026-12-08'
 intro: >-
   Re-pick before the P40 match. While you place a building, P40 shows the see-through building at 55 %
   in your colours under P32's outline and crosses. Every step pairs a picked picture with offscreen

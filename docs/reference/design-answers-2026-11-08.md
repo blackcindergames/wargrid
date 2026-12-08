@@ -2051,7 +2051,11 @@ Advisory round `selection-brackets`, answered after the P31 merge: keep the corn
 
 ## Coral lightness round (user, 2026-12-07)
 
-Round `coral-lightness`, owed from P32's gate: a refused building spot's fill, outline and crosses take B, the lighter coral `#ff9585` (1.48:1 on sand, 2.16:1 on grey ground, against today's `#f47b6c` at 1.18:1 and 1.72:1), for placement only; the HUD's warning colour `warn` stays `#f47b6c` (user, 2026-12-07; no note, so the round's placement-only default holds). Not built yet.
+Round `coral-lightness`, owed from P32's gate: a refused building spot's fill, outline and crosses take B, the lighter coral `#ff9585` (1.48:1 on sand, 2.16:1 on grey ground, against today's `#f47b6c` at 1.18:1 and 1.72:1), for placement only; the HUD's warning colour `warn` stays `#f47b6c` (user, 2026-12-07; no note, so the round's placement-only default holds). Built in P40.
+
+## P40 pair look (user, 2026-12-08)
+
+Round `p40-pair-look`, every pick as built: the 35 % fill draws under the see-through building, so on a refused spot the outline and crosses carry the refusal (B; this replaces "under P32's coloured marks" for the fill); the free spot keeps the turquoise fill and outline, the refused spot the lighter coral fill, outline and crosses, one outline round the footprint as P32 matched, today's shared block as the model; the body finish, the coral body, staging and the unit behind the ghost confirmed (user, 2026-12-08).
 
 ## Night reviews at kickoff (user, 2026-12-07)
 
