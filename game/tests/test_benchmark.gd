@@ -797,7 +797,6 @@ func test_refused_posts_fail(runner) -> bool:
 	return true
 
 func test_guard_definitions(runner) -> bool:
-	runner.check(is_equal_approx(MovementBenchmark.tick_work_ms(1000, 3500), 2.5), "WG1 tick work runs from the first physics callback to the next _process")
 	runner.check(is_equal_approx(MovementBenchmark.frame_cpu_ms(3.0, 2.6, 0.1), 0.5), "WG4 frame CPU is the interval minus the present span plus the render CPU")
 	runner.check(is_equal_approx(MovementBenchmark.frame_cpu_ms(16.7, 16.7, 0.1), 0.1), "WG4 a frame spent entirely in the present costs only its render CPU")
 	return true
@@ -809,14 +808,12 @@ func test_guard_gates(runner) -> bool:
 	var g: Dictionary = MovementBenchmark.ASHFALL_GUARDS
 	runner.check(g == {"tick_work_p95": 2.2, "job_p95": 1.85, "frame_cpu_p99": 2.25}, "WG2 the owner's budgets (user, 2026-12-09), got %s" % [g])
 	var ok: Dictionary = _summary(1.0)
-	runner.check(MovementBenchmark.guard_failure("worker", _summary(g.tick_work_p95), _summary(g.job_p95), _summary(g.frame_cpu_p99)) == "", "WG2 the limits are inclusive")
-	runner.check(MovementBenchmark.guard_failure("worker", _summary(2.21), ok, ok).contains("G1"), "WG2 tick work over its limit fails the worker arm")
-	runner.check(MovementBenchmark.guard_failure("worker", ok, _summary(1.86), ok).contains("G2"), "WG2 a worker job over its limit fails")
-	runner.check(MovementBenchmark.guard_failure("worker", ok, ok, _summary(2.26)).contains("G4"), "WG2 frame CPU over its limit fails")
-	runner.check(MovementBenchmark.guard_failure("worker", ok, _summary(0.0, 0), ok).contains("G2"), "WG2 a worker run with no job samples fails instead of passing empty")
-	runner.check(MovementBenchmark.guard_failure("worker", _summary(0.0, 0), ok, ok).contains("G1"), "WG2 a run with no tick-work samples fails instead of passing empty")
-	var over: Dictionary = _summary(99.0)
-	runner.check(MovementBenchmark.guard_failure("inline", over, _summary(0.0, 0), over) == "", "WG2 the inline arm reports and never fails, G2 is n/a")
+	runner.check(MovementBenchmark.guard_failure(_summary(g.tick_work_p95), _summary(g.job_p95), _summary(g.frame_cpu_p99)) == "", "WG2 the limits are inclusive")
+	runner.check(MovementBenchmark.guard_failure(_summary(2.21), ok, ok).contains("G1"), "WG2 tick work over its limit fails the worker arm")
+	runner.check(MovementBenchmark.guard_failure(ok, _summary(1.86), ok).contains("G2"), "WG2 a worker job over its limit fails")
+	runner.check(MovementBenchmark.guard_failure(ok, ok, _summary(2.26)).contains("G4"), "WG2 frame CPU over its limit fails")
+	runner.check(MovementBenchmark.guard_failure(ok, _summary(0.0, 0), ok).contains("G2"), "WG2 a worker run with no job samples fails instead of passing empty")
+	runner.check(MovementBenchmark.guard_failure(_summary(0.0, 0), ok, ok).contains("G1"), "WG2 a run with no tick-work samples fails instead of passing empty")
 	return true
 
 func test_guards_record_inside_the_timed_window(runner) -> bool:

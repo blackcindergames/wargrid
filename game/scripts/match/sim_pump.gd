@@ -316,7 +316,7 @@ static func latched() -> bool:
 	return _latched
 
 static func latched_at_start() -> bool:
-	return _latched and _latched_at_start
+	return _latched_at_start
 
 static func worker_wanted() -> bool:
 	return _switch_on() and not _latched

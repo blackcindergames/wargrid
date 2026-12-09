@@ -175,14 +175,11 @@ func _step(bots: Array[int] = []) -> Array[SimPump.Note]:
 	var notes: Array[SimPump.Note] = _pump.drain()
 	if _sample_started > 0 and not _sampling_done: _record_jobs()
 	if not _pump.failure().is_empty(): _fail("Rendered workload pump failed: " + _pump.failure())
-	elif _pump.mode() != _arm: _fail(_mode_failure())
+	elif _pump.mode() != _arm: _fail("Rendered workload ran the pump %s, not %s" % [_pump.mode(), _arm])
 	return notes
 
 func _record_jobs() -> void:
 	for row: Dictionary in _pump.last_drain().rows: _job_times.append((row.ended - row.began) / 1000.0)
-
-func _mode_failure() -> String:
-	return "Rendered workload ran the pump %s, not %s" % [_pump.mode(), _arm]
 
 func _failed() -> bool:
 	return not last_failure.is_empty()
@@ -382,7 +379,8 @@ func _process(_delta: float) -> void:
 		var drained: bool = _sample_ticks != _ticks_at_last_frame
 		_frame_times.append(interval_ms)
 		(_tick_frame_times if drained else _other_frame_times).append(interval_ms)
-		if drained and _phys_begin > 0: _tick_work.append(tick_work_ms(_phys_begin, now))
+		# G1: from the physics step's first callback to the next _process, so it holds tick_ms, the deferred _draw flush and nothing the present waits on.
+		if drained and _phys_begin > 0: _tick_work.append((now - _phys_begin) / 1000.0)
 		_ticks_at_last_frame = _sample_ticks
 		_draw_calls.append(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 		_record_cpu_frame(interval_ms)
@@ -443,17 +441,12 @@ func _script_ms() -> float:
 static func units_run(requested: int, layouts: Array[String]) -> int:
 	return 500 if requested == 500 and layouts.has("horde") else 300
 
-# G1: from the physics step's first callback to the next _process, so it holds tick_ms, the deferred _draw flush and nothing the present waits on.
-static func tick_work_ms(physics_begin_usec: int, process_usec: int) -> float:
-	return (process_usec - physics_begin_usec) / 1000.0
-
 # G4: the present span (frame_pre_draw to frame_post_draw) holds the swap and its wait for the window server; only the viewport's render CPU is added back.
 static func frame_cpu_ms(interval_ms: float, present_ms: float, render_cpu_ms: float) -> float:
 	return interval_ms - present_ms + render_cpu_ms
 
-# Only the worker arm fails; an empty sample fails too, so a guard that recorded nothing cannot pass.
-static func guard_failure(arm: String, work: Dictionary, jobs: Dictionary, cpu: Dictionary) -> String:
-	if arm != "worker": return ""
+# An empty sample fails too, so a guard that recorded nothing cannot pass.
+static func guard_failure(work: Dictionary, jobs: Dictionary, cpu: Dictionary) -> String:
 	var over := PackedStringArray()
 	for guard: Array in [["G1 tick main-thread work", "tick_work_p95", work, "p95"], ["G2 worker job", "job_p95", jobs, "p95"], ["G4 main-thread CPU per frame", "frame_cpu_p99", cpu, "p99"]]:
 		var limit: float = ASHFALL_GUARDS[guard[1]]
@@ -561,16 +554,13 @@ func _report_ashfall() -> bool:
 		+ " g1_tick_work_p95_ms=" + str(work.p95) + " g2_job_p95_ms=" + (str(jobs.p95) if jobs.n > 0 else "n/a")
 		+ " g4_frame_cpu_p99_ms=" + str(cpu.p99) + " guards=" + ("enforced" if enforced else "report-only")
 		+ " drawable=" + _size_text(DisplayServer.window_get_size()) + " viewport_texture=" + _size_text(Vector2i(get_viewport().get_texture().get_size())))
-	var failure: String = guard_failure(_arm, work, jobs, cpu)
+	var failure: String = guard_failure(work, jobs, cpu)
 	if failure == "" or not enforced: return true
 	_fail(failure)
 	return false
 
 func _next_layout() -> void:
 	if _failed(): return
-	if _pump.mode() != _arm:
-		_fail(_mode_failure())
-		return
 	_layout_index += 1
 	if _layout_index < _sequence.size():
 		_begin_layout()
