@@ -3,49 +3,49 @@
 Current numbers and rules on one page. Old measurements and the dated History rows live in the [archive](performance-archive.md#history), where a new History row is also added.
 
 <!-- perf-charts:begin -->
-**7 of 17 areas over budget**
+**8 of 17 areas over budget**
 
 | Area | Status | Budget used | vs last run | As of |
 | --- | --- | --- | --- | --- |
-| **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 212% | 🔺 2% worse (busy host) | 2026-12-09 |
+| **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 219% | 🔺 3% worse (busy host) | 2026-12-10 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 176% | 🔻 1% better | 2026-12-09 |
-| **Combat, huge battles** | 🔴 Over | ██████████▶ 161% | 🔺 2% worse (busy host) | 2026-12-09 |
-| **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 150% | 🔺 5% worse (busy host) | 2026-12-09 |
-| **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 143% | 🔺 1% worse (busy host) | 2026-12-09 |
-| **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 120% | 🔺 5% worse (busy host) | 2026-12-09 |
+| **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 160% | 🔺 6% worse (busy host) | 2026-12-10 |
+| **Combat, huge battles** | 🔴 Over | ██████████▶ 159% | 🔻 1% better (busy host) | 2026-12-10 |
+| **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 148% | 🔺 3% worse (busy host) | 2026-12-10 |
+| **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 129% | 🔺 8% worse (busy host) | 2026-12-10 |
+| **3v3 match, background upkeep (real 3v3)** | 🔴 Over | ██████████▶ 101% | 🔺 7% worse (busy host) | 2026-12-10 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 100% | 🔺 1% worse | 2026-12-09 |
-| 3v3 match, background upkeep (real 3v3) | 🟡 Close | █████████░ 94% | 🔺 4% worse (busy host) | 2026-12-09 |
 | Drawing the screen, big map (Ashfall): main-thread work per simulation tick | 🟡 Close | █████████░ 90% | 🔺 16% worse (busy host) | 2026-12-09 |
 | Drawing the screen, big map (Ashfall): main-thread CPU per frame, slowest moments | 🟢 OK | ████████░░ 82% | 🔺 3% worse (busy host) | 2026-12-09 |
 | Drawing the screen, big map (Ashfall): simulation job on the worker | 🟢 OK | ████████░░ 80% | 🔺 5% worse (busy host) | 2026-12-09 |
 | Drawing the screen | 🟢 OK | ███████░░░ 77% | ➖ same | 2026-12-09 |
-| Combat, normal fights | 🟢 OK | ███████░░░ 71% | 🔺 2% worse (busy host) | 2026-12-09 |
-| Unit movement, slowest moments | 🟢 OK | █████░░░░░ 52% | ➖ same (busy host) | 2026-12-09 |
-| Combat, normal fights, slowest moments | 🟢 OK | ████░░░░░░ 48% | 🔺 2% worse (busy host) | 2026-12-09 |
-| Unit movement | 🟢 OK | ████░░░░░░ 43% | 🔺 1% worse (busy host) | 2026-12-09 |
-| Online play overhead | 🟢 OK | █░░░░░░░░░ 14% | 🔺 1% worse (busy host) | 2026-12-09 |
+| Combat, normal fights | 🟢 OK | ███████░░░ 70% | 🔻 1% better (busy host) | 2026-12-10 |
+| Unit movement, slowest moments | 🟢 OK | █████░░░░░ 52% | ➖ same (busy host) | 2026-12-10 |
+| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 50% | 🔺 3% worse (busy host) | 2026-12-10 |
+| Unit movement | 🟢 OK | ████░░░░░░ 43% | 🔺 1% worse (busy host) | 2026-12-10 |
+| Online play overhead | 🟢 OK | █░░░░░░░░░ 14% | 🔻 1% better (busy host) | 2026-12-10 |
 
 Percent of the limit for a low-end device, estimated from this Mac, except the Steam Deck rows, which are measured on the Deck (see the ledger for how). 🔺 = used more of the limit than last run. Small changes can be run-to-run noise. As of = when that area was last measured; areas drawn from rendered runs update only at milestone gates.
 
 Details:
 
-- movement p95: 43% of budget (P35 Orders you can see, 2026-12-09), 1% slower than auto 6dd7d7d6 (worst vs worst); run-to-run spread up to 50%, busy host (load 2.8)
-- movement p99: 52% of budget (P35 Orders you can see, 2026-12-09), unchanged vs auto 6dd7d7d6 (worst vs worst); run-to-run spread up to 50%, busy host (load 2.8)
-- combat gated p95: 71% of budget (P35 Orders you can see, 2026-12-09), 2% slower than auto 6dd7d7d6 (worst vs worst); run-to-run spread up to 58%, busy host (load 2.8)
-- combat gated p99: 48% of budget (P35 Orders you can see, 2026-12-09), 2% slower than auto 6dd7d7d6 (worst vs worst); run-to-run spread up to 58%, busy host (load 2.8)
-- combat stress p95: 161% of budget, exceeded (P35 Orders you can see, 2026-12-09), 2% slower than auto 6dd7d7d6 (worst vs worst); run-to-run spread up to 41%, busy host (load 2.8)
-- plumbing, movement layouts: 143% of budget, exceeded (P35 Orders you can see, 2026-12-09), 1% slower than auto 6dd7d7d6 (worst vs worst); run-to-run spread not measured, busy host (load 2.8)
-- plumbing, horde: 212% of budget, exceeded (P35 Orders you can see, 2026-12-09), 2% slower than auto 6dd7d7d6 (worst vs worst); run-to-run spread not measured, busy host (load 2.8)
+- movement p95: 43% of budget (auto 1cb6dc1e, 2026-12-10), 1% slower than P35 Orders you can see (worst vs worst); run-to-run spread up to 50%, busy host (load 2.9)
+- movement p99: 52% of budget (auto 1cb6dc1e, 2026-12-10), unchanged vs P35 Orders you can see (worst vs worst); run-to-run spread up to 50%, busy host (load 2.9)
+- combat gated p95: 70% of budget (auto 1cb6dc1e, 2026-12-10), 1% faster than P35 Orders you can see (worst vs worst); run-to-run spread up to 58%, busy host (load 2.9)
+- combat gated p99: 50% of budget (auto 1cb6dc1e, 2026-12-10), 3% slower than P35 Orders you can see (worst vs worst); run-to-run spread up to 58%, busy host (load 2.9)
+- combat stress p95: 159% of budget, exceeded (auto 1cb6dc1e, 2026-12-10), 1% faster than P35 Orders you can see (worst vs worst); run-to-run spread up to 41%, busy host (load 2.9)
+- plumbing, movement layouts: 148% of budget, exceeded (auto 1cb6dc1e, 2026-12-10), 3% slower than P35 Orders you can see (worst vs worst); run-to-run spread not measured, busy host (load 2.9)
+- plumbing, horde: 219% of budget, exceeded (auto 1cb6dc1e, 2026-12-10), 3% slower than P35 Orders you can see (worst vs worst); run-to-run spread not measured, busy host (load 2.9)
 - rendered tick-frame p95: 77% of budget (Worker flip work guards, inline arm, 2026-12-09), unchanged vs Worker flip rendered after review fixes, inline arm (worst vs worst); run-to-run spread not measured
 - Ashfall tick work p95: 90% of budget (P35 Orders you can see, 2026-12-09), 16% slower than Worker flip work guards, worker arm (worst vs worst); run-to-run spread not measured, busy host (load 3.0)
 - Ashfall worker job p95: 80% of budget (P35 Orders you can see, 2026-12-09), 5% slower than Worker flip work guards, worker arm (worst vs worst); run-to-run spread not measured, busy host (load 3.0)
 - Ashfall frame CPU p99: 82% of budget (P35 Orders you can see, 2026-12-09), 3% slower than Worker flip work guards, worker arm (worst vs worst); run-to-run spread not measured, busy host (load 3.0)
-- lockstep p99: 14% of budget (P35 Orders you can see, 2026-12-09), 1% slower than auto 6dd7d7d6 (worst vs worst); run-to-run spread not measured, busy host (load 2.8)
+- lockstep p99: 14% of budget (auto 1cb6dc1e, 2026-12-10), 1% faster than P35 Orders you can see (worst vs worst); run-to-run spread not measured, busy host (load 2.9)
 - deck frame p95: 176% of budget, exceeded (Deck frame goal P37, 2026-12-09), 1% faster than Deck frame goal P40 (worst vs worst); run-to-run spread not measured
 - deck frame p99: 100% of budget, exceeded (Deck frame goal P37, 2026-12-09), 1% slower than Deck frame goal P40 (worst vs worst); run-to-run spread not measured
-- 3v3 upkeep: 94% of budget (P35 Orders you can see, 2026-12-09), 4% slower than auto 6dd7d7d6 (worst vs worst); run-to-run spread not measured, busy host (load 2.8)
-- 3v3 sim p95: 120% of budget, exceeded (P35 Orders you can see, 2026-12-09), 5% slower than auto 6dd7d7d6 (worst vs worst); run-to-run spread not measured, busy host (load 2.8)
-- 3v3 bots + sim p95: 150% of budget, exceeded (P35 Orders you can see, 2026-12-09), 5% slower than auto 6dd7d7d6 (worst vs worst); run-to-run spread not measured, busy host (load 2.8)
+- 3v3 upkeep: 101% of budget, exceeded (auto 1cb6dc1e, 2026-12-10), 7% slower than P35 Orders you can see (worst vs worst); run-to-run spread not measured, busy host (load 2.9)
+- 3v3 sim p95: 129% of budget, exceeded (auto 1cb6dc1e, 2026-12-10), 8% slower than P35 Orders you can see (worst vs worst); run-to-run spread not measured, busy host (load 2.9)
+- 3v3 bots + sim p95: 160% of budget, exceeded (auto 1cb6dc1e, 2026-12-10), 6% slower than P35 Orders you can see (worst vs worst); run-to-run spread not measured, busy host (load 2.9)
 <!-- perf-charts:end -->
 
 ## Target device (measured 2026-11-06)
