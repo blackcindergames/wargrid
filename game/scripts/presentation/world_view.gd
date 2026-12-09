@@ -436,9 +436,12 @@ func _refresh_ground_marks() -> void:
 func _destination_points() -> PackedVector2Array:
 	var points := PackedVector2Array()
 	var cells := {}
+	var builders := {}
+	for building: Dictionary in _state.get("buildings", []):
+		if building.get("builder_id") != null: builders[building.builder_id] = true
 	for id: int in _selection:
 		var i: int = _rows.index_of(id)
-		if i == -1 or not _walks_to_own_place(i): continue
+		if i == -1 or builders.has(id) or not _walks_to_own_place(i): continue
 		var point := Vector2(_rows.order_x[i], _rows.order_y[i])
 		if cells.has(Vector2i(point.floor())): continue
 		cells[Vector2i(point.floor())] = true

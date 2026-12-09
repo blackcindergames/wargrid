@@ -20,7 +20,7 @@ const Economy = preload("res://scripts/simulation/economy_definitions.gd")
 const REFUSED := Color("ff9585")
 
 func cases() -> Array[Callable]:
-	return [test_unit_selection_is_white_diamond, test_inspected_and_selected_footprints, test_small_infantry_keeps_a_closed_diamond, test_building_brackets_draw_under_the_bodies, test_hover_brackets_on_any_object, test_hover_is_the_selection_at_45_percent, test_building_hover_draws_under_the_bodies, test_hover_leaves_a_boarded_unit, test_drag_preview_brackets, test_attack_reticle, test_placement_cells, test_placement_colours, test_placement_body_at_55_percent, test_placement_body_draws_under_the_marks, test_placement_body_follows_the_spot, test_placement_body_ends_with_placement, test_placement_body_swaps_kind_in_place, test_placement_body_follows_zoom_and_neon, test_other_marks_stay_white, test_destination_mark_for_selected_ordered_units, test_destination_mark_dedups_by_cell, test_destination_mark_lifetime, test_destination_mark_not_for_attack_on_unit, test_destination_mark_not_for_chasing_units, test_destination_mark_not_for_collectors_or_attack_move, test_supply_band, test_defence_ring, test_rally_pole_and_flag, test_dashed_target_line, test_resume_footprint_dashed, test_dashes_keep_screen_length, test_line_widths_keep_screen_size, test_order_ring_closes_on_its_own, test_map_edge_faces, test_canvas_colour_follows_the_match, test_selection_box_is_white]
+	return [test_unit_selection_is_white_diamond, test_inspected_and_selected_footprints, test_small_infantry_keeps_a_closed_diamond, test_building_brackets_draw_under_the_bodies, test_hover_brackets_on_any_object, test_hover_is_the_selection_at_45_percent, test_building_hover_draws_under_the_bodies, test_hover_leaves_a_boarded_unit, test_drag_preview_brackets, test_attack_reticle, test_placement_cells, test_placement_colours, test_placement_body_at_55_percent, test_placement_body_draws_under_the_marks, test_placement_body_follows_the_spot, test_placement_body_ends_with_placement, test_placement_body_swaps_kind_in_place, test_placement_body_follows_zoom_and_neon, test_other_marks_stay_white, test_destination_mark_for_selected_ordered_units, test_destination_mark_dedups_by_cell, test_destination_mark_lifetime, test_destination_mark_not_for_attack_on_unit, test_destination_mark_not_for_chasing_units, test_destination_mark_not_for_collectors_or_attack_move, test_destination_mark_not_for_builders_walking_to_their_site, test_supply_band, test_defence_ring, test_rally_pole_and_flag, test_dashed_target_line, test_resume_footprint_dashed, test_dashes_keep_screen_length, test_line_widths_keep_screen_size, test_order_ring_closes_on_its_own, test_map_edge_faces, test_canvas_colour_follows_the_match, test_selection_box_is_white]
 
 func _world() -> Array:
 	var sim = Simulation.new([], Vector2i(32, 32))
@@ -668,6 +668,30 @@ func test_destination_mark_not_for_collectors_or_attack_move(runner) -> bool:
 	picked.append_array(control)
 	var drawn: PackedVector2Array = await _shown(runner, view, sim, picked)
 	runner.check(_marks_at(drawn, [Vector2(12.5, 40.5)]), "OD6 a collector on its way and an attack-move group show no mark beside the control tank's, got %d points" % drawn.size())
+	view.free()
+	return true
+
+func test_destination_mark_not_for_builders_walking_to_their_site(runner) -> bool:
+	var sim = Fixture.make_world()
+	var builder: Array[int] = [1]
+	Fixture.send(sim, {"type": "build", "builder_id": 1, "building_kind": "usa_power_plant", "origin": [24, 24]})
+	Fixture.steps(sim, 2)
+	var site: Dictionary = sim.snapshot().buildings[0]
+	runner.check(_ordered(sim.snapshot(), builder) and site.builder_id == 1 and not site.completed, "OD7 fixture: the dozer walks to its new site with an order")
+	var view = View.new()
+	runner.root.add_child(view)
+	var drawn: PackedVector2Array = await _shown(runner, view, sim, builder)
+	runner.check(drawn.is_empty(), "OD7 a dozer walking to the site it places shows no mark, got %d points" % drawn.size())
+	_move(sim, builder, Vector2(4.5, 10.5))
+	Fixture.steps(sim, 2)
+	runner.check(_ordered(sim.snapshot(), builder) and sim.snapshot().buildings[0].builder_id == null, "OD7 fixture: a plain move leaves the site paused")
+	drawn = await _shown(runner, view, sim, builder)
+	runner.check(_marks_at(drawn, [Vector2(4.5, 10.5)]), "OD7 the same dozer given a plain move keeps its mark, got %d points" % drawn.size())
+	Fixture.send(sim, {"type": "resume_build", "builder_id": 1, "building_id": site.id})
+	Fixture.steps(sim, 2)
+	runner.check(_ordered(sim.snapshot(), builder) and sim.snapshot().buildings[0].builder_id == 1, "OD7 fixture: the dozer walks back to resume its site")
+	drawn = await _shown(runner, view, sim, builder)
+	runner.check(drawn.is_empty(), "OD7 a dozer walking to resume its site shows no mark, got %d points" % drawn.size())
 	view.free()
 	return true
 
