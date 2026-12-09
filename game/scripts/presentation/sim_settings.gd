@@ -1,37 +1,59 @@
 extends RefCounted
 
 const AudioSettings = preload("res://scripts/presentation/audio_settings.gd")
+const SimPump = preload("res://scripts/match/sim_pump.gd")
 const SECTION := "simulation"
+# Not the old `worker` key, so a value a bench or test build saved never carries into the release.
+const KEY := "second_core"
+const HINT := "Smoother big battles. Takes effect from the next match."
+const ENV_REASON := "Set by WARGRID_SIM_THREAD for this run"
+const FAILED_REASON := "Off: did not start this session"
 
 # Tests stand in for a build: "web", "desktop" or "none"; empty follows the build.
 static var platform_in_tests: String = ""
 
 static func platform() -> String:
 	if not platform_in_tests.is_empty(): return platform_in_tests
-	if not OS.has_feature("threads"): return "none"
-	if OS.has_feature("web"): return "web"
-	# Release zips and the headless tools stay off the parked desktop worker (G4, user 2026-12-02).
-	return "desktop" if OS.has_feature("wargrid_worker_row") else "none"
+	return platform_of(OS.has_feature("threads"), OS.has_feature("web"), DisplayServer.get_name())
+
+# Headless tests, benchmarks and tools keep the pump's own switch, so CI and the suites stay inline.
+static func platform_of(threads: bool, web: bool, display: String) -> String:
+	if not threads: return "none"
+	if web: return "web"
+	return "none" if display == "headless" else "desktop"
 
 static func available() -> bool:
 	return platform() != "none"
 
 static func load_worker() -> bool:
-	# Desktop stays off until its own go decision.
-	var fallback: bool = platform() == "web"
 	var config := ConfigFile.new()
-	if config.load(AudioSettings.path) != OK: return fallback
-	var value: Variant = config.get_value(SECTION, "worker", fallback)
-	return value if value is bool else fallback
+	if config.load(AudioSettings.path) != OK: return true
+	var value: Variant = config.get_value(SECTION, KEY, true)
+	return value if value is bool else true
 
 static func save_worker(on: bool) -> void:
 	var config := ConfigFile.new()
 	config.load(AudioSettings.path)
-	config.set_value(SECTION, "worker", on)
+	config.set_value(SECTION, KEY, on)
 	config.save(AudioSettings.path)
 
+# A set WARGRID_SIM_THREAD wins on desktop, so a runner keeps the mode it asked for.
+static func _env_wins() -> bool:
+	return platform() == "desktop" and not OS.get_environment("WARGRID_SIM_THREAD").is_empty()
+
 # The next pump's request: the stored bool where the row exists, otherwise null for the pump's own switch.
-# A set WARGRID_SIM_THREAD wins on desktop, so a tagged build keeps the mode its runner asked for.
 static func request() -> Variant:
-	if not available() or (platform() == "desktop" and not OS.get_environment("WARGRID_SIM_THREAD").is_empty()): return null
+	if not available() or _env_wins(): return null
+	return load_worker()
+
+# Why the row cannot change the next match, or empty when it can.
+static func locked_reason() -> String:
+	if SimPump.latched(): return FAILED_REASON
+	if _env_wins(): return ENV_REASON
+	return ""
+
+# What the next match really gets, so the row never says on for a worker that will not run.
+static func shown() -> bool:
+	if SimPump.latched(): return false
+	if _env_wins(): return SimPump.worker_wanted()
 	return load_worker()

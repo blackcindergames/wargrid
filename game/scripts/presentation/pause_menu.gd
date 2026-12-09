@@ -36,6 +36,8 @@ var _on_confirm: Callable
 var _quality: HBoxContainer
 # Each switch with its stored value's reader, so `open()` can show what another screen saved.
 var _switches: Array = []
+var _worker: CheckButton
+var _worker_hint: Label
 
 func _init(web: bool = OS.has_feature("web"), worker_row: bool = SimSettings.available()) -> void:
 	name = "PauseMenu"
@@ -248,8 +250,11 @@ func _settings_body(worker_row: bool) -> VBoxContainer:
 	_row(body, "Playtest helper", _switch("Playtest", PlaytestSettings.enabled, PlaytestSettings.save_enabled, playtest_changed.emit))
 	if worker_row:
 		# The next pump reads the stored value; the running match keeps its mode.
-		_row(body, "Simulation worker", _switch("Worker", SimSettings.load_worker, SimSettings.save_worker, func(_on: bool) -> void: pass))
-		body.add_child(_label("Takes effect from the next match", &"HudHint"))
+		_worker = _switch("Worker", SimSettings.shown, SimSettings.save_worker, func(_on: bool) -> void: pass)
+		_row(body, "Use a second CPU core", _worker)
+		_worker_hint = _label(SimSettings.HINT, &"HudHint")
+		_worker_hint.name = "WorkerHint"
+		body.add_child(_worker_hint)
 	return body
 
 func _section(body: VBoxContainer, title: String) -> void:
@@ -311,6 +316,10 @@ func _read_settings() -> void:
 	(_quality.get_node("Low") as Button).set_pressed_no_signal(quality == GraphicsSettings.LOW)
 	(_quality.get_node("High") as Button).set_pressed_no_signal(quality == GraphicsSettings.HIGH)
 	for pair: Array in _switches: (pair[0] as CheckButton).set_pressed_no_signal(pair[1].call())
+	if _worker == null: return
+	var reason: String = SimSettings.locked_reason()
+	_worker.disabled = not reason.is_empty()
+	_worker_hint.text = SimSettings.HINT if reason.is_empty() else reason
 
 # Esc menu round, Controls A: Mouse left; Camera, Commands, Groups and Other right.
 func _controls_list() -> HBoxContainer:

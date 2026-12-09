@@ -309,6 +309,9 @@ func mode() -> String:
 static func _switch_on() -> bool:
 	return OS.get_environment("WARGRID_SIM_THREAD") == "1" and OS.has_feature("threads")
 
+static func latched() -> bool:
+	return _latched
+
 static func worker_wanted() -> bool:
 	return _switch_on() and not _latched
 
