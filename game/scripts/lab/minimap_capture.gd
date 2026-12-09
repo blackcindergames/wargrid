@@ -3,6 +3,7 @@ extends SceneTree
 # P33 minimap lab rendered to files: each variant on Dry Wells, Breakwater and Ashfall at 1280x800 and 2x, for the round.
 const SCENE = preload("res://scenes/minimap_lab.tscn")
 const MinimapLab = preload("res://scripts/lab/minimap_lab.gd")
+const SimPump = preload("res://scripts/match/sim_pump.gd")
 const LabCapture = preload("res://scripts/lab/lab_capture.gd")
 const BaseScene = preload("res://tests/test_base_scene.gd")
 const OverlayTests = preload("res://tests/test_playtest_overlay.gd")
@@ -55,6 +56,8 @@ static func _slug(variant_name: String) -> String:
 	return variant_name.get_slice(" (", 0).to_lower().replace(" ", "-")
 
 func _initialize() -> void:
+	# Inline, so captures stay deterministic for pair looks now that a windowed run defaults to the worker.
+	SimPump.force_mode_for_test("inline")
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var chosen: Dictionary = options(args.slice(1)) if args.size() >= 1 else {}
 	if chosen.is_empty() or not args[0].is_absolute_path():
