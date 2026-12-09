@@ -602,11 +602,19 @@ class PerfRecordTest(unittest.TestCase):
             log = header.format(arm) + RENDERED_PROFILE_LOG.replace("1.868", f"1.9{n}")
             self.assertEqual(self.record(self.write_log(f"{arm}{n}.log", log)), 0)
         self.assertEqual(self.record(self.write_log("h2.log", HEADLESS_LOG + "\n")), 0)
-        methods = {(r["label"], r["run"], r["metric"]): r["method"] for r in read_rows(self.csv) if r["metric"] in ("frame_interval", "tick_frame")}
+        methods = {
+            (r["label"], r["run"], r["metric"]): r["method"]
+            for r in read_rows(self.csv)
+            if r["metric"] in ("frame_interval", "tick_frame")
+        }
         self.assertEqual(methods["T", "2", "frame_interval"], "P1")
         self.assertEqual(methods["T", "2", "tick_frame"], "tick-frame")
         for run in ("3", "4", "5"):
-            self.assertEqual((methods["T", run, "frame_interval"], methods["T", run, "tick_frame"]), ("P1-pumped", "tick-frame-pumped"), run)
+            self.assertEqual(
+                (methods["T", run, "frame_interval"], methods["T", run, "tick_frame"]),
+                ("P1-pumped", "tick-frame-pumped"),
+                run,
+            )
         plain = {r["method"] for r in read_rows(self.csv) if r["metric"] not in ("frame_interval", "tick_frame")}
         self.assertEqual(plain, {"P1"})
 

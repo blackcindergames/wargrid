@@ -741,7 +741,7 @@ func test_failure_stops_the_layout(runner) -> bool:
 	runner.root.add_child(probe)
 	probe.set_physics_process(false)
 	probe.last_failure = "boom"
-	probe._advance()
+	probe._next_layout()
 	runner.check(probe._layout_index == 0 and probe._lines.size() == 1, "FLIP a failed run starts no next layout and prints no PASSED, got layout %d" % probe._layout_index)
 	probe.free()
 	return true

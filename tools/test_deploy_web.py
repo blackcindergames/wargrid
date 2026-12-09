@@ -271,10 +271,12 @@ class DeployWebTest(unittest.TestCase):
         }
         for name, (coop, coep, want) in cases.items():
             with self.subTest(name):
-                fake.write_text(f"#!/bin/sh\nprintf 'HTTP/2 200\\r\\nCross-Origin-Opener-Policy: {coop}\\r\\nCross-Origin-Embedder-Policy: {coep}\\r\\n\\r\\n'\n")
+                fake.write_text(
+                    f"#!/bin/sh\nprintf 'HTTP/2 200\\r\\nCross-Origin-Opener-Policy: {coop}\\r\\nCross-Origin-Embedder-Policy: {coep}\\r\\n\\r\\n'\n"
+                )
                 fake.chmod(0o755)
                 env = {**os.environ, "PATH": f"{self.root / 'bin'}:{os.environ['PATH']}"}
-                result = subprocess.run(["sh", "-c", check], env=env, capture_output=True, text=True)
+                result = subprocess.run(["sh", "-c", check], check=False, env=env, capture_output=True, text=True)
                 self.assertEqual(result.returncode, want, result.stdout + result.stderr)
 
     def test_missing_version_refuses_both_targets(self) -> None:

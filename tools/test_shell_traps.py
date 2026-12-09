@@ -127,8 +127,16 @@ class RunTestsOutput(unittest.TestCase):
             godot = root / "fake_godot"
             godot.write_text("#!/bin/sh\necho 1.0.stable\n")
             godot.chmod(0o755)
-            env = {**os.environ, "WARGRID_TEST_EXE": str(exe), "WARGRID_TEST_SHARDS": "1", "WARGRID_TEST_ONLY": "", "GODOT_BIN": str(godot)}
-            out = subprocess.run(["sh", "tools/run_tests.sh"], cwd=root, env=env, capture_output=True, text=True).stdout
+            env = {
+                **os.environ,
+                "WARGRID_TEST_EXE": str(exe),
+                "WARGRID_TEST_SHARDS": "1",
+                "WARGRID_TEST_ONLY": "",
+                "GODOT_BIN": str(godot),
+            }
+            out = subprocess.run(
+                ["sh", "tools/run_tests.sh"], check=False, cwd=root, env=env, capture_output=True, text=True
+            ).stdout
             self.assertNotRegex(out, r"(?m)^SIM PUMP (worker|inline)")
             self.assertIn("SIM PUMP FAILED boom", out)
             self.assertIn("SIM PUMPS worker=1", out)

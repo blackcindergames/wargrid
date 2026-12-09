@@ -501,9 +501,9 @@ func _finish_layout(state: Dictionary) -> void:
 	if not _report_draw_calls(_layout_name()): return
 	_emit("RENDERED COMPLETE " + _layout_name() + " completed_legs=" + str(_completed_legs + 1)
 		+ " queue_peak=" + str(_queue_peak) + " queue_drain_ticks=" + str(_queue_drain) + " arrived=300 unique_destinations=" + str(goals.size()))
-	_advance()
+	_next_layout()
 
-func _advance() -> void:
+func _next_layout() -> void:
 	if _failed(): return
 	if _pump.mode() != _arm:
 		_fail(_mode_failure())
@@ -585,7 +585,7 @@ func _finish_horde(state: Dictionary) -> void:
 			_fail("RENDERED SOUND cues=0")
 			return
 		print("RENDERED SOUND cues=", _sound_cues, " update_p95_ms=", Stats.summary(_sound_times).p95)
-	_advance()
+	_next_layout()
 
 func _team_tick() -> void:
 	var started: int = Time.get_ticks_usec()
@@ -622,7 +622,7 @@ func _finish_team() -> void:
 	_report_draw_calls(TEAM_LAYOUT)
 	_emit("RENDERED COMPLETE team2v2 bot_orders=" + str(_team_orders) + " shots=" + str(_team_shots) + " ticks=" + str(_sample_ticks))
 	_emit("RENDERED TEAM2V2 PASSED 1")
-	_advance()
+	_next_layout()
 
 func _begin_hud() -> Simulation:
 	var sim: Simulation = Workload.create("open")
@@ -676,7 +676,7 @@ func _finish_hud() -> void:
 		return
 	if not _report_draw_calls(HUD_LAYOUT): return
 	_emit("RENDERED COMPLETE hud_select selected=" + str(_hud_ids.size()) + " drawn_ticks=" + str(_hud_drawn_ticks) + " of " + str(_sample_ticks))
-	_advance()
+	_next_layout()
 
 func _fail(message: String) -> void:
 	# The rest of a failed tick may trip later checks; the first cause is the one reported.
