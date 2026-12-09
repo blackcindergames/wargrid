@@ -1019,6 +1019,10 @@ func test_sb5b_switch_sets_next_match(runner) -> bool:
 		BaseScene.tick(main)
 		runner.check(main.driver.sim_mode() == want and _shown_mode(main) == want and main.playtest_header().sim == want, "SB5B the match after Restart runs %s, got %s, F3 %s" % [want, main.driver.sim_mode(), _shown_mode(main)])
 		runner.check(main.sim_line == ("SIM PUMP worker" if want == "worker" else "SIM PUMP inline: the Settings row is off"), "FLIP the restarted match logs its mode and why, got '%s'" % main.sim_line)
+	main.sim_line = ""
+	main._restart()
+	BaseScene.tick(main)
+	runner.check(main.sim_line == "SIM PUMP worker", "FLIP every new match logs its mode, even the same one again, got '%s'" % main.sim_line)
 	main.free()
 	SimSettings.platform_in_tests = "none"
 	return true
