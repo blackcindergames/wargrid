@@ -6,7 +6,7 @@ const SECTION := "simulation"
 # Not the old `worker` key, so a value a bench or test build saved never carries into the release.
 const KEY := "second_core"
 const HINT := "Smoother big battles. Takes effect from the next match."
-const ENV_REASON := "Set by WARGRID_SIM_THREAD for this run"
+const ENV_REASON := "Set by WARGRID_SIM_THREAD this session"
 const FAILED_REASON := "Off: did not start this session"
 const STOPPED_REASON := "Off: stopped this session"
 

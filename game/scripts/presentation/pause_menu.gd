@@ -237,6 +237,16 @@ func _settings_body(worker_row: bool) -> VBoxContainer:
 			["Smooth", "Smooth movement", GraphicsSettings.load_smooth, GraphicsSettings.save_smooth, smooth_changed.emit],
 			["Destinations", "Show unit destinations", GraphicsSettings.load_destinations, GraphicsSettings.save_destinations, destinations_changed.emit]]:
 		_row(body, each[1], _switch(each[0], each[2], each[3], each[4]))
+	if worker_row:
+		# The next pump reads the stored value; the running match keeps its mode.
+		_worker = _switch("Worker", SimSettings.shown, SimSettings.save_worker, func(_on: bool) -> void: pass)
+		_row(body, "Use a second CPU core", _worker)
+		_worker_hint = _label(SimSettings.HINT, &"HudHint")
+		_worker_hint.name = "WorkerHint"
+		# Wraps inside the width the other rows set, so the long hint never widens the panel.
+		_worker_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_worker_hint.custom_minimum_size.x = 200.0
+		body.add_child(_worker_hint)
 	_section(body, "SOUND")
 	var sliders := VolumeSliders.new()
 	sliders.add_theme_constant_override("h_separation", 24)
@@ -248,13 +258,6 @@ func _settings_body(worker_row: bool) -> VBoxContainer:
 	body.add_child(sliders)
 	_section(body, "GAME")
 	_row(body, "Playtest helper", _switch("Playtest", PlaytestSettings.enabled, PlaytestSettings.save_enabled, playtest_changed.emit))
-	if worker_row:
-		# The next pump reads the stored value; the running match keeps its mode.
-		_worker = _switch("Worker", SimSettings.shown, SimSettings.save_worker, func(_on: bool) -> void: pass)
-		_row(body, "Use a second CPU core", _worker)
-		_worker_hint = _label(SimSettings.HINT, &"HudHint")
-		_worker_hint.name = "WorkerHint"
-		body.add_child(_worker_hint)
 	return body
 
 func _section(body: VBoxContainer, title: String) -> void:

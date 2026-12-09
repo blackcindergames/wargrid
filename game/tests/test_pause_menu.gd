@@ -23,7 +23,7 @@ const OfflineDriver = preload("res://scripts/match/offline_driver.gd")
 const SkirmishRules = preload("res://scripts/simulation/skirmish.gd")
 const WORKER_LABEL := "Use a second CPU core"
 const WORKER_HINT := "Smoother big battles. Takes effect from the next match."
-const ENV_REASON := "Set by WARGRID_SIM_THREAD for this run"
+const ENV_REASON := "Set by WARGRID_SIM_THREAD this session"
 const FAILED_REASON := "Off: did not start this session"
 const STOPPED_REASON := "Off: stopped this session"
 
@@ -416,6 +416,8 @@ func _worker_hint() -> String:
 	var reason: String = SimSettings.locked_reason()
 	return WORKER_HINT if reason.is_empty() else reason
 
+var _settings_widths: Dictionary = {}
+
 func _pages_layout(runner, platform: String) -> void:
 	var available: bool = platform != "none"
 	for pair: Array in BaseScene.HUD_SIZES:
@@ -442,6 +444,9 @@ func _pages_layout(runner, platform: String) -> void:
 					if rect.intersects(leaves[j].get_global_rect()): bad.append("%s over %s" % [leaves[i].name, leaves[j].name])
 			runner.check(leaves.size() >= 3 and bad.is_empty(), "L1 %s: %d words and controls whole and apart, got %s" % [at, leaves.size(), bad.slice(0, 4)])
 			if step[1] == "SettingsPage":
+				# The page without the row is main's page; the wrapped hint must not widen it.
+				if not available: _settings_widths[size] = page.size.x
+				else: runner.check(is_equal_approx(page.size.x, _settings_widths.get(size, -1.0)), "FLIP %s: the Settings panel keeps its width with the row, got %s, without %s" % [at, page.size.x, _settings_widths.get(size)])
 				var checks: int = 6 if available else 5
 				runner.check(leaves.filter(func(control: Control) -> bool: return control is Range).size() == 3 and leaves.filter(func(control: Control) -> bool: return control is CheckButton).size() == checks, "L1 %s: three volume sliders, %d switches and Mute" % [at, checks - 1])
 				runner.check((page.find_child("Worker", true, false) != null) == available and leaves.any(func(control: Control) -> bool: return control is Label and control.text == _worker_hint()) == available, "L1 %s: the worker switch and its hint only where available" % at)
@@ -914,6 +919,11 @@ func _desktop_row_on_by_default(runner) -> void:
 	var switch: CheckButton = menu.find_child("Worker", true, false)
 	var words: Array = _row_words(menu)
 	runner.check(switch != null and words.has(WORKER_LABEL) and _hint_of(menu) == WORKER_HINT and not switch.disabled, "FLIP the desktop GAME section has '%s' with the hint '%s', got %s" % [WORKER_LABEL, WORKER_HINT, words])
+	var destinations: Control = menu.find_child("Destinations", true, false).get_parent()
+	var row: Control = switch.get_parent()
+	var hint: Label = menu.find_child("WorkerHint", true, false)
+	runner.check(row.get_index() == destinations.get_index() + 1 and hint.get_index() == row.get_index() + 1 and (row.get_parent().get_child(hint.get_index() + 2) as Label).text == "SOUND", "FLIP the row and its hint close the GRAPHICS section, after Show unit destinations")
+	runner.check(hint.autowrap_mode != TextServer.AUTOWRAP_OFF, "FLIP the hint wraps instead of widening the panel")
 	runner.check(switch.button_pressed and SimSettings.load_worker() and SimSettings.request() == true and _next_pump_mode() == "worker", "FLIP the desktop row is on by default and a stored worker = false from a bench build is ignored, got %s" % _next_pump_mode())
 	switch.button_pressed = false
 	runner.check(_stored_worker() == false and SimSettings.request() == false and _next_pump_mode() == "inline", "FLIP switching off saves second_core = false and the next pump runs inline, got %s" % _next_pump_mode())
