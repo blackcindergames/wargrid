@@ -35,7 +35,7 @@ class SlowHud extends Hud:
 		super(view, selection, view_player, seat)
 
 func cases() -> Array[Callable]:
-	return [test_statistics, test_fixtures, test_progression, test_rendered_probe_ticks, test_snapshot_size_ceiling, test_combat_fixtures, test_transports_fixture, test_defences_fixture, test_skirmish3v3_fixture, test_combat_work_ceiling, test_volley_retaliation_work, test_horde_render_layout, test_horde_render_500_counts, test_workload_asserts_pure, test_settled_matches_snapshot_predicate, test_gate_values, test_draw_call_ceiling, test_cpu_frame_pairs_draw_with_its_tick, test_web_run_is_report_only, test_interpolation_arg, test_benchmark_runs_without_interpolation, test_units_reported_are_units_run, test_horde_camera_follows_army_when_zoomed, test_worst_tick, test_stats_mean, test_over_budget_line, test_late_game_layout, test_team2v2_workload, test_team2v2_layout_selected, test_team2v2_layout_in_the_window, test_team2v2_failure, test_hud_flag_runs_one_layout, test_hud_layout_in_the_window, test_hud_update_sits_inside_the_timed_tick, test_window_mismatch_fails, test_rendered_arm, test_pumped_leg_matches_the_direct_leg, test_leg_waits_for_the_last_one, test_pump_sits_inside_the_timed_tick, test_leg_reaches_the_simulation_through_the_pump, test_stale_settled_view_waits, test_fog_stays_on_team2v2, test_first_failure_stands, test_fallback_pump_fails_at_once, test_failure_stops_the_layout, test_idle_frame_keeps_the_view, test_behind_simulation_fails, test_refused_posts_fail]
+	return [test_statistics, test_fixtures, test_progression, test_rendered_probe_ticks, test_snapshot_size_ceiling, test_combat_fixtures, test_transports_fixture, test_defences_fixture, test_skirmish3v3_fixture, test_combat_work_ceiling, test_volley_retaliation_work, test_horde_render_layout, test_horde_render_500_counts, test_workload_asserts_pure, test_settled_matches_snapshot_predicate, test_gate_values, test_draw_call_ceiling, test_cpu_frame_pairs_draw_with_its_tick, test_web_run_is_report_only, test_interpolation_arg, test_benchmark_runs_without_interpolation, test_units_reported_are_units_run, test_horde_camera_follows_army_when_zoomed, test_worst_tick, test_stats_mean, test_over_budget_line, test_late_game_layout, test_team2v2_workload, test_team2v2_layout_selected, test_team2v2_layout_in_the_window, test_team2v2_failure, test_hud_flag_runs_one_layout, test_hud_layout_in_the_window, test_hud_update_sits_inside_the_timed_tick, test_window_mismatch_fails, test_rendered_arm, test_pumped_leg_matches_the_direct_leg, test_leg_waits_for_the_last_one, test_pump_sits_inside_the_timed_tick, test_leg_reaches_the_simulation_through_the_pump, test_stale_settled_view_waits, test_fog_stays_on_team2v2, test_first_failure_stands, test_fallback_pump_fails_at_once, test_failure_stops_the_layout, test_idle_frame_keeps_the_view, test_behind_simulation_fails, test_refused_posts_fail, test_guard_definitions, test_guard_gates, test_ashfall_line_carries_the_guards, test_guards_record_inside_the_timed_window]
 
 func test_statistics(runner) -> bool:
 	runner.check(Stats.summary(PackedFloat64Array()) == {"n": 0, "p50": 0.0, "p95": 0.0, "p99": 0.0, "max": 0.0}, "BM1 empty")
@@ -793,5 +793,84 @@ func test_refused_posts_fail(runner) -> bool:
 	probe._pump._count_refusal()
 	probe._process(0.0)
 	runner.check(probe.last_failure.contains("refused 1 posts"), "FLIP a sample window with refused posts fails, got '%s'" % probe.last_failure)
+	probe.free()
+	return true
+
+func test_guard_definitions(runner) -> bool:
+	runner.check(is_equal_approx(MovementBenchmark.tick_work_ms(1000, 3500), 2.5), "WG1 tick work runs from the first physics callback to the next _process")
+	runner.check(is_equal_approx(MovementBenchmark.frame_cpu_ms(3.0, 2.6, 0.1), 0.5), "WG4 frame CPU is the interval minus the present span plus the render CPU")
+	runner.check(is_equal_approx(MovementBenchmark.frame_cpu_ms(16.7, 16.7, 0.1), 0.1), "WG4 a frame spent entirely in the present costs only its render CPU")
+	return true
+
+func _summary(value: float, n: int = 10) -> Dictionary:
+	return {"n": n, "p95": value, "p99": value}
+
+func test_guard_gates(runner) -> bool:
+	var g: Dictionary = MovementBenchmark.ASHFALL_GUARDS
+	runner.check(g == {"tick_work_p95": 2.2, "job_p95": 1.85, "frame_cpu_p99": 2.25}, "WG2 the owner's budgets (user, 2026-12-09), got %s" % [g])
+	var ok: Dictionary = _summary(1.0)
+	runner.check(MovementBenchmark.guard_failure("worker", _summary(g.tick_work_p95), _summary(g.job_p95), _summary(g.frame_cpu_p99)) == "", "WG2 the limits are inclusive")
+	runner.check(MovementBenchmark.guard_failure("worker", _summary(2.21), ok, ok).contains("G1"), "WG2 tick work over its limit fails the worker arm")
+	runner.check(MovementBenchmark.guard_failure("worker", ok, _summary(1.86), ok).contains("G2"), "WG2 a worker job over its limit fails")
+	runner.check(MovementBenchmark.guard_failure("worker", ok, ok, _summary(2.26)).contains("G4"), "WG2 frame CPU over its limit fails")
+	runner.check(MovementBenchmark.guard_failure("worker", ok, _summary(0.0, 0), ok).contains("G2"), "WG2 a worker run with no job samples fails instead of passing empty")
+	runner.check(MovementBenchmark.guard_failure("worker", _summary(0.0, 0), ok, ok).contains("G1"), "WG2 a run with no tick-work samples fails instead of passing empty")
+	var over: Dictionary = _summary(99.0)
+	runner.check(MovementBenchmark.guard_failure("inline", over, _summary(0.0, 0), over) == "", "WG2 the inline arm reports and never fails, G2 is n/a")
+	return true
+
+func test_guards_record_inside_the_timed_window(runner) -> bool:
+	var probe = Probe.instantiate()
+	probe._sequence = ["open"] as Array[String]
+	runner.root.add_child(probe)
+	for i in 6: await runner.physics_frame
+	runner.check(probe._tick_work.is_empty() and probe._frame_cpu.is_empty() and probe._job_times.is_empty(), "WG3 the warmup records no guard samples")
+	var start: int = Time.get_ticks_usec()
+	probe._sample_started = start
+	probe._last_frame = start
+	for i in 12: await runner.physics_frame
+	runner.check(probe._tick_work.size() > 0 and probe._frame_cpu.size() > 0, "WG3 the sample window records tick work (%d) and frame CPU (%d)" % [probe._tick_work.size(), probe._frame_cpu.size()])
+	runner.check(probe._tick_work.size() <= probe._tick_frame_times.size(), "WG3 tick work is taken on frames that drained a tick only")
+	if probe._arm == "worker":
+		runner.check(probe._job_times.size() > 0, "WG3 the worker arm records its jobs, got %d" % probe._job_times.size())
+		runner.check(probe._job_times.size() <= probe._sample_ticks + 1, "WG3 the jobs are the sample window's, got %d jobs for %d ticks" % [probe._job_times.size(), probe._sample_ticks])
+	else:
+		runner.check(probe._job_times.is_empty(), "WG3 the inline arm has no worker jobs")
+	probe._sampling_done = true
+	var recorded: int = probe._tick_work.size()
+	var jobs: int = probe._job_times.size()
+	for i in 6: await runner.physics_frame
+	runner.check(probe._tick_work.size() == recorded and probe._job_times.size() == jobs, "WG3 nothing is recorded after the window")
+	probe.free()
+	return true
+
+func _ashfall_probe(runner, arm: String):
+	var probe = Probe.instantiate()
+	probe._sequence = ["open"] as Array[String]
+	probe._arm = "inline"
+	probe._quit_on_failure = false
+	runner.root.add_child(probe)
+	probe.set_physics_process(false)
+	probe.set_process(false)
+	probe._arm = arm
+	probe._tick_work = PackedFloat64Array([3.0])
+	probe._job_times = PackedFloat64Array([1.0]) if arm == "worker" else PackedFloat64Array()
+	probe._frame_cpu = PackedFloat64Array([1.0])
+	return probe
+
+func test_ashfall_line_carries_the_guards(runner) -> bool:
+	var probe = _ashfall_probe(runner, "worker")
+	runner.check(not probe._report_ashfall() and probe.last_failure.contains("G1"), "WG5 an exceeded guard fails the worker run, got '%s'" % probe.last_failure)
+	var line: String = probe._lines[-1]
+	for field: String in ["g1_tick_work_p95_ms=3.0", "g2_job_p95_ms=1.0", "g4_frame_cpu_p99_ms=1.0", "guards=enforced", "drawable=", "viewport_texture=", "frame_p95_ms="]:
+		runner.check(line.contains(field), "WG5 the ASHFALL line has %s, got '%s'" % [field, line])
+	probe.free()
+	probe = _ashfall_probe(runner, "inline")
+	runner.check(probe._report_ashfall() and probe.last_failure == "", "WG5 the inline arm reports the same numbers and passes, got '%s'" % probe.last_failure)
+	runner.check(probe._lines[-1].contains("g2_job_p95_ms=n/a") and probe._lines[-1].contains("guards=report-only") and probe._lines[-1].contains("g1_tick_work_p95_ms=3.0"), "WG5 inline prints G2 as n/a and the line as report-only")
+	probe.free()
+	probe = _ashfall_probe(runner, "worker")
+	probe._web = true
+	runner.check(probe._report_ashfall() and probe._lines[-1].contains("guards=report-only"), "WG5 a report-only run prints the guards and never fails")
 	probe.free()
 	return true

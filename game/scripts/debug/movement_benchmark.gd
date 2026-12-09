@@ -21,7 +21,9 @@ class QueuePump extends "res://scripts/match/sim_pump.gd":
 		if note != null: note.set_meta(&"path_queue", _sim._path_queue.size())
 		return note
 
-# Report-only until the owner approves split limits (user, 2026-12-09): the mixed p95 lands on the edge between tick and other frames.
+# Ashfall work guards, enforced on the worker arm (user, 2026-12-09); the all-frame interval p95 measures the present, not Wargrid, and is report-only.
+# G1 main-thread work of a tick frame p95, G2 worker job p95, G4 main-thread CPU per frame p99; ms, never raised to pass.
+const ASHFALL_GUARDS: Dictionary = {"tick_work_p95": 2.2, "job_p95": 1.85, "frame_cpu_p99": 2.25}
 # Fixed ceilings on max draw calls per frame in the sample window; never raised to pass.
 # hud_select: 1.5 x the stop gate B scratch maximum of 20 (both window sizes), rounded up to 10.
 const DRAW_CALL_CEILINGS: Dictionary = {"open": 50, "dense": 50, "horde": 50, "ashfall": 60, "hud_select": 30}
@@ -91,6 +93,12 @@ var _frame_times := PackedFloat64Array()
 var _tick_frame_times := PackedFloat64Array()
 var _other_frame_times := PackedFloat64Array()
 var _ticks_at_last_frame: int = 0
+var _phys_begin: int = 0
+var _pre_draw: int = 0
+var _post_draw: int = 0
+var _tick_work := PackedFloat64Array()
+var _frame_cpu := PackedFloat64Array()
+var _job_times := PackedFloat64Array()
 var _command_times := PackedFloat64Array()
 var _draw_calls := PackedFloat64Array()
 var _sampling_done: bool = false
@@ -108,6 +116,11 @@ func _exit_tree() -> void:
 
 func _ready() -> void:
 	ViewCaps.apply(get_tree().root)
+	# First in each phase, so G1 starts at the physics step's first callback and ends at the first _process.
+	process_physics_priority = -1000
+	process_priority = -1000
+	RenderingServer.frame_pre_draw.connect(func() -> void: _pre_draw = Time.get_ticks_usec())
+	RenderingServer.frame_post_draw.connect(func() -> void: _post_draw = Time.get_ticks_usec())
 	# Vsync would quantize frame intervals to display refresh and hide render cost.
 	if not _web: DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	var zoom: float = _zoom()
@@ -145,6 +158,7 @@ func _start_pump(sim: Simulation) -> void:
 	_leg_in_flight = false
 	if sim == null: return
 	_pump = QueuePump.new(sim, _arm == "worker")
+	_pump.trace_jobs = true
 	_pump.view_team = maxi(_fog_team, 0) if _layout_name() == TEAM_LAYOUT else 0
 	_pump.start()
 	var shown: Array[int] = []
@@ -159,9 +173,13 @@ func _step(bots: Array[int] = []) -> Array[SimPump.Note]:
 		job.bots = bots
 		if _pump.post(job): _orders = []
 	var notes: Array[SimPump.Note] = _pump.drain()
+	if _sample_started > 0 and not _sampling_done: _record_jobs()
 	if not _pump.failure().is_empty(): _fail("Rendered workload pump failed: " + _pump.failure())
 	elif _pump.mode() != _arm: _fail(_mode_failure())
 	return notes
+
+func _record_jobs() -> void:
+	for row: Dictionary in _pump.last_drain().rows: _job_times.append((row.ended - row.began) / 1000.0)
 
 func _mode_failure() -> String:
 	return "Rendered workload ran the pump %s, not %s" % [_pump.mode(), _arm]
@@ -268,12 +286,14 @@ func _begin_layout() -> void:
 	_frame_times.clear()
 	_tick_frame_times.clear()
 	_other_frame_times.clear()
+	_clear_guard_samples()
 	_ticks_at_last_frame = 0
 	_command_times.clear()
 	_draw_calls.clear()
 	_sampling_done = false
 
 func _physics_process(_delta: float) -> void:
+	if _phys_begin == 0: _phys_begin = Time.get_ticks_usec()
 	if _large:
 		_large_tick()
 		return
@@ -358,11 +378,14 @@ func _process(_delta: float) -> void:
 		Profiler.reset()
 		Profiler.enabled = _profile
 	elif _sample_started > 0 and not _sampling_done:
-		_frame_times.append((now - _last_frame) / 1000.0)
-		(_tick_frame_times if _sample_ticks != _ticks_at_last_frame else _other_frame_times).append((now - _last_frame) / 1000.0)
+		var interval_ms: float = (now - _last_frame) / 1000.0
+		var drained: bool = _sample_ticks != _ticks_at_last_frame
+		_frame_times.append(interval_ms)
+		(_tick_frame_times if drained else _other_frame_times).append(interval_ms)
+		if drained and _phys_begin > 0: _tick_work.append(tick_work_ms(_phys_begin, now))
 		_ticks_at_last_frame = _sample_ticks
 		_draw_calls.append(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
-		_record_cpu_frame()
+		_record_cpu_frame(interval_ms)
 		_last_frame = now
 		if now - _window_started >= 10000000:
 			var seconds: float = (now - _window_started) / 1000000.0
@@ -391,8 +414,9 @@ func _process(_delta: float) -> void:
 			if _large:
 				print("RENDERED PROFILE COMPLETE")
 				SimPump.finish_quit(get_tree(), 0)
+	_phys_begin = 0
 
-func _record_cpu_frame() -> void:
+func _record_cpu_frame(interval_ms: float) -> void:
 	var script_ms: float = _script_ms()
 	var render_ms: float = RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid())
 	var setup_ms: float = RenderingServer.get_frame_setup_time_cpu()
@@ -400,6 +424,12 @@ func _record_cpu_frame() -> void:
 	_cpu_render.append(render_ms)
 	_cpu_setup.append(setup_ms)
 	_cpu_total.append(script_ms + render_ms + setup_ms)
+	_frame_cpu.append(frame_cpu_ms(interval_ms, (_post_draw - _pre_draw) / 1000.0, render_ms))
+
+func _clear_guard_samples() -> void:
+	_tick_work.clear()
+	_frame_cpu.clear()
+	_job_times.clear()
 
 # Godot draws after _process, so the draw counted here belongs to the previous frame's tick.
 func _script_ms() -> float:
@@ -412,6 +442,25 @@ func _script_ms() -> float:
 # The horde_render_500 workload exists only for the horde layout.
 static func units_run(requested: int, layouts: Array[String]) -> int:
 	return 500 if requested == 500 and layouts.has("horde") else 300
+
+# G1: from the physics step's first callback to the next _process, so it holds tick_ms, the deferred _draw flush and nothing the present waits on.
+static func tick_work_ms(physics_begin_usec: int, process_usec: int) -> float:
+	return (process_usec - physics_begin_usec) / 1000.0
+
+# G4: the present span (frame_pre_draw to frame_post_draw) holds the swap and its wait for the window server; only the viewport's render CPU is added back.
+static func frame_cpu_ms(interval_ms: float, present_ms: float, render_cpu_ms: float) -> float:
+	return interval_ms - present_ms + render_cpu_ms
+
+# Only the worker arm fails; an empty sample fails too, so a guard that recorded nothing cannot pass.
+static func guard_failure(arm: String, work: Dictionary, jobs: Dictionary, cpu: Dictionary) -> String:
+	if arm != "worker": return ""
+	var over := PackedStringArray()
+	for guard: Array in [["G1 tick main-thread work", "tick_work_p95", work, "p95"], ["G2 worker job", "job_p95", jobs, "p95"], ["G4 main-thread CPU per frame", "frame_cpu_p99", cpu, "p99"]]:
+		var limit: float = ASHFALL_GUARDS[guard[1]]
+		var stats: Dictionary = guard[2]
+		if stats.n == 0: over.append("%s has no samples" % guard[0])
+		elif stats[guard[3]] > limit: over.append("%s %s %.3f ms is over %.2f ms" % [guard[0], guard[3], stats[guard[3]], limit])
+	return "Rendered ashfall: " + "; ".join(over) if not over.is_empty() else ""
 
 # The count names the gated layouts only, so perf_record.py's marker stays "PASSED 4" with team2v2 in the run.
 static func passed_line(sequence: Array[String]) -> String:
@@ -493,15 +542,29 @@ func _finish_layout(state: Dictionary) -> void:
 	if goals.size() != 300 or _tick_times.is_empty() or _frame_times.is_empty():
 		_fail("Rendered workload incomplete samples/destinations")
 		return
-	if _layout_name() == "ashfall":
-		_emit("ASHFALL map=194x187 units=300 buildings=6 frame_p95_ms=" + str(Stats.summary(_frame_times).p95)
-			+ " tick_frame_p95_ms=" + str(Stats.summary(_tick_frame_times).p95)
-			+ " other_frame_p95_ms=" + str(Stats.summary(_other_frame_times).p95)
-			+ " tick_frames=" + str(_tick_frame_times.size()) + " other_frames=" + str(_other_frame_times.size()))
+	if _layout_name() == "ashfall" and not _report_ashfall(): return
 	if not _report_draw_calls(_layout_name()): return
 	_emit("RENDERED COMPLETE " + _layout_name() + " completed_legs=" + str(_completed_legs + 1)
 		+ " queue_peak=" + str(_queue_peak) + " queue_drain_ticks=" + str(_queue_drain) + " arrived=300 unique_destinations=" + str(goals.size()))
 	_next_layout()
+
+# The frame-interval fields are report-only; the g fields are the guards, enforced on the worker arm unless a flag makes the run report-only.
+func _report_ashfall() -> bool:
+	var work: Dictionary = Stats.summary(_tick_work)
+	var jobs: Dictionary = Stats.summary(_job_times)
+	var cpu: Dictionary = Stats.summary(_frame_cpu)
+	var enforced: bool = _arm == "worker" and not _report_only()
+	_emit("ASHFALL map=194x187 units=300 buildings=6 frame_p95_ms=" + str(Stats.summary(_frame_times).p95)
+		+ " tick_frame_p95_ms=" + str(Stats.summary(_tick_frame_times).p95)
+		+ " other_frame_p95_ms=" + str(Stats.summary(_other_frame_times).p95)
+		+ " tick_frames=" + str(_tick_frame_times.size()) + " other_frames=" + str(_other_frame_times.size())
+		+ " g1_tick_work_p95_ms=" + str(work.p95) + " g2_job_p95_ms=" + (str(jobs.p95) if jobs.n > 0 else "n/a")
+		+ " g4_frame_cpu_p99_ms=" + str(cpu.p99) + " guards=" + ("enforced" if enforced else "report-only")
+		+ " drawable=" + _size_text(DisplayServer.window_get_size()) + " viewport_texture=" + _size_text(Vector2i(get_viewport().get_texture().get_size())))
+	var failure: String = guard_failure(_arm, work, jobs, cpu)
+	if failure == "" or not enforced: return true
+	_fail(failure)
+	return false
 
 func _next_layout() -> void:
 	if _failed(): return
@@ -719,6 +782,7 @@ func _begin_large() -> void:
 	_frame_times.clear()
 	_tick_frame_times.clear()
 	_other_frame_times.clear()
+	_clear_guard_samples()
 	_ticks_at_last_frame = 0
 	_draw_calls.clear()
 	_sampling_done = false
