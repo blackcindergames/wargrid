@@ -3943,3 +3943,43 @@ date,commit,label,machine,metric,scenario,run,p95_ms,p99_ms,mean_ms,method,load,
 2026-12-09,6dd7d7d6,auto 6dd7d7d6,dev,plumbing,team_match_fog:profile,1,,,0.6208,P1,1.27,log sha256:ef508899cf44
 2026-12-09,6dd7d7d6,auto 6dd7d7d6,dev,team_tick,team_match:profile,1,2.589,,1.0924,P1,1.27,log sha256:ef508899cf44
 2026-12-09,6dd7d7d6,auto 6dd7d7d6,dev,step,team_match:profile,1,2.075,,0.9839,P1,1.27,log sha256:ef508899cf44
+2026-12-09,e3df1556,P35 Orders you can see,dev,movement_tick,open,1,0.79,0.946,,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,movement_tick,dense,1,0.784,1.914,,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,combat_tick,open,1,1.708,2.093,,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,combat_tick,dense,1,1.702,2.082,,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,combat_tick,contact,1,1.175,1.766,,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,combat_tick,skirmish3v3,1,1.306,1.475,,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,combat_tick,transports,1,1.227,1.364,,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,combat_tick,defences,1,0.813,1.08,,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,combat_tick,docks,1,0.567,0.605,,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,combat_tick,hordes300,1,2.926,3.519,,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,combat_tick,ramp,1,0.596,0.88,,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,combat_tick,frc,1,0.65,1.01,,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,lockstep_overhead,contact,1,0.016,0.085,,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,plumbing,movement_open:profile,1,,,1.2988,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,plumbing,movement_dense:profile,1,,,1.3014,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,plumbing,combat_contact:profile,1,,,0.3751,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,plumbing,combat_skirmish3v3:profile,1,,,0.5352,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,plumbing,combat_open:profile,1,,,0.5605,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,plumbing,skirmish_match:profile,1,,,0.2434,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,plumbing,large_196:profile,1,,,1.7399,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,plumbing,combat_dense:profile,1,,,0.522,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,plumbing,combat_hordes300:profile,1,,,1.9284,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,plumbing,team_match:profile,1,,,0.862,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,plumbing,team_match_pump:profile,1,,,0.8862,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,plumbing,team_match_fog:profile,1,,,0.6596,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,team_tick,team_match:profile,1,2.729,,1.1305,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,step,team_match:profile,1,2.179,,1.0159,P1,2.78,log sha256:acb11a13e6d4
+2026-12-09,e3df1556,P35 Orders you can see,dev,frame_interval,open:worker,2,5.27,9.742,,P1-pumped,2.99,log sha256:932c754e25a9
+2026-12-09,e3df1556,P35 Orders you can see,dev,tick_frame,open:worker,2,7.802,8.375,,tick-frame-pumped,2.99,log sha256:932c754e25a9
+2026-12-09,e3df1556,P35 Orders you can see,dev,frame_interval,dense:worker,2,2.454,3.549,,P1-pumped,2.99,log sha256:932c754e25a9
+2026-12-09,e3df1556,P35 Orders you can see,dev,tick_frame,dense:worker,2,1.433,1.513,,tick-frame-pumped,2.99,log sha256:932c754e25a9
+2026-12-09,e3df1556,P35 Orders you can see,dev,frame_interval,ashfall:worker,2,2.757,3.751,,P1-pumped,2.99,log sha256:932c754e25a9
+2026-12-09,e3df1556,P35 Orders you can see,dev,tick_frame,ashfall:worker,2,1.692,1.747,,tick-frame-pumped,2.99,log sha256:932c754e25a9
+2026-12-09,e3df1556,P35 Orders you can see,dev,frame_interval,horde:worker,2,2.837,3.359,,P1-pumped,2.99,log sha256:932c754e25a9
+2026-12-09,e3df1556,P35 Orders you can see,dev,tick_frame,horde:worker,2,2.221,2.292,,tick-frame-pumped,2.99,log sha256:932c754e25a9
+2026-12-09,e3df1556,P35 Orders you can see,dev,frame_interval,team2v2:worker,2,2.564,4.517,,P1-pumped,2.99,log sha256:932c754e25a9
+2026-12-09,e3df1556,P35 Orders you can see,dev,tick_frame,team2v2:worker,2,4.234,5.802,,tick-frame-pumped,2.99,log sha256:932c754e25a9
+2026-12-09,e3df1556,P35 Orders you can see,dev,tick_work,ashfall:worker,2,1.997,,,work-guards,2.99,log sha256:932c754e25a9
+2026-12-09,e3df1556,P35 Orders you can see,dev,worker_job,ashfall:worker,2,1.486,,,work-guards,2.99,log sha256:932c754e25a9
+2026-12-09,e3df1556,P35 Orders you can see,dev,main_cpu,ashfall:worker,2,,1.86599999940395,,work-guards,2.99,log sha256:932c754e25a9

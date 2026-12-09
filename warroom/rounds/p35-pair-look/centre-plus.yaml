@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'Centre +: small and square, or the sheet''s, wider and flatter?'
+look: 0 shows the sheet at 150 ms. Look at the + in the middle of the closed set.
+why: >-
+  Nobody picked this number. The one page gives the centre + a half-width of 2 ground units; the build
+  draws it 4 x 4 px at zoom 1, as tall as it is wide. The sheet's + is 6.9 x 4.6 px at the same tank
+  scale, wider than tall, like the ground's 2-to-1 slant. B is the sheet's +; Change, with
+  a note, for another size. Either changes the build before the match.
+rec: ''
+ref:
+  label: 'Picked: the sheet at 150 ms, zoom 1'
+  img: docs/images/p35-pair-look/picked-150ms-z1-2x.webp
+  local: true
+options:
+  A:
+    name: Half-width 2, 4 x 4 px (as built)
+    img: docs/images/p35-pair-look/move-sand-150ms-z1-2x.webp
+    notes: The closed set at 150 ms, + in the middle.
+    sees: Three selected tanks just sent right, sand, zoom 1, 150 ms after the click.
+    extra:
+    - label: 0 ms, open, sand, zoom 1
+      img: docs/images/p35-pair-look/move-sand-0ms-z1-2x.webp
+    - label: 'Picked: the sheet at 0 ms, zoom 1'
+      img: docs/images/p35-pair-look/picked-0ms-z1-2x.webp
+      local: true
+  B:
+    name: A wider, flatter + (the picture)
+    img: docs/images/p35-pair-look/picked-150ms-z1-2x.webp
+    local: true
+    notes: + 6.9 x 4.6 px at zoom 1, wider than tall.
+    sees: The picked sheet at 150 ms, scaled to the build's tank size, zoom 1.

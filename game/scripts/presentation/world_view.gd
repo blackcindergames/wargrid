@@ -75,6 +75,11 @@ var _ground_marks := PackedVector2Array()
 var drawn_ground_marks := PackedVector2Array()
 var _ground_hover := PackedVector2Array()
 var drawn_ground_hover := PackedVector2Array()
+var _destinations := PackedVector2Array()
+var _quiet := PackedVector2Array()
+var drawn_destination_marks := PackedVector2Array()
+# Captures and tests draw an exact mark age; -1 is wall time.
+var mark_clock_usec: int = -1
 var _drag_preview: Array[int] = []
 var _ghost := CanvasGroup.new()
 var _ghost_layer := Node2D.new()
@@ -375,49 +380,87 @@ func _rebuild_batch() -> void:
 	_bodies.queue_redraw()
 	queue_redraw()
 
-# The order ring closes over wall time from the order, so a stalled match still shows it close.
+# The order chevrons run on wall time from the order, so a stalled match still shows them close.
 func add_hint(point: Vector2, now_usec: int = -1) -> void:
-	_hints = [{"point": point, "started": Time.get_ticks_usec() if now_usec < 0 else now_usec}]
+	_hints = [{"point": point, "started": _mark_now() if now_usec < 0 else now_usec}]
 	_arrival_layer.queue_redraw()
 
 func hints() -> Array:
 	return _hints.duplicate()
 
-# The ring at `now_usec` as {centre, radii}, empty once it has closed.
-func order_ring(now_usec: int) -> Dictionary:
-	if _hints.is_empty(): return {}
-	var radius: float = MapMarks.order_ring_radius(now_usec - _hints[0].started)
-	if radius < 0.0: return {}
-	return {"centre": Iso.world_to_plane(_hints[0].point), "radii": Vector2(radius, radius / 2.0)}
+func _mark_now() -> int:
+	return Time.get_ticks_usec() if mark_clock_usec < 0 else mark_clock_usec
 
-# The marks under the bodies: building and pile brackets, so a body hides its far corner, and the closing order ring.
+# The chevrons at `now_usec` as {point, radius, alpha}, empty before the order and once faded.
+func order_hint(now_usec: int) -> Dictionary:
+	if _hints.is_empty(): return {}
+	var age: int = now_usec - _hints[0].started
+	if age < 0 or age >= MapMarks.CHEVRON_USEC: return {}
+	return {"point": _hints[0].point, "radius": MapMarks.chevron_radius(age), "alpha": MapMarks.chevron_alpha(age)}
+
+# The marks under the bodies: building and pile brackets, so a body hides its far corner, the order chevrons and the quiet destination marks.
 func collect_ground_marks(now_usec: int = -1) -> MapMarks:
 	_ground_ink.clear()
 	_ground_ink.add(_ground_marks, MapMarks.BUILDING_LINE)
 	_ground_ink.add_faint(_ground_hover, MapMarks.BUILDING_LINE)
-	var ring: Dictionary = order_ring(Time.get_ticks_usec() if now_usec < 0 else now_usec)
-	if not ring.is_empty(): _ground_ink.add(MapMarks.ellipse(ring.centre, ring.radii), MapMarks.ORDER_RING_LINE)
+	var hint: Dictionary = order_hint(_mark_now() if now_usec < 0 else now_usec)
+	if not hint.is_empty(): _ground_ink.add(MapMarks.chevrons(Iso.world_to_plane(hint.point), hint.radius), MapMarks.ORDER_RING_LINE, Color(1, 1, 1, hint.alpha))
+	_quiet = _quiet_marks(hint)
+	_ground_ink.add_faint(_quiet, MapMarks.ORDER_RING_LINE)
 	for band in _preview_bands: _ground_ink.add(MapMarks.outline(_cell_polygon(Vector2(band.position), Vector2(band.size))), MapMarks.GHOST_LINE)
 	if not _preview_ring.is_empty(): _ground_ink.add(MapMarks.world_ring(_preview_ring.centre, _preview_ring.radius), MapMarks.GHOST_LINE)
 	_tint_placement()
 	return _ground_ink
 
 func _draw_ground_marks() -> void:
-	var now: int = Time.get_ticks_usec()
-	if order_ring(now).is_empty() and not _hints.is_empty() and now >= _hints[0].started: _hints = []
+	var now: int = _mark_now()
+	if not _hints.is_empty() and now - _hints[0].started >= MapMarks.CHEVRON_USEC: _hints = []
 	var marks: MapMarks = collect_ground_marks(now)
 	drawn_ground_marks = marks.stroke(MapMarks.BUILDING_LINE)
-	drawn_ground_hover = marks.faint(MapMarks.BUILDING_LINE)
+	drawn_ground_hover = _ground_hover
+	drawn_destination_marks = _quiet
 	marks.draw(_arrival_layer, _zoom)
 
-# The ground layer otherwise redraws only for zoom, ring and arrival, so a selection or hover change queues it here.
+# The ground layer otherwise redraws only for zoom, hint and arrival, so a selection, hover or destination change queues it here.
 func _refresh_ground_marks() -> void:
 	var lines: PackedVector2Array = _ground_mark_lines()
 	var hover: PackedVector2Array = _ground_hover_lines()
-	if lines == _ground_marks and hover == _ground_hover: return
+	var destinations: PackedVector2Array = _destination_points()
+	if lines == _ground_marks and hover == _ground_hover and destinations == _destinations: return
 	_ground_marks = lines
 	_ground_hover = hover
+	_destinations = destinations
 	_arrival_layer.queue_redraw()
+
+# One order point per cell for the selected own units walking to a place of their own, not to their own build site.
+func _destination_points() -> PackedVector2Array:
+	var points := PackedVector2Array()
+	if _selection.is_empty(): return points
+	var cells := {}
+	var builders := {}
+	for building: Dictionary in _state.get("buildings", []):
+		if building.get("builder_id") != null: builders[building.builder_id] = true
+	for id: int in _selection:
+		var i: int = _rows.index_of(id)
+		if i == -1 or builders.has(id) or not _walks_to_own_place(i): continue
+		var point := Vector2(_rows.order_x[i], _rows.order_y[i])
+		if cells.has(Vector2i(point.floor())): continue
+		cells[Vector2i(point.floor())] = true
+		points.append(point)
+	return points
+
+# Only the player's own move walks: chases, attack-move slots and a retaliation's walk home are the simulation's; a collector's walk is its own loop.
+func _walks_to_own_place(i: int) -> bool:
+	if _rows.owner[i] != view_player or (_rows.flags[i] & ViewRows.ORDERED) == 0 or _rows.target[i] != -1: return false
+	if (_rows.flags[i] & ViewRows.COLLECTING) != 0: return false
+	return _rows.mode[i] == ViewRows.NONE or _rows.modes[_rows.mode[i]] == "move"
+
+# The converged chevrons on each destination, but not under a live hint's own cell.
+func _quiet_marks(hint: Dictionary) -> PackedVector2Array:
+	var lines := PackedVector2Array()
+	for point in _destinations:
+		if hint.is_empty() or Vector2i(point.floor()) != Vector2i(Vector2(hint.point).floor()): lines.append_array(MapMarks.chevrons(Iso.world_to_plane(point), MapMarks.CHEVRON_TO))
+	return lines
 
 func _ground_mark_lines() -> PackedVector2Array:
 	var lines := PackedVector2Array()
