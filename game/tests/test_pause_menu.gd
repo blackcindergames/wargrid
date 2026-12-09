@@ -845,7 +845,7 @@ func test_sb5b_worker_switch(runner) -> bool:
 	runner.root.add_child(menu)
 	var switch: CheckButton = menu.find_child("Worker", true, false)
 	var words: Array = _row_words(menu)
-	runner.check(switch != null and words.has(WORKER_LABEL) and words.has(WORKER_HINT) and switch.text.is_empty(), "SB5B the GAME section has '%s' with the hint '%s', got %s" % [WORKER_LABEL, WORKER_HINT, words])
+	runner.check(switch != null and words.has(WORKER_LABEL) and words.has(WORKER_HINT) and switch.text.is_empty(), "SB5B the GRAPHICS section has '%s' with the hint '%s', got %s" % [WORKER_LABEL, WORKER_HINT, words])
 	runner.check(switch.button_pressed and SimSettings.request() == true and _next_pump_mode() == "worker", "SB5B the worker switch is on by default and the next pump a worker")
 	switch.button_pressed = false
 	switch.button_pressed = true
@@ -918,7 +918,7 @@ func _desktop_row_on_by_default(runner) -> void:
 	runner.root.add_child(menu)
 	var switch: CheckButton = menu.find_child("Worker", true, false)
 	var words: Array = _row_words(menu)
-	runner.check(switch != null and words.has(WORKER_LABEL) and _hint_of(menu) == WORKER_HINT and not switch.disabled, "FLIP the desktop GAME section has '%s' with the hint '%s', got %s" % [WORKER_LABEL, WORKER_HINT, words])
+	runner.check(switch != null and words.has(WORKER_LABEL) and _hint_of(menu) == WORKER_HINT and not switch.disabled, "FLIP the desktop GRAPHICS section has '%s' with the hint '%s', got %s" % [WORKER_LABEL, WORKER_HINT, words])
 	var destinations: Control = menu.find_child("Destinations", true, false).get_parent()
 	var row: Control = switch.get_parent()
 	var hint: Label = menu.find_child("WorkerHint", true, false)
