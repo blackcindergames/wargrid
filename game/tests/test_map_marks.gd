@@ -474,10 +474,6 @@ func test_other_marks_stay_white(runner) -> bool:
 	view.free()
 	return true
 
-# A view without the field reads as a mark nobody asked for, so "none" checks fail too until it exists.
-func _destination_marks(view) -> PackedVector2Array:
-	return view.get("drawn_destination_marks") if "drawn_destination_marks" in view else PackedVector2Array([Vector2.INF])
-
 # The quiet mark is the move hint's converged chevrons, at 200 ms inside the hold.
 func _converged_hint(point: Vector2) -> PackedVector2Array:
 	var view = View.new()
@@ -508,11 +504,6 @@ func _ordered(state: Dictionary, ids: Array) -> bool:
 		if ids.has(entity.id) and entity.get("order") == null: return false
 	return true
 
-func _entity(state: Dictionary, id: int) -> Dictionary:
-	for entity: Dictionary in state.entities:
-		if entity.id == id: return entity
-	return {}
-
 func _open_world(size: int = 48, controller: String = "human") -> RefCounted:
 	var sim = Simulation.new([], Vector2i(size, size))
 	sim.add_player(1, 10000, controller)
@@ -535,7 +526,7 @@ static func _both(a: Array[int], b: Array[int]) -> Array[int]:
 func _shown(runner, view, sim, selected: Array[int]) -> PackedVector2Array:
 	view.set_state(sim.snapshot(), selected)
 	await runner.process_frame
-	return _destination_marks(view)
+	return view.drawn_destination_marks
 
 func test_destination_mark_for_selected_ordered_units(runner) -> bool:
 	var sim = _open_world()
@@ -599,9 +590,9 @@ func test_destination_mark_lifetime(runner) -> bool:
 	drawn = await _shown(runner, view, sim, near)
 	runner.check(_marks_at(drawn, [Vector2(6.5, 4.5)]), "OD3 one tank selected on a short move shows its mark, got %d points" % drawn.size())
 	for i in 600:
-		if _entity(sim.snapshot(), near[0]).get("order") == null: break
+		if Fixture.object(sim, near[0]).get("order") == null: break
 		sim.step()
-	runner.check(_entity(sim.snapshot(), near[0]).get("order") == null, "OD3 fixture: the tank arrived and its order cleared")
+	runner.check(Fixture.object(sim, near[0]).get("order") == null, "OD3 fixture: the tank arrived and its order cleared")
 	drawn = await _shown(runner, view, sim, near)
 	runner.check(drawn.is_empty(), "OD3 the mark goes when the ORDERED flag clears on arrival, the selection unchanged")
 	view.free()
@@ -615,8 +606,7 @@ func test_destination_mark_not_for_attack_on_unit(runner) -> bool:
 	Fixture.send(sim, {"type": "attack", "entity_ids": [attacker], "target_id": foe})
 	_move(sim, control, Vector2(10.5, 30.5))
 	Fixture.steps(sim, 3)
-	var state: Dictionary = sim.snapshot()
-	var unit: Dictionary = _entity(state, attacker)
+	var unit: Dictionary = Fixture.object(sim, attacker)
 	var gap: float = Vector2(unit.position[0], unit.position[1]).distance_to(Vector2(26.5, 4.5)) - 2.0 * Registry.kind("usa_tank").get("radius", 0.0)
 	runner.check(gap > 5.9 and unit.get("order") != null and unit.combat.target_id == foe, "OD4 fixture: the attacker walks at a target beyond weapon reach with an order, gap %f" % gap)
 	var view = View.new()
@@ -634,9 +624,8 @@ func test_destination_mark_not_for_chasing_units(runner) -> bool:
 	sim.spawn(2, Vector2(7.5, 2.5), "usa_builder")
 	_move(sim, control, Vector2(26.5, 26.5))
 	Fixture.steps(sim, 2)
-	var state: Dictionary = sim.snapshot()
 	var chasing: bool = true
-	for id in guards: chasing = chasing and _entity(state, id).combat.mode == "guard" and _entity(state, id).combat.target_id != null and _entity(state, id).get("order") != null
+	for id in guards: chasing = chasing and Fixture.object(sim, id).combat.mode == "guard" and Fixture.object(sim, id).combat.target_id != null and Fixture.object(sim, id).get("order") != null
 	runner.check(chasing, "OD5 fixture: both guards chase the builder out of their reach with an order")
 	var view = View.new()
 	runner.root.add_child(view)
@@ -656,10 +645,10 @@ func test_destination_mark_not_for_collectors_or_attack_move(runner) -> bool:
 	_move(sim, control, Vector2(12.5, 40.5))
 	Fixture.steps(sim, 3)
 	var state: Dictionary = sim.snapshot()
-	var walking: bool = _entity(state, collector).get("order") != null and _entity(state, collector).collection.enabled
+	var walking: bool = Fixture.object(sim, collector).get("order") != null and Fixture.object(sim, collector).collection.enabled
 	runner.check(walking, "OD6 fixture: the collector is on its way to the pile with an order")
 	var marching: bool = _ordered(state, group)
-	for id in group: marching = marching and _entity(state, id).combat.mode == "attack_move"
+	for id in group: marching = marching and Fixture.object(sim, id).combat.mode == "attack_move"
 	runner.check(marching, "OD6 fixture: the attack-move group marches with orders")
 	var view = View.new()
 	runner.root.add_child(view)

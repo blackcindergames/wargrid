@@ -202,28 +202,25 @@ func test_chevrons_white_on_dark_edge(runner) -> bool:
 	view.free()
 	return true
 
-func _set_clock(view, usec: int) -> void:
-	if "mark_clock_usec" in view: view.set("mark_clock_usec", usec)
-
 func test_mark_clock_draws_that_age(runner) -> bool:
 	var view = View.new()
 	runner.root.add_child(view)
 	var sim = Simulation.new()
 	sim.spawn(1, Vector2(2.5, 2.5))
 	view.set_state(sim.snapshot(), [])
-	runner.check("mark_clock_usec" in view and view.get("mark_clock_usec") == -1, "OB4 the view has mark_clock_usec, -1 (wall time) by default")
+	runner.check(view.mark_clock_usec == -1, "OB4 the view has mark_clock_usec, -1 (wall time) by default")
 	# Ten seconds ahead of wall time, so wall time would draw nothing and prune nothing.
 	var started: int = Time.get_ticks_usec() + 10000000
-	_set_clock(view, started)
+	view.mark_clock_usec = started
 	view.add_hint(Vector2(5, 5), started)
 	await runner.process_frame
 	runner.check(view.drawn_ground_marks.size() == CHEVRON_POINTS and _box(view.drawn_ground_marks).is_equal_approx(_ellipse_box(Vector2(5, 5), 18.0)), "OB4 at clock age 0 the ground layer draws the open chevrons, got %s" % _box(view.drawn_ground_marks))
-	_set_clock(view, started + 200000)
+	view.mark_clock_usec = started + 200000
 	view.advance_frame()
 	await runner.process_frame
 	runner.check(view.hints().size() == 1, "OB4 a hint 0.2 s old on the clock stays")
 	runner.check(view.drawn_ground_marks.size() == CHEVRON_POINTS and _box(view.drawn_ground_marks).is_equal_approx(_ellipse_box(Vector2(5, 5), 12.0)), "OB4 at clock age 200 ms the ground layer draws the closed chevrons, got %s" % _box(view.drawn_ground_marks))
-	_set_clock(view, started + 400000)
+	view.mark_clock_usec = started + 400000
 	view.advance_frame()
 	await runner.process_frame
 	runner.check(view.hints().is_empty() and view.drawn_ground_marks.is_empty(), "OB4 the prune reads the clock: at clock age 400 ms the hint is pruned and nothing is drawn, though wall time has not reached it")
