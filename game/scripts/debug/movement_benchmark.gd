@@ -12,8 +12,7 @@ const Simulation = preload("res://scripts/simulation/simulation.gd")
 const ViewRows = preload("res://scripts/simulation/view_rows.gd")
 const Hud = preload("res://scripts/match/hud.gd")
 const TeamMatch = preload("res://scripts/debug/team_match.gd")
-# New with the ashfall layout (R2): worst of six rendered runs 3.02 ms plus about 50%. No ceiling exists for the other layouts.
-const ASHFALL_FRAME_P95_MS: float = 3.3
+# Report-only until the owner approves split limits (user, 2026-12-09): the mixed p95 lands on the edge between tick and other frames.
 # Fixed ceilings on max draw calls per frame in the sample window; never raised to pass.
 # hud_select: 1.5 x the stop gate B scratch maximum of 20 (both window sizes), rounded up to 10.
 const DRAW_CALL_CEILINGS: Dictionary = {"open": 50, "dense": 50, "horde": 50, "ashfall": 60, "hud_select": 30}
@@ -72,6 +71,9 @@ var _queue_start: int = -1
 var _queue_drain: int = 0
 var _tick_times := PackedFloat64Array()
 var _frame_times := PackedFloat64Array()
+var _tick_frame_times := PackedFloat64Array()
+var _other_frame_times := PackedFloat64Array()
+var _ticks_at_last_frame: int = 0
 var _command_times := PackedFloat64Array()
 var _draw_calls := PackedFloat64Array()
 var _sampling_done: bool = false
@@ -189,6 +191,9 @@ func _begin_layout() -> void:
 	_queue_drain = 0
 	_tick_times.clear()
 	_frame_times.clear()
+	_tick_frame_times.clear()
+	_other_frame_times.clear()
+	_ticks_at_last_frame = 0
 	_command_times.clear()
 	_draw_calls.clear()
 	_sampling_done = false
@@ -264,6 +269,8 @@ func _process(_delta: float) -> void:
 		Profiler.enabled = _profile
 	elif _sample_started > 0 and not _sampling_done:
 		_frame_times.append((now - _last_frame) / 1000.0)
+		(_tick_frame_times if _sample_ticks != _ticks_at_last_frame else _other_frame_times).append((now - _last_frame) / 1000.0)
+		_ticks_at_last_frame = _sample_ticks
 		_draw_calls.append(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 		_record_cpu_frame()
 		_last_frame = now
@@ -393,11 +400,10 @@ func _finish_layout(state: Dictionary) -> void:
 		_fail("Rendered workload incomplete samples/destinations")
 		return
 	if _layout_name() == "ashfall":
-		var frame_p95: float = Stats.summary(_frame_times).p95
-		_emit("ASHFALL map=194x187 units=300 buildings=6 frame_p95_ms=" + str(frame_p95))
-		if frame_p95 > ASHFALL_FRAME_P95_MS and not _report_only():
-			_fail("Rendered ashfall frame p95 %.3f ms exceeds %.1f ms" % [frame_p95, ASHFALL_FRAME_P95_MS])
-			return
+		_emit("ASHFALL map=194x187 units=300 buildings=6 frame_p95_ms=" + str(Stats.summary(_frame_times).p95)
+			+ " tick_frame_p95_ms=" + str(Stats.summary(_tick_frame_times).p95)
+			+ " other_frame_p95_ms=" + str(Stats.summary(_other_frame_times).p95)
+			+ " tick_frames=" + str(_tick_frame_times.size()) + " other_frames=" + str(_other_frame_times.size()))
 	if not _report_draw_calls(_layout_name()): return
 	_emit("RENDERED COMPLETE " + _layout_name() + " completed_legs=" + str(_completed_legs + 1)
 		+ " queue_peak=" + str(_queue_peak) + " queue_drain_ticks=" + str(_queue_drain) + " arrived=300 unique_destinations=" + str(goals.size()))
@@ -607,6 +613,9 @@ func _begin_large() -> void:
 	_window_ticks = 0
 	_tick_times.clear()
 	_frame_times.clear()
+	_tick_frame_times.clear()
+	_other_frame_times.clear()
+	_ticks_at_last_frame = 0
 	_draw_calls.clear()
 	_sampling_done = false
 
