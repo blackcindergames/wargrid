@@ -244,7 +244,7 @@ func _params() -> Dictionary:
 	return parse_pairs(args)
 
 static func parse_pairs(pairs: PackedStringArray) -> Dictionary:
-	var params: Dictionary = {"driver": "inline", "load": "team", "deadline": 3000, "quality": "high", "physics_cap": "", "smooth": "on", "online_cadence": "off", "holds": "off", "fault": "", "trace": "off", "sound": "on"}
+	var params: Dictionary = {"driver": "worker" if OS.has_feature("threads") else "inline", "load": "team", "deadline": 3000, "quality": "high", "physics_cap": "", "smooth": "on", "online_cadence": "off", "holds": "off", "fault": "", "trace": "off", "sound": "on"}
 	for pair: String in pairs:
 		var parts: PackedStringArray = pair.split("=", true, 1)
 		if parts.size() < 2: continue

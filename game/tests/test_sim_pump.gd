@@ -253,6 +253,8 @@ func test_sb6_bench_params(runner) -> bool:
 	runner.check(defaults.trace == "off" and defaults.sound == "on", "SB6 trace and sound default to off and on, got %s" % [defaults])
 	var traced: Dictionary = MatchBench.parse_pairs(PackedStringArray(["trace=pace", "sound=off"]))
 	runner.check(traced.trace == "pace" and traced.sound == "off", "SB6 trace=pace and sound=off parse, got %s" % [traced])
+	runner.check(traced.driver == ("worker" if OS.has_feature("threads") else "inline"), "FLIP the bench defaults to the worker like the game where threads exist, got %s" % traced.driver)
+	runner.check(MatchBench.parse_pairs(PackedStringArray(["driver=inline"])).driver == "inline", "FLIP driver=inline stays a comparison arm")
 	return true
 
 func test_sb6_trace_pace_window(runner) -> bool:
