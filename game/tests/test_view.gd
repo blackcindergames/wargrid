@@ -19,7 +19,7 @@ const CombatFixture = preload("res://tests/combat_fixture.gd")
 const MovementWorkload = preload("res://scripts/debug/movement_workload.gd")
 
 func cases() -> Array[Callable]:
-	return [test_pick, test_pile_label_drawn_over_buildings, test_box_and_order,test_economy_picking,test_build_preview, test_move_chevrons_close_then_fade, test_new_order_restarts_chevrons, test_chevrons_white_on_dark_edge, test_mark_clock_draws_that_age, test_resume_hint,test_depth_order_matches_comparator,test_battery_target_line,test_building_label_has_no_kind_id,test_horde_count,test_rebuild_laborer_unselectable, test_crates_frc_only, test_passengers_not_pickable, test_terrain_redraws_only_when_map_changes, test_structures_redraw_only_when_they_change, test_small_pile_view, test_structures_redraw_when_a_pile_vanishes, test_pick_under_roof, test_structure_bodies_in_shared_list, test_building_health_bar_in_overlay_pass, test_health_bar_rule, test_health_color_ends, test_selection_is_ground_diamond, test_twin_gun_diamond_is_wider, test_biome_change_redraws_terrain, test_grid_only_while_placing, test_cues_draw_on_low_in_the_view, test_effects_age_per_tick_not_per_refresh, test_bodies_submitted_each_frame, test_quality_change_rebuilds, test_draw_timing_only_on_request, test_air_pick_box_follows_lift, test_pick_covers_drawn_body, test_selected_battery_line_without_a_shot, test_kind_info_follows_air_kinds, test_custom_ground_colors_rearm_the_biome, test_default_biome_is_sand, test_ground_is_built_once, test_shells_blend_between_ticks, test_blend_between_ticks, test_overlays_and_picks_follow_the_drawn_pose, test_stall_holds_and_does_not_rebuild, test_catch_up_and_restart_snap, test_same_tick_refresh_keeps_the_pose, test_heading_wraps, test_low_never_blends, test_smooth_off_never_blends, test_blend_leaves_effects_alone, test_wide_infantry_pick_default, test_pivot_roles_pick_extent_covers_every_pose, test_horde_ring_in_the_batch, test_neon_reaches_structures_and_rings, test_selection_is_a_set_for_per_frame_loops, test_resolve_pick_table, test_pick_target_skips_teammate, test_contained_units_leave_the_view, test_riders_still_shoot_visibly]
+	return [test_pick, test_pile_label_drawn_over_buildings, test_box_and_order,test_economy_picking,test_build_preview, test_move_chevrons_close_then_fade, test_new_order_restarts_chevrons, test_chevrons_white_on_dark_edge, test_attack_mark_variants, test_mark_clock_draws_that_age, test_resume_hint,test_depth_order_matches_comparator,test_battery_target_line,test_building_label_has_no_kind_id,test_horde_count,test_rebuild_laborer_unselectable, test_crates_frc_only, test_passengers_not_pickable, test_terrain_redraws_only_when_map_changes, test_structures_redraw_only_when_they_change, test_small_pile_view, test_structures_redraw_when_a_pile_vanishes, test_pick_under_roof, test_structure_bodies_in_shared_list, test_building_health_bar_in_overlay_pass, test_health_bar_rule, test_health_color_ends, test_selection_is_ground_diamond, test_twin_gun_diamond_is_wider, test_biome_change_redraws_terrain, test_grid_only_while_placing, test_cues_draw_on_low_in_the_view, test_effects_age_per_tick_not_per_refresh, test_bodies_submitted_each_frame, test_quality_change_rebuilds, test_draw_timing_only_on_request, test_air_pick_box_follows_lift, test_pick_covers_drawn_body, test_selected_battery_line_without_a_shot, test_kind_info_follows_air_kinds, test_custom_ground_colors_rearm_the_biome, test_default_biome_is_sand, test_ground_is_built_once, test_shells_blend_between_ticks, test_blend_between_ticks, test_overlays_and_picks_follow_the_drawn_pose, test_stall_holds_and_does_not_rebuild, test_catch_up_and_restart_snap, test_same_tick_refresh_keeps_the_pose, test_heading_wraps, test_low_never_blends, test_smooth_off_never_blends, test_blend_leaves_effects_alone, test_wide_infantry_pick_default, test_pivot_roles_pick_extent_covers_every_pose, test_horde_ring_in_the_batch, test_neon_reaches_structures_and_rings, test_selection_is_a_set_for_per_frame_loops, test_resolve_pick_table, test_pick_target_skips_teammate, test_contained_units_leave_the_view, test_riders_still_shoot_visibly]
 
 func test_pick(runner) -> bool:
 	var view = View.new()
@@ -201,6 +201,75 @@ func test_chevrons_white_on_dark_edge(runner) -> bool:
 	attack.free()
 	view.free()
 	return true
+
+const CORAL := Color("ed776b")
+
+# The hint's lines at the ring width by opaque colour, under-strokes left out.
+func _hint_strokes(view, now: int) -> Dictionary:
+	var strokes := {}
+	for line: Array in view.collect_ground_marks(now).passes(1.0):
+		if line[2] == MapMarks.ORDER_RING_LINE: strokes[Color(line[1], 1.0)] = line[0]
+	return strokes
+
+func _variant_view(variant: String, attack: bool):
+	var view = View.new()
+	view.set_state(Simulation.new().snapshot(), [])
+	view.attack_mark = variant
+	view.add_hint(Vector2(5, 5), 1000, attack)
+	return view
+
+static func _through(segment_from: Vector2, segment_to: Vector2, centre: Vector2) -> bool:
+	return Geometry2D.get_closest_point_to_segment(centre, segment_from, segment_to).distance_to(centre) < 0.01
+
+func test_attack_mark_variants(runner) -> bool:
+	var now: int = 1000 + 200000
+	var centre: Vector2 = Iso.world_to_plane(Vector2(5, 5))
+	var move: PackedVector2Array = MapMarks.chevrons(centre, MapMarks.CHEVRON_TO)
+	runner.check(MapMarks.ATTACK_MARKS == ["A", "B", "C", "D1", "D2"], "AM1 the attack-move variants are A, B, C, D1, D2 in that order")
+	for variant: String in ["A", "B", "C", "D1", "D2"]:
+		var moved = _variant_view(variant, false)
+		runner.check(_hint_strokes(moved, now) == {Color.WHITE: move}, "AM1 with attack mark %s a move keeps A's white chevrons" % variant)
+		moved.free()
+	var a = _variant_view("A", true)
+	runner.check(_hint_strokes(a, now) == {Color.WHITE: move} and a.order_hint(now).attack, "AM2 A: an attack-move draws the move's white chevrons, its hint marked as attack")
+	a.free()
+	var b = _variant_view("B", true)
+	runner.check(_hint_strokes(b, now) == {CORAL: move}, "AM3 B: the move's geometry in coral #ed776b, got %s" % [_hint_strokes(b, now).keys()])
+	runner.check(is_equal_approx(_drawn_under(b, now), MapMarks.UNDER.a), "AM3 B keeps the dark under-stroke")
+	b.free()
+	var c = _variant_view("C", true)
+	var c_lines: PackedVector2Array = _hint_strokes(c, now).get(CORAL, PackedVector2Array())
+	runner.check(c_lines.size() == 20 and c_lines.slice(0, 16) == move.slice(0, 16), "AM4 C: the move's four coral chevrons, got %d points" % c_lines.size())
+	var crossed: bool = c_lines.size() == 20
+	for i in range(16, c_lines.size(), 2):
+		var d: Vector2 = c_lines[i + 1] - c_lines[i]
+		crossed = crossed and _through(c_lines[i], c_lines[i + 1], centre) and absf(d.x) > 0.1 and absf(d.y) > 0.1 and is_equal_approx(d.length(), MapMarks.CHEVRON_PLUS * 2.0 * Vector2(1, 0.5).length())
+	runner.check(crossed, "AM4 C: a centre x along the ground grid, its arms as long as the move's +, in place of the +")
+	c.free()
+	var d1 = _variant_view("D1", true)
+	var d1_lines: PackedVector2Array = _hint_strokes(d1, now).get(Color.WHITE, PackedVector2Array())
+	var outer: PackedVector2Array = MapMarks.chevrons(centre, MapMarks.CHEVRON_TO + MapMarks.DOUBLE_GAP)
+	runner.check(MapMarks.DOUBLE_GAP == 3.0 and d1_lines.size() == 32 and d1_lines.slice(0, 16) == move.slice(0, 16) and d1_lines.slice(16) == outer.slice(0, 16), "AM5 D1: white, each chevron doubled 3 units further out at the same arm length, got %d points" % d1_lines.size())
+	var plus_free: bool = true
+	for i in range(0, d1_lines.size(), 2): plus_free = plus_free and not _through(d1_lines[i], d1_lines[i + 1], centre)
+	runner.check(plus_free and _box(d1_lines).is_equal_approx(_ellipse_box(Vector2(5, 5), MapMarks.CHEVRON_TO + 3.0)), "AM5 D1: no centre +, the outer apexes at radius 15")
+	runner.check(_box(_hint_strokes(d1, 1000).get(Color.WHITE, PackedVector2Array())).is_equal_approx(_ellipse_box(Vector2(5, 5), MapMarks.CHEVRON_FROM + 3.0)), "AM5 D1 opens and closes with the move's timing")
+	d1.free()
+	var d2 = _variant_view("D2", true)
+	var d2_lines: PackedVector2Array = _hint_strokes(d2, now).get(Color.WHITE, PackedVector2Array())
+	var inward: bool = d2_lines.size() == 16
+	for i in range(0, d2_lines.size(), 2):
+		var apex: Vector2 = d2_lines[i] - centre
+		inward = inward and is_equal_approx(Vector2(apex.x, apex.y * 2.0).length(), MapMarks.CHEVRON_TO) and (d2_lines[i + 1] - centre).length() > apex.length() and is_equal_approx((d2_lines[i + 1] - d2_lines[i]).length(), MapMarks.CHEVRON_ARM * Vector2(1, 0.5).length())
+	runner.check(inward, "AM6 D2: four white chevrons, apex on the closing ellipse and arms reaching outward, so they point in at the click; no centre +, got %d points" % d2_lines.size())
+	d2.free()
+	return true
+
+func _drawn_under(view, now: int) -> float:
+	var under: float = 0.0
+	for line: Array in view.collect_ground_marks(now).passes(1.0):
+		if line[2] == MapMarks.ORDER_RING_LINE + MapMarks.UNDER_EXTRA: under = maxf(under, line[1].a)
+	return under
 
 func _set_clock(view, usec: int) -> void:
 	if "mark_clock_usec" in view: view.set("mark_clock_usec", usec)

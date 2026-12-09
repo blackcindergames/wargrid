@@ -80,6 +80,8 @@ var _quiet := PackedVector2Array()
 var drawn_destination_marks := PackedVector2Array()
 # Captures and tests draw an exact mark age; -1 is wall time.
 var mark_clock_usec: int = -1
+# Attack-move mark lab: only the debug F8 key and the captures change it from A.
+var attack_mark: String = "A"
 var _drag_preview: Array[int] = []
 var _ghost := CanvasGroup.new()
 var _ghost_layer := Node2D.new()
@@ -381,8 +383,8 @@ func _rebuild_batch() -> void:
 	queue_redraw()
 
 # The order chevrons run on wall time from the order, so a stalled match still shows them close.
-func add_hint(point: Vector2, now_usec: int = -1) -> void:
-	_hints = [{"point": point, "started": _mark_now() if now_usec < 0 else now_usec}]
+func add_hint(point: Vector2, now_usec: int = -1, attack: bool = false) -> void:
+	_hints = [{"point": point, "started": _mark_now() if now_usec < 0 else now_usec, "attack": attack}]
 	_arrival_layer.queue_redraw()
 
 func hints() -> Array:
@@ -396,7 +398,7 @@ func order_hint(now_usec: int) -> Dictionary:
 	if _hints.is_empty(): return {}
 	var age: int = now_usec - _hints[0].started
 	if age < 0 or age >= MapMarks.CHEVRON_USEC: return {}
-	return {"point": _hints[0].point, "radius": MapMarks.chevron_radius(age), "alpha": MapMarks.chevron_alpha(age)}
+	return {"point": _hints[0].point, "radius": MapMarks.chevron_radius(age), "alpha": MapMarks.chevron_alpha(age), "attack": _hints[0].attack}
 
 # The marks under the bodies: building and pile brackets, so a body hides its far corner, the order chevrons and the quiet destination marks.
 func collect_ground_marks(now_usec: int = -1) -> MapMarks:
@@ -404,13 +406,20 @@ func collect_ground_marks(now_usec: int = -1) -> MapMarks:
 	_ground_ink.add(_ground_marks, MapMarks.BUILDING_LINE)
 	_ground_ink.add_faint(_ground_hover, MapMarks.BUILDING_LINE)
 	var hint: Dictionary = order_hint(_mark_now() if now_usec < 0 else now_usec)
-	if not hint.is_empty(): _ground_ink.add(MapMarks.chevrons(Iso.world_to_plane(hint.point), hint.radius), MapMarks.ORDER_RING_LINE, Color(1, 1, 1, hint.alpha))
+	if not hint.is_empty(): _add_order_hint(hint)
 	_quiet = _quiet_marks(hint)
 	_ground_ink.add_faint(_quiet, MapMarks.ORDER_RING_LINE)
 	for band in _preview_bands: _ground_ink.add(MapMarks.outline(_cell_polygon(Vector2(band.position), Vector2(band.size))), MapMarks.GHOST_LINE)
 	if not _preview_ring.is_empty(): _ground_ink.add(MapMarks.world_ring(_preview_ring.centre, _preview_ring.radius), MapMarks.GHOST_LINE)
 	_tint_placement()
 	return _ground_ink
+
+func _add_order_hint(hint: Dictionary) -> void:
+	var centre: Vector2 = Iso.world_to_plane(hint.point)
+	if not hint.attack:
+		_ground_ink.add(MapMarks.chevrons(centre, hint.radius), MapMarks.ORDER_RING_LINE, Color(1, 1, 1, hint.alpha))
+		return
+	_ground_ink.add(MapMarks.attack_chevrons(centre, hint.radius, attack_mark), MapMarks.ORDER_RING_LINE, Color(MapMarks.attack_colour(attack_mark), hint.alpha))
 
 func _draw_ground_marks() -> void:
 	var now: int = _mark_now()

@@ -37,6 +37,10 @@ const CHEVRON_CLOSE_USEC: int = 150000
 const CHEVRON_HOLD_USEC: int = 250000
 const CHEVRON_USEC: int = 400000
 const ISO_ARMS: Array[Vector2] = [Vector2(1, 0.5), Vector2(1, -0.5), Vector2(-1, 0.5), Vector2(-1, -0.5)]
+# Attack-move mark lab, debug builds only: A as built, B coral, C coral with a centre x, D1 doubled, D2 inward.
+const ATTACK_MARKS: Array[String] = ["A", "B", "C", "D1", "D2"]
+const COMBAT := Color("ed776b")
+const DOUBLE_GAP: float = 3.0
 const GHOST_LINE: float = 1.25
 # The mark-colours round's fill under a building spot's coloured lines (user, 2026-12-06).
 const PLACEMENT_TINT: float = 0.35
@@ -181,12 +185,30 @@ static func order_ring_radius(age_usec: int) -> float:
 
 # Four chevrons, apex outward at the tips of the 2:1 ellipse with arms along the ground grid, and a small centre +.
 static func chevrons(centre: Vector2, radius: float) -> PackedVector2Array:
+	var segments: PackedVector2Array = _chevron_tips(centre, radius)
+	segments.append_array([centre - Vector2(CHEVRON_PLUS, 0), centre + Vector2(CHEVRON_PLUS, 0), centre - Vector2(0, CHEVRON_PLUS), centre + Vector2(0, CHEVRON_PLUS)])
+	return segments
+
+# Apex at `radius` on the 2:1 ellipse; arms toward the centre point the chevron outward, away from it inward.
+static func _chevron_tips(centre: Vector2, radius: float, outward: bool = true) -> PackedVector2Array:
 	var segments := PackedVector2Array()
 	for tip: Vector2 in [Vector2(-radius, 0), Vector2(radius, 0), Vector2(0, -radius / 2.0), Vector2(0, radius / 2.0)]:
 		for arm: Vector2 in ISO_ARMS:
-			if arm.dot(tip) < 0.0: segments.append_array([centre + tip, centre + tip + arm * CHEVRON_ARM])
-	segments.append_array([centre - Vector2(CHEVRON_PLUS, 0), centre + Vector2(CHEVRON_PLUS, 0), centre - Vector2(0, CHEVRON_PLUS), centre + Vector2(0, CHEVRON_PLUS)])
+			if (arm.dot(tip) < 0.0) == outward: segments.append_array([centre + tip, centre + tip + arm * CHEVRON_ARM])
 	return segments
+
+static func attack_chevrons(centre: Vector2, radius: float, variant: String) -> PackedVector2Array:
+	match variant:
+		"C":
+			var segments: PackedVector2Array = _chevron_tips(centre, radius)
+			segments.append_array([centre - ISO_ARMS[0] * CHEVRON_PLUS, centre + ISO_ARMS[0] * CHEVRON_PLUS, centre - ISO_ARMS[1] * CHEVRON_PLUS, centre + ISO_ARMS[1] * CHEVRON_PLUS])
+			return segments
+		"D1": return _chevron_tips(centre, radius) + _chevron_tips(centre, radius + DOUBLE_GAP)
+		"D2": return _chevron_tips(centre, radius, false)
+	return chevrons(centre, radius)
+
+static func attack_colour(variant: String) -> Color:
+	return COMBAT if variant in ["B", "C"] else Color.WHITE
 
 static func chevron_radius(age_usec: int) -> float:
 	return lerpf(CHEVRON_FROM, CHEVRON_TO, minf(float(age_usec) / CHEVRON_CLOSE_USEC, 1.0))

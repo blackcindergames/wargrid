@@ -30,6 +30,7 @@ const MatchSettings = preload("res://scripts/match_settings.gd")
 const SimPump = preload("res://scripts/match/sim_pump.gd")
 const ViewCaps = preload("res://scripts/presentation/view_caps.gd")
 const PingMarks = preload("res://scripts/presentation/ping_marks.gd")
+const MapMarks = preload("res://scripts/presentation/map_marks.gd")
 const FogLayer = preload("res://scripts/presentation/fog_layer.gd")
 const AUTO_FRAMES: int = 120
 const AUTO_SKIP_FRAMES: int = 60
@@ -86,6 +87,7 @@ var _ease_swapped: bool = false
 @onready var _view: Node2D = $WorldView
 @onready var _camera: Camera2D = $Camera2D
 var _perf: Label
+var _attack_label: Label
 var _failure_cleared: bool = false
 var _clock := PresentationClock.new()
 var _pause: Control
@@ -149,6 +151,7 @@ func _ready() -> void:
 	hud.hint_covered = func() -> bool: return menu_open() or not _focused or input_over()
 	_perf = PerfOverlay.new()
 	$HUD.add_child(_perf)
+	if OS.is_debug_build(): _add_attack_label()
 	_pause = PauseMenu.new()
 	_pause.confirm_leave = driver.confirm_leave()
 	_pause.resume_requested.connect(_pause.close)
@@ -846,9 +849,25 @@ func fog_key(code: Key) -> bool:
 			hud.show_note("Fog view: " + ("your team" if driver.view_team() == own else "bot team"))
 	return true
 
+# Attack-move mark lab, debug builds only, never a release export: F8 cycles the attack-move mark; a move keeps A.
+func _add_attack_label() -> void:
+	_attack_label = Label.new()
+	_attack_label.name = "AttackMark"
+	_attack_label.text = "Attack mark: A"
+	_attack_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_attack_label.position = Vector2(8, 48)
+	$HUD.add_child(_attack_label)
+
+func cycle_attack_mark() -> bool:
+	if _attack_label == null: return false
+	var marks: Array[String] = MapMarks.ATTACK_MARKS
+	_view.attack_mark = marks[(marks.find(_view.attack_mark) + 1) % marks.size()]
+	_attack_label.text = "Attack mark: " + _view.attack_mark
+	return true
+
 func _show_hint(payload: Dictionary) -> void:
 	var point: Variant = orders._hint_point(payload)
-	if point != null: _view.add_hint(point)
+	if point != null: _view.add_hint(point, -1, payload.type == "attack_move")
 
 # A batch passes `reshow` false and repaints once after it.
 func _submit(payload: Dictionary, reshow: bool = true) -> Dictionary:
