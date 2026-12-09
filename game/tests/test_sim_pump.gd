@@ -2141,6 +2141,15 @@ static func latch_for_test() -> void:
 	failing.query(SimPump.Job.new())
 	failing.stop()
 
+# A worker whose thread cannot be created: the latch a failed start leaves.
+static func latch_start_for_test() -> void:
+	var forced: String = SimPump._forced
+	SimPump.force_mode_for_test("worker")
+	var pump = NoThreadPump.new(Skirmish.create(true, "ai", FACTIONS, Skirmish.MAP_PATH, [] as Array[int]))
+	SimPump.force_mode_for_test(forced)
+	pump.start()
+	pump.stop()
+
 static func mode_after_latch() -> String:
 	return "inline-fallback" if OS.get_environment("WARGRID_SIM_THREAD") == "1" and OS.has_feature("threads") else "inline"
 

@@ -25,6 +25,7 @@ const WORKER_LABEL := "Use a second CPU core"
 const WORKER_HINT := "Smoother big battles. Takes effect from the next match."
 const ENV_REASON := "Set by WARGRID_SIM_THREAD for this run"
 const FAILED_REASON := "Off: did not start this session"
+const STOPPED_REASON := "Off: stopped this session"
 
 class FakeTransport extends RefCounted:
 	var patient: bool = false
@@ -951,9 +952,14 @@ func _latched_row_reads_off(runner) -> void:
 	var menu = PauseMenu.new(false)
 	runner.root.add_child(menu)
 	var switch: CheckButton = menu.find_child("Worker", true, false)
+	if OS.has_feature("threads"):
+		PumpTests.latch_start_for_test()
+		menu.open()
+		runner.check(not switch.button_pressed and switch.disabled and _hint_of(menu) == FAILED_REASON, "FLIP after a failed start the row reads off and says it did not start, got '%s'" % _hint_of(menu))
+		SimPump.reset_process_latch_for_test()
 	PumpTests.latch_for_test()
 	menu.open()
-	runner.check(not switch.button_pressed and switch.disabled and _hint_of(menu) == FAILED_REASON, "FLIP after a latched start failure the row reads off and says why, got '%s'" % _hint_of(menu))
+	runner.check(not switch.button_pressed and switch.disabled and _hint_of(menu) == STOPPED_REASON, "FLIP after a failure past the start the row reads off and says it stopped, got '%s'" % _hint_of(menu))
 	runner.check(SimSettings.load_worker() and _stored_worker() == true, "FLIP the stored on is kept for the next session")
 	SimPump.reset_process_latch_for_test()
 	menu.open()
@@ -1023,7 +1029,7 @@ func test_sb5b_fallback_match_keeps_its_mode(runner) -> bool:
 	var main = online.main
 	runner.check(main.driver.sim_mode() == "inline-fallback", "SB5B fixture: a latched process runs the stored on as inline-fallback, got %s" % main.driver.sim_mode())
 	var switch: CheckButton = _worker_switch(main)
-	runner.check(not switch.button_pressed and switch.disabled and _hint_of(main._pause) == FAILED_REASON, "SB5B the switch reads off in a fallback match and says why")
+	runner.check(not switch.button_pressed and switch.disabled and _hint_of(main._pause) == STOPPED_REASON, "SB5B the switch reads off in a fallback match and says why")
 	runner.check(_shown_mode(main) == "inline (fallback)" and main.playtest_header().sim == "inline-fallback" and main.driver._report().sim == "inline-fallback", "SB5B F3 '%s', header and desync report name inline-fallback" % _shown_mode(main))
 	main._pause.close()
 	switch = _worker_switch(main)

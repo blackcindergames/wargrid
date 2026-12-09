@@ -8,6 +8,7 @@ const KEY := "second_core"
 const HINT := "Smoother big battles. Takes effect from the next match."
 const ENV_REASON := "Set by WARGRID_SIM_THREAD for this run"
 const FAILED_REASON := "Off: did not start this session"
+const STOPPED_REASON := "Off: stopped this session"
 
 # Tests stand in for a build: "web", "desktop" or "none"; empty follows the build.
 static var platform_in_tests: String = ""
@@ -48,7 +49,7 @@ static func request() -> Variant:
 
 # Why the row cannot change the next match, or empty when it can.
 static func locked_reason() -> String:
-	if SimPump.latched(): return FAILED_REASON
+	if SimPump.latched(): return FAILED_REASON if SimPump.latched_at_start() else STOPPED_REASON
 	if _env_wins(): return ENV_REASON
 	return ""
 
