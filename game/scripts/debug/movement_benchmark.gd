@@ -142,7 +142,7 @@ func _start_pump(sim: Simulation) -> void:
 	_leg_in_flight = false
 	if sim == null: return
 	_pump = QueuePump.new(sim, _arm == "worker")
-	_pump.view_team = maxi(_fog_team, 0)
+	_pump.view_team = maxi(_fog_team, 0) if _layout_name() == TEAM_LAYOUT else 0
 	_pump.start()
 
 # Posts one step when the pump has room, then takes what it published; both sit inside each caller's timed tick.
@@ -646,6 +646,8 @@ func _finish_hud() -> void:
 	_advance()
 
 func _fail(message: String) -> void:
+	# The rest of a failed tick may trip later checks; the first cause is the one reported.
+	if not last_failure.is_empty(): return
 	last_failure = message
 	if not _quit_on_failure:
 		set_physics_process(false)

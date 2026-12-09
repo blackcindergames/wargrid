@@ -21,13 +21,21 @@ class SlowDrainPump extends "res://scripts/match/sim_pump.gd":
 		OS.delay_msec(25)
 		return super()
 
+# A worker that has published nothing yet: posts are refused and nothing drains, so the shown view stays.
+class HeldPump extends "res://scripts/match/sim_pump.gd":
+	func post(_job: Job) -> bool: return false
+	func drain() -> Array[Note]: return []
+
+class FailedPump extends "res://scripts/match/sim_pump.gd":
+	func failure() -> String: return "boom"
+
 class SlowHud extends Hud:
 	func update_hud(view: Dictionary, selection: Dictionary, view_player: int, seat: int) -> void:
 		OS.delay_msec(25)
 		super(view, selection, view_player, seat)
 
 func cases() -> Array[Callable]:
-	return [test_statistics, test_fixtures, test_progression, test_rendered_probe_ticks, test_snapshot_size_ceiling, test_combat_fixtures, test_transports_fixture, test_defences_fixture, test_skirmish3v3_fixture, test_combat_work_ceiling, test_volley_retaliation_work, test_horde_render_layout, test_horde_render_500_counts, test_workload_asserts_pure, test_settled_matches_snapshot_predicate, test_gate_values, test_draw_call_ceiling, test_cpu_frame_pairs_draw_with_its_tick, test_web_run_is_report_only, test_interpolation_arg, test_benchmark_runs_without_interpolation, test_units_reported_are_units_run, test_horde_camera_follows_army_when_zoomed, test_worst_tick, test_stats_mean, test_over_budget_line, test_late_game_layout, test_team2v2_workload, test_team2v2_layout_selected, test_team2v2_layout_in_the_window, test_team2v2_failure, test_hud_flag_runs_one_layout, test_hud_layout_in_the_window, test_hud_update_sits_inside_the_timed_tick, test_window_mismatch_fails, test_rendered_arm, test_pumped_leg_matches_the_direct_leg, test_leg_waits_for_the_last_one, test_pump_sits_inside_the_timed_tick, test_leg_reaches_the_simulation_through_the_pump]
+	return [test_statistics, test_fixtures, test_progression, test_rendered_probe_ticks, test_snapshot_size_ceiling, test_combat_fixtures, test_transports_fixture, test_defences_fixture, test_skirmish3v3_fixture, test_combat_work_ceiling, test_volley_retaliation_work, test_horde_render_layout, test_horde_render_500_counts, test_workload_asserts_pure, test_settled_matches_snapshot_predicate, test_gate_values, test_draw_call_ceiling, test_cpu_frame_pairs_draw_with_its_tick, test_web_run_is_report_only, test_interpolation_arg, test_benchmark_runs_without_interpolation, test_units_reported_are_units_run, test_horde_camera_follows_army_when_zoomed, test_worst_tick, test_stats_mean, test_over_budget_line, test_late_game_layout, test_team2v2_workload, test_team2v2_layout_selected, test_team2v2_layout_in_the_window, test_team2v2_failure, test_hud_flag_runs_one_layout, test_hud_layout_in_the_window, test_hud_update_sits_inside_the_timed_tick, test_window_mismatch_fails, test_rendered_arm, test_pumped_leg_matches_the_direct_leg, test_leg_waits_for_the_last_one, test_pump_sits_inside_the_timed_tick, test_leg_reaches_the_simulation_through_the_pump, test_stale_settled_view_waits, test_fog_stays_on_team2v2, test_first_failure_stands]
 
 func test_statistics(runner) -> bool:
 	runner.check(Stats.summary(PackedFloat64Array()) == {"n": 0, "p50": 0.0, "p95": 0.0, "p99": 0.0, "max": 0.0}, "BM1 empty")
@@ -637,8 +645,74 @@ func test_leg_reaches_the_simulation_through_the_pump(runner) -> bool:
 	runner.root.add_child(probe)
 	probe.set_physics_process(false)
 	for i in 3: probe._physics_process(0.0)
-	var moving: int = probe._pump.current().view.units.status.count(MovementBenchmark.ViewRows.STATUSES.find("arrived"))
+	var idle: int = probe._pump.current().view.units.status.count(MovementBenchmark.ViewRows.STATUSES.find("idle"))
 	runner.check(probe._leg == 0 and not probe._leg_in_flight and probe._leg_ticks == 3, "FLIP the first leg's note came back and its ticks count from it, got leg %d ticks %d" % [probe._leg, probe._leg_ticks])
-	runner.check(probe._queue_peak > 0 and moving < 300, "FLIP the queue line counts the simulation's path queue through the pump, got peak %d" % probe._queue_peak)
+	runner.check(idle == 0, "FLIP the leg reached every unit through the pump, got %d idle" % idle)
+	runner.check(probe._queue_peak > 0, "FLIP the queue line counts the simulation's path queue through the pump, got peak %d" % probe._queue_peak)
+	probe.free()
+	return true
+
+func _held_probe(runner):
+	var sim = Simulation.new([], Vector2i(64, 64))
+	sim.spawn(1, Vector2(51.5, 48.5))
+	Workload.issue_leg(sim, 0)
+	for i in range(200):
+		if Workload.settled(sim): break
+		sim.step()
+	var probe = Probe.instantiate()
+	probe._sequence = ["open"] as Array[String]
+	probe._arm = "inline"
+	probe._quit_on_failure = false
+	runner.root.add_child(probe)
+	probe.set_physics_process(false)
+	probe._pump.stop()
+	probe._pump = HeldPump.new(sim, false)
+	probe._pump.start()
+	return probe
+
+# A worker frame: the last leg is posted but its note has not come back, while the shown view already reads settled.
+func test_stale_settled_view_waits(runner) -> bool:
+	var probe = await _held_probe(runner)
+	runner.check(Workload.settled_view(probe._pump.current().view.units), "FLIP fixture: the shown view reads settled")
+	probe._leg = 0
+	probe._leg_in_flight = true
+	probe._sample_started = Time.get_ticks_usec()
+	probe._physics_process(0.0)
+	runner.check(probe._leg == 0, "FLIP a stale settled view starts no new leg while the last one is in flight, got leg %d" % probe._leg)
+	runner.check(probe._tick_times.size() == 1 and probe._sample_ticks == 0, "FLIP a frame that drained no note counts no simulation tick, got %d" % probe._sample_ticks)
+	probe._sampling_done = true
+	probe._physics_process(0.0)
+	runner.check(probe.last_failure == "", "FLIP the layout does not finish while its last leg is in flight, got '%s'" % probe.last_failure)
+	probe.free()
+	return true
+
+func test_fog_stays_on_team2v2(runner) -> bool:
+	for layout: String in ["open", "team2v2"]:
+		var probe = Probe.instantiate()
+		probe._sequence = [layout] as Array[String]
+		probe._arm = "inline"
+		probe._fog_team = 1
+		runner.root.add_child(probe)
+		probe.set_physics_process(false)
+		runner.check(probe._pump.view_team == (1 if layout == "team2v2" else 0), "FLIP --fog fogs team2v2 only, %s got view team %d" % [layout, probe._pump.view_team])
+		probe.free()
+	return true
+
+func test_first_failure_stands(runner) -> bool:
+	var probe = Probe.instantiate()
+	probe._sequence = ["open"] as Array[String]
+	probe._arm = "inline"
+	probe._quit_on_failure = false
+	runner.root.add_child(probe)
+	probe.set_physics_process(false)
+	var sim = probe._pump.live()
+	probe._pump.stop()
+	probe._pump = FailedPump.new(sim, false)
+	probe._pump.start()
+	probe._leg = 0
+	probe._leg_in_flight = true
+	probe._leg_ticks = 5000
+	probe._physics_process(0.0)
+	runner.check(probe.last_failure.contains("boom"), "FLIP the pump's failure is the one reported, not a later check's, got '%s'" % probe.last_failure)
 	probe.free()
 	return true
