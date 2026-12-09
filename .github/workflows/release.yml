@@ -138,9 +138,9 @@ jobs:
           curl -fsS --retry 10 --retry-delay 6 --retry-all-errors https://wargrid.blackcindergames.com/health
           curl -fsSI https://wargrid.blackcindergames.com/og.png > /dev/null
           # The threaded build does not start without cross-origin isolation, so a page without both headers fails the release.
-          headers=$(curl -fsSI https://wargrid.blackcindergames.com/)
-          printf '%s' "$headers" | grep -qi '^cross-origin-opener-policy: same-origin' || { echo "::error::production page lacks COOP same-origin"; exit 1; }
-          printf '%s' "$headers" | grep -qi '^cross-origin-embedder-policy: require-corp' || { echo "::error::production page lacks COEP require-corp"; exit 1; }
+          headers=$(curl -fsSI https://wargrid.blackcindergames.com/ | tr -d '\r')
+          printf '%s' "$headers" | grep -qi '^cross-origin-opener-policy: same-origin$' || { echo "::error::production page lacks COOP same-origin"; exit 1; }
+          printf '%s' "$headers" | grep -qi '^cross-origin-embedder-policy: require-corp$' || { echo "::error::production page lacks COEP require-corp"; exit 1; }
           test "$(curl -s -o /dev/null -w '%{http_code}' https://wargrid.pdstuber.dev/)" = 301
       - name: Publish GitHub release
         env:

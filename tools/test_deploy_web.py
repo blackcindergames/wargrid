@@ -64,10 +64,10 @@ def release_problems(workflow: str) -> list[str]:
     problems = [] if [e.strip("\"'") for e in exports] == want else [f"web exports {exports}, want exactly {want}"]
     problems += [f"release.yml mentions {m}" for m in ("sws.toml", "SWS_CONFIG") if m in workflow]
     deploy = workflow.partition("-a wargrid-web ")[2].partition("- name:")[0]
-    page = f"headers=$(curl -fsSI {PRODUCTION})"
+    page = f"headers=$(curl -fsSI {PRODUCTION} | tr -d '\\r')"
     checks = deploy.partition(page)[2]
     for header in (": ".join(COOP), ": ".join(COEP)):
-        if f"\"$headers\" | grep -qi '^{header}' ||" not in checks:
+        if f"\"$headers\" | grep -qi '^{header}$' ||" not in checks:
             problems.append(f"no check for {header} on {PRODUCTION} after the web deploy")
     return problems
 
@@ -250,10 +250,32 @@ class DeployWebTest(unittest.TestCase):
             workflow.replace('/web/Dockerfile"', '/web/Dockerfile" --build-arg SWS_CONFIG=sws.toml', 1),
             workflow.replace(coop_check + "\n", ""),
             workflow.replace(coep_check + "\n", ""),
-            workflow.replace(f"headers=$(curl -fsSI {PRODUCTION})", f"headers=$(curl -fsSI {PRODUCTION}og.png)"),
+            workflow.replace(f"headers=$(curl -fsSI {PRODUCTION} ", f"headers=$(curl -fsSI {PRODUCTION}og.png "),
+            workflow.replace(" | tr -d '\\r')", ")"),
+            workflow.replace("same-origin$' ||", "same-origin' ||"),
+            workflow.replace("require-corp$' ||", "require-corp' ||"),
         ):
             self.assertNotEqual(bad, workflow)
             self.assertNotEqual(release_problems(bad), [])
+
+    def test_the_release_header_check_rejects_a_near_miss_value(self) -> None:
+        workflow = (self.root / ".github/workflows/release.yml").read_text()
+        lines = [line.strip() for line in workflow.splitlines()]
+        start = next(i for i, line in enumerate(lines) if line.startswith("headers=$(curl -fsSI"))
+        check = "\n".join(lines[start : start + 3])
+        fake = self.root / "bin/curl"
+        cases = {
+            "exact": ("same-origin", "require-corp", 0),
+            "popups": ("same-origin-allow-popups", "require-corp", 1),
+            "credentialless": ("same-origin", "credentialless", 1),
+        }
+        for name, (coop, coep, want) in cases.items():
+            with self.subTest(name):
+                fake.write_text(f"#!/bin/sh\nprintf 'HTTP/2 200\\r\\nCross-Origin-Opener-Policy: {coop}\\r\\nCross-Origin-Embedder-Policy: {coep}\\r\\n\\r\\n'\n")
+                fake.chmod(0o755)
+                env = {**os.environ, "PATH": f"{self.root / 'bin'}:{os.environ['PATH']}"}
+                result = subprocess.run(["sh", "-c", check], env=env, capture_output=True, text=True)
+                self.assertEqual(result.returncode, want, result.stdout + result.stderr)
 
     def test_missing_version_refuses_both_targets(self) -> None:
         self.assert_refused(self.run_script(None, "test"), 'config/version is ""')

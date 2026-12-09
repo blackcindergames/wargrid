@@ -381,9 +381,9 @@ jobs:
             docker run -d --rm --name "$1" -p 8080:8080 "$1"
             curl -sS -o /dev/null --retry 15 --retry-delay 1 --retry-all-errors http://127.0.0.1:8080/health
             for path in index.html missing; do
-              headers=$(curl -sSI "http://127.0.0.1:8080/$path")
-              coop=$(printf '%s' "$headers" | grep -ci '^cross-origin-opener-policy: same-origin' || true)
-              coep=$(printf '%s' "$headers" | grep -ci '^cross-origin-embedder-policy: require-corp' || true)
+              headers=$(curl -sSI "http://127.0.0.1:8080/$path" | tr -d '\r')
+              coop=$(printf '%s' "$headers" | grep -ci '^cross-origin-opener-policy: same-origin$' || true)
+              coep=$(printf '%s' "$headers" | grep -ci '^cross-origin-embedder-policy: require-corp$' || true)
               [ "$coop$coep" = "$2" ] || { echo "$1 /$path: COOP/COEP matches $coop$coep, want $2"; docker stop "$1"; exit 1; }
             done
             docker stop "$1"
