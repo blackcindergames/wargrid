@@ -41,6 +41,8 @@ COMBAT = re.compile(r"^COMBAT ([a-z0-9_]+) tick_ms=(\{[^}]*\})", re.M)
 LOCKSTEP = re.compile(r"^LOCKSTEP overhead_ms=(\{[^}]*\})", re.M)
 RENDERED = re.compile(r"^RENDERED SAMPLE (\S+) .*? tick_ms=(\{[^}]*\}).*? frame_interval_ms=(\{[^}]*\})", re.M)
 PROFILE = re.compile(r"^PROFILE rendered_(\S+) zone=(\S+) mean_ms=([\d.]+)", re.M)
+# The worker arm is its own series; inline and older headers without sim= stay the plain layout name.
+RENDERED_WORKER = re.compile(r"^M2 RENDERED .* sim=worker\b", re.M)
 # Direct team match only: the trailing space skips team_match.warmup and team_match_pump.
 TEAM = re.compile(r"^PROFILE team_match zone=(step|team\.tick) mean_ms=([\d.]+) .*? p95=([\d.]+)", re.M)
 TEAM_METRICS = {"step": "step", "team.tick": "team_tick"}
@@ -127,12 +129,13 @@ def parse_log(text: str) -> list[Sample]:
         samples.append(_percentiles("lockstep_overhead", "contact", raw))
     profile, profiled = _profile_samples(text)
     hud_markers: list[str] = []
+    arm = ":worker" if RENDERED_WORKER.search(text) else ""
     for layout, tick_raw, frame_raw in RENDERED.findall(text):
         if layout.startswith("hud_"):
             hud_markers.append(f"RENDERED HUD PASSED {layout.rsplit('_', 1)[1]}")
         else:
             found.add("rendered")
-        suffix = ":profile" if layout in profiled else ""
+        suffix = (":profile" if layout in profiled else "") + arm
         samples.append(_percentiles("frame_interval", layout + suffix, frame_raw))
         samples.append(_percentiles(TICK_FRAME, layout + suffix, tick_raw))
     samples += profile

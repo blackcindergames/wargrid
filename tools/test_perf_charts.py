@@ -583,6 +583,17 @@ class PerfRecordTest(unittest.TestCase):
         self.assertEqual(s["tick_frame", "open"], perf_record.Sample("tick_frame", "open", 2.9, 3.5, None))
         self.assertEqual(s["frame_interval", "open"].p95_ms, 0.6)
 
+    def test_worker_arm_rendered_rows_are_their_own_series(self) -> None:
+        line = (
+            'RENDERED SAMPLE open wall_seconds=60.0 physics_ticks=1800 tick_ms={"max":4.0,"n":1800,"p50":1.0,'
+            '"p95":2.9,"p99":3.5} frame_interval_ms={"max":9.0,"n":6000,"p50":0.3,"p95":0.6,"p99":1.2}\n'
+        )
+        header = "M2 RENDERED engine=4.8 os=macOS seed=none vsync=off sim={} warmup_wall_seconds=10\n"
+        for arm, scenario in (("worker", "open:worker"), ("inline", "open")):
+            log = header.format(arm) + line + "RENDERED BENCHMARK PASSED 4\n"
+            s = {(x.metric, x.scenario) for x in perf_record.parse_log(log)}
+            self.assertEqual(s, {("frame_interval", scenario), ("tick_frame", scenario)}, arm)
+
     def test_hud_rows_need_their_own_size_marker(self) -> None:
         line = (
             'RENDERED SAMPLE hud_select_2560x1080 wall_seconds=60.0 physics_ticks=1800 tick_ms={"max":4.0,"n":1800,'
