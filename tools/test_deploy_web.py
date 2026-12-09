@@ -14,8 +14,9 @@ STUB = '#!/bin/sh\necho "{name} $*" >> "$STUB_LOG"\n'
 FAKE_EXPORT = '#!/bin/sh\nmkdir -p "$(dirname "$2")" && echo "export synth=$WARGRID_SYNTH_AUDIO preset=[$1] out=$2" >> "$STUB_LOG"\n'
 COOP = ("cross-origin-opener-policy", "same-origin")
 COEP = ("cross-origin-embedder-policy", "require-corp")
-DOCKER_ARG = "ARG SWS_CONFIG=sws.toml"
+DOCKER_ARG = "ARG SWS_CONFIG=sws-threads.toml"
 DOCKER_COPY = "COPY ${SWS_CONFIG} /sws.toml"
+PRODUCTION = "https://wargrid.blackcindergames.com/"
 
 
 def preset_threads(presets_cfg: str, preset: str) -> bool | None:
@@ -32,7 +33,8 @@ def served_headers(root: Path, build_arg: str | None) -> tuple[dict[str, str], l
     """Headers the final Docker stage serves for `**` with this build arg, and what is wrong with the stage."""
     final_stage = (root / "web/Dockerfile").read_text().split("\nFROM ")[-1].splitlines()
     problems = [f"final stage lost `{line}`" for line in (DOCKER_ARG, DOCKER_COPY) if line not in final_stage]
-    config = build_arg.removeprefix("SWS_CONFIG=") if build_arg else "sws.toml"
+    default = next((line.removeprefix("ARG SWS_CONFIG=") for line in final_stage if line.startswith("ARG SWS_CONFIG=")), "")
+    config = build_arg.removeprefix("SWS_CONFIG=") if build_arg else default
     toml_path = root / "web" / config
     if not toml_path.is_file():
         return {}, [*problems, f"no web/{config}"]
@@ -54,10 +56,18 @@ def pairing_problems(root: Path, preset: str | None, build_arg: str | None, want
 
 
 def release_problems(workflow: str) -> list[str]:
-    """The tag workflow must export the single-threaded preset and never choose the threaded config."""
+    """The tag workflow exports the threaded preset, deploys the image's default config and checks the served headers."""
     exports = re.findall(r"export_build\.sh\s+(\"[^\"]+\"|'[^']+'|\S+)\s+web/site/index\.html", workflow)
-    problems = [] if [e.strip("\"'") for e in exports] == ["Web"] else [f"web exports {exports}, want exactly Web"]
-    return problems + [f"release.yml mentions {m}" for m in ("sws-threads", "SWS_CONFIG") if m in workflow]
+    want = ["Web Threads"]
+    problems = [] if [e.strip("\"'") for e in exports] == want else [f"web exports {exports}, want exactly {want}"]
+    problems += [f"release.yml mentions {m}" for m in ("sws.toml", "SWS_CONFIG") if m in workflow]
+    deploy = workflow.partition("-a wargrid-web ")[2].partition("- name:")[0]
+    page = f'headers=$(curl -fsSI {PRODUCTION})'
+    checks = deploy.partition(page)[2]
+    for header in (": ".join(COOP), ": ".join(COEP)):
+        if f"\"$headers\" | grep -qi '^{header}' ||" not in checks:
+            problems.append(f"no check for {header} on {PRODUCTION} after the web deploy")
+    return problems
 
 
 class DeployWebTest(unittest.TestCase):
@@ -178,16 +188,20 @@ class DeployWebTest(unittest.TestCase):
         self.assertEqual(preset, "Web Threads")
         self.assertEqual(pairing_problems(self.root, preset, arg, want_threads=True), [])
 
-    def test_production_and_rollback_routes_pair_the_single_threaded_binary_with_no_isolation(self) -> None:
-        for version, args in (("0.7.0", ()), ("0.7.0-dev", ("test-nothreads",))):
-            with self.subTest(args=args):
-                preset, arg = self.route(version, *args)
-                self.assertEqual(pairing_problems(self.root, preset, arg, want_threads=False), [])
+    def test_production_route_pairs_the_threaded_binary_with_isolation(self) -> None:
+        preset, arg = self.route("0.7.0")
+        self.assertEqual(preset, "Web Threads")
+        self.assertEqual(pairing_problems(self.root, preset, arg, want_threads=True), [])
+
+    def test_rollback_route_pairs_the_single_threaded_binary_with_no_isolation(self) -> None:
+        preset, arg = self.route("0.7.0-dev", "test-nothreads")
+        self.assertEqual(preset, "Web")
+        self.assertEqual(pairing_problems(self.root, preset, arg, want_threads=False), [])
 
     def test_release_workflow_ships_the_default_pair(self) -> None:
         workflow = (self.root / ".github/workflows/release.yml").read_text()
         self.assertEqual(release_problems(workflow), [])
-        self.assertEqual(pairing_problems(self.root, "Web", None, want_threads=False), [])
+        self.assertEqual(pairing_problems(self.root, "Web Threads", None, want_threads=True), [])
 
     def test_a_threaded_route_with_a_broken_pairing_is_rejected(self) -> None:
         threads = "web/sws-threads.toml"
@@ -199,21 +213,22 @@ class DeployWebTest(unittest.TestCase):
             "credentialless": lambda: self.edit(threads, "require-corp", "credentialless"),
             "wrong glob": lambda: self.edit(threads, 'source = "**"', 'source = "/index.html"'),
             "inline preset": lambda: self.set_threads("preset.11", "true", "false"),
-            "default image served": lambda: self.edit("web/Dockerfile", DOCKER_COPY, "COPY sws.toml /sws.toml"),
+            "single-threaded config served": lambda: self.edit("web/Dockerfile", DOCKER_COPY, "COPY sws.toml /sws.toml"),
+            "wrong Docker default": lambda: self.edit("web/Dockerfile", DOCKER_ARG, "ARG SWS_CONFIG=sws.toml"),
         }
         for name, break_it in fixtures.items():
             with self.subTest(name):
                 self.setUp()
                 break_it()
                 preset, arg = self.route("0.7.0-dev", "test")
-                self.assertNotEqual(pairing_problems(self.root, preset, arg, want_threads=True), [])
+                problems = pairing_problems(self.root, preset, arg, want_threads=True)
+                self.assertNotEqual(problems + pairing_problems(self.root, preset, None, want_threads=True), [])
 
     def test_a_single_threaded_route_with_a_broken_pairing_is_rejected(self) -> None:
         fixtures = {
             "both headers": lambda: shutil.copy(self.root / "web/sws-threads.toml", self.root / "web/sws.toml"),
             "threaded preset": lambda: self.set_threads("preset.9", "false", "true"),
-            "wrong Docker default": lambda: self.edit("web/Dockerfile", DOCKER_ARG, "ARG SWS_CONFIG=sws-threads.toml"),
-            "lost the final stage lines": lambda: self.edit("web/Dockerfile", DOCKER_ARG + "\n", ""),
+            "lost the final stage lines": lambda: self.edit("web/Dockerfile", DOCKER_COPY + "\n", ""),
         }
         for name, break_it in fixtures.items():
             with self.subTest(name):
@@ -221,13 +236,17 @@ class DeployWebTest(unittest.TestCase):
                 break_it()
                 preset, arg = self.route("0.7.0-dev", "test-nothreads")
                 self.assertNotEqual(pairing_problems(self.root, preset, arg, want_threads=False), [])
-                self.assertNotEqual(pairing_problems(self.root, preset, None, want_threads=False), [])
 
-    def test_a_release_workflow_that_ships_the_threaded_pair_is_rejected(self) -> None:
+    def test_a_release_workflow_that_ships_the_single_threaded_pair_or_skips_the_check_is_rejected(self) -> None:
         workflow = (self.root / ".github/workflows/release.yml").read_text()
+        coop_check = next(line for line in workflow.splitlines() if "grep -qi '^cross-origin-opener-policy" in line)
+        coep_check = next(line for line in workflow.splitlines() if "grep -qi '^cross-origin-embedder-policy" in line)
         for bad in (
-            workflow.replace("export_build.sh Web web", 'export_build.sh "Web Threads" web'),
-            workflow.replace('/web/Dockerfile"', '/web/Dockerfile" --build-arg SWS_CONFIG=sws-threads.toml', 1),
+            workflow.replace('export_build.sh "Web Threads" web', "export_build.sh Web web"),
+            workflow.replace('/web/Dockerfile"', '/web/Dockerfile" --build-arg SWS_CONFIG=sws.toml', 1),
+            workflow.replace(coop_check + "\n", ""),
+            workflow.replace(coep_check + "\n", ""),
+            workflow.replace(f"headers=$(curl -fsSI {PRODUCTION})", f"headers=$(curl -fsSI {PRODUCTION}og.png)"),
         ):
             self.assertNotEqual(bad, workflow)
             self.assertNotEqual(release_problems(bad), [])

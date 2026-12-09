@@ -373,8 +373,8 @@ jobs:
         run: |
           mkdir -p web/site
           for f in index.wasm index.pck index.js index.html; do echo placeholder > "web/site/$f"; done
-          docker build --build-arg SWS_CONFIG=sws-threads.toml -t wg-web-threads web
           docker build -t wg-web-default web
+          docker build --build-arg SWS_CONFIG=sws.toml -t wg-web-nothreads web
       - name: Serve each web image and check its isolation headers
         run: |
           check() { # image, expected COOP+COEP match count
@@ -388,8 +388,8 @@ jobs:
             done
             docker stop "$1"
           }
-          check wg-web-threads 11
-          check wg-web-default 00
+          check wg-web-default 11
+          check wg-web-nothreads 00
   relay-lint:
     name: Relay / Lint
     runs-on: ubuntu-latest

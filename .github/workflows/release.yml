@@ -67,7 +67,7 @@ jobs:
           sh tools/export_build.sh Linux build/release/linux/Wargrid.x86_64
           sh tools/export_build.sh "Windows Desktop" build/release/windows/Wargrid.exe
           sh tools/export_build.sh macOS build/release/macos/Wargrid.zip
-          sh tools/export_build.sh Web web/site/index.html
+          sh tools/export_build.sh "Web Threads" web/site/index.html
           "$GODOT_BIN" --headless --script "$PWD/tools/godot_licenses.gd" -- "$PWD/build/release/GODOT_LICENSES.txt"
           test -s build/release/GODOT_LICENSES.txt
       - name: Package desktop zips
@@ -137,6 +137,10 @@ jobs:
           flyctl deploy "$PWD/web" -c "$PWD/web/fly.toml" -a wargrid-web --dockerfile "$PWD/web/Dockerfile" --ha=false
           curl -fsS --retry 10 --retry-delay 6 --retry-all-errors https://wargrid.blackcindergames.com/health
           curl -fsSI https://wargrid.blackcindergames.com/og.png > /dev/null
+          # The threaded build does not start without cross-origin isolation, so a page without both headers fails the release.
+          headers=$(curl -fsSI https://wargrid.blackcindergames.com/)
+          printf '%s' "$headers" | grep -qi '^cross-origin-opener-policy: same-origin' || { echo "::error::production page lacks COOP same-origin"; exit 1; }
+          printf '%s' "$headers" | grep -qi '^cross-origin-embedder-policy: require-corp' || { echo "::error::production page lacks COEP require-corp"; exit 1; }
           test "$(curl -s -o /dev/null -w '%{http_code}' https://wargrid.pdstuber.dev/)" = 301
       - name: Publish GitHub release
         env:
