@@ -47,6 +47,7 @@ def session():
                 "end_tick": 60,
                 "end_digest": "aa",
                 "result": "win",
+                "sim": "worker",
                 "markers": [marker(30, "good", "nice", JPG), marker(60, "bad", "no pic", "")],
                 "commands": ["line one", "line two"],
             },
@@ -82,10 +83,10 @@ class PlaytestSessionTest(unittest.TestCase):
             "CHECK a yes",
             "CHECK b no",
             'ANSWER q1 4 fine "quoted"',
-            "MATCH 1 offline skirmish seed=7 seat=1 end_tick=60 build=0.11.0-dev+abc1234 result=win",
+            "MATCH 1 offline skirmish seed=7 seat=1 end_tick=60 build=0.11.0-dev+abc1234 result=win sim=worker",
             f'MARKER 1.1 tick=30 good text="nice" comment="" camera=4.5,14.5 selected=1,2 jpg={jpgs[0]}',
             'MARKER 1.2 tick=60 bad text="no pic" comment="" camera=4.5,14.5 selected=1,2 jpg=-',
-            "MATCH 2 online dry_wells seed=3 seat=0 end_tick=90 build=0.11.0-dev+def5678 result=",
+            "MATCH 2 online dry_wells seed=3 seat=0 end_tick=90 build=0.11.0-dev+def5678 result= sim=-",
         ]
         self.assertEqual(ps.summary_lines(s, jpgs), expected)
 

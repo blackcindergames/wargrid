@@ -41,6 +41,11 @@ COMBAT = re.compile(r"^COMBAT ([a-z0-9_]+) tick_ms=(\{[^}]*\})", re.M)
 LOCKSTEP = re.compile(r"^LOCKSTEP overhead_ms=(\{[^}]*\})", re.M)
 RENDERED = re.compile(r"^RENDERED SAMPLE (\S+) .*? tick_ms=(\{[^}]*\}).*? frame_interval_ms=(\{[^}]*\})", re.M)
 PROFILE = re.compile(r"^PROFILE rendered_(\S+) zone=(\S+) mean_ms=([\d.]+)", re.M)
+# The worker arm is its own series; inline and older headers without sim= stay the plain layout name.
+RENDERED_WORKER = re.compile(r"^M2 RENDERED .* sim=worker\b", re.M)
+# Both arms step through the pump since the worker flip (2026-12-09), so their rendered rows do not continue the direct-step series.
+RENDERED_PUMPED = re.compile(r"^M2 RENDERED .* sim=(?:worker|inline)\b", re.M)
+PUMPED = "-pumped"
 # Direct team match only: the trailing space skips team_match.warmup and team_match_pump.
 TEAM = re.compile(r"^PROFILE team_match zone=(step|team\.tick) mean_ms=([\d.]+) .*? p95=([\d.]+)", re.M)
 TEAM_METRICS = {"step": "step", "team.tick": "team_tick"}
@@ -50,6 +55,14 @@ HANDOFF = re.compile(r"^PROFILE (?!rendered_)(\S+) zone=(\S+) mean_ms=([\d.]+)",
 HANDOFF_EXTRA = ("view.copy", "view.sort", "view.batch")
 TICK_FRAME = "tick_frame"
 TICK_FRAME_METHOD = "tick-frame"
+# The Ashfall work guards (user, 2026-12-09): G1 tick work p95, G2 worker job p95 (absent on the inline arm), G4 per-frame main-thread CPU p99.
+ASHFALL_GUARDS = re.compile(
+    r"^ASHFALL .*? g1_tick_work_p95_ms=([\d.eE+-]+) g2_job_p95_ms=([\d.eE+-]+|n/a) g4_frame_cpu_p99_ms=([\d.eE+-]+)",
+    re.M,
+)
+TICK_WORK, WORKER_JOB, MAIN_CPU = "tick_work", "worker_job", "main_cpu"
+GUARD_METRICS = (TICK_WORK, WORKER_JOB, MAIN_CPU)
+GUARD_METHOD = "work-guards"
 
 
 class Sample(NamedTuple):
@@ -127,14 +140,21 @@ def parse_log(text: str) -> list[Sample]:
         samples.append(_percentiles("lockstep_overhead", "contact", raw))
     profile, profiled = _profile_samples(text)
     hud_markers: list[str] = []
+    arm = ":worker" if RENDERED_WORKER.search(text) else ""
     for layout, tick_raw, frame_raw in RENDERED.findall(text):
         if layout.startswith("hud_"):
             hud_markers.append(f"RENDERED HUD PASSED {layout.rsplit('_', 1)[1]}")
         else:
             found.add("rendered")
-        suffix = ":profile" if layout in profiled else ""
+        suffix = (":profile" if layout in profiled else "") + arm
         samples.append(_percentiles("frame_interval", layout + suffix, frame_raw))
         samples.append(_percentiles(TICK_FRAME, layout + suffix, tick_raw))
+    for g1, g2, g4 in ASHFALL_GUARDS.findall(text):
+        scenario = "ashfall" + (":profile" if "ashfall" in profiled else "") + arm
+        samples.append(Sample(TICK_WORK, scenario, float(g1), None, None))
+        if g2 != "n/a":
+            samples.append(Sample(WORKER_JOB, scenario, float(g2), None, None))
+        samples.append(Sample(MAIN_CPU, scenario, None, float(g4), None))
     samples += profile
     handoff = _headless_handoff(text) + _team_samples(text)
     if handoff:
@@ -214,6 +234,14 @@ def _append(path: Path, rows: list[dict[str, str]]) -> None:
         writer.writerows(rows)
 
 
+def _method_for(metric: str, method: str, tick_method: str, pumped: str) -> str:
+    if metric in GUARD_METRICS:
+        return GUARD_METHOD
+    if metric == TICK_FRAME:
+        return tick_method + pumped
+    return method + (pumped if metric == "frame_interval" else "")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("log", type=Path)
@@ -242,15 +270,28 @@ def main(argv: list[str] | None = None) -> int:
         print(f"FAIL: {source} already recorded", file=sys.stderr)
         return 1
     method = args.method or next(
-        (r["method"] for r in reversed(existing) if r["machine"] == args.machine and r["metric"] != TICK_FRAME), ""
+        (
+            r["method"]
+            for r in reversed(existing)
+            if r["machine"] == args.machine
+            and r["metric"] != TICK_FRAME
+            and not r["method"].endswith(PUMPED)
+            and r["method"] != GUARD_METHOD
+        ),
+        "",
     )
     if not method:
         print("FAIL: no --method and no earlier row to inherit it from", file=sys.stderr)
         return 1
     tick_method = args.method or next(
-        (r["method"] for r in reversed(existing) if r["machine"] == args.machine and r["metric"] == TICK_FRAME),
+        (
+            r["method"]
+            for r in reversed(existing)
+            if r["machine"] == args.machine and r["metric"] == TICK_FRAME and not r["method"].endswith(PUMPED)
+        ),
         TICK_FRAME_METHOD,
     )
+    pumped = PUMPED if RENDERED_PUMPED.search(text) and not args.method else ""
     common = {
         "date": today(),
         "commit": commit_id(),
@@ -265,7 +306,7 @@ def main(argv: list[str] | None = None) -> int:
         args.csv,
         [
             {**common, "metric": s.metric, "scenario": s.scenario}
-            | ({"method": tick_method} if s.metric == TICK_FRAME else {})
+            | {"method": _method_for(s.metric, method, tick_method, pumped)}
             | {"p95_ms": _cell(s.p95_ms), "p99_ms": _cell(s.p99_ms), "mean_ms": _cell(s.mean_ms)}
             for s in samples
         ],

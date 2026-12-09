@@ -15,6 +15,7 @@ const LauncherSettings = preload("res://scripts/launcher_settings.gd")
 const GraphicsSettings = preload("res://scripts/presentation/graphics_settings.gd")
 const Credits = preload("res://scripts/presentation/credits.gd")
 const PlaytestSettings = preload("res://scripts/playtest/playtest_settings.gd")
+const SimSettings = preload("res://scripts/presentation/sim_settings.gd")
 const JoinLink = preload("res://scripts/join_link.gd")
 const FocusCards = preload("res://scripts/playtest/focus_cards.gd")
 const FocusCardView = preload("res://scripts/playtest/focus_card_view.gd")
@@ -961,6 +962,7 @@ func _add_graphics() -> void:
 		_graphics_switch("Smooth", "Smooth movement", GraphicsSettings.load_smooth(), GraphicsSettings.save_smooth),
 		_graphics_switch("Destinations", "Show unit destinations", GraphicsSettings.load_destinations(), GraphicsSettings.save_destinations),
 	]
+	if SimSettings.available(): controls.append_array(_worker_row())
 	for control: Control in controls:
 		column.add_child(control)
 		column.move_child(control, controls.find(control))
@@ -996,6 +998,18 @@ func _graphics_switch(switch_name: String, label: String, on: bool, save: Callab
 	toggle.button_pressed = on
 	toggle.toggled.connect(save)
 	return toggle
+
+# Same key, words and locks as the Esc menu's row; the launcher is rebuilt after each match, so the latch shows here too.
+func _worker_row() -> Array[Control]:
+	var reason: String = SimSettings.locked_reason()
+	var toggle: CheckButton = _graphics_switch("Worker", "Use a second CPU core", SimSettings.shown(), SimSettings.save_worker)
+	toggle.disabled = not reason.is_empty()
+	var hint := Label.new()
+	hint.name = "WorkerHint"
+	hint.text = SimSettings.HINT if reason.is_empty() else reason
+	hint.theme_type_variation = &"Hint"
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return [toggle, hint]
 
 static func fullscreen_target(on: bool, current: DisplayServer.WindowMode) -> int:
 	var is_fullscreen: bool = current == DisplayServer.WINDOW_MODE_FULLSCREEN or current == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN

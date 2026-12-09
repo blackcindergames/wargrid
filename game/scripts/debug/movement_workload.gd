@@ -3,6 +3,7 @@ extends RefCounted
 const Simulation = preload("res://scripts/simulation/simulation.gd")
 const MapData = preload("res://scripts/simulation/map_data.gd")
 const CombatWorkload = preload("res://scripts/debug/combat_workload.gd")
+const ViewRows = preload("res://scripts/simulation/view_rows.gd")
 const ASHFALL_PATH := "res://data/maps/ashfall.json"
 const ASHFALL_BASE: Array[String] = ["usa_power_plant", "usa_supply_center", "usa_barracks", "usa_factory", "usa_command_center", "usa_defence"]
 const ANCHORS: Array[Vector2] = [Vector2(52.5, 48.5), Vector2(11.5, 9.5)]
@@ -49,6 +50,17 @@ static func issue_leg(sim: Simulation, leg: int, anchors: Array[Vector2] = ANCHO
 	var result: Dictionary = sim.issue_command({"tick": state.tick, "player": 1, "sequence": leg,
 		"type": "move", "entity_ids": ids, "target": [target.x, target.y]})
 	assert(result.ok, result.error)
+
+# The pumped benchmark's leg: issue_leg's move, built from the shown view instead of the simulation.
+static func leg_command(units: ViewRows, leg: int, anchors: Array[Vector2] = ANCHORS) -> Dictionary:
+	var ids: Array[int] = []
+	for i in units.size(): ids.append(units.id[i])
+	ids.sort()
+	var target: Vector2 = anchors[leg % 2]
+	return {"player": 1, "sequence": leg, "type": "move", "entity_ids": ids, "target": [target.x, target.y]}
+
+static func settled_view(units: ViewRows) -> bool:
+	return units.size() > 0 and units.status.count(ViewRows.STATUSES.find("arrived")) == units.size()
 
 static func settled(sim: Simulation) -> bool:
 	if sim._entities.is_empty() or not sim._pending.is_empty():

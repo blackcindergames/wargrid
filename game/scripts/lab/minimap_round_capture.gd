@@ -8,7 +8,6 @@ const Iso = preload("res://scripts/presentation/isometric.gd")
 const Minimap = preload("res://scripts/presentation/minimap.gd")
 const Palette = preload("res://scripts/presentation/palette.gd")
 const MatchScreen = preload("res://scripts/match/match_screen.gd")
-const SimPump = preload("res://scripts/match/sim_pump.gd")
 
 # 1280x800 fills a 3840x2160 desktop at 2.7x and a 1920x1200 16-inch laptop at 1.5x; the Deck is 1x.
 const ROUND_SCALES := {"desktop": 2.7, "laptop": 1.5, "deck": 1.0}
@@ -75,6 +74,8 @@ static func look_slug(look: Array) -> String:
 	return "%s-%s-%s%s%s%s" % [String(look[0]).to_lower().replace("'", "p"), look[1], look[3], "-key" if look[2] else "", "-fog" if look[4] else "", "-ping" if look[5] else ""]
 
 func _initialize() -> void:
+	# Inline, so a clip's steps run on this thread between frames.
+	SimPump.force_mode_for_test("inline")
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var only: String = args[1].trim_prefix("--only=") if args.size() == 2 and args[1].begins_with("--only=") else ""
 	if args.is_empty() or not args[0].is_absolute_path() or (args.size() > 1 and only.is_empty()):
@@ -94,8 +95,6 @@ func _round(directory: String, only: String) -> void:
 	_saved = _overlays._begin(false)
 	ProductionStrip.save_hint_seen()
 	_begun = true
-	# Inline, so a clip's steps run on this thread between frames.
-	SimPump.force_mode_for_test("inline")
 	_port = BaseScene.sized_port(self, WINDOW, WINDOW)
 	_port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_lab = SCENE.instantiate()

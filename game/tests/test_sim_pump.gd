@@ -253,6 +253,8 @@ func test_sb6_bench_params(runner) -> bool:
 	runner.check(defaults.trace == "off" and defaults.sound == "on", "SB6 trace and sound default to off and on, got %s" % [defaults])
 	var traced: Dictionary = MatchBench.parse_pairs(PackedStringArray(["trace=pace", "sound=off"]))
 	runner.check(traced.trace == "pace" and traced.sound == "off", "SB6 trace=pace and sound=off parse, got %s" % [traced])
+	runner.check(traced.driver == ("worker" if OS.has_feature("threads") else "inline"), "FLIP the bench defaults to the worker like the game where threads exist, got %s" % traced.driver)
+	runner.check(MatchBench.parse_pairs(PackedStringArray(["driver=inline"])).driver == "inline", "FLIP driver=inline stays a comparison arm")
 	return true
 
 func test_sb6_trace_pace_window(runner) -> bool:
@@ -2138,6 +2140,15 @@ static func latch_for_test() -> void:
 	failing.fail_next = true
 	failing.query(SimPump.Job.new())
 	failing.stop()
+
+# A worker whose thread cannot be created: the latch a failed start leaves.
+static func latch_start_for_test() -> void:
+	var forced: String = SimPump._forced
+	SimPump.force_mode_for_test("worker")
+	var pump = NoThreadPump.new(Skirmish.create(true, "ai", FACTIONS, Skirmish.MAP_PATH, [] as Array[int]))
+	SimPump.force_mode_for_test(forced)
+	pump.start()
+	pump.stop()
 
 static func mode_after_latch() -> String:
 	return "inline-fallback" if OS.get_environment("WARGRID_SIM_THREAD") == "1" and OS.has_feature("threads") else "inline"

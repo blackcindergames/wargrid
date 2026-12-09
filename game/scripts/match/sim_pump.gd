@@ -137,6 +137,8 @@ var _last_drain: Dictionary = {"rows": [], "unpublished": 0}
 
 # A failed pump turns every later pump inline for the rest of the process.
 static var _latched: bool = false
+# Whether the first failure that latched was a worker that never started; the Settings row words the two apart.
+static var _latched_at_start: bool = false
 static var _forced: String = ""
 # Mode assignments per way of getting them (a fallen-back pump counts again as fallback), for the suite's SIM PUMPS line.
 static var _counts: Dictionary = {"worker": 0, "forced": 0, "fallback": 0, "inline": 0}
@@ -204,6 +206,7 @@ static func _cell_at(rows: Array, x: int, y: int) -> String:
 func _failed_start() -> Note:
 	_current.tick = _sim.tick()
 	_current.view = _sim.view_state(view_team)
+	if not _latched: _latched_at_start = true
 	_fail("start")
 	var note := Note.new()
 	note.tick = _current.tick
@@ -309,6 +312,12 @@ func mode() -> String:
 static func _switch_on() -> bool:
 	return OS.get_environment("WARGRID_SIM_THREAD") == "1" and OS.has_feature("threads")
 
+static func latched() -> bool:
+	return _latched
+
+static func latched_at_start() -> bool:
+	return _latched and _latched_at_start
+
 static func worker_wanted() -> bool:
 	return _switch_on() and not _latched
 
@@ -329,6 +338,7 @@ static func force_mode_for_test(forced: String) -> void:
 
 static func reset_process_latch_for_test() -> void:
 	_latched = false
+	_latched_at_start = false
 
 func _fail(kind: String) -> void:
 	match kind:
@@ -493,6 +503,7 @@ func _poll_start() -> void:
 
 # Main still owns the simulation, so the match goes on inline and later matches start inline.
 func _fall_back() -> void:
+	if not _latched: _latched_at_start = true
 	_latched = true
 	_mode = _counted("fallback", "inline-fallback")
 

@@ -108,5 +108,39 @@ class TrapsKillGrandchildren(unittest.TestCase):
         self.run_and_term("run_tests.sh", 2, env)
 
 
+class RunTestsOutput(unittest.TestCase):
+    def test_per_match_pump_lines_stay_out_of_the_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools").mkdir()
+            (root / ".github/workflows").mkdir(parents=True)
+            (root / ".github/workflows/ci.yml").write_text("  GODOT_VERSION: 1.0\n")
+            shutil.copy(TOOLS / "run_tests.sh", root / "tools" / "run_tests.sh")
+            shutil.copy(TOOLS / "check_godot.sh", root / "tools" / "check_godot.sh")
+            exe = root / "fake_tests"
+            exe.write_text(
+                "#!/bin/sh\necho 'SIM PUMP worker'\necho 'SIM PUMP inline: the Settings row is off'\n"
+                "echo 'SIM PUMP inline-fallback: the worker stopped this session'\necho 'SIM PUMP FAILED boom'\n"
+                "echo 'CASES 1 CHECKS 1 FAILURES 0'\necho 'SIM PUMPS worker=1 forced=0 fallback=0 inline=0'\n"
+            )
+            exe.chmod(0o755)
+            godot = root / "fake_godot"
+            godot.write_text("#!/bin/sh\necho 1.0.stable\n")
+            godot.chmod(0o755)
+            env = {
+                **os.environ,
+                "WARGRID_TEST_EXE": str(exe),
+                "WARGRID_TEST_SHARDS": "1",
+                "WARGRID_TEST_ONLY": "",
+                "GODOT_BIN": str(godot),
+            }
+            out = subprocess.run(
+                ["sh", "tools/run_tests.sh"], check=False, cwd=root, env=env, capture_output=True, text=True
+            ).stdout
+            self.assertNotRegex(out, r"(?m)^SIM PUMP (worker|inline)")
+            self.assertIn("SIM PUMP FAILED boom", out)
+            self.assertIn("SIM PUMPS worker=1", out)
+
+
 if __name__ == "__main__":
     unittest.main()
