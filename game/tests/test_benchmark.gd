@@ -35,7 +35,7 @@ class SlowHud extends Hud:
 		super(view, selection, view_player, seat)
 
 func cases() -> Array[Callable]:
-	return [test_statistics, test_fixtures, test_progression, test_rendered_probe_ticks, test_snapshot_size_ceiling, test_combat_fixtures, test_transports_fixture, test_defences_fixture, test_skirmish3v3_fixture, test_combat_work_ceiling, test_volley_retaliation_work, test_horde_render_layout, test_horde_render_500_counts, test_workload_asserts_pure, test_settled_matches_snapshot_predicate, test_gate_values, test_draw_call_ceiling, test_cpu_frame_pairs_draw_with_its_tick, test_web_run_is_report_only, test_interpolation_arg, test_benchmark_runs_without_interpolation, test_units_reported_are_units_run, test_horde_camera_follows_army_when_zoomed, test_worst_tick, test_stats_mean, test_over_budget_line, test_late_game_layout, test_team2v2_workload, test_team2v2_layout_selected, test_team2v2_layout_in_the_window, test_team2v2_failure, test_hud_flag_runs_one_layout, test_hud_layout_in_the_window, test_hud_update_sits_inside_the_timed_tick, test_window_mismatch_fails, test_rendered_arm, test_pumped_leg_matches_the_direct_leg, test_leg_waits_for_the_last_one, test_pump_sits_inside_the_timed_tick, test_leg_reaches_the_simulation_through_the_pump, test_stale_settled_view_waits, test_fog_stays_on_team2v2, test_first_failure_stands]
+	return [test_statistics, test_fixtures, test_progression, test_rendered_probe_ticks, test_snapshot_size_ceiling, test_combat_fixtures, test_transports_fixture, test_defences_fixture, test_skirmish3v3_fixture, test_combat_work_ceiling, test_volley_retaliation_work, test_horde_render_layout, test_horde_render_500_counts, test_workload_asserts_pure, test_settled_matches_snapshot_predicate, test_gate_values, test_draw_call_ceiling, test_cpu_frame_pairs_draw_with_its_tick, test_web_run_is_report_only, test_interpolation_arg, test_benchmark_runs_without_interpolation, test_units_reported_are_units_run, test_horde_camera_follows_army_when_zoomed, test_worst_tick, test_stats_mean, test_over_budget_line, test_late_game_layout, test_team2v2_workload, test_team2v2_layout_selected, test_team2v2_layout_in_the_window, test_team2v2_failure, test_hud_flag_runs_one_layout, test_hud_layout_in_the_window, test_hud_update_sits_inside_the_timed_tick, test_window_mismatch_fails, test_rendered_arm, test_pumped_leg_matches_the_direct_leg, test_leg_waits_for_the_last_one, test_pump_sits_inside_the_timed_tick, test_leg_reaches_the_simulation_through_the_pump, test_stale_settled_view_waits, test_fog_stays_on_team2v2, test_first_failure_stands, test_fallback_pump_fails_at_once, test_failure_stops_the_layout, test_idle_frame_keeps_the_view, test_behind_simulation_fails, test_refused_posts_fail]
 
 func test_statistics(runner) -> bool:
 	runner.check(Stats.summary(PackedFloat64Array()) == {"n": 0, "p50": 0.0, "p95": 0.0, "p99": 0.0, "max": 0.0}, "BM1 empty")
@@ -627,6 +627,7 @@ func test_leg_waits_for_the_last_one(runner) -> bool:
 func test_pump_sits_inside_the_timed_tick(runner) -> bool:
 	var probe = Probe.instantiate()
 	probe._sequence = ["open"] as Array[String]
+	probe._arm = "inline"
 	runner.root.add_child(probe)
 	probe._pump.stop()
 	probe._pump = SlowDrainPump.new(Workload.create("open"), false)
@@ -714,5 +715,83 @@ func test_first_failure_stands(runner) -> bool:
 	probe._leg_ticks = 5000
 	probe._physics_process(0.0)
 	runner.check(probe.last_failure.contains("boom"), "FLIP the pump's failure is the one reported, not a later check's, got '%s'" % probe.last_failure)
+	probe.free()
+	return true
+
+func test_fallback_pump_fails_at_once(runner) -> bool:
+	var probe = Probe.instantiate()
+	probe._sequence = ["open"] as Array[String]
+	probe._arm = "inline"
+	probe._quit_on_failure = false
+	runner.root.add_child(probe)
+	probe.set_physics_process(false)
+	probe._arm = "worker"
+	probe._sample_started = Time.get_ticks_usec()
+	probe._physics_process(0.0)
+	runner.check(probe.last_failure.contains("ran the pump inline, not worker"), "FLIP a pump that is not the arm's fails on its first tick, got '%s'" % probe.last_failure)
+	runner.check(probe._tick_times.is_empty() and probe._lines.size() == 1, "FLIP a failed tick samples and prints nothing, got %d ticks %d lines" % [probe._tick_times.size(), probe._lines.size()])
+	probe.free()
+	return true
+
+func test_failure_stops_the_layout(runner) -> bool:
+	var probe = Probe.instantiate()
+	probe._sequence = ["open", "open"] as Array[String]
+	probe._arm = "inline"
+	probe._quit_on_failure = false
+	runner.root.add_child(probe)
+	probe.set_physics_process(false)
+	probe.last_failure = "boom"
+	probe._advance()
+	runner.check(probe._layout_index == 0 and probe._lines.size() == 1, "FLIP a failed run starts no next layout and prints no PASSED, got layout %d" % probe._layout_index)
+	probe.free()
+	return true
+
+func _pumped_probe(runner, layout: String, pump_class):
+	var probe = Probe.instantiate()
+	probe._sequence = [layout] as Array[String]
+	probe._arm = "inline"
+	probe._quit_on_failure = false
+	runner.root.add_child(probe)
+	probe.set_physics_process(false)
+	var sim = probe._pump.live()
+	probe._pump.stop()
+	probe._pump = pump_class.new(sim, false)
+	probe._pump.start()
+	return probe
+
+func test_idle_frame_keeps_the_view(runner) -> bool:
+	for layout: String in ["open", "horde", "team2v2", "hud_select"]:
+		var probe = _pumped_probe(runner, layout, HeldPump)
+		var shown = probe._view._state
+		probe._physics_process(0.0)
+		runner.check(probe.last_failure == "" and is_same(probe._view._state, shown), "FLIP %s: a frame without a new tick redraws nothing, got '%s'" % [layout, probe.last_failure])
+		probe.free()
+	return true
+
+func _sampled_probe(runner, ticks: int):
+	var probe = _pumped_probe(runner, "open", HeldPump)
+	probe._sample_usec = 1000000
+	probe._sample_started = Time.get_ticks_usec() - 1100000
+	probe._window_started = Time.get_ticks_usec()
+	probe._last_frame = Time.get_ticks_usec()
+	probe._sample_ticks = ticks
+	return probe
+
+func test_behind_simulation_fails(runner) -> bool:
+	var probe = _sampled_probe(runner, 0)
+	probe._process(0.0)
+	runner.check(probe.last_failure.contains("fell behind") and not probe._sampling_done and probe._lines.size() == 1, "FLIP a sample window short of its ticks fails, got '%s'" % probe.last_failure)
+	probe.free()
+	probe = _sampled_probe(runner, 40)
+	probe._process(0.0)
+	runner.check(probe.last_failure == "" and probe._sampling_done, "FLIP a sample window with its ticks passes, got '%s'" % probe.last_failure)
+	probe.free()
+	return true
+
+func test_refused_posts_fail(runner) -> bool:
+	var probe = _sampled_probe(runner, 40)
+	probe._pump._count_refusal()
+	probe._process(0.0)
+	runner.check(probe.last_failure.contains("refused 1 posts"), "FLIP a sample window with refused posts fails, got '%s'" % probe.last_failure)
 	probe.free()
 	return true

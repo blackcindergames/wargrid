@@ -77,6 +77,9 @@ var _last_frame: int = 0
 var _window_started: int = 0
 var _window_ticks: int = 0
 var _sample_ticks: int = 0
+var _sample_refusals: int = 0
+# A var so a test can shorten the window.
+var _sample_usec: int = 60000000
 var _leg: int = -1
 var _leg_ticks: int = 0
 var _completed_legs: int = 0
@@ -144,6 +147,9 @@ func _start_pump(sim: Simulation) -> void:
 	_pump = QueuePump.new(sim, _arm == "worker")
 	_pump.view_team = maxi(_fog_team, 0) if _layout_name() == TEAM_LAYOUT else 0
 	_pump.start()
+	var shown: Array[int] = []
+	if _layout_name() == HUD_LAYOUT: shown = _hud_ids
+	_view.set_view(_pump.current().view, shown)
 
 # Posts one step when the pump has room, then takes what it published; both sit inside each caller's timed tick.
 func _step(bots: Array[int] = []) -> Array[SimPump.Note]:
@@ -154,7 +160,20 @@ func _step(bots: Array[int] = []) -> Array[SimPump.Note]:
 		if _pump.post(job): _orders = []
 	var notes: Array[SimPump.Note] = _pump.drain()
 	if not _pump.failure().is_empty(): _fail("Rendered workload pump failed: " + _pump.failure())
+	elif _pump.mode() != _arm: _fail(_mode_failure())
 	return notes
+
+func _mode_failure() -> String:
+	return "Rendered workload ran the pump %s, not %s" % [_pump.mode(), _arm]
+
+func _failed() -> bool:
+	return not last_failure.is_empty()
+
+# The main thread's timings stay low when the worker lags, so a layout that fell behind must say so.
+static func behind_failure(layout: String, expected_ticks: float, ticks: int, refusals: int) -> String:
+	if refusals > 0: return "Rendered %s: the pump refused %d posts in the sample window" % [layout, refusals]
+	if expected_ticks - ticks > 2: return "Rendered %s: the simulation fell behind, %d of %d ticks in the sample window" % [layout, ticks, int(expected_ticks)]
+	return ""
 
 func _snapshot() -> Dictionary:
 	var job := SimPump.Job.new()
@@ -277,9 +296,10 @@ func _physics_process(_delta: float) -> void:
 		_orders.append(Workload.leg_command(_pump.current().view.units, _leg, Workload.ASHFALL_ANCHORS if _layout_name() == "ashfall" else Workload.ANCHORS))
 	var notes: Array[SimPump.Note] = _step()
 	for note: SimPump.Note in notes: _leg_note(note)
+	if _failed(): return
 	var state: Dictionary = _pump.current().view
 	var no_selection: Array[int] = []
-	_view.set_view(state, no_selection)
+	_show(notes, state, no_selection)
 	_status.text = "%s | %s | tick %d | leg %d | Esc: quit" % [_layout_name(),
 		"draining" if _sampling_done else ("sampling" if _sample_started > 0 else "warmup"), state.tick, _leg]
 	var elapsed: float = (Time.get_ticks_usec() - started) / 1000.0
@@ -299,6 +319,10 @@ func _physics_process(_delta: float) -> void:
 		return
 	if _sampling_done and not _leg_in_flight and Workload.settled_view(state.units):
 		_finish_layout(_snapshot())
+
+# Redraws only when the simulation advanced, as the match screen does.
+func _show(notes: Array[SimPump.Note], state: Dictionary, selection: Array[int]) -> void:
+	if not notes.is_empty(): _view.set_view(state, selection)
 
 # One simulated tick of the movement layouts: the leg's own note restarts its tick count and queue clock.
 func _leg_note(note: SimPump.Note) -> void:
@@ -325,6 +349,7 @@ func _process(_delta: float) -> void:
 		_sound_times.append((Time.get_ticks_usec() - now) / 1000.0)
 	if _sample_started == 0 and now - _layout_started >= 10000000:
 		_sample_started = now
+		_sample_refusals = _pump.refusal_count()
 		_window_started = now
 		_last_frame = now
 		_script_usec = 0
@@ -346,7 +371,11 @@ func _process(_delta: float) -> void:
 				" cumulative_lag_ticks=", (now - _sample_started) / 1000000.0 * 30.0 - _sample_ticks)
 			_window_started = now
 			_window_ticks = 0
-		if now - _sample_started >= 60000000:
+		if now - _sample_started >= _sample_usec:
+			var behind: String = behind_failure(_layout_name(), (now - _sample_started) / 1000000.0 * Engine.physics_ticks_per_second, _sample_ticks, _pump.refusal_count() - _sample_refusals)
+			if behind != "":
+				_fail(behind)
+				return
 			_sampling_done = true
 			_emit("RENDERED SAMPLE " + _sample_name() + " wall_seconds=" + str((now - _sample_started) / 1000000.0)
 				+ " physics_ticks=" + str(_sample_ticks) + " tick_ms=" + JSON.stringify(Stats.summary(_tick_times))
@@ -475,8 +504,9 @@ func _finish_layout(state: Dictionary) -> void:
 	_advance()
 
 func _advance() -> void:
+	if _failed(): return
 	if _pump.mode() != _arm:
-		_fail("Rendered workload ran the pump %s, not %s" % [_pump.mode(), _arm])
+		_fail(_mode_failure())
 		return
 	_layout_index += 1
 	if _layout_index < _sequence.size():
@@ -523,11 +553,12 @@ func _horde_tick() -> void:
 	for note: SimPump.Note in notes:
 		_visuals.collect_step(note.tick, note.events, note.results)
 		if _sound != null: _sound.collect_step(note.tick, note.events, note.results)
+	if _failed(): return
 	var state: Dictionary = _pump.current().view
 	if _sound != null: _sound_state = state
 	var no_selection: Array[int] = []
 	$Camera2D.position = horde_camera(state.units, $Camera2D.zoom.x)
-	_view.set_view(state, no_selection)
+	_show(notes, state, no_selection)
 	_status.text = "horde | %s | tick %d | Esc: quit" % ["draining" if _sampling_done else ("sampling" if _sample_started > 0 else "warmup"), state.tick]
 	if _sample_started > 0 and not _sampling_done:
 		_count_ticks(notes)
@@ -562,10 +593,11 @@ func _team_tick() -> void:
 	for entry: Dictionary in TeamMatch.SEATS_2V2: seats.append(entry.seat)
 	var notes: Array[SimPump.Note] = _step(seats)
 	for note: SimPump.Note in notes: _visuals.collect_step(note.tick, note.events, note.results)
+	if _failed(): return
 	var state: Dictionary = _pump.current().view
 	var no_selection: Array[int] = []
 	$Camera2D.position = team_camera(state.units)
-	_view.set_view(state, no_selection)
+	_show(notes, state, no_selection)
 	_status.text = "team2v2 | %s | tick %d | Esc: quit" % ["draining" if _sampling_done else ("sampling" if _sample_started > 0 else "warmup"), state.tick]
 	if _sample_started > 0 and not _sampling_done:
 		_count_ticks(notes)
@@ -620,8 +652,9 @@ func _begin_hud() -> Simulation:
 func _hud_tick() -> void:
 	var started: int = Time.get_ticks_usec()
 	var notes: Array[SimPump.Note] = _step()
+	if _failed(): return
 	var state: Dictionary = _pump.current().view
-	_view.set_view(state, _hud_ids)
+	_show(notes, state, _hud_ids)
 	_hud.update_hud(state, {"ids": _hud_ids, "building_id": -1, "inspected_id": -1, "placement_kind": "", "resume_id": -1, "notice": "", "bright_owners": false, "over": false, "esc_opens_menu": false, "attack_move": false}, 1, 1)
 	var elapsed: float = (Time.get_ticks_usec() - started) / 1000.0
 	_status.text = "hud_select | %s | tick %d | Esc: quit" % ["draining" if _sampling_done else ("sampling" if _sample_started > 0 else "warmup"), state.tick]
@@ -647,7 +680,7 @@ func _finish_hud() -> void:
 
 func _fail(message: String) -> void:
 	# The rest of a failed tick may trip later checks; the first cause is the one reported.
-	if not last_failure.is_empty(): return
+	if _failed(): return
 	last_failure = message
 	if not _quit_on_failure:
 		set_physics_process(false)
@@ -693,8 +726,9 @@ func _begin_large() -> void:
 func _large_tick() -> void:
 	var started: int = Time.get_ticks_usec()
 	var notes: Array[SimPump.Note] = _step()
+	if _failed(): return
 	var no_selection: Array[int] = []
-	_view.set_view(_pump.current().view, no_selection)
+	_show(notes, _pump.current().view, no_selection)
 	if _sample_started > 0 and not _sampling_done:
 		_count_ticks(notes)
 		_tick_times.append((Time.get_ticks_usec() - started) / 1000.0)
