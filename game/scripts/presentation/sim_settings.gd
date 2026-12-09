@@ -53,6 +53,15 @@ static func locked_reason() -> String:
 	if _env_wins(): return ENV_REASON
 	return ""
 
+# One log line per pump mode, so a match log shows whether the worker ran and why not.
+static func mode_line(mode: String, requested: Variant) -> String:
+	if mode == "worker": return "SIM PUMP worker"
+	if mode == "inline-fallback": return "SIM PUMP inline-fallback: the worker %s this session" % ("did not start" if SimPump.latched_at_start() else "stopped")
+	if requested == false: return "SIM PUMP inline: the Settings row is off"
+	if requested == true: return "SIM PUMP inline: forced for a test"
+	if _env_wins(): return "SIM PUMP inline: WARGRID_SIM_THREAD is not 1"
+	return "SIM PUMP inline: no worker on this build (headless or no threads)"
+
 # What the next match really gets, so the row never says on for a worker that will not run.
 static func shown() -> bool:
 	if SimPump.latched(): return false

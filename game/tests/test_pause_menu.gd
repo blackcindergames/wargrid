@@ -43,7 +43,7 @@ class FakeTransport extends RefCounted:
 	func rtt_samples() -> PackedInt64Array: return PackedInt64Array()
 
 func cases() -> Array[Callable]:
-	return [test_esc_toggles_and_defers_to_cancel, test_offline_pauses_sim, test_offline_leave_and_quit, test_online_keeps_running, test_online_leave_confirm, test_online_leave_cancel, test_online_leave_text_and_focus, test_online_quit_asks_first, test_menu_buttons, test_faction_guide_page, test_pages_and_back, test_playtest_switch, test_pages_layout, test_mouse_rows_in_button_order, test_controls_list_shows_every_row, test_controls_list_digits_and_platform_words, test_controls_list_keys_work, test_defeated_host_leave_question, test_host_questions_after_friend_left, test_2v2_guest_questions, test_2v2_questions_layout, test_sb5b_worker_switch, test_flip_platform, test_flip_desktop_row_on_by_default, test_flip_env_disables_the_row, test_flip_latched_row_reads_off, test_sb5b_switch_sets_next_match, test_sb5b_start_fallback_reaches_f3_and_header, test_sb5b_fallback_match_keeps_its_mode]
+	return [test_esc_toggles_and_defers_to_cancel, test_offline_pauses_sim, test_offline_leave_and_quit, test_online_keeps_running, test_online_leave_confirm, test_online_leave_cancel, test_online_leave_text_and_focus, test_online_quit_asks_first, test_menu_buttons, test_faction_guide_page, test_pages_and_back, test_playtest_switch, test_pages_layout, test_mouse_rows_in_button_order, test_controls_list_shows_every_row, test_controls_list_digits_and_platform_words, test_controls_list_keys_work, test_defeated_host_leave_question, test_host_questions_after_friend_left, test_2v2_guest_questions, test_2v2_questions_layout, test_sb5b_worker_switch, test_flip_platform, test_flip_desktop_row_on_by_default, test_flip_env_disables_the_row, test_flip_latched_row_reads_off, test_flip_mode_lines, test_sb5b_switch_sets_next_match, test_sb5b_start_fallback_reaches_f3_and_header, test_sb5b_fallback_match_keeps_its_mode]
 
 var helper_scratch: String = "user://test-pause-settings-%d.cfg" % OS.get_process_id()
 
@@ -980,6 +980,7 @@ func test_sb5b_start_fallback_reaches_f3_and_header(runner) -> bool:
 	clock.advance(SimPump.WAIT_MSEC)
 	for i in 3: BaseScene.tick(main)
 	runner.check(main.driver.failure().is_empty() and main.driver.sim_mode() == "inline-fallback" and main.playtest_header().sim == "inline-fallback" and _shown_mode(main) == "inline (fallback)", "SB5B after the start timed out F3 reads inline (fallback) and the header inline-fallback, got %s / %s" % [_shown_mode(main), main.playtest_header().sim])
+	runner.check(main.sim_line == "SIM PUMP inline-fallback: the worker did not start this session", "FLIP the log names the fallback and why, got '%s'" % main.sim_line)
 	pump.let_go = true
 	helper._gone(pump)
 	main.free()
@@ -1006,6 +1007,7 @@ func test_sb5b_switch_sets_next_match(runner) -> bool:
 	config.save(AudioSettings.path)
 	var main = await _scene(runner, Skirmish)
 	runner.check(main.driver.sim_mode() == "worker" and _shown_mode(main) == "worker", "SB5B on by default: the first match runs worker, F3 says %s" % _shown_mode(main))
+	runner.check(main.sim_line == "SIM PUMP worker", "FLIP the match start logs the worker, got '%s'" % main.sim_line)
 	for want: String in ["inline", "worker"]:
 		var before: String = main.driver.sim_mode()
 		var pump = main.driver.pump
@@ -1016,6 +1018,7 @@ func test_sb5b_switch_sets_next_match(runner) -> bool:
 		main._restart()
 		BaseScene.tick(main)
 		runner.check(main.driver.sim_mode() == want and _shown_mode(main) == want and main.playtest_header().sim == want, "SB5B the match after Restart runs %s, got %s, F3 %s" % [want, main.driver.sim_mode(), _shown_mode(main)])
+		runner.check(main.sim_line == ("SIM PUMP worker" if want == "worker" else "SIM PUMP inline: the Settings row is off"), "FLIP the restarted match logs its mode and why, got '%s'" % main.sim_line)
 	main.free()
 	SimSettings.platform_in_tests = "none"
 	return true
@@ -1037,4 +1040,12 @@ func test_sb5b_fallback_match_keeps_its_mode(runner) -> bool:
 	main.free()
 	SimPump.reset_process_latch_for_test()
 	SimSettings.platform_in_tests = "none"
+	return true
+
+func test_flip_mode_lines(runner) -> bool:
+	SimSettings.platform_in_tests = "none"
+	runner.check(SimSettings.mode_line("inline", null).ends_with("no worker on this build (headless or no threads)"), "FLIP an inline pump without a row says why")
+	runner.check(SimSettings.mode_line("inline", false) == "SIM PUMP inline: the Settings row is off", "FLIP an inline pump the row turned off says so")
+	SimPump.reset_process_latch_for_test()
+	runner.check(SimSettings.mode_line("inline-fallback", true) == "SIM PUMP inline-fallback: the worker stopped this session", "FLIP a fallback after a later failure reads stopped")
 	return true

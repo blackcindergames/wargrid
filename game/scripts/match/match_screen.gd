@@ -28,6 +28,7 @@ const PlaytestOverlay = preload("res://scripts/playtest/playtest_overlay.gd")
 const PlaytestSettings = preload("res://scripts/playtest/playtest_settings.gd")
 const MatchSettings = preload("res://scripts/match_settings.gd")
 const SimPump = preload("res://scripts/match/sim_pump.gd")
+const SimSettings = preload("res://scripts/presentation/sim_settings.gd")
 const ViewCaps = preload("res://scripts/presentation/view_caps.gd")
 const PingMarks = preload("res://scripts/presentation/ping_marks.gd")
 const FogLayer = preload("res://scripts/presentation/fog_layer.gd")
@@ -86,6 +87,9 @@ var _ease_swapped: bool = false
 @onready var _view: Node2D = $WorldView
 @onready var _camera: Camera2D = $Camera2D
 var _perf: Label
+# The last pump-mode line printed; a new match or a fallback prints again.
+var sim_line: String = ""
+var _logged_mode: String = ""
 var _failure_cleared: bool = false
 var _clock := PresentationClock.new()
 var _pause: Control
@@ -247,6 +251,7 @@ func _reset_camera() -> void:
 
 func _create_world() -> void:
 	driver.create(map_path, starts, factions, match_seed)
+	_log_sim_mode()
 	if driver.teammate() != 0: Palette.set_team_colours(driver.bot_players())
 	elif driver.teams().size() > 2: Palette.set_relation_colours(local_player, driver.teams())
 	else: Palette.clear_team_colours()
@@ -265,6 +270,11 @@ func playtest_header() -> Dictionary:
 
 func _header(played: Dictionary) -> Dictionary:
 	return {"mode": played.mode, "map": _map_id(), "seed": match_seed, "starts": starts, "factions": played.factions, "teams": played.teams, "bots": played.bots, "seat": local_player, "controller": "human", "sim": driver.sim_mode(), "build": PlaytestSettings.build_id()}
+
+func _log_sim_mode() -> void:
+	_logged_mode = driver.sim_mode()
+	sim_line = SimSettings.mode_line(_logged_mode, SimSettings.request())
+	print(sim_line)
 
 func _map_id() -> String:
 	return map_path.get_file().get_basename()
@@ -711,6 +721,7 @@ func _show(state: Dictionary, fresh: bool = true) -> void:
 	if fresh: _shown_note = _note()
 	_perf.set_counts(state.units.size(), state.get("buildings", []).size(), state.tick)
 	_perf.mode = driver.sim_mode()
+	if _perf.mode != _logged_mode: _log_sim_mode()
 	_perf.split_share = _clock.split_share()
 	var zone: int = Profiler.begin()
 	orders.prune(state)
