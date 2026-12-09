@@ -2061,6 +2061,14 @@ Round `p40-pair-look`, every pick as built: the 35 % fill draws under the see-th
 
 Advisory round `p15-advisory`, defaults already built in P15, all kept: one stand-in heavy building shape for all three factions, the heavy tank's strip glyph tells apart from the Rotary Gun's, and the Sapper keeps its glyph, the boxy robot without a rifle (user, 2026-12-08).
 
+## P35 order marks (user, 2026-12-09)
+
+Round `p35-pair-look` was closed without per-step picks: the owner found its 14 near-identical pages gave no way to answer except accepting every recommendation, so the marks were judged in the running game with an A/B key instead. A, the build as made, stays: converging brackets for a move and the quiet destination mark; B is kept at tag `archive/p35-marks-b` (user, 2026-12-09). The pair-look rule changed with it: the whole look first, at most about four forks, motion judged in game (`AGENTS.md`, user, 2026-12-09).
+
+## Attack-move mark (user, 2026-12-09)
+
+Round `attack-mark`: attack-move keeps the move's white chevrons (A), against a coral mark (B), coral with an x (C), double chevrons (D1) and inward chevrons (D2), compared on sand, grey and dark ground, rapid alternation, a crowd, greyscale and three colour-vision simulations (comparison at tag `archive/attack-mark-lab`). The game director, the player-experience reviewer and the product design director all advised keeping A. The A03 reference research (private) found every source-available reference with a transient ground marker shares it between move and attack-move, with Zero-K the one exception by colour and size only. Two riders followed: armed attack-move gets its own cursor in P39, and the order-controls work shows queue lines only while Shift is held, plays no voice for a leg added to a moving unit and draws no new mark for force-attack (user, 2026-12-09). P39's card asks whether fast move and attack-move orders in a fight can be told apart; a "no" reopens a distinct attack-move mark in white shape, never colour.
+
 ## P37 shadow looks (user, 2026-12-08)
 
 Round `p37-shadow-looks`, answered before P37 builds: the hull shadow stays the grid-aligned rhombus as picked, centred, 30 % on every ground, darkening where shadows overlap (A on turn, offset, grey-dark, overlap); vehicle hull shadows show at every quality, not only High (B; riflemen keep today's rule), so P37 needs a benchmark row for that pass on Low (user, 2026-12-08). Shadows draw before the horde and crate rings, and P37's pair look adds a capture with marks, health bars and a tight horde (build details).
