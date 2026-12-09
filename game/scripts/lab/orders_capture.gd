@@ -1,7 +1,7 @@
 extends SceneTree
 
 # P35 pair look: move, attack-move and rally chevrons by age, and the quiet destination mark, in the real match screen
-# at 1280x800 and 2x; one script for the base and slice trees.
+# at 1280x800 and 2x, or the gate shots at one BaseScene.HUD_SIZES window; one script for the base and slice trees.
 const Skirmish = preload("res://scenes/skirmish.tscn")
 const SimPump = preload("res://scripts/match/sim_pump.gd")
 const BaseScene = preload("res://tests/test_base_scene.gd")
@@ -34,18 +34,36 @@ var _saved: String = ""
 var _begun: bool = false
 var _only: String = ""
 var _drawn_at: int = 0
+# [window, logical, name suffix] per pass
+var _passes: Array[Array] = [[SIZE, SIZE, ""], [SIZE * 2, SIZE, "-2x"]]
+var _gate: bool = false
 
 func _initialize() -> void:
 	# Inline, so captures stay deterministic for pair looks now that a windowed run defaults to the worker.
 	SimPump.force_mode_for_test("inline")
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	if args.size() not in [1, 2] or (args.size() == 2 and not args[1].begins_with("--only=")):
-		printerr("usage: godot --path game --script res://scripts/lab/orders_capture.gd -- OUTPUT_DIR [--only=SHOT_NAME]")
+	if args.is_empty() or not _options(args.slice(1)):
+		printerr("usage: godot --path game --script res://scripts/lab/orders_capture.gd -- OUTPUT_DIR [--only=SHOT_NAME] [--size=WIDTHxHEIGHT]")
 		quit(1)
 		return
-	if args.size() == 2: _only = args[1].trim_prefix("--only=")
 	process_frame.connect(_watch)
 	_run(args[0])
+
+# --size names a BaseScene.HUD_SIZES window: one pass at its logical size, gate shots only.
+func _options(options: PackedStringArray) -> bool:
+	for option: String in options:
+		if option.begins_with("--only="):
+			_only = option.trim_prefix("--only=")
+			continue
+		if not option.begins_with("--size="): return false
+		var rows: Array = BaseScene.HUD_SIZES.filter(func(row: Array) -> bool: return "%dx%d" % [row[0].x, row[0].y] == option.trim_prefix("--size="))
+		if rows.is_empty(): return false
+		_passes = [[rows[0][0], rows[0][1], ""]]
+		_gate = true
+	return true
+
+func _gate_shot(shot: Dictionary) -> bool:
+	return shot.scene == "quiet" or (shot.scene == "move" and shot.age in [0, 150])
 
 func _watch() -> void:
 	_frames += 1
@@ -58,11 +76,12 @@ func _run(directory: String) -> void:
 	await process_frame
 	RenderingServer.set_default_clear_color(Palette.CANVAS)
 	var count: int = 0
-	for scale: int in [1, 2]:
+	for pass_size: Array in _passes:
 		for shot: Dictionary in _shots():
 			if not _only.is_empty() and shot.name != _only: continue
-			var path: String = directory.path_join(shot.name + ("-2x" if scale == 2 else "") + ".png")
-			if not await _shoot(shot, scale, path): return
+			if _gate and not _gate_shot(shot): continue
+			var path: String = directory.path_join(shot.name + pass_size[2] + ".png")
+			if not await _shoot(shot, pass_size, path): return
 			print("saved ", path)
 			count += 1
 	if count == 0:
@@ -90,12 +109,16 @@ func _shots() -> Array[Dictionary]:
 			shots.append(zoomed)
 	return shots
 
-func _shoot(shot: Dictionary, scale: int, path: String) -> bool:
+func _shoot(shot: Dictionary, pass_size: Array, path: String) -> bool:
+	var window: Vector2i = pass_size[0]
+	var logical: Vector2i = pass_size[1]
+	var scale: float = float(window.x) / logical.x
+	var suffix: String = pass_size[2]
 	# Scratch settings with the helper off, so the owner's files stay untouched and no card covers the map.
 	_saved = _overlays._begin(false)
 	_begun = true
 	ProductionStrip.save_hint_seen()
-	_port = BaseScene.sized_port(self, SIZE * scale, SIZE)
+	_port = BaseScene.sized_port(self, window, logical)
 	_port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_main = await _overlays._scene(self, Skirmish, _port)
 	var units: Array[int] = []
@@ -126,15 +149,15 @@ func _shoot(shot: Dictionary, scale: int, path: String) -> bool:
 	if not clock and shot.age in [0, 400] and absf(drawn - shot.age) > 20.0:
 		_fail("%s drawn at %.1f ms after %d retakes" % [shot.name, drawn, RETAKES])
 		return false
-	print("AGE %s%s drawn %.1f ms (target %d)" % [shot.name, "-2x" if scale == 2 else "", drawn, shot.age])
+	print("AGE %s%s drawn %.1f ms (target %d)" % [shot.name, suffix, drawn, shot.age])
 	var problem: String = _problem(shot, units)
 	if not problem.is_empty():
 		_fail("%s: %s" % [shot.name, problem])
 		return false
 	var click: Vector2 = view.get_global_transform_with_canvas() * Iso.world_to_plane(CLICK)
-	print("CLICK %s%s %.1f %.1f" % [shot.name, "-2x" if scale == 2 else "", click.x * scale, click.y * scale])
-	_print_tank(shot, scale, view, units)
-	return _save(path, scale)
+	print("CLICK %s%s %.1f %.1f" % [shot.name, suffix, click.x * scale, click.y * scale])
+	_print_tank(shot, scale, suffix, view, units)
+	return _save(path, window)
 
 # Base has no mark clock: each settle frame re-stamps the hint to the wanted age, and the last draw's wall time gives the drawn age.
 func _settle(shot: Dictionary, clock: bool, started: int) -> float:
@@ -179,18 +202,18 @@ func _problem(shot: Dictionary, units: Array[int]) -> String:
 	return ""
 
 # The middle tank's screen box from its pick extent, for the picked crops' scale.
-func _print_tank(shot: Dictionary, scale: int, view: Node, units: Array[int]) -> void:
+func _print_tank(shot: Dictionary, scale: float, suffix: String, view: Node, units: Array[int]) -> void:
 	if shot.scene != "move" or shot.age != 0: return
 	var rows: RefCounted = _main.shown_state.units
 	var i: int = rows.index_of(units[2])
 	var box: Rect2 = view._vehicle_bounds("usa_tank", Vector2(rows.x[i], rows.y[i]))
 	var transform: Transform2D = view.get_global_transform_with_canvas()
-	print("TANK %s%s %.1f %.1f %.1f %.1f" % [shot.name, "-2x" if scale == 2 else "", (transform * box.position).x * scale, (transform * box.position).y * scale, (transform * box.end).x * scale, (transform * box.end).y * scale])
+	print("TANK %s%s %.1f %.1f %.1f %.1f" % [shot.name, suffix,(transform * box.position).x * scale, (transform * box.position).y * scale, (transform * box.end).x * scale, (transform * box.end).y * scale])
 
-func _save(path: String, scale: int) -> bool:
+func _save(path: String, window: Vector2i) -> bool:
 	var image: Image = _port.get_texture().get_image()
-	if image.get_size() != SIZE * scale:
-		_fail("%s is %s, not %s" % [path, image.get_size(), SIZE * scale])
+	if image.get_size() != window:
+		_fail("%s is %s, not %s" % [path, image.get_size(), window])
 		return false
 	if LabCapture._blank(image):
 		_fail("%s is blank" % path)
