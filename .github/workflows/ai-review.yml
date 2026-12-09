@@ -108,7 +108,6 @@ jobs:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           # The job token, so the action needs neither the Claude GitHub App nor id-token: write.
           github_token: ${{ github.token }}
-          show_full_output: true
           prompt: ${{ steps.files.outputs.prompt }}
           claude_args: >-
             --model ${{ steps.route.outputs.model }}
