@@ -43,6 +43,9 @@ RENDERED = re.compile(r"^RENDERED SAMPLE (\S+) .*? tick_ms=(\{[^}]*\}).*? frame_
 PROFILE = re.compile(r"^PROFILE rendered_(\S+) zone=(\S+) mean_ms=([\d.]+)", re.M)
 # The worker arm is its own series; inline and older headers without sim= stay the plain layout name.
 RENDERED_WORKER = re.compile(r"^M2 RENDERED .* sim=worker\b", re.M)
+# Both arms step through the pump since the worker flip (2026-12-09), so their rendered rows do not continue the direct-step series.
+RENDERED_PUMPED = re.compile(r"^M2 RENDERED .* sim=(?:worker|inline)\b", re.M)
+PUMPED = "-pumped"
 # Direct team match only: the trailing space skips team_match.warmup and team_match_pump.
 TEAM = re.compile(r"^PROFILE team_match zone=(step|team\.tick) mean_ms=([\d.]+) .*? p95=([\d.]+)", re.M)
 TEAM_METRICS = {"step": "step", "team.tick": "team_tick"}
@@ -217,6 +220,12 @@ def _append(path: Path, rows: list[dict[str, str]]) -> None:
         writer.writerows(rows)
 
 
+def _method_for(metric: str, method: str, tick_method: str, pumped: str) -> str:
+    if metric == TICK_FRAME:
+        return tick_method + pumped
+    return method + (pumped if metric == "frame_interval" else "")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("log", type=Path)
@@ -245,15 +254,25 @@ def main(argv: list[str] | None = None) -> int:
         print(f"FAIL: {source} already recorded", file=sys.stderr)
         return 1
     method = args.method or next(
-        (r["method"] for r in reversed(existing) if r["machine"] == args.machine and r["metric"] != TICK_FRAME), ""
+        (
+            r["method"]
+            for r in reversed(existing)
+            if r["machine"] == args.machine and r["metric"] != TICK_FRAME and not r["method"].endswith(PUMPED)
+        ),
+        "",
     )
     if not method:
         print("FAIL: no --method and no earlier row to inherit it from", file=sys.stderr)
         return 1
     tick_method = args.method or next(
-        (r["method"] for r in reversed(existing) if r["machine"] == args.machine and r["metric"] == TICK_FRAME),
+        (
+            r["method"]
+            for r in reversed(existing)
+            if r["machine"] == args.machine and r["metric"] == TICK_FRAME and not r["method"].endswith(PUMPED)
+        ),
         TICK_FRAME_METHOD,
     )
+    pumped = PUMPED if RENDERED_PUMPED.search(text) and not args.method else ""
     common = {
         "date": today(),
         "commit": commit_id(),
@@ -268,7 +287,7 @@ def main(argv: list[str] | None = None) -> int:
         args.csv,
         [
             {**common, "metric": s.metric, "scenario": s.scenario}
-            | ({"method": tick_method} if s.metric == TICK_FRAME else {})
+            | {"method": _method_for(s.metric, method, tick_method, pumped)}
             | {"p95_ms": _cell(s.p95_ms), "p99_ms": _cell(s.p99_ms), "mean_ms": _cell(s.mean_ms)}
             for s in samples
         ],

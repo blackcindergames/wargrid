@@ -594,6 +594,22 @@ class PerfRecordTest(unittest.TestCase):
             s = {(x.metric, x.scenario) for x in perf_record.parse_log(log)}
             self.assertEqual(s, {("frame_interval", scenario), ("tick_frame", scenario)}, arm)
 
+    def test_pumped_rendered_rows_start_a_new_method_series(self) -> None:
+        header = "M2 RENDERED engine=4.8 os=macOS seed=none vsync=off sim={} warmup_wall_seconds=10\n"
+        self.assertEqual(self.record(self.write_log("h.log", HEADLESS_LOG), "--method", "P1"), 0)
+        self.assertEqual(self.record(self.write_log("old.log", RENDERED_PROFILE_LOG)), 0)
+        for n, arm in enumerate(("inline", "worker", "inline")):
+            log = header.format(arm) + RENDERED_PROFILE_LOG.replace("1.868", f"1.9{n}")
+            self.assertEqual(self.record(self.write_log(f"{arm}{n}.log", log)), 0)
+        self.assertEqual(self.record(self.write_log("h2.log", HEADLESS_LOG + "\n")), 0)
+        methods = {(r["label"], r["run"], r["metric"]): r["method"] for r in read_rows(self.csv) if r["metric"] in ("frame_interval", "tick_frame")}
+        self.assertEqual(methods["T", "2", "frame_interval"], "P1")
+        self.assertEqual(methods["T", "2", "tick_frame"], "tick-frame")
+        for run in ("3", "4", "5"):
+            self.assertEqual((methods["T", run, "frame_interval"], methods["T", run, "tick_frame"]), ("P1-pumped", "tick-frame-pumped"), run)
+        plain = {r["method"] for r in read_rows(self.csv) if r["metric"] not in ("frame_interval", "tick_frame")}
+        self.assertEqual(plain, {"P1"})
+
     def test_hud_rows_need_their_own_size_marker(self) -> None:
         line = (
             'RENDERED SAMPLE hud_select_2560x1080 wall_seconds=60.0 physics_ticks=1800 tick_ms={"max":4.0,"n":1800,'
