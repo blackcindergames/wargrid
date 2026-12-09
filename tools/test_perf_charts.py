@@ -64,6 +64,22 @@ PROFILE team_match_pump zone=team.tick mean_ms=7.5000 share=107.0% p50=7.5000 p9
 PROFILE COMPLETE 12
 """
 
+ASHFALL_SAMPLE = (
+    'RENDERED SAMPLE ashfall wall_seconds=60.0 physics_ticks=1800 tick_ms={"max":4.0,"n":1800,"p50":1.0,'
+    '"p95":1.9,"p99":2.5} frame_interval_ms={"max":9.0,"n":6000,"p50":0.3,"p95":0.6,"p99":1.2}\n'
+)
+ASHFALL_LINE = (
+    "ASHFALL map=194x187 units=300 buildings=6 frame_p95_ms=3.1 tick_frame_p95_ms=3.2 other_frame_p95_ms=1.5 "
+    "tick_frames=1800 other_frames=40000 g1_tick_work_p95_ms=1.81 g2_job_p95_ms={g2} g4_frame_cpu_p99_ms=1.85 "
+    "guards=enforced drawable=1892x1916 viewport_texture=1892x1916\n"
+)
+RENDERED_HEADER = "M2 RENDERED engine=4.8 os=macOS seed=none vsync=off sim={} warmup_wall_seconds=10\n"
+
+
+def guard_log(arm: str, g2: str) -> str:
+    return RENDERED_HEADER.format(arm) + ASHFALL_LINE.format(g2=g2) + ASHFALL_SAMPLE + "RENDERED BENCHMARK PASSED 4\n"
+
+
 HEADLESS_P95_OPEN = 0.707
 LOCKSTEP_P99 = 0.07
 
@@ -366,6 +382,26 @@ class PerfChartTest(unittest.TestCase):
         self.assertEqual(goal["3v3 sim p95"].budget, perf_chart.SIM_P95)
         self.assertEqual(goal["3v3 upkeep"].budget, perf_chart.PLUMBING)
 
+    def test_ashfall_guards_are_judged_against_their_budgets(self) -> None:
+        lines = {line.title: line for line in perf_chart.LINES}
+        self.assertNotIn("Ashfall tick-frame p95", lines)
+        self.assertEqual(lines["Ashfall tick work p95"].budget, perf_chart.Budget(2.2, 2.2, "p95"))
+        self.assertEqual(lines["Ashfall worker job p95"].budget, perf_chart.Budget(1.85, 1.85, "p95"))
+        self.assertEqual(lines["Ashfall frame CPU p99"].budget, perf_chart.Budget(2.25, 2.25, "p99"))
+        rows = [
+            row(label="g", metric="tick_work", scenario="ashfall:worker", p95_ms="2.31"),
+            row(label="g", metric="worker_job", scenario="ashfall:worker", p95_ms="1.4"),
+            row(label="g", metric="main_cpu", scenario="ashfall:worker", p99_ms="1.8"),
+            row(label="g", metric="main_cpu", scenario="ashfall", p99_ms="9.9"),
+        ]
+        table = perf_chart.status_table(rows)
+        self.assertIn(
+            "**Drawing the screen, big map (Ashfall): main-thread work per simulation tick** | \U0001f534 Over", table
+        )
+        self.assertIn("\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2591\u2591\u2591 75%", table)
+        self.assertIn("80%", table)
+        self.assertNotIn("440%", table)
+
     def test_limits_unchanged(self) -> None:
         self.assertEqual(perf_chart.SIM_P95, perf_chart.Budget(10.0, 1.82, "p95"))
         self.assertEqual(perf_chart.SIM_P99, perf_chart.Budget(20.0, 3.64, "p99"))
@@ -593,6 +629,33 @@ class PerfRecordTest(unittest.TestCase):
             log = header.format(arm) + line + "RENDERED BENCHMARK PASSED 4\n"
             s = {(x.metric, x.scenario) for x in perf_record.parse_log(log)}
             self.assertEqual(s, {("frame_interval", scenario), ("tick_frame", scenario)}, arm)
+
+    def test_ashfall_guards_are_recorded_per_arm(self) -> None:
+        worker = {(x.metric, x.scenario): x for x in perf_record.parse_log(guard_log("worker", "1.53"))}
+        self.assertEqual(
+            worker["tick_work", "ashfall:worker"], perf_record.Sample("tick_work", "ashfall:worker", 1.81, None, None)
+        )
+        self.assertEqual(worker["worker_job", "ashfall:worker"].p95_ms, 1.53)
+        self.assertEqual(
+            worker["main_cpu", "ashfall:worker"], perf_record.Sample("main_cpu", "ashfall:worker", None, 1.85, None)
+        )
+        inline = {(x.metric, x.scenario) for x in perf_record.parse_log(guard_log("inline", "n/a"))}
+        self.assertIn(("tick_work", "ashfall"), inline)
+        self.assertIn(("main_cpu", "ashfall"), inline)
+        self.assertNotIn("worker_job", {metric for metric, _ in inline})
+
+    def test_log_without_guard_fields_records_none(self) -> None:
+        old = ASHFALL_LINE.split(" g1_")[0] + "\n"
+        log = RENDERED_HEADER.format("worker") + old + ASHFALL_SAMPLE + "RENDERED BENCHMARK PASSED 4\n"
+        self.assertEqual({x.metric for x in perf_record.parse_log(log)}, {"frame_interval", "tick_frame"})
+
+    def test_guard_rows_have_their_own_method(self) -> None:
+        self.assertEqual(self.record(self.write_log("h.log", HEADLESS_LOG), "--method", "P1"), 0)
+        self.assertEqual(self.record(self.write_log("w.log", guard_log("worker", "1.53"))), 0)
+        methods = {r["metric"]: r["method"] for r in read_rows(self.csv)}
+        for metric in ("tick_work", "worker_job", "main_cpu"):
+            self.assertEqual(methods[metric], "work-guards", metric)
+        self.assertEqual(methods["frame_interval"], "P1-pumped")
 
     def test_pumped_rendered_rows_start_a_new_method_series(self) -> None:
         header = "M2 RENDERED engine=4.8 os=macOS seed=none vsync=off sim={} warmup_wall_seconds=10\n"

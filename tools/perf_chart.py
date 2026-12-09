@@ -51,6 +51,10 @@ FRAME = Budget(16.7, 3.04, "p95")
 DECK_P95 = Budget(16.7, 16.7, "p95")
 DECK_P99 = Budget(33.3, 33.3, "p99")
 LOCKSTEP = Budget(3.3, 0.6, "p99")
+# Ashfall work guards on the worker arm (user, 2026-12-09); the limits are the dev-machine gates themselves.
+ASHFALL_TICK_WORK = Budget(2.2, 2.2, "p95")
+ASHFALL_JOB = Budget(1.85, 1.85, "p95")
+ASHFALL_FRAME_CPU = Budget(2.25, 2.25, "p99")
 GATED = ("contact", "skirmish3v3", "transports", "defences", "docks", "ramp", "frc")
 
 RENDERED_METRICS = ("tick_frame", "frame_interval")
@@ -86,7 +90,27 @@ LINES = (
         "Background upkeep, huge crowds",
     ),
     Line("rendered tick-frame p95", RENDERED_METRICS, FRAME, ("open", "dense"), "Drawing the screen"),
-    Line("Ashfall tick-frame p95", RENDERED_METRICS, FRAME, ("ashfall",), "Drawing the screen, big map (Ashfall)"),
+    Line(
+        "Ashfall tick work p95",
+        ("tick_work",),
+        ASHFALL_TICK_WORK,
+        ("ashfall:worker",),
+        "Drawing the screen, big map (Ashfall): main-thread work per simulation tick",
+    ),
+    Line(
+        "Ashfall worker job p95",
+        ("worker_job",),
+        ASHFALL_JOB,
+        ("ashfall:worker",),
+        "Drawing the screen, big map (Ashfall): simulation job on the worker",
+    ),
+    Line(
+        "Ashfall frame CPU p99",
+        ("main_cpu",),
+        ASHFALL_FRAME_CPU,
+        ("ashfall:worker",),
+        "Drawing the screen, big map (Ashfall): main-thread CPU per frame, slowest moments",
+    ),
     Line("lockstep p99", ("lockstep_overhead",), LOCKSTEP, ("contact",), "Online play overhead"),
     # shortcut: only the two CPU limits of the Deck frame goal are charted; frames per second and long frames per second live in the ledger, upgrade when a line can hold a non-millisecond limit.
     Line(
