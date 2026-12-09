@@ -86,6 +86,7 @@ var _ease_swapped: bool = false
 @onready var _view: Node2D = $WorldView
 @onready var _camera: Camera2D = $Camera2D
 var _perf: Label
+var _marks_label: Label
 var _failure_cleared: bool = false
 var _clock := PresentationClock.new()
 var _pause: Control
@@ -149,6 +150,7 @@ func _ready() -> void:
 	hud.hint_covered = func() -> bool: return menu_open() or not _focused or input_over()
 	_perf = PerfOverlay.new()
 	$HUD.add_child(_perf)
+	if OS.is_debug_build(): _add_marks_label()
 	_pause = PauseMenu.new()
 	_pause.confirm_leave = driver.confirm_leave()
 	_pause.resume_requested.connect(_pause.close)
@@ -846,9 +848,25 @@ func fog_key(code: Key) -> bool:
 			hud.show_note("Fog view: " + ("your team" if driver.view_team() == own else "bot team"))
 	return true
 
+# P35 pair look, debug builds only, never a release export: F8 flips the order marks between A (as built) and B (the picked sheet).
+func _add_marks_label() -> void:
+	_marks_label = Label.new()
+	_marks_label.name = "MarksVariant"
+	_marks_label.text = "Marks: A"
+	_marks_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_marks_label.position = Vector2(8, 48)
+	$HUD.add_child(_marks_label)
+
+func flip_marks() -> bool:
+	if _marks_label == null: return false
+	_view.marks_b = not _view.marks_b
+	_marks_label.text = "Marks: B" if _view.marks_b else "Marks: A"
+	return true
+
 func _show_hint(payload: Dictionary) -> void:
 	var point: Variant = orders._hint_point(payload)
-	if point != null: _view.add_hint(point)
+	# B's rally flag is the feedback.
+	if point != null and not (_view.marks_b and payload.type == "set_rally"): _view.add_hint(point)
 
 # A batch passes `reshow` false and repaints once after it.
 func _submit(payload: Dictionary, reshow: bool = true) -> Dictionary:

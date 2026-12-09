@@ -37,7 +37,7 @@ const SimPump = preload("res://scripts/match/sim_pump.gd")
 var freeze_sessions: String = "user://test-freeze-playtests-%d" % OS.get_process_id()
 
 func cases() -> Array[Callable]:
-	return [test_skirmish_ready_and_tick, test_far_view_picks_a_rifleman, test_combat_context_input, test_match_hud_and_restart, test_combat_view, test_hud_layout_and_focus, test_hud_build_line, test_enemy_selection_read_only, test_rally_input_and_marker, test_supply_pile_labels, test_attack_move_hint_and_rejection, test_selection_prunes_dead, test_order_marks_own_only, test_health_bar_clear_of_boxes, test_result_panel_layout, test_result_stats_from_sim, test_result_panel_focus, test_result_panel_keys, test_enter_in_text_field_keeps_match, test_change_setup_leaves, test_result_panel_unit, test_play_again_routes_by_driver, test_silent_keys_explain, test_hud_strings_use_display_names, test_hud_font_size_is_shared, test_defence_attack_scene, test_enter_unload_scene, test_right_click_pile_gathers, test_right_click_pile_in_launcher_flow, test_frc_laborer_right_click_pile, test_one_snapshot_per_refresh, test_refresh_waits_for_next_frame, test_auto_pick_samples_present_time, test_hud_summaries_are_pinned, test_input_script_offline, test_offline_driver_stamps_like_the_scene, test_sb1_submit_takes_no_snapshot, test_sb1_economy_input_reads_shown, test_sb1_combat_input_reads_shown, test_sb1_pick_of_unit_dead_since_shown, test_sb1_result_uses_shown_team, test_sb1_setup_shown_allows_input, test_sb1_idle_offline_ticks_take_no_snapshot, test_offline_driver_bot_memory_on_simulation, test_offline_driver_no_tick_hash_rows_after_the_end, test_orders_turn_input_into_payloads, test_hud_reads_only_state_and_orders, test_sb2_refusal_next_step, test_sb2_refusal_survives_accepted_result, test_one_line_one_beep_per_drain, test_due_failure_beeps_once, test_no_refusal_over_a_card, test_sb2_restart_drops_held_answer, test_sb2_answer_waits_for_unpause, test_sb3_submit_queues, test_sb3_match_log_equals_recorder, test_sb3_restart_drops_old_notes, test_sb3_paused_posts_nothing, test_sb3_over_stops_refreshing, test_sb3_process_drains, test_sb3_refusal_waits_in_queue, test_sb3_one_view_per_tick, test_sb3_record_reads_live_without_queue, test_ph_refused_post_keeps_queue_and_preview, test_freeze_card_on_a_failed_pump, test_freeze_leave_reaches_the_launcher, test_failure_first_met_while_leaving, test_freeze_card_copy_and_layout, test_freeze_card_keeps_the_focus, test_freeze_flush_keeps_the_queue, test_hover_equals_click, test_click_results, test_shift_toggles_on_the_map, test_hud_blocks_the_map, test_entering_the_hud_clears_hover, test_drag_across_a_panel, test_drag_preview_follows_moving_units, test_card_takes_a_click_after_a_drag, test_releases_on_a_panel_are_the_huds, test_view_player_changes_display_reads_only, test_slab_buttons_take_no_focus, test_drag_box_ends_with_the_match, test_match_starts_with_builder_selected, test_offline_bot_row_marked, test_sb5a_header_names_mode, test_sb5a_offline_log_equals_inline_in_worker_mode, test_sb5a_exit_tree_stops_worker, test_sb5a_offline_waits_for_room, test_sb5a_job_zero_null_ends_match, test_sb5a_failure_clears_pending_build, test_sb5a_pause_posts_nothing, test_sb6_playtest_record_once, test_adopted_map_water_reaches_the_terrain]
+	return [test_skirmish_ready_and_tick, test_far_view_picks_a_rifleman, test_combat_context_input, test_match_hud_and_restart, test_combat_view, test_hud_layout_and_focus, test_hud_build_line, test_enemy_selection_read_only, test_rally_input_and_marker, test_marks_key_flips_and_skips_rally, test_supply_pile_labels, test_attack_move_hint_and_rejection, test_selection_prunes_dead, test_order_marks_own_only, test_health_bar_clear_of_boxes, test_result_panel_layout, test_result_stats_from_sim, test_result_panel_focus, test_result_panel_keys, test_enter_in_text_field_keeps_match, test_change_setup_leaves, test_result_panel_unit, test_play_again_routes_by_driver, test_silent_keys_explain, test_hud_strings_use_display_names, test_hud_font_size_is_shared, test_defence_attack_scene, test_enter_unload_scene, test_right_click_pile_gathers, test_right_click_pile_in_launcher_flow, test_frc_laborer_right_click_pile, test_one_snapshot_per_refresh, test_refresh_waits_for_next_frame, test_auto_pick_samples_present_time, test_hud_summaries_are_pinned, test_input_script_offline, test_offline_driver_stamps_like_the_scene, test_sb1_submit_takes_no_snapshot, test_sb1_economy_input_reads_shown, test_sb1_combat_input_reads_shown, test_sb1_pick_of_unit_dead_since_shown, test_sb1_result_uses_shown_team, test_sb1_setup_shown_allows_input, test_sb1_idle_offline_ticks_take_no_snapshot, test_offline_driver_bot_memory_on_simulation, test_offline_driver_no_tick_hash_rows_after_the_end, test_orders_turn_input_into_payloads, test_hud_reads_only_state_and_orders, test_sb2_refusal_next_step, test_sb2_refusal_survives_accepted_result, test_one_line_one_beep_per_drain, test_due_failure_beeps_once, test_no_refusal_over_a_card, test_sb2_restart_drops_held_answer, test_sb2_answer_waits_for_unpause, test_sb3_submit_queues, test_sb3_match_log_equals_recorder, test_sb3_restart_drops_old_notes, test_sb3_paused_posts_nothing, test_sb3_over_stops_refreshing, test_sb3_process_drains, test_sb3_refusal_waits_in_queue, test_sb3_one_view_per_tick, test_sb3_record_reads_live_without_queue, test_ph_refused_post_keeps_queue_and_preview, test_freeze_card_on_a_failed_pump, test_freeze_leave_reaches_the_launcher, test_failure_first_met_while_leaving, test_freeze_card_copy_and_layout, test_freeze_card_keeps_the_focus, test_freeze_flush_keeps_the_queue, test_hover_equals_click, test_click_results, test_shift_toggles_on_the_map, test_hud_blocks_the_map, test_entering_the_hud_clears_hover, test_drag_across_a_panel, test_drag_preview_follows_moving_units, test_card_takes_a_click_after_a_drag, test_releases_on_a_panel_are_the_huds, test_view_player_changes_display_reads_only, test_slab_buttons_take_no_focus, test_drag_box_ends_with_the_match, test_match_starts_with_builder_selected, test_offline_bot_row_marked, test_sb5a_header_names_mode, test_sb5a_offline_log_equals_inline_in_worker_mode, test_sb5a_exit_tree_stops_worker, test_sb5a_offline_waits_for_room, test_sb5a_job_zero_null_ends_match, test_sb5a_failure_clears_pending_build, test_sb5a_pause_posts_nothing, test_sb6_playtest_record_once, test_adopted_map_water_reaches_the_terrain]
 
 func _setup(runner):
 	var main = Scene.instantiate()
@@ -341,6 +341,32 @@ func test_enemy_selection_read_only(runner) -> bool:
 	main.driver.pump.live().remove_object(ids.enemy)
 	BaseScene.publish(main)
 	runner.check(main.orders.inspected_id == -1, "E1 dead enemy clears inspection")
+	main.free()
+	return true
+
+# P35 pair look: F8 flips the order marks between A (as built) and B (the picked sheet); B shows no chevrons on a rally click.
+func test_marks_key_flips_and_skips_rally(runner) -> bool:
+	var helper = BaseScene.new()
+	var main = await _setup(runner)
+	var sim = Fixture.reveal(Skirmish.create())
+	Fixture.build(runner, sim, "usa_barracks", Vector2i(12, 12))
+	main.driver.adopt(sim)
+	main.orders.selected_ids.clear()
+	main._refresh()
+	var view = main.get_node("WorldView")
+	var label: Label = main.get_node_or_null("HUD/MarksVariant")
+	runner.check(label != null and label.text == "Marks: A" and not view.get("marks_b"), "MV1 a debug match starts on A, labelled in the corner")
+	var click: Vector2 = Iso.world_to_plane(Vector2(13.5, 13.5))
+	helper.pointer(main, click, MOUSE_BUTTON_LEFT, true)
+	helper.pointer(main, click, MOUSE_BUTTON_LEFT, false)
+	helper.key(main, KEY_F8)
+	runner.check(view.get("marks_b") == true and label != null and label.text == "Marks: B", "MV1 F8 flips to B and the label follows")
+	helper.right_click(main, Iso.world_to_plane(Vector2(16.5, 10.5)))
+	runner.check(main.driver.queued().any(func(command: Dictionary) -> bool: return command.type == "set_rally"), "MV1 fixture: the right click sets the rally")
+	runner.check(view.hints().is_empty(), "MV1 on B a rally click shows no chevrons, the flag is the feedback")
+	helper.key(main, KEY_F8)
+	helper.right_click(main, Iso.world_to_plane(Vector2(17.5, 10.5)))
+	runner.check(view.get("marks_b") == false and label.text == "Marks: A" and view.hints().size() == 1, "MV1 F8 again flips back to A, whose rally click keeps its chevrons")
 	main.free()
 	return true
 
