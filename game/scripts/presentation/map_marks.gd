@@ -36,6 +36,11 @@ const CHEVRON_PLUS: float = 2.0
 const CHEVRON_CLOSE_USEC: int = 150000
 const CHEVRON_HOLD_USEC: int = 250000
 const CHEVRON_USEC: int = 400000
+# Pair-look variant B, the picked sheet at the build's tank scale: [0 ms, 150 ms, 400 ms and after]; the 400 ms set stays as the quiet mark.
+const B_RADIUS: Array[float] = [43.0, 27.5, 23.5]
+const B_ARM: Array[float] = [12.0, 7.8, 6.6]
+const B_ALPHA: Array[float] = [1.0, 0.9, 0.28]
+const B_PLUS := Vector2(3.45, 2.3)
 const ISO_ARMS: Array[Vector2] = [Vector2(1, 0.5), Vector2(1, -0.5), Vector2(-1, 0.5), Vector2(-1, -0.5)]
 const GHOST_LINE: float = 1.25
 # The mark-colours round's fill under a building spot's coloured lines (user, 2026-12-06).
@@ -180,13 +185,20 @@ static func order_ring_radius(age_usec: int) -> float:
 	return lerpf(ORDER_RING_FROM, ORDER_RING_TO, float(age_usec) / ORDER_RING_USEC)
 
 # Four chevrons, apex outward at the tips of the 2:1 ellipse with arms along the ground grid, and a small centre +.
-static func chevrons(centre: Vector2, radius: float) -> PackedVector2Array:
+static func chevrons(centre: Vector2, radius: float, arm_length: float = CHEVRON_ARM, plus := Vector2(CHEVRON_PLUS, CHEVRON_PLUS)) -> PackedVector2Array:
 	var segments := PackedVector2Array()
 	for tip: Vector2 in [Vector2(-radius, 0), Vector2(radius, 0), Vector2(0, -radius / 2.0), Vector2(0, radius / 2.0)]:
 		for arm: Vector2 in ISO_ARMS:
-			if arm.dot(tip) < 0.0: segments.append_array([centre + tip, centre + tip + arm * CHEVRON_ARM])
-	segments.append_array([centre - Vector2(CHEVRON_PLUS, 0), centre + Vector2(CHEVRON_PLUS, 0), centre - Vector2(0, CHEVRON_PLUS), centre + Vector2(0, CHEVRON_PLUS)])
+			if arm.dot(tip) < 0.0: segments.append_array([centre + tip, centre + tip + arm * arm_length])
+	segments.append_array([centre - Vector2(plus.x, 0), centre + Vector2(plus.x, 0), centre - Vector2(0, plus.y), centre + Vector2(0, plus.y)])
 	return segments
+
+static func chevrons_b(centre: Vector2, age_usec: int) -> PackedVector2Array:
+	return chevrons(centre, b_value(B_RADIUS, age_usec), b_value(B_ARM, age_usec), B_PLUS)
+
+static func b_value(frames: Array[float], age_usec: int) -> float:
+	if age_usec < CHEVRON_CLOSE_USEC: return lerpf(frames[0], frames[1], float(age_usec) / CHEVRON_CLOSE_USEC)
+	return lerpf(frames[1], frames[2], minf(float(age_usec - CHEVRON_CLOSE_USEC) / (CHEVRON_USEC - CHEVRON_CLOSE_USEC), 1.0))
 
 static func chevron_radius(age_usec: int) -> float:
 	return lerpf(CHEVRON_FROM, CHEVRON_TO, minf(float(age_usec) / CHEVRON_CLOSE_USEC, 1.0))

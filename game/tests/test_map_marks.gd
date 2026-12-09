@@ -20,7 +20,7 @@ const Economy = preload("res://scripts/simulation/economy_definitions.gd")
 const REFUSED := Color("ff9585")
 
 func cases() -> Array[Callable]:
-	return [test_unit_selection_is_white_diamond, test_inspected_and_selected_footprints, test_small_infantry_keeps_a_closed_diamond, test_building_brackets_draw_under_the_bodies, test_hover_brackets_on_any_object, test_hover_is_the_selection_at_45_percent, test_building_hover_draws_under_the_bodies, test_hover_leaves_a_boarded_unit, test_drag_preview_brackets, test_attack_reticle, test_placement_cells, test_placement_colours, test_placement_body_at_55_percent, test_placement_body_draws_under_the_marks, test_placement_body_follows_the_spot, test_placement_body_ends_with_placement, test_placement_body_swaps_kind_in_place, test_placement_body_follows_zoom_and_neon, test_other_marks_stay_white, test_destination_mark_for_selected_ordered_units, test_destination_mark_dedups_by_cell, test_destination_mark_lifetime, test_destination_mark_not_for_attack_on_unit, test_destination_mark_not_for_chasing_units, test_destination_mark_not_for_collectors_or_attack_move, test_supply_band, test_defence_ring, test_rally_pole_and_flag, test_dashed_target_line, test_resume_footprint_dashed, test_dashes_keep_screen_length, test_line_widths_keep_screen_size, test_order_ring_closes_on_its_own, test_map_edge_faces, test_canvas_colour_follows_the_match, test_selection_box_is_white]
+	return [test_unit_selection_is_white_diamond, test_inspected_and_selected_footprints, test_small_infantry_keeps_a_closed_diamond, test_building_brackets_draw_under_the_bodies, test_hover_brackets_on_any_object, test_hover_is_the_selection_at_45_percent, test_building_hover_draws_under_the_bodies, test_hover_leaves_a_boarded_unit, test_drag_preview_brackets, test_attack_reticle, test_placement_cells, test_placement_colours, test_placement_body_at_55_percent, test_placement_body_draws_under_the_marks, test_placement_body_follows_the_spot, test_placement_body_ends_with_placement, test_placement_body_swaps_kind_in_place, test_placement_body_follows_zoom_and_neon, test_other_marks_stay_white, test_destination_mark_for_selected_ordered_units, test_destination_mark_dedups_by_cell, test_destination_mark_lifetime, test_destination_mark_not_for_attack_on_unit, test_destination_mark_not_for_chasing_units, test_destination_mark_not_for_collectors_or_attack_move, test_marks_b_close_fade_and_stay, test_marks_b_quiet_mark_is_the_faded_set, test_supply_band, test_defence_ring, test_rally_pole_and_flag, test_dashed_target_line, test_resume_footprint_dashed, test_dashes_keep_screen_length, test_line_widths_keep_screen_size, test_order_ring_closes_on_its_own, test_map_edge_faces, test_canvas_colour_follows_the_match, test_selection_box_is_white]
 
 func _world() -> Array:
 	var sim = Simulation.new([], Vector2i(32, 32))
@@ -668,6 +668,70 @@ func test_destination_mark_not_for_collectors_or_attack_move(runner) -> bool:
 	picked.append_array(control)
 	var drawn: PackedVector2Array = await _shown(runner, view, sim, picked)
 	runner.check(_marks_at(drawn, [Vector2(12.5, 40.5)]), "OD6 a collector on its way and an attack-move group show no mark beside the control tank's, got %d points" % drawn.size())
+	view.free()
+	return true
+
+# The white order lines at the ring width, any alpha, as the ground layer draws them.
+static func _order_lines(marks: MapMarks) -> Dictionary:
+	var segments := PackedVector2Array()
+	var alpha: float = 0.0
+	for line: Array in marks.passes(1.0):
+		var colour: Color = line[1]
+		if line[2] == MapMarks.ORDER_RING_LINE and Color(colour, 1.0) == Color.WHITE:
+			segments.append_array(line[0])
+			alpha = maxf(alpha, colour.a)
+	return {"segments": segments, "alpha": alpha}
+
+static func _extent(points: PackedVector2Array) -> Vector2:
+	if points.is_empty(): return Vector2.ZERO
+	var box := Rect2(points[0], Vector2.ZERO)
+	for point in points: box = box.expand(point)
+	return box.size
+
+static func _near(a: Vector2, b: Vector2) -> bool:
+	return absf(a.x - b.x) < 0.05 and absf(a.y - b.y) < 0.05
+
+# P35 pair look B: the picked sheet at the build's tank scale (size, arms, centre +, timing).
+func test_marks_b_close_fade_and_stay(runner) -> bool:
+	var view = View.new()
+	view.set("marks_b", true)
+	view.add_hint(Vector2(5, 5), 0)
+	for frame: Array in [[0, Vector2(86, 43), Vector2(12, 6), 1.0], [150000, Vector2(55, 27.5), Vector2(7.8, 3.9), 0.9], [399999, Vector2(47, 23.5), Vector2(6.6, 3.3), 0.28]]:
+		var hint: Dictionary = _order_lines(view.collect_ground_marks(frame[0]))
+		var lines: PackedVector2Array = hint.segments
+		var ms: float = frame[0] / 1000.0
+		runner.check(lines.size() == 20, "MB1 at %.0f ms four chevrons and a +, got %d points" % [ms, lines.size()])
+		if lines.size() != 20: continue
+		runner.check(_near(_extent(lines), frame[1]), "MB1 at %.0f ms the set is %s px, got %s" % [ms, frame[1], _extent(lines)])
+		runner.check(_near(lines[1] - lines[0], frame[2]), "MB1 at %.0f ms each arm is %s px, got %s" % [ms, frame[2], lines[1] - lines[0]])
+		runner.check(_near(lines[17] - lines[16], Vector2(6.9, 0)) and _near(lines[19] - lines[18], Vector2(0, 4.6)), "MB1 at %.0f ms the + is 6.9 x 4.6 px, got %s x %s" % [ms, lines[17] - lines[16], lines[19] - lines[18]])
+		runner.check(absf(hint.alpha - frame[3]) < 0.001, "MB1 at %.0f ms the set is at %.0f %%, got %f" % [ms, frame[3] * 100.0, hint.alpha])
+	view.set("marks_b", false)
+	runner.check(_near(_extent(_order_lines(view.collect_ground_marks(0)).segments), Vector2(36, 18)), "MB1 back on A the set opens at 36 x 18 px as built")
+	view.free()
+	return true
+
+func test_marks_b_quiet_mark_is_the_faded_set(runner) -> bool:
+	var sim = _open_world()
+	var tanks: Array[int] = _spawn_row(sim, "usa_tank", Vector2(4.5, 4.5), 3)
+	_move(sim, tanks, Vector2(30.5, 30.5))
+	Fixture.steps(sim, 2)
+	var view = View.new()
+	view.set("marks_b", true)
+	runner.root.add_child(view)
+	await _shown(runner, view, sim, tanks)
+	view.add_hint(Vector2(30.5, 30.5), 0)
+	runner.check(_order_lines(view.collect_ground_marks(200000)).segments.size() == 20, "MB2 while the set is live it is the only mark at its point")
+	var last: Dictionary = _order_lines(view.collect_ground_marks(399999))
+	var quiet: MapMarks = view.collect_ground_marks(400000)
+	var stays: Dictionary = _order_lines(quiet)
+	runner.check(quiet.faint(MapMarks.ORDER_RING_LINE).is_empty() and stays.segments.size() == 20, "MB2 at 400 ms one quiet mark stays, drawn as the set, not the faint A mark, got %d points" % stays.segments.size())
+	runner.check(is_equal_approx(stays.alpha, 0.28) and _near(_extent(stays.segments), Vector2(47, 23.5)), "MB2 the quiet mark is 47 x 24 px at 28 %%, got %s at %f" % [_extent(stays.segments), stays.alpha])
+	runner.check(absf(last.alpha - stays.alpha) < 0.001 and _near(_extent(last.segments), _extent(stays.segments)), "MB2 no dip: the set just before 400 ms already matches the quiet mark")
+	var none: Array[int] = []
+	view.set_state(sim.snapshot(), none)
+	await runner.process_frame
+	runner.check(_order_lines(view.collect_ground_marks(400000)).segments.is_empty(), "MB2 deselecting removes the quiet mark")
 	view.free()
 	return true
 

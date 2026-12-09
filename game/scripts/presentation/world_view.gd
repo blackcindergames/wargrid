@@ -80,6 +80,11 @@ var _quiet := PackedVector2Array()
 var drawn_destination_marks := PackedVector2Array()
 # Captures and tests draw an exact mark age; -1 is wall time.
 var mark_clock_usec: int = -1
+# P35 pair look: debug builds flip A (as built) and B (the picked sheet) with F8.
+var marks_b: bool = false:
+	set(on):
+		marks_b = on
+		_arrival_layer.queue_redraw()
 var _drag_preview: Array[int] = []
 var _ghost := CanvasGroup.new()
 var _ghost_layer := Node2D.new()
@@ -396,6 +401,7 @@ func order_hint(now_usec: int) -> Dictionary:
 	if _hints.is_empty(): return {}
 	var age: int = now_usec - _hints[0].started
 	if age < 0 or age >= MapMarks.CHEVRON_USEC: return {}
+	if marks_b: return {"point": _hints[0].point, "age": age, "alpha": MapMarks.b_value(MapMarks.B_ALPHA, age)}
 	return {"point": _hints[0].point, "radius": MapMarks.chevron_radius(age), "alpha": MapMarks.chevron_alpha(age)}
 
 # The marks under the bodies: building and pile brackets, so a body hides its far corner, the order chevrons and the quiet destination marks.
@@ -404,13 +410,18 @@ func collect_ground_marks(now_usec: int = -1) -> MapMarks:
 	_ground_ink.add(_ground_marks, MapMarks.BUILDING_LINE)
 	_ground_ink.add_faint(_ground_hover, MapMarks.BUILDING_LINE)
 	var hint: Dictionary = order_hint(_mark_now() if now_usec < 0 else now_usec)
-	if not hint.is_empty(): _ground_ink.add(MapMarks.chevrons(Iso.world_to_plane(hint.point), hint.radius), MapMarks.ORDER_RING_LINE, Color(1, 1, 1, hint.alpha))
+	if not hint.is_empty(): _ground_ink.add(_hint_lines(hint), MapMarks.ORDER_RING_LINE, Color(1, 1, 1, hint.alpha))
 	_quiet = _quiet_marks(hint)
-	_ground_ink.add_faint(_quiet, MapMarks.ORDER_RING_LINE)
+	if marks_b: _ground_ink.add(_quiet, MapMarks.ORDER_RING_LINE, Color(1, 1, 1, MapMarks.B_ALPHA[2]))
+	else: _ground_ink.add_faint(_quiet, MapMarks.ORDER_RING_LINE)
 	for band in _preview_bands: _ground_ink.add(MapMarks.outline(_cell_polygon(Vector2(band.position), Vector2(band.size))), MapMarks.GHOST_LINE)
 	if not _preview_ring.is_empty(): _ground_ink.add(MapMarks.world_ring(_preview_ring.centre, _preview_ring.radius), MapMarks.GHOST_LINE)
 	_tint_placement()
 	return _ground_ink
+
+func _hint_lines(hint: Dictionary) -> PackedVector2Array:
+	var centre: Vector2 = Iso.world_to_plane(hint.point)
+	return MapMarks.chevrons_b(centre, hint.age) if marks_b else MapMarks.chevrons(centre, hint.radius)
 
 func _draw_ground_marks() -> void:
 	var now: int = _mark_now()
@@ -455,7 +466,7 @@ func _walks_to_own_place(i: int) -> bool:
 func _quiet_marks(hint: Dictionary) -> PackedVector2Array:
 	var lines := PackedVector2Array()
 	for point in _destinations:
-		if hint.is_empty() or Vector2i(point.floor()) != Vector2i(Vector2(hint.point).floor()): lines.append_array(MapMarks.chevrons(Iso.world_to_plane(point), MapMarks.CHEVRON_TO))
+		if hint.is_empty() or Vector2i(point.floor()) != Vector2i(Vector2(hint.point).floor()): lines.append_array(MapMarks.chevrons_b(Iso.world_to_plane(point), MapMarks.CHEVRON_USEC) if marks_b else MapMarks.chevrons(Iso.world_to_plane(point), MapMarks.CHEVRON_TO))
 	return lines
 
 func _ground_mark_lines() -> PackedVector2Array:
