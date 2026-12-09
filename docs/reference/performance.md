@@ -8,12 +8,12 @@ Current numbers and rules on one page. Old measurements and the dated History ro
 | Area | Status | Budget used | vs last run | As of |
 | --- | --- | --- | --- | --- |
 | **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 208% | ➖ same | 2026-12-08 |
-| **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 199% | 🔺 2% worse | 2026-12-07 |
+| **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 176% | 🔻 1% better | 2026-12-09 |
 | **Combat, huge battles** | 🔴 Over | ██████████▶ 158% | ➖ same | 2026-12-08 |
 | **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 143% | ➖ same | 2026-12-08 |
 | **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 142% | ➖ same | 2026-12-08 |
 | **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 115% | ➖ same | 2026-12-08 |
-| **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 111% | ➖ same | 2026-12-07 |
+| **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 100% | 🔺 1% worse | 2026-12-09 |
 | 3v3 match, background upkeep (real 3v3) | 🟡 Close | █████████░ 91% | ➖ same | 2026-12-08 |
 | Drawing the screen, big map (Ashfall) | 🟢 OK | ████████░░ 84% | 🔻 1% better | 2026-12-08 |
 | Drawing the screen | 🟢 OK | ███████░░░ 75% | 🔻 1% better | 2026-12-08 |
@@ -37,8 +37,8 @@ Details:
 - rendered tick-frame p95: 75% of budget (P37 Twin-Gun weight, Low, 2026-12-08), 1% faster than P37 Twin-Gun weight (worst vs worst); run-to-run spread not measured
 - Ashfall tick-frame p95: 84% of budget (P37 Twin-Gun weight, Low, 2026-12-08), 1% faster than P37 Twin-Gun weight (worst vs worst); run-to-run spread not measured
 - lockstep p99: 13% of budget (auto b2a906ec, 2026-12-08), 1% faster than P37 Twin-Gun weight (worst vs worst); run-to-run spread not measured
-- deck frame p95: 199% of budget, exceeded (Deck frame goal P32, 2026-12-07), 2% slower than Deck frame goal P33 (worst vs worst); run-to-run spread not measured
-- deck frame p99: 111% of budget, exceeded (Deck frame goal P32, 2026-12-07), unchanged vs Deck frame goal P33 (worst vs worst); run-to-run spread not measured
+- deck frame p95: 176% of budget, exceeded (Deck frame goal P37, 2026-12-09), 1% faster than Deck frame goal P40 (worst vs worst); run-to-run spread not measured
+- deck frame p99: 100% of budget, exceeded (Deck frame goal P37, 2026-12-09), 1% slower than Deck frame goal P40 (worst vs worst); run-to-run spread not measured
 - 3v3 upkeep: 91% of budget (auto b2a906ec, 2026-12-08), unchanged vs P37 Twin-Gun weight (worst vs worst); run-to-run spread not measured
 - 3v3 sim p95: 115% of budget, exceeded (auto b2a906ec, 2026-12-08), unchanged vs P37 Twin-Gun weight (worst vs worst); run-to-run spread not measured
 - 3v3 bots + sim p95: 143% of budget, exceeded (auto b2a906ec, 2026-12-08), unchanged vs P37 Twin-Gun weight (worst vs worst); run-to-run spread not measured
