@@ -38,7 +38,7 @@ Wargrid is an isometric RTS written in Godot 4 and typed GDScript. It is inspire
 
 ## Play
 
-- **In the browser:** https://wargrid.blackcindergames.com (verified in Safari; Chrome and Firefox untested).
+- **In the browser:** https://wargrid.blackcindergames.com in a current Firefox, Chrome or Safari (this build checked on the test site in Firefox, Safari and a Chromium browser). The game runs on a second CPU core, which needs a browser that supports cross-origin isolation: in-app browsers of chat apps, embedded pages and old Safari cannot start it; open the link in the full browser.
 - **Desktop:** Linux, Windows and macOS zips on the [Releases](https://github.com/blackcindergames/wargrid/releases) page. Builds are unsigned: on macOS 15 and later open System Settings > Privacy & Security > Open Anyway after the first blocked start (or run `xattr -dr com.apple.quarantine Wargrid.app` once); on Windows, SmartScreen needs More info, Run anyway.
 - **Online with a friend:** one player picks *Host game* and shares the code that appears; the other enters it under *Join game*. The host can keep changing the map and the bots, and the friend sees each change. Once the friend is in, the host clicks *Start match*. Both need the same version.
 - **From source:** Godot 4.8 rc2, see [setup and commands](docs/development.md#setup-and-commands).
