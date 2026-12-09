@@ -1,5 +1,6 @@
 extends SceneTree
 
+const SimPump = preload("res://scripts/match/sim_pump.gd")
 const MatchScreen = preload("res://scripts/match/match_screen.gd")
 const LabCapture = preload("res://scripts/lab/lab_capture.gd")
 const Skirmish = preload("res://scripts/simulation/skirmish.gd")
@@ -33,6 +34,8 @@ var _frames: int = 0
 var _failed: bool = false
 
 func _initialize() -> void:
+	# Inline, so captures stay deterministic for pair looks now that a windowed run defaults to the worker.
+	SimPump.force_mode_for_test("inline")
 	MatchScreen.default_stop = 0 # these shots and crops were framed at zoom 1
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	if args.size() != 1 or not args[0].is_absolute_path():

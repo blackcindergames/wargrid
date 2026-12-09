@@ -1,6 +1,7 @@
 extends SceneTree
 
 # P32 placement marks and P40's ghost body in the real match screen (ghost, band, ring, HUD line) at 1280x800 and 2x; one script for the base and slice trees.
+const SimPump = preload("res://scripts/match/sim_pump.gd")
 const Skirmish = preload("res://scenes/skirmish.tscn")
 const BaseScene = preload("res://tests/test_base_scene.gd")
 const OverlayTests = preload("res://tests/test_playtest_overlay.gd")
@@ -49,6 +50,8 @@ var _scene: String = ""
 var _only: String = ""
 
 func _initialize() -> void:
+	# Inline, so captures stay deterministic for pair looks now that a windowed run defaults to the worker.
+	SimPump.force_mode_for_test("inline")
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	if args.size() not in [1, 2]:
 		printerr("usage: godot --path game --script res://scripts/lab/placement_capture.gd -- OUTPUT_DIR [SHOT_NAME]")
