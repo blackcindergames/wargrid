@@ -120,7 +120,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	AudioSettings.path = "user://test-settings-%d.cfg" % OS.get_process_id() # a developer machine's real volumes must not reach the suite
+	AudioSettings.path = settings_scratch() # a developer machine's real volumes must not reach the suite
 	PlaytestSession.dir = "user://test-runner-playtests-%d" % OS.get_process_id() # scene tests resume and write sittings; the player's real one must stay untouched
 	SimSettings.platform_in_tests = "none" # cases opt into a stored request; the rest keep the environment switch
 	root.size = Vector2i(1280, 720) # the headless root starts at 64x64, which the match's stretch caps would read as a 1:1 window
@@ -189,6 +189,7 @@ func _run() -> void:
 		failures += 1
 		print("FAIL: zero tests/checks")
 	remove_dir(PlaytestSession.dir)
+	DirAccess.remove_absolute(settings_scratch())
 	await create_timer(0.5).timeout # the audio thread frees stopped playbacks asynchronously; quitting sooner leaks them
 	print(pumps_line(SimPump.pump_counts()))
 	if switch_on(): print("SIM PUMPS LIVE ", SimPump.live_workers())
@@ -197,6 +198,9 @@ func _run() -> void:
 		print("TESTS PASSED ", checks)
 	_stop_watchdog()
 	quit(0 if failures == 0 else 1)
+
+static func settings_scratch() -> String:
+	return "user://test-settings-%d.cfg" % OS.get_process_id()
 
 static func remove_dir(path: String) -> void:
 	if not DirAccess.dir_exists_absolute(path): return
@@ -223,4 +227,5 @@ func _watch() -> void:
 		return
 	print("FAIL: watchdog timeout in ", active)
 	remove_dir(PlaytestSession.dir)
+	DirAccess.remove_absolute(settings_scratch())
 	OS.kill(OS.get_process_id())
