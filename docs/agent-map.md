@@ -40,7 +40,7 @@ Read the [relay stack spike](reference/relay-stack-spike.md) and [relay scaling]
 
 ## War Room (`warroom/`)
 
-Read [warroom/AGENTS.md](../warroom/AGENTS.md); its gate is `sh warroom/tools/quality.sh`. A round is YAML in `warroom/rounds/`; picks are read back from `warroom/picks.json` (local) or `/picks.json` with the admin token; the old per-round A/B pages are history. "A/B" is only a name: a step offers as many options as the question needs, A to H (user, 2026-11-20).
+Read [warroom/AGENTS.md](../warroom/AGENTS.md); its gate is `sh warroom/tools/quality.sh`. A round is YAML in `warroom/rounds/`; picks are read back from `warroom/picks.json` (local) or `/picks.json` with the admin token; the old per-round A/B pages are history. "A/B" is only a name: a step offers as many options as the question needs, A to H (user, 2026-11-20). A round leads with the whole look against the whole look, keeps to about four steps of real forks, fills `rec` and `recWhy` on every step, and leaves motion to an in-game toggle (user, 2026-12-09; the 14-step `p35-pair-look` round left only "accept all").
 
 ## RTS design research (`.claude/workflows/rts-research.js`)
 
