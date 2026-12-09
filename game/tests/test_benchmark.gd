@@ -16,13 +16,18 @@ const Probe = preload("res://scenes/movement_benchmark.tscn")
 const MovementBenchmark = preload("res://scripts/debug/movement_benchmark.gd")
 const Hud = preload("res://scripts/match/hud.gd")
 
+class SlowDrainPump extends "res://scripts/match/sim_pump.gd":
+	func drain() -> Array[Note]:
+		OS.delay_msec(25)
+		return super()
+
 class SlowHud extends Hud:
 	func update_hud(view: Dictionary, selection: Dictionary, view_player: int, seat: int) -> void:
 		OS.delay_msec(25)
 		super(view, selection, view_player, seat)
 
 func cases() -> Array[Callable]:
-	return [test_statistics, test_fixtures, test_progression, test_rendered_probe_ticks, test_snapshot_size_ceiling, test_combat_fixtures, test_transports_fixture, test_defences_fixture, test_skirmish3v3_fixture, test_combat_work_ceiling, test_volley_retaliation_work, test_horde_render_layout, test_horde_render_500_counts, test_workload_asserts_pure, test_settled_matches_snapshot_predicate, test_gate_values, test_draw_call_ceiling, test_cpu_frame_pairs_draw_with_its_tick, test_web_run_is_report_only, test_interpolation_arg, test_benchmark_runs_without_interpolation, test_units_reported_are_units_run, test_horde_camera_follows_army_when_zoomed, test_worst_tick, test_stats_mean, test_over_budget_line, test_late_game_layout, test_team2v2_workload, test_team2v2_layout_selected, test_team2v2_layout_in_the_window, test_team2v2_failure, test_hud_flag_runs_one_layout, test_hud_layout_in_the_window, test_hud_update_sits_inside_the_timed_tick, test_window_mismatch_fails]
+	return [test_statistics, test_fixtures, test_progression, test_rendered_probe_ticks, test_snapshot_size_ceiling, test_combat_fixtures, test_transports_fixture, test_defences_fixture, test_skirmish3v3_fixture, test_combat_work_ceiling, test_volley_retaliation_work, test_horde_render_layout, test_horde_render_500_counts, test_workload_asserts_pure, test_settled_matches_snapshot_predicate, test_gate_values, test_draw_call_ceiling, test_cpu_frame_pairs_draw_with_its_tick, test_web_run_is_report_only, test_interpolation_arg, test_benchmark_runs_without_interpolation, test_units_reported_are_units_run, test_horde_camera_follows_army_when_zoomed, test_worst_tick, test_stats_mean, test_over_budget_line, test_late_game_layout, test_team2v2_workload, test_team2v2_layout_selected, test_team2v2_layout_in_the_window, test_team2v2_failure, test_hud_flag_runs_one_layout, test_hud_layout_in_the_window, test_hud_update_sits_inside_the_timed_tick, test_window_mismatch_fails, test_rendered_arm, test_pumped_leg_matches_the_direct_leg, test_leg_waits_for_the_last_one, test_pump_sits_inside_the_timed_tick, test_leg_reaches_the_simulation_through_the_pump]
 
 func test_statistics(runner) -> bool:
 	runner.check(Stats.summary(PackedFloat64Array()) == {"n": 0, "p50": 0.0, "p95": 0.0, "p99": 0.0, "max": 0.0}, "BM1 empty")
@@ -90,7 +95,10 @@ func test_rendered_probe_ticks(runner) -> bool:
 	await runner.physics_frame
 	await runner.physics_frame
 	runner.check(probe.get_node("HUD/Status").text.contains("tick"), "BM4 probe reaches view update")
+	var arm: String = "worker" if OS.has_feature("threads") else "inline"
+	runner.check(probe._lines[0].contains(" sim=" + arm) and probe._pump.mode() == arm, "FLIP the probe steps through a %s pump by default and names it in the header, got %s" % [arm, probe._pump.mode()])
 	probe.free()
+	runner.check(MovementBenchmark.SimPump.live_workers() == 0, "FLIP freeing the probe stops its worker")
 	return true
 
 func test_benchmark_runs_without_interpolation(runner) -> bool:
@@ -458,9 +466,10 @@ func test_team2v2_layout_in_the_window(runner) -> bool:
 	var probe = Probe.instantiate()
 	probe._sequence = ["team2v2"] as Array[String]
 	probe._quit_on_failure = false
+	probe._arm = "inline"
 	runner.root.add_child(probe)
 	probe.set_physics_process(false)
-	runner.check(probe._simulation.tick() == 0, "BT3 fixture: the layout starts before any tick")
+	runner.check(probe._pump.current().tick == 0, "BT3 fixture: the layout starts before any tick")
 	probe._sample_started = Time.get_ticks_usec()
 	probe._team_tick()
 	probe._team_orders = 0
@@ -468,7 +477,7 @@ func test_team2v2_layout_in_the_window(runner) -> bool:
 	runner.check(probe.last_failure == "", "BT3 the layout ticks without failing, got '%s'" % probe.last_failure)
 	runner.check(probe.get_node("HUD/Status").text.begins_with("team2v2") and probe._tick_times.size() == 320, "BT3 every tick is timed")
 	runner.check(probe._team_orders > 0, "BT3 the bots' first decisions, after the scripted tick-1 orders, are counted, got %d" % probe._team_orders)
-	runner.check(probe.get_node("Camera2D").position == MovementBenchmark.team_camera(probe._simulation.view_state().units), "BT3 the camera follows the units each tick")
+	runner.check(probe.get_node("Camera2D").position == MovementBenchmark.team_camera(probe._pump.current().view.units), "BT3 the camera follows the units each tick")
 	probe._team_orders = 0
 	probe._finish_team()
 	runner.check(probe.last_failure.contains("no orders"), "BT3 a window without bot orders fails, got '%s'" % probe.last_failure)
@@ -499,9 +508,10 @@ func test_hud_layout_in_the_window(runner) -> bool:
 	probe._sequence = ["hud_select"] as Array[String]
 	probe._expected_window = DisplayServer.window_get_size()
 	probe._quit_on_failure = false
+	probe._arm = "inline"
 	runner.root.add_child(probe)
 	probe._sample_started = Time.get_ticks_usec()
-	Workload.issue_leg(probe._simulation, 0)
+	probe._orders.append(Workload.leg_command(probe._pump.current().view.units, 0))
 	probe._view.set_show_destinations(true)
 	for i in 12: await runner.physics_frame
 	runner.check(probe._view.order_marks().size() > 0, "BH2 fixture: destination marks join the selection lines")
@@ -513,11 +523,11 @@ func test_hud_layout_in_the_window(runner) -> bool:
 	runner.check(card != null and card.is_visible_in_tree() and not filled.is_empty(), "BH2 the 120 selected units show their command card, got %d filled cells" % filled.size())
 	runner.check(probe._view.drawn_selection_lines == 120 * 16, "BH2 the view drew 16 line points per selected unit, got %d" % probe._view.drawn_selection_lines)
 	runner.check(probe._sample_ticks > 0 and probe._hud_drawn_ticks > 0 and probe._hud_ids.size() == 120, "BH2 sampled ticks ran against a drawn frame")
-	runner.check(probe._simulation.view_state().match == null, "BH2 the match stays unstarted")
+	runner.check(probe._pump.current().view.match == null, "BH2 the match stays unstarted")
 	var minimap: Control = probe.get_node("HUD/Hud/Minimap")
 	runner.check(minimap.reason == "" and minimap.drawn_ids.size() > 0, "BH2 the minimap draws online, so the row counts its calls, got '%s'" % minimap.reason)
 	probe.set_physics_process(false)
-	probe._view.set_view(probe._simulation.view_state(), [] as Array[int])
+	probe._view.set_view(probe._pump.current().view, [] as Array[int])
 	await runner.process_frame
 	await runner.process_frame
 	runner.check(probe._view.drawn_selection_lines == 0, "BH2 a view without the selection submits no lines")
@@ -571,4 +581,64 @@ func test_window_mismatch_fails(runner) -> bool:
 	runner.check(bench.window_failure(wide, wide) == "", "BH3 the expected size passes")
 	runner.check(bench._expect_window_from([]) == small and bench._expect_window_from(["--hud", "--expect-window=2560x1080"]) == wide, "BH3 the expected size defaults to 1280x720 and reads --expect-window")
 	bench.free()
+	return true
+
+func test_rendered_arm(runner) -> bool:
+	runner.check(MovementBenchmark.arm_from([], true) == "worker", "FLIP the rendered benchmark defaults to the worker")
+	runner.check(MovementBenchmark.arm_from(["--sim=inline"], true) == "inline", "FLIP --sim=inline is the comparison arm")
+	runner.check(MovementBenchmark.arm_from(["--profile"], true) == "inline", "FLIP profiling zones are not thread-safe, so --profile runs inline")
+	runner.check(MovementBenchmark.arm_from([], false) == "inline", "FLIP a build without threads runs inline")
+	return true
+
+func test_pumped_leg_matches_the_direct_leg(runner) -> bool:
+	return Economy.run_legacy_speed(runner, _test_pumped_leg)
+
+func _test_pumped_leg(runner) -> bool:
+	var sim = Workload.create("open")
+	var built: Dictionary = Workload.leg_command(sim.view_state().units, 0)
+	Workload.issue_leg(sim, 0)
+	var direct: Dictionary = sim.snapshot().pending_commands[0]
+	runner.check(str(built.entity_ids) == str(direct.entity_ids) and built.target == direct.target and built.sequence == direct.sequence and built.type == direct.type and built.player == direct.player, "FLIP the leg built from the view is the direct leg, got %s" % [built.keys()])
+	runner.check(not Workload.settled_view(Simulation.new([], Vector2i(64, 64)).view_state().units), "FLIP an empty view is not settled")
+	var one = Simulation.new([], Vector2i(64, 64))
+	one.spawn(1, Vector2(51.5, 48.5))
+	runner.check(not Workload.settled_view(one.view_state().units), "FLIP an idle unit is not settled in the view")
+	Workload.issue_leg(one, 0)
+	one.step()
+	runner.check(not Workload.settled_view(one.view_state().units), "FLIP a moving unit is not settled in the view")
+	for i in range(13): one.step()
+	runner.check(Workload.settled(one) and Workload.settled_view(one.view_state().units), "FLIP arrival settles in the view as in the simulation")
+	return true
+
+func test_leg_waits_for_the_last_one(runner) -> bool:
+	runner.check(MovementBenchmark.leg_due(-1, false, false), "FLIP the first leg goes at once")
+	runner.check(MovementBenchmark.leg_due(0, false, true) and not MovementBenchmark.leg_due(0, false, false), "FLIP a later leg waits for a settled view")
+	runner.check(not MovementBenchmark.leg_due(0, true, true), "FLIP a view shown before the last leg's note does not start another leg")
+	return true
+
+func test_pump_sits_inside_the_timed_tick(runner) -> bool:
+	var probe = Probe.instantiate()
+	probe._sequence = ["open"] as Array[String]
+	runner.root.add_child(probe)
+	probe._pump.stop()
+	probe._pump = SlowDrainPump.new(Workload.create("open"), false)
+	probe._pump.start()
+	probe._sample_started = Time.get_ticks_usec()
+	for i in 6: await runner.physics_frame
+	runner.check(probe._tick_times.size() > 0 and Stats.summary(probe._tick_times).p50 >= 20.0, "FLIP a 25 ms drain shows in the sampled tick times")
+	runner.check(probe._sample_ticks > 0 and probe._command_times.size() == 1, "FLIP the drained notes count as ticks and the first leg as a command tick")
+	probe.free()
+	return true
+
+func test_leg_reaches_the_simulation_through_the_pump(runner) -> bool:
+	var probe = Probe.instantiate()
+	probe._sequence = ["open"] as Array[String]
+	probe._arm = "inline"
+	runner.root.add_child(probe)
+	probe.set_physics_process(false)
+	for i in 3: probe._physics_process(0.0)
+	var moving: int = probe._pump.current().view.units.status.count(MovementBenchmark.ViewRows.STATUSES.find("arrived"))
+	runner.check(probe._leg == 0 and not probe._leg_in_flight and probe._leg_ticks == 3, "FLIP the first leg's note came back and its ticks count from it, got leg %d ticks %d" % [probe._leg, probe._leg_ticks])
+	runner.check(probe._queue_peak > 0 and moving < 300, "FLIP the queue line counts the simulation's path queue through the pump, got peak %d" % probe._queue_peak)
+	probe.free()
 	return true

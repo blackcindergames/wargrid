@@ -12,6 +12,15 @@ const Simulation = preload("res://scripts/simulation/simulation.gd")
 const ViewRows = preload("res://scripts/simulation/view_rows.gd")
 const Hud = preload("res://scripts/match/hud.gd")
 const TeamMatch = preload("res://scripts/debug/team_match.gd")
+const SimPump = preload("res://scripts/match/sim_pump.gd")
+
+# Counts the path queue on the job's own thread, so the worker arm keeps the queue line without reading its simulation.
+class QueuePump extends "res://scripts/match/sim_pump.gd":
+	func _note_for(job: Job, slot: Slot) -> Note:
+		var note: Note = super(job, slot)
+		if note != null: note.set_meta(&"path_queue", _sim._path_queue.size())
+		return note
+
 # Report-only until the owner approves split limits (user, 2026-12-09): the mixed p95 lands on the edge between tick and other frames.
 # Fixed ceilings on max draw calls per frame in the sample window; never raised to pass.
 # hud_select: 1.5 x the stop gate B scratch maximum of 20 (both window sizes), rounded up to 10.
@@ -37,7 +46,12 @@ var _sound_state: Dictionary = {}
 var _sound_cues: int = 0
 var _sound_times := PackedFloat64Array()
 var _large: bool = false
-var _simulation: Simulation
+# `-- --sim=inline` steps the inline arm for comparison; the worker is the default, as in the game.
+var _arm: String = arm_from(OS.get_cmdline_user_args(), OS.has_feature("threads"))
+var _pump: SimPump
+# Orders for the next posted job; a full worker queue keeps them for the next frame.
+var _orders: Array[Dictionary] = []
+var _leg_in_flight: bool = false
 var _web: bool = OS.has_feature("wargrid_render_bench")
 # `-- --hud` runs only hud_select: 120 units selected under the live Hud; `--expect-window=WxH` names the size the row is for.
 var _hud_mode: bool = _hud_from(OS.get_cmdline_user_args())
@@ -87,6 +101,7 @@ var _team_shots: int = 0
 
 func _exit_tree() -> void:
 	ViewCaps.release(get_tree().root)
+	if _pump != null: _pump.stop()
 
 func _ready() -> void:
 	ViewCaps.apply(get_tree().root)
@@ -106,12 +121,51 @@ func _ready() -> void:
 		+ " interpolation=" + ("on" if _interpolation_from(OS.get_cmdline_user_args()) else "off")
 		+ (" window=" + _size_text(DisplayServer.window_get_size()) if _hud_mode else "")
 		+ " layouts=" + ",".join(_sequence) + " map=64x64 (ashfall layout 194x187) units=" + str(units_run(_units(), _sequence))
-		+ " seed=none vsync=" + ("browser" if _web else "off") + " warmup_wall_seconds=10 sample_wall_seconds=60")
+		+ " seed=none vsync=" + ("browser" if _web else "off") + " sim=" + _arm + " warmup_wall_seconds=10 sample_wall_seconds=60")
 	var mismatch: String = window_failure(_expected_window, DisplayServer.window_get_size()) if _hud_mode else ""
 	if mismatch != "":
 		_fail(mismatch)
 		return
 	_begin_layout()
+
+# Profiling zones are not thread-safe, so --profile stays inline.
+static func arm_from(args: Array, threads: bool) -> String:
+	return "inline" if args.has("--sim=inline") or args.has("--profile") or not threads else "worker"
+
+# A view shown before the last leg's note may still read settled, so a new leg waits for that note.
+static func leg_due(leg: int, in_flight: bool, settled: bool) -> bool:
+	return not in_flight and (leg == -1 or settled)
+
+func _start_pump(sim: Simulation) -> void:
+	if _pump != null: _pump.stop()
+	_orders = []
+	_leg_in_flight = false
+	if sim == null: return
+	_pump = QueuePump.new(sim, _arm == "worker")
+	_pump.view_team = maxi(_fog_team, 0)
+	_pump.start()
+
+# Posts one step when the pump has room, then takes what it published; both sit inside each caller's timed tick.
+func _step(bots: Array[int] = []) -> Array[SimPump.Note]:
+	if _pump.has_room():
+		var job := SimPump.Job.new()
+		job.commands = _orders
+		job.bots = bots
+		if _pump.post(job): _orders = []
+	var notes: Array[SimPump.Note] = _pump.drain()
+	if not _pump.failure().is_empty(): _fail("Rendered workload pump failed: " + _pump.failure())
+	return notes
+
+func _snapshot() -> Dictionary:
+	var job := SimPump.Job.new()
+	job.step = false
+	job.want_digest = true
+	var note: SimPump.Note = _pump.query(job)
+	return note.snapshot if note != null else {"entities": []}
+
+func _count_ticks(notes: Array[SimPump.Note]) -> void:
+	_sample_ticks += notes.size()
+	_window_ticks += notes.size()
 
 func _arg(flag: String, fallback: String) -> String:
 	return _arg_of(OS.get_cmdline_user_args(), flag, fallback)
@@ -161,23 +215,25 @@ func _begin_layout() -> void:
 	_horde_marked_ticks = 0
 	_team_orders = 0
 	_team_shots = 0
+	var sim: Simulation
 	if _layout_name() == HUD_LAYOUT:
-		_begin_hud()
+		sim = _begin_hud()
 	elif _layout_name() == TEAM_LAYOUT:
-		_simulation = CombatWorkload.create("late_game_2v2")
-		$Camera2D.position = team_camera(_simulation.view_state().units)
+		sim = CombatWorkload.create("late_game_2v2")
+		$Camera2D.position = team_camera(sim.view_state().units)
 	elif _layout_name() == "horde":
-		_simulation = CombatWorkload.create("horde_render_500" if _units() == 500 else "horde_render")
+		sim = CombatWorkload.create("horde_render_500" if _units() == 500 else "horde_render")
 		if _sound_mode and _sound == null:
 			_sound = SoundPlayer.new(1)
 			Cues.assume(false)  # cue counts must not depend on which machine has the licensed files
 			add_child(_sound)
 		_sound_cues = 0
 		_sound_times.clear()
-		for unit: Dictionary in _simulation.snapshot().entities:
+		for unit: Dictionary in sim.snapshot().entities:
 			if unit.owner == 1: _horde_start[unit.id] = unit.position
 	else:
-		_simulation = Workload.create(_layout_name())
+		sim = Workload.create(_layout_name())
+	_start_pump(sim)
 	_layout_started = Time.get_ticks_usec()
 	_sample_started = 0
 	_last_frame = 0
@@ -212,35 +268,28 @@ func _physics_process(_delta: float) -> void:
 		_team_tick()
 		return
 	var started: int = Time.get_ticks_usec()
-	var command_tick: bool = _leg == -1 or Workload.settled(_simulation)
+	var command_tick: bool = leg_due(_leg, _leg_in_flight, Workload.settled_view(_pump.current().view.units))
 	if command_tick:
 		if _leg >= 0:
 			_completed_legs += 1
 		_leg += 1
-		_leg_ticks = 0
-		_queue_start = _simulation.tick()
-		Workload.issue_leg(_simulation, _leg, Workload.ASHFALL_ANCHORS if _layout_name() == "ashfall" else Workload.ANCHORS)
-	_simulation.step()
-	_leg_ticks += 1
-	var state: Dictionary = _simulation.view_state()
+		_leg_in_flight = true
+		_orders.append(Workload.leg_command(_pump.current().view.units, _leg, Workload.ASHFALL_ANCHORS if _layout_name() == "ashfall" else Workload.ANCHORS))
+	var notes: Array[SimPump.Note] = _step()
+	for note: SimPump.Note in notes: _leg_note(note)
+	var state: Dictionary = _pump.current().view
 	var no_selection: Array[int] = []
 	_view.set_view(state, no_selection)
 	_status.text = "%s | %s | tick %d | leg %d | Esc: quit" % [_layout_name(),
 		"draining" if _sampling_done else ("sampling" if _sample_started > 0 else "warmup"), state.tick, _leg]
 	var elapsed: float = (Time.get_ticks_usec() - started) / 1000.0
 	if _sample_started > 0 and not _sampling_done:
-		_sample_ticks += 1
-		_window_ticks += 1
+		_count_ticks(notes)
 		_tick_times.append(elapsed)
 		_script_usec += Time.get_ticks_usec() - started
 	if command_tick:
 		_command_times.append(elapsed)
 	Profiler.end_tick()
-	var queued: int = _simulation._path_queue.size() # the view state omits the queue; a private read keeps the per-tick snapshot out of the timed loop
-	_queue_peak = maxi(_queue_peak, queued)
-	if queued == 0 and _queue_start >= 0:
-		_queue_drain = maxi(_queue_drain, state.tick - _queue_start)
-		_queue_start = -1
 	if _leg_ticks > 3000:
 		_fail("Rendered workload leg exceeded 3000 ticks")
 		return
@@ -248,8 +297,24 @@ func _physics_process(_delta: float) -> void:
 	if blocked >= 0:
 		_fail("Rendered workload blocked unit " + str(state.units.id[blocked]))
 		return
-	if _sampling_done and Workload.settled(_simulation):
-		_finish_layout(_simulation.snapshot())
+	if _sampling_done and not _leg_in_flight and Workload.settled_view(state.units):
+		_finish_layout(_snapshot())
+
+# One simulated tick of the movement layouts: the leg's own note restarts its tick count and queue clock.
+func _leg_note(note: SimPump.Note) -> void:
+	if not note.issued.is_empty():
+		if not note.issued[0].ok:
+			_fail("Rendered workload leg refused: " + str(note.issued[0].error))
+			return
+		_leg_in_flight = false
+		_leg_ticks = 0
+		_queue_start = note.tick - 1
+	_leg_ticks += 1
+	var queued: int = note.get_meta(&"path_queue", 0)
+	_queue_peak = maxi(_queue_peak, queued)
+	if queued == 0 and _queue_start >= 0:
+		_queue_drain = maxi(_queue_drain, note.tick - _queue_start)
+		_queue_start = -1
 
 func _process(_delta: float) -> void:
 	_view.advance_frame()
@@ -296,7 +361,7 @@ func _process(_delta: float) -> void:
 			Profiler.enabled = false
 			if _large:
 				print("RENDERED PROFILE COMPLETE")
-				get_tree().quit(0)
+				SimPump.finish_quit(get_tree(), 0)
 
 func _record_cpu_frame() -> void:
 	var script_ms: float = _script_ms()
@@ -410,6 +475,9 @@ func _finish_layout(state: Dictionary) -> void:
 	_advance()
 
 func _advance() -> void:
+	if _pump.mode() != _arm:
+		_fail("Rendered workload ran the pump %s, not %s" % [_pump.mode(), _arm])
+		return
 	_layout_index += 1
 	if _layout_index < _sequence.size():
 		_begin_layout()
@@ -423,7 +491,7 @@ func _advance() -> void:
 	elif _web:
 		_post()
 	else:
-		get_tree().quit(0)
+		SimPump.finish_quit(get_tree(), 0)
 
 func _post() -> void:
 	set_physics_process(false)
@@ -451,27 +519,26 @@ static func horde_camera(rows: RefCounted, level: float) -> Vector2:
 
 func _horde_tick() -> void:
 	var started: int = Time.get_ticks_usec()
-	_simulation.step()
-	var state: Dictionary = _simulation.view_state()
-	_visuals.collect_step(state.tick, _simulation.combat_events(), _simulation.command_results())
-	if _sound != null:
-		_sound.collect_step(state.tick, _simulation.combat_events(), _simulation.command_results())
-		_sound_state = state
+	var notes: Array[SimPump.Note] = _step()
+	for note: SimPump.Note in notes:
+		_visuals.collect_step(note.tick, note.events, note.results)
+		if _sound != null: _sound.collect_step(note.tick, note.events, note.results)
+	var state: Dictionary = _pump.current().view
+	if _sound != null: _sound_state = state
 	var no_selection: Array[int] = []
 	$Camera2D.position = horde_camera(state.units, $Camera2D.zoom.x)
 	_view.set_view(state, no_selection)
 	_status.text = "horde | %s | tick %d | Esc: quit" % ["draining" if _sampling_done else ("sampling" if _sample_started > 0 else "warmup"), state.tick]
 	if _sample_started > 0 and not _sampling_done:
-		_sample_ticks += 1
-		_window_ticks += 1
+		_count_ticks(notes)
 		_tick_times.append((Time.get_ticks_usec() - started) / 1000.0)
 		_script_usec += Time.get_ticks_usec() - started
 		var marks: int = _view.horde_count()
 		_horde_peak = maxi(_horde_peak, marks)
-		_horde_marked_ticks += 1 if marks > 0 else 0
+		_horde_marked_ticks += notes.size() if marks > 0 else 0
 	Profiler.end_tick()
 	if _sampling_done:
-		_finish_horde(_simulation.snapshot())
+		_finish_horde(_snapshot())
 
 func _finish_horde(state: Dictionary) -> void:
 	var moved: int = 0
@@ -491,20 +558,22 @@ func _finish_horde(state: Dictionary) -> void:
 
 func _team_tick() -> void:
 	var started: int = Time.get_ticks_usec()
-	TeamMatch.step(_simulation, TeamMatch.SEATS_2V2)
-	var state: Dictionary = _simulation.view_state(_fog_team)
-	_visuals.collect_step(state.tick, _simulation.combat_events(), _simulation.command_results())
+	var seats: Array[int] = []
+	for entry: Dictionary in TeamMatch.SEATS_2V2: seats.append(entry.seat)
+	var notes: Array[SimPump.Note] = _step(seats)
+	for note: SimPump.Note in notes: _visuals.collect_step(note.tick, note.events, note.results)
+	var state: Dictionary = _pump.current().view
 	var no_selection: Array[int] = []
 	$Camera2D.position = team_camera(state.units)
 	_view.set_view(state, no_selection)
 	_status.text = "team2v2 | %s | tick %d | Esc: quit" % ["draining" if _sampling_done else ("sampling" if _sample_started > 0 else "warmup"), state.tick]
 	if _sample_started > 0 and not _sampling_done:
-		_sample_ticks += 1
-		_window_ticks += 1
+		_count_ticks(notes)
 		_tick_times.append((Time.get_ticks_usec() - started) / 1000.0)
 		_script_usec += Time.get_ticks_usec() - started
-		_team_orders += _simulation.command_results().filter(func(result: Dictionary) -> bool: return result.ok).size()
-		_team_shots += _simulation.combat_events().filter(func(event: Dictionary) -> bool: return event.type == "shot").size()
+		for note: SimPump.Note in notes:
+			_team_orders += note.results.filter(func(result: Dictionary) -> bool: return result.ok).size()
+			_team_shots += note.events.filter(func(event: Dictionary) -> bool: return event.type == "shot").size()
 	Profiler.end_tick()
 	if _sampling_done: _finish_team()
 
@@ -512,7 +581,7 @@ func _finish_team() -> void:
 	var teams := {}
 	for entry: Dictionary in TeamMatch.SEATS_2V2: teams[entry.seat] = entry.team
 	var alive := {}
-	for unit: Dictionary in _simulation.snapshot().entities:
+	for unit: Dictionary in _snapshot().entities:
 		if teams.has(unit.owner): alive[teams[unit.owner]] = true
 	var failure: String = team_failure(_team_orders, _team_shots, alive.size())
 	if failure != "":
@@ -523,20 +592,20 @@ func _finish_team() -> void:
 	_emit("RENDERED TEAM2V2 PASSED 1")
 	_advance()
 
-func _begin_hud() -> void:
-	_simulation = Workload.create("open")
-	_simulation.add_player(1, 10000)
+func _begin_hud() -> Simulation:
+	var sim: Simulation = Workload.create("open")
+	sim.add_player(1, 10000)
 	# Without a Headquarters the minimap draws offline and the row would not count its online calls.
-	CombatWorkload._building(_simulation, "usa_command_center", Vector2i(58, 2))
+	CombatWorkload._building(sim, "usa_command_center", Vector2i(58, 2))
 	_hud_ids.clear()
-	var rows: ViewRows = _simulation.view_state().units
+	var rows: ViewRows = sim.view_state().units
 	for i in rows.size():
 		if rows.owner[i] == 1 and _hud_ids.size() < HUD_SELECTED: _hud_ids.append(rows.id[i])
 	_hud_drawn_ticks = 0
 	if _hud_ids.size() != HUD_SELECTED:
 		_fail("hud_select found %d owner-1 units, not %d" % [_hud_ids.size(), HUD_SELECTED])
-		return
-	if _hud != null: return
+		return null
+	if _hud != null: return sim
 	_hud = Hud.new()
 	$HUD.add_child(_hud)
 	var economy := VBoxContainer.new()
@@ -546,18 +615,18 @@ func _begin_hud() -> void:
 	economy.add_child(cancel)
 	$HUD.add_child(economy)
 	_hud.setup(economy)
+	return sim
 
 func _hud_tick() -> void:
 	var started: int = Time.get_ticks_usec()
-	_simulation.step()
-	var state: Dictionary = _simulation.view_state()
+	var notes: Array[SimPump.Note] = _step()
+	var state: Dictionary = _pump.current().view
 	_view.set_view(state, _hud_ids)
 	_hud.update_hud(state, {"ids": _hud_ids, "building_id": -1, "inspected_id": -1, "placement_kind": "", "resume_id": -1, "notice": "", "bright_owners": false, "over": false, "esc_opens_menu": false, "attack_move": false}, 1, 1)
 	var elapsed: float = (Time.get_ticks_usec() - started) / 1000.0
 	_status.text = "hud_select | %s | tick %d | Esc: quit" % ["draining" if _sampling_done else ("sampling" if _sample_started > 0 else "warmup"), state.tick]
 	if _sample_started > 0 and not _sampling_done:
-		_sample_ticks += 1
-		_window_ticks += 1
+		_count_ticks(notes)
 		_tick_times.append(elapsed)
 		_script_usec += Time.get_ticks_usec() - started
 		var failure: String = hud_failure((_hud.get_node("SelectionPanel/Box/Many/Header") as Label).text, _view.drawn_selection_lines, _hud_ids.size(), state.match != null)
@@ -589,11 +658,11 @@ func _fail(message: String) -> void:
 		return
 	set_physics_process(false)
 	set_process(false)
-	get_tree().quit(1)
+	SimPump.finish_quit(get_tree(), 1)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("deselect"):
-		get_tree().quit(1)
+		SimPump.finish_quit(get_tree(), 1)
 
 # Only the HUD row is keyed by window size: the same layout at 1280x720 and 2560x1080 is two rows.
 func _sample_name() -> String:
@@ -605,7 +674,7 @@ func _layout_name() -> String:
 
 func _begin_large() -> void:
 	_large = true
-	_simulation = CombatWorkload.create_large()
+	_start_pump(CombatWorkload.create_large())
 	$Camera2D.position = Iso.world_to_plane(Vector2(98, 98))
 	_layout_started = Time.get_ticks_usec()
 	_sample_started = 0
@@ -621,11 +690,10 @@ func _begin_large() -> void:
 
 func _large_tick() -> void:
 	var started: int = Time.get_ticks_usec()
-	_simulation.step()
+	var notes: Array[SimPump.Note] = _step()
 	var no_selection: Array[int] = []
-	_view.set_view(_simulation.view_state(), no_selection)
+	_view.set_view(_pump.current().view, no_selection)
 	if _sample_started > 0 and not _sampling_done:
-		_sample_ticks += 1
-		_window_ticks += 1
+		_count_ticks(notes)
 		_tick_times.append((Time.get_ticks_usec() - started) / 1000.0)
 	Profiler.end_tick()
