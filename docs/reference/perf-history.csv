@@ -3852,3 +3852,40 @@ date,commit,label,machine,metric,scenario,run,p95_ms,p99_ms,mean_ms,method,load,
 2026-12-09,ae3c9f41,"Worker flip rendered after review fixes, inline arm",dev,tick_frame,horde,2,5.282,5.704,,tick-frame-pumped,2.4,log sha256:dd5a0085b1da
 2026-12-09,ae3c9f41,"Worker flip rendered after review fixes, inline arm",dev,frame_interval,team2v2,2,2.558,3.982,,P1-pumped,2.4,log sha256:dd5a0085b1da
 2026-12-09,ae3c9f41,"Worker flip rendered after review fixes, inline arm",dev,tick_frame,team2v2,2,2.268,2.995,,tick-frame-pumped,2.4,log sha256:dd5a0085b1da
+2026-12-09,e2bbd137,"Worker flip work guards, worker arm",dev,frame_interval,open:worker,1,2.245,4.106,,P1-pumped,2.1,log sha256:0a6d017c97e1
+2026-12-09,e2bbd137,"Worker flip work guards, worker arm",dev,tick_frame,open:worker,1,1.356,1.376,,tick-frame-pumped,2.1,log sha256:0a6d017c97e1
+2026-12-09,e2bbd137,"Worker flip work guards, worker arm",dev,frame_interval,dense:worker,1,2.778,3.487,,P1-pumped,2.1,log sha256:0a6d017c97e1
+2026-12-09,e2bbd137,"Worker flip work guards, worker arm",dev,tick_frame,dense:worker,1,1.384,1.394,,tick-frame-pumped,2.1,log sha256:0a6d017c97e1
+2026-12-09,e2bbd137,"Worker flip work guards, worker arm",dev,frame_interval,ashfall:worker,1,2.915,3.426,,P1-pumped,2.1,log sha256:0a6d017c97e1
+2026-12-09,e2bbd137,"Worker flip work guards, worker arm",dev,tick_frame,ashfall:worker,1,1.507,1.534,,tick-frame-pumped,2.1,log sha256:0a6d017c97e1
+2026-12-09,e2bbd137,"Worker flip work guards, worker arm",dev,frame_interval,horde:worker,1,2.412,4.913,,P1-pumped,2.1,log sha256:0a6d017c97e1
+2026-12-09,e2bbd137,"Worker flip work guards, worker arm",dev,tick_frame,horde:worker,1,2.16,2.2,,tick-frame-pumped,2.1,log sha256:0a6d017c97e1
+2026-12-09,e2bbd137,"Worker flip work guards, worker arm",dev,frame_interval,team2v2:worker,1,2.773,3.504,,P1-pumped,2.1,log sha256:0a6d017c97e1
+2026-12-09,e2bbd137,"Worker flip work guards, worker arm",dev,tick_frame,team2v2:worker,1,0.961,1.017,,tick-frame-pumped,2.1,log sha256:0a6d017c97e1
+2026-12-09,e2bbd137,"Worker flip work guards, worker arm",dev,tick_work,ashfall:worker,1,1.72,,,work-guards,2.1,log sha256:0a6d017c97e1
+2026-12-09,e2bbd137,"Worker flip work guards, worker arm",dev,worker_job,ashfall:worker,1,1.412,,,work-guards,2.1,log sha256:0a6d017c97e1
+2026-12-09,e2bbd137,"Worker flip work guards, worker arm",dev,main_cpu,ashfall:worker,1,,1.80699999940395,,work-guards,2.1,log sha256:0a6d017c97e1
+2026-12-09,e2bbd137,"Worker flip work guards, inline arm",dev,frame_interval,open,1,3.01,3.771,,work-guards-pumped,2.1,log sha256:2e5d190d9393
+2026-12-09,e2bbd137,"Worker flip work guards, inline arm",dev,tick_frame,open,1,2.238,2.422,,tick-frame-pumped,2.1,log sha256:2e5d190d9393
+2026-12-09,e2bbd137,"Worker flip work guards, inline arm",dev,frame_interval,dense,1,2.677,3.393,,work-guards-pumped,2.1,log sha256:2e5d190d9393
+2026-12-09,e2bbd137,"Worker flip work guards, inline arm",dev,tick_frame,dense,1,2.342,3.514,,tick-frame-pumped,2.1,log sha256:2e5d190d9393
+2026-12-09,e2bbd137,"Worker flip work guards, inline arm",dev,frame_interval,ashfall,1,3.188,3.799,,work-guards-pumped,2.1,log sha256:2e5d190d9393
+2026-12-09,e2bbd137,"Worker flip work guards, inline arm",dev,tick_frame,ashfall,1,2.58,2.782,,tick-frame-pumped,2.1,log sha256:2e5d190d9393
+2026-12-09,e2bbd137,"Worker flip work guards, inline arm",dev,frame_interval,horde,1,3.435,6.187,,work-guards-pumped,2.1,log sha256:2e5d190d9393
+2026-12-09,e2bbd137,"Worker flip work guards, inline arm",dev,tick_frame,horde,1,5.288,5.713,,tick-frame-pumped,2.1,log sha256:2e5d190d9393
+2026-12-09,e2bbd137,"Worker flip work guards, inline arm",dev,frame_interval,team2v2,1,2.564,4.506,,work-guards-pumped,2.1,log sha256:2e5d190d9393
+2026-12-09,e2bbd137,"Worker flip work guards, inline arm",dev,tick_frame,team2v2,1,2.261,2.986,,tick-frame-pumped,2.1,log sha256:2e5d190d9393
+2026-12-09,e2bbd137,"Worker flip work guards, inline arm",dev,tick_work,ashfall,1,2.793,,,work-guards,2.1,log sha256:2e5d190d9393
+2026-12-09,e2bbd137,"Worker flip work guards, inline arm",dev,main_cpu,ashfall,1,,2.66200000286102,,work-guards,2.1,log sha256:2e5d190d9393
+2026-12-09,e2bbd137,"Worker flip work guards, inline arm",dev,frame_interval,open,2,2.228,3.039,,work-guards-pumped,2.1,log sha256:b4d6d007588d
+2026-12-09,e2bbd137,"Worker flip work guards, inline arm",dev,tick_frame,open,2,2.322,2.483,,tick-frame-pumped,2.1,log sha256:b4d6d007588d
+2026-12-09,e2bbd137,"Worker flip work guards, inline arm",dev,frame_interval,dense,2,2.478,3.289,,work-guards-pumped,2.1,log sha256:b4d6d007588d
+2026-12-09,e2bbd137,"Worker flip work guards, inline arm",dev,tick_frame,dense,2,2.34,3.517,,tick-frame-pumped,2.1,log sha256:b4d6d007588d
+2026-12-09,e2bbd137,"Worker flip work guards, inline arm",dev,frame_interval,ashfall,2,2.623,3.462,,work-guards-pumped,2.1,log sha256:b4d6d007588d
+2026-12-09,e2bbd137,"Worker flip work guards, inline arm",dev,tick_frame,ashfall,2,2.632,2.838,,tick-frame-pumped,2.1,log sha256:b4d6d007588d
+2026-12-09,e2bbd137,"Worker flip work guards, inline arm",dev,frame_interval,horde,2,2.552,5.299,,work-guards-pumped,2.1,log sha256:b4d6d007588d
+2026-12-09,e2bbd137,"Worker flip work guards, inline arm",dev,tick_frame,horde,2,5.359,5.765,,tick-frame-pumped,2.1,log sha256:b4d6d007588d
+2026-12-09,e2bbd137,"Worker flip work guards, inline arm",dev,frame_interval,team2v2,2,2.549,3.039,,work-guards-pumped,2.1,log sha256:b4d6d007588d
+2026-12-09,e2bbd137,"Worker flip work guards, inline arm",dev,tick_frame,team2v2,2,2.308,2.999,,tick-frame-pumped,2.1,log sha256:b4d6d007588d
+2026-12-09,e2bbd137,"Worker flip work guards, inline arm",dev,tick_work,ashfall,2,2.853,,,work-guards,2.1,log sha256:b4d6d007588d
+2026-12-09,e2bbd137,"Worker flip work guards, inline arm",dev,main_cpu,ashfall,2,,2.68499999815226,,work-guards,2.1,log sha256:b4d6d007588d
