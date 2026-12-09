@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'Attack-move mark: same as move, coral, coral with an x, double or inward chevrons'
+intro: >-
+  Should an attack-move click leave its own ground mark? One step, the whole look: five marks for the
+  same attack-move click, each as a contact sheet of sand, grey and dark ground at the start zoom 0.63
+  and at zoom 1, 150 ms after the click; the extras show 0 and 250 ms, rapid move and attack-move clicks,
+  a crowded fight, greyscale and three colour-vision simulations. A move click stays A in every option.
+  Option letters: D is the spec's D1, E its D2. Motion (the close and fade) is judged in game: in a
+  debug build, F8 cycles the attack-move mark A, B, C, D1, D2 during a match, named in the top-left
+  corner; release exports always draw A. Judge sizes at True 100 % (F) or in Large view (L).
+steps: [whole-look]
+earlier: [p35-pair-look, mark-colours]
+controls:
+  fit: true

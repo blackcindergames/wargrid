@@ -1,0 +1,161 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Which mark should an attack-move click leave?
+look: Compare the closed mark at the click, right of the tanks; then the rapid and crowd extras. Motion is F8 in game.
+why: >-
+  Today an attack-move click shows the move's white chevrons (A). B and C colour it coral, the
+  mark-colours palette's coral (#ed776b), on the same dark edge; C swaps the + for a small x along the
+  ground grid. D1 (the product design director's spec) doubles each chevron, the second 3 ground units
+  further out with the same arm length and no +; on the 2:1 ground ellipse that is 3 px further out
+  left and right but only 1.5 px above and below, so at zoom 1 the top and bottom pairs nearly merge
+  into one thicker chevron. D2 (the player-experience reviewer's alternative) turns the chevrons to
+  point in at the click, with no +. Every option keeps the line width, the dark edge and the timing
+  (closed by 150 ms, gone by 400 ms); a move click stays A in every option. Contrast against the ground
+  (WCAG ratio): white 3.14 on sand, 4.59 on grey, 8.10 on dark; coral 1.11 on sand, 1.63 on grey, 2.87
+  on dark, so on sand, the default ground, coral differs from the ground almost only in hue and its
+  dark edge; under protanopia coral on sand is 1.03. Rapid clicks: the build shows one live mark at a
+  time, a new click replaces it; the frames at 250 and 750 ms are the overlap, the new attack-move mark
+  beside the faint quiet mark the move left. Crowd: the click lands on the enemy's front tanks, so
+  their bodies and target reticles cover part of the mark in every option.
+rec: A
+recWhy: >-
+  The advisors' consensus, not a pick (product design director and player-experience reviewer, as
+  relayed for this round, 2026-12-09): keep A. Marks on the map are white and told apart by shape (art
+  direction §7; mark-colours, user, 2026-12-07, keeps colour to the placement fill); measured here,
+  coral nearly matches sand (1.11:1, protanopia 1.03), and P39 plans an attack cursor that says
+  "attack" before the click. If the owner wants attack-move told apart after the click, the advisors
+  would take a white shape like D1 or D2, never a colour.
+folds:
+- label: How the captures were made
+  text: >-
+    Offscreen captures in the Linux container (Godot 4.8 rc2, opengl3) of the real match screen with
+    `game/scripts/lab/attack_mark_capture.gd` on branch attack-mark-lab, which sends the orders through
+    the match screen, selects the variant through the F8 path and draws each mark at an exact age with
+    the mark clock. Every shot is 2560 x 1600 (1280 x 800 logical); the sheets tile 732 x 364 crops
+    (crowd 1300 x 650) anchored on the click point, the same pixel for every option, so a flip never
+    jumps. Grounds: sand is the default biome; grey is the second biome, on no shipped map today; dark
+    is sand under the shipped fog (brightness 0.55, #5c4e33), the darkest ground a shipped map draws
+    (the marks draw above the fog). Zoom 0.63 is the start zoom, all the way out; zoom 1 is four wheel
+    steps in. Colour vision: Machado 2009 at severity 1 on linear RGB, greyscale as Rec. 709 luminance
+    (`tools/cvd_sim.py`); every capture also has the four copies, not committed.
+options:
+  A:
+    name: "Same as move (as built)"
+    img: docs/images/attack-mark/sheet-a-150ms.webp
+    notes: "White chevrons and +, the move's mark. A move keeps this in every option."
+    sees: Three selected tanks given an attack-move to the right, 150 ms after the click (closed, full strength); rows sand, grey, dark; left the start zoom 0.63, right zoom 1.
+    extra:
+    - label: '0 ms, open'
+      img: docs/images/attack-mark/sheet-a-0ms.webp
+    - label: '250 ms, fading'
+      img: docs/images/attack-mark/sheet-a-250ms.webp
+    - label: 'Rapid clicks, zoom 1: move, attack-move, move, attack-move in 1 s'
+      img: docs/images/attack-mark/rapid-a-z1.webp
+    - label: 'Rapid clicks, start zoom 0.63'
+      img: docs/images/attack-mark/rapid-a-z063.webp
+    - label: 'Crowded fight: 30 selected tanks attack-move into 12 enemy tanks'
+      img: docs/images/attack-mark/crowd-a.webp
+    - label: 'Greyscale, 150 ms'
+      img: docs/images/attack-mark/sheet-a-150ms-grey.webp
+    - label: 'Protanopia, 150 ms'
+      img: docs/images/attack-mark/sheet-a-150ms-protan.webp
+    - label: 'Deuteranopia, 150 ms'
+      img: docs/images/attack-mark/sheet-a-150ms-deutan.webp
+    - label: 'Tritanopia, 150 ms'
+      img: docs/images/attack-mark/sheet-a-150ms-tritan.webp
+  B:
+    name: "Move's shape in coral"
+    img: docs/images/attack-mark/sheet-b-150ms.webp
+    notes: "Coral #ed776b on the same dark edge; same chevrons and +."
+    sees: Three selected tanks given an attack-move to the right, 150 ms after the click (closed, full strength); rows sand, grey, dark; left the start zoom 0.63, right zoom 1.
+    extra:
+    - label: '0 ms, open'
+      img: docs/images/attack-mark/sheet-b-0ms.webp
+    - label: '250 ms, fading'
+      img: docs/images/attack-mark/sheet-b-250ms.webp
+    - label: 'Rapid clicks, zoom 1: move, attack-move, move, attack-move in 1 s'
+      img: docs/images/attack-mark/rapid-b-z1.webp
+    - label: 'Rapid clicks, start zoom 0.63'
+      img: docs/images/attack-mark/rapid-b-z063.webp
+    - label: 'Crowded fight: 30 selected tanks attack-move into 12 enemy tanks'
+      img: docs/images/attack-mark/crowd-b.webp
+    - label: 'Greyscale, 150 ms'
+      img: docs/images/attack-mark/sheet-b-150ms-grey.webp
+    - label: 'Protanopia, 150 ms'
+      img: docs/images/attack-mark/sheet-b-150ms-protan.webp
+    - label: 'Deuteranopia, 150 ms'
+      img: docs/images/attack-mark/sheet-b-150ms-deutan.webp
+    - label: 'Tritanopia, 150 ms'
+      img: docs/images/attack-mark/sheet-b-150ms-tritan.webp
+  C:
+    name: "Coral with a centre x"
+    img: docs/images/attack-mark/sheet-c-150ms.webp
+    notes: "B with a small x along the ground grid in place of the +."
+    sees: Three selected tanks given an attack-move to the right, 150 ms after the click (closed, full strength); rows sand, grey, dark; left the start zoom 0.63, right zoom 1.
+    extra:
+    - label: '0 ms, open'
+      img: docs/images/attack-mark/sheet-c-0ms.webp
+    - label: '250 ms, fading'
+      img: docs/images/attack-mark/sheet-c-250ms.webp
+    - label: 'Rapid clicks, zoom 1: move, attack-move, move, attack-move in 1 s'
+      img: docs/images/attack-mark/rapid-c-z1.webp
+    - label: 'Rapid clicks, start zoom 0.63'
+      img: docs/images/attack-mark/rapid-c-z063.webp
+    - label: 'Crowded fight: 30 selected tanks attack-move into 12 enemy tanks'
+      img: docs/images/attack-mark/crowd-c.webp
+    - label: 'Greyscale, 150 ms'
+      img: docs/images/attack-mark/sheet-c-150ms-grey.webp
+    - label: 'Protanopia, 150 ms'
+      img: docs/images/attack-mark/sheet-c-150ms-protan.webp
+    - label: 'Deuteranopia, 150 ms'
+      img: docs/images/attack-mark/sheet-c-150ms-deutan.webp
+    - label: 'Tritanopia, 150 ms'
+      img: docs/images/attack-mark/sheet-c-150ms-tritan.webp
+  D:
+    name: "Double chevrons, white"
+    img: docs/images/attack-mark/sheet-d1-150ms.webp
+    notes: "Each chevron doubled 3 ground units further out; no centre +."
+    sees: Three selected tanks given an attack-move to the right, 150 ms after the click (closed, full strength); rows sand, grey, dark; left the start zoom 0.63, right zoom 1.
+    extra:
+    - label: '0 ms, open'
+      img: docs/images/attack-mark/sheet-d1-0ms.webp
+    - label: '250 ms, fading'
+      img: docs/images/attack-mark/sheet-d1-250ms.webp
+    - label: 'Rapid clicks, zoom 1: move, attack-move, move, attack-move in 1 s'
+      img: docs/images/attack-mark/rapid-d1-z1.webp
+    - label: 'Rapid clicks, start zoom 0.63'
+      img: docs/images/attack-mark/rapid-d1-z063.webp
+    - label: 'Crowded fight: 30 selected tanks attack-move into 12 enemy tanks'
+      img: docs/images/attack-mark/crowd-d1.webp
+    - label: 'Greyscale, 150 ms'
+      img: docs/images/attack-mark/sheet-d1-150ms-grey.webp
+    - label: 'Protanopia, 150 ms'
+      img: docs/images/attack-mark/sheet-d1-150ms-protan.webp
+    - label: 'Deuteranopia, 150 ms'
+      img: docs/images/attack-mark/sheet-d1-150ms-deutan.webp
+    - label: 'Tritanopia, 150 ms'
+      img: docs/images/attack-mark/sheet-d1-150ms-tritan.webp
+  E:
+    name: "Inward chevrons, white"
+    img: docs/images/attack-mark/sheet-d2-150ms.webp
+    notes: "Chevrons point in at the click; no centre +."
+    sees: Three selected tanks given an attack-move to the right, 150 ms after the click (closed, full strength); rows sand, grey, dark; left the start zoom 0.63, right zoom 1.
+    extra:
+    - label: '0 ms, open'
+      img: docs/images/attack-mark/sheet-d2-0ms.webp
+    - label: '250 ms, fading'
+      img: docs/images/attack-mark/sheet-d2-250ms.webp
+    - label: 'Rapid clicks, zoom 1: move, attack-move, move, attack-move in 1 s'
+      img: docs/images/attack-mark/rapid-d2-z1.webp
+    - label: 'Rapid clicks, start zoom 0.63'
+      img: docs/images/attack-mark/rapid-d2-z063.webp
+    - label: 'Crowded fight: 30 selected tanks attack-move into 12 enemy tanks'
+      img: docs/images/attack-mark/crowd-d2.webp
+    - label: 'Greyscale, 150 ms'
+      img: docs/images/attack-mark/sheet-d2-150ms-grey.webp
+    - label: 'Protanopia, 150 ms'
+      img: docs/images/attack-mark/sheet-d2-150ms-protan.webp
+    - label: 'Deuteranopia, 150 ms'
+      img: docs/images/attack-mark/sheet-d2-150ms-deutan.webp
+    - label: 'Tritanopia, 150 ms'
+      img: docs/images/attack-mark/sheet-d2-150ms-tritan.webp
