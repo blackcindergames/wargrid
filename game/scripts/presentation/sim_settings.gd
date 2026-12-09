@@ -58,7 +58,8 @@ static func mode_line(mode: String, requested: Variant) -> String:
 	if mode == "worker": return "SIM PUMP worker"
 	if mode == "inline-fallback": return "SIM PUMP inline-fallback: the worker %s this session" % ("did not start" if SimPump.latched_at_start() else "stopped")
 	if requested == false: return "SIM PUMP inline: the Settings row is off"
-	if requested == true: return "SIM PUMP inline: forced for a test"
+	var env_on: bool = OS.get_environment("WARGRID_SIM_THREAD") == "1"
+	if requested == true or (_env_wins() and env_on): return "SIM PUMP inline: forced for a test"
 	if _env_wins(): return "SIM PUMP inline: WARGRID_SIM_THREAD is not 1"
 	return "SIM PUMP inline: no worker on this build (headless or no threads)"
 

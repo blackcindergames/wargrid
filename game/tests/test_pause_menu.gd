@@ -1062,4 +1062,11 @@ func test_flip_mode_lines(runner) -> bool:
 	runner.check(SimSettings.mode_line("inline", false) == "SIM PUMP inline: the Settings row is off", "FLIP an inline pump the row turned off says so")
 	SimPump.reset_process_latch_for_test()
 	runner.check(SimSettings.mode_line("inline-fallback", true) == "SIM PUMP inline-fallback: the worker stopped this session", "FLIP a fallback after a later failure reads stopped")
+	runner.check(SimSettings.mode_line("inline", true) == "SIM PUMP inline: forced for a test", "FLIP an inline pump the row asked to run says it was forced")
+	SimSettings.platform_in_tests = "desktop"
+	await _with_env("1", func() -> void:
+		runner.check(SimSettings.mode_line("inline", null) == "SIM PUMP inline: forced for a test", "FLIP with the switch on, an inline pump was forced for a test, got '%s'" % SimSettings.mode_line("inline", null)))
+	await _with_env("0", func() -> void:
+		runner.check(SimSettings.mode_line("inline", null) == "SIM PUMP inline: WARGRID_SIM_THREAD is not 1", "FLIP with the switch not 1, the line names it, got '%s'" % SimSettings.mode_line("inline", null)))
+	SimSettings.platform_in_tests = "none"
 	return true
