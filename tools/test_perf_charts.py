@@ -657,6 +657,13 @@ class PerfRecordTest(unittest.TestCase):
             self.assertEqual(methods[metric], "work-guards", metric)
         self.assertEqual(methods["frame_interval"], "P1-pumped")
 
+    def test_headless_rows_after_guard_rows_keep_their_method(self) -> None:
+        self.assertEqual(self.record(self.write_log("h.log", HEADLESS_LOG), "--method", "P1"), 0)
+        self.assertEqual(self.record(self.write_log("w.log", guard_log("worker", "1.53"))), 0)
+        self.assertEqual(self.record(self.write_log("h2.log", HEADLESS_LOG + "\n")), 0)
+        later = {r["method"] for r in read_rows(self.csv) if r["run"] == "3"}
+        self.assertEqual(later, {"P1"})
+
     def test_pumped_rendered_rows_start_a_new_method_series(self) -> None:
         header = "M2 RENDERED engine=4.8 os=macOS seed=none vsync=off sim={} warmup_wall_seconds=10\n"
         self.assertEqual(self.record(self.write_log("h.log", HEADLESS_LOG), "--method", "P1"), 0)

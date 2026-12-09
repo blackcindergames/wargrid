@@ -273,7 +273,10 @@ def main(argv: list[str] | None = None) -> int:
         (
             r["method"]
             for r in reversed(existing)
-            if r["machine"] == args.machine and r["metric"] != TICK_FRAME and not r["method"].endswith(PUMPED)
+            if r["machine"] == args.machine
+            and r["metric"] != TICK_FRAME
+            and not r["method"].endswith(PUMPED)
+            and r["method"] != GUARD_METHOD
         ),
         "",
     )
