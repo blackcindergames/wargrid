@@ -432,7 +432,7 @@ func _refresh_ground_marks() -> void:
 	_destinations = destinations
 	_arrival_layer.queue_redraw()
 
-# One order point per cell for the selected own units walking to a place of their own.
+# One order point per cell for the selected own units walking to a place of their own, not to their own build site.
 func _destination_points() -> PackedVector2Array:
 	var points := PackedVector2Array()
 	var cells := {}

@@ -20,7 +20,7 @@ const Economy = preload("res://scripts/simulation/economy_definitions.gd")
 const REFUSED := Color("ff9585")
 
 func cases() -> Array[Callable]:
-	return [test_unit_selection_is_white_diamond, test_inspected_and_selected_footprints, test_small_infantry_keeps_a_closed_diamond, test_building_brackets_draw_under_the_bodies, test_hover_brackets_on_any_object, test_hover_is_the_selection_at_45_percent, test_building_hover_draws_under_the_bodies, test_hover_leaves_a_boarded_unit, test_drag_preview_brackets, test_attack_reticle, test_placement_cells, test_placement_colours, test_placement_body_at_55_percent, test_placement_body_draws_under_the_marks, test_placement_body_follows_the_spot, test_placement_body_ends_with_placement, test_placement_body_swaps_kind_in_place, test_placement_body_follows_zoom_and_neon, test_other_marks_stay_white, test_destination_mark_for_selected_ordered_units, test_destination_mark_dedups_by_cell, test_destination_mark_lifetime, test_destination_mark_not_for_attack_on_unit, test_destination_mark_not_for_chasing_units, test_destination_mark_not_for_collectors_or_attack_move, test_destination_mark_not_for_builders_walking_to_their_site, test_supply_band, test_defence_ring, test_rally_pole_and_flag, test_dashed_target_line, test_resume_footprint_dashed, test_dashes_keep_screen_length, test_line_widths_keep_screen_size, test_order_ring_closes_on_its_own, test_map_edge_faces, test_canvas_colour_follows_the_match, test_selection_box_is_white]
+	return [test_unit_selection_is_white_diamond, test_inspected_and_selected_footprints, test_small_infantry_keeps_a_closed_diamond, test_building_brackets_draw_under_the_bodies, test_hover_brackets_on_any_object, test_hover_is_the_selection_at_45_percent, test_building_hover_draws_under_the_bodies, test_hover_leaves_a_boarded_unit, test_drag_preview_brackets, test_attack_reticle, test_placement_cells, test_placement_colours, test_placement_body_at_55_percent, test_placement_body_draws_under_the_marks, test_placement_body_follows_the_spot, test_placement_body_ends_with_placement, test_placement_body_swaps_kind_in_place, test_placement_body_follows_zoom_and_neon, test_other_marks_stay_white, test_destination_mark_for_selected_ordered_units, test_destination_mark_dedups_by_cell, test_destination_mark_lifetime, test_destination_mark_not_for_attack_on_unit, test_destination_mark_not_for_chasing_units, test_destination_mark_not_for_collectors_or_attack_move, test_destination_mark_not_for_builders_walking_to_their_site, test_destination_mark_not_under_live_hint, test_supply_band, test_defence_ring, test_rally_pole_and_flag, test_dashed_target_line, test_resume_footprint_dashed, test_dashes_keep_screen_length, test_line_widths_keep_screen_size, test_order_ring_closes_on_its_own, test_map_edge_faces, test_canvas_colour_follows_the_match, test_selection_box_is_white]
 
 func _world() -> Array:
 	var sim = Simulation.new([], Vector2i(32, 32))
@@ -692,6 +692,28 @@ func test_destination_mark_not_for_builders_walking_to_their_site(runner) -> boo
 	runner.check(_ordered(sim.snapshot(), builder) and sim.snapshot().buildings[0].builder_id == 1, "OD7 fixture: the dozer walks back to resume its site")
 	drawn = await _shown(runner, view, sim, builder)
 	runner.check(drawn.is_empty(), "OD7 a dozer walking to resume its site shows no mark, got %d points" % drawn.size())
+	view.free()
+	return true
+
+func test_destination_mark_not_under_live_hint(runner) -> bool:
+	var sim = _open_world()
+	var first: Array[int] = _spawn_row(sim, "usa_tank", Vector2(4.5, 4.5), 2)
+	var second: Array[int] = _spawn_row(sim, "usa_tank", Vector2(4.5, 8.5), 2)
+	_move(sim, first, Vector2(30.5, 30.5))
+	_move(sim, second, Vector2(30.5, 10.5))
+	Fixture.steps(sim, 2)
+	runner.check(_ordered(sim.snapshot(), _both(first, second)), "OD8 fixture: both groups carry their move orders")
+	var view = View.new()
+	runner.root.add_child(view)
+	view.mark_clock_usec = 1000000
+	view.add_hint(Vector2(30.2, 30.8), 900000)
+	var drawn: PackedVector2Array = await _shown(runner, view, sim, _both(first, second))
+	runner.check(not view.order_hint(view.mark_clock_usec).is_empty(), "OD8 fixture: the move hint is live at 100 ms")
+	runner.check(_marks_at(drawn, [Vector2(30.5, 10.5)]), "OD8 a live hint's cell shows no faint mark; the other cell keeps its own, got %d points" % drawn.size())
+	view.mark_clock_usec = 900000 + MapMarks.CHEVRON_USEC + 1
+	view.advance_frame(view.mark_clock_usec)
+	drawn = await _shown(runner, view, sim, _both(first, second))
+	runner.check(_marks_at(drawn, [Vector2(30.5, 30.5), Vector2(30.5, 10.5)]), "OD8 the faint mark returns once the hint has faded, got %d points" % drawn.size())
 	view.free()
 	return true
 
