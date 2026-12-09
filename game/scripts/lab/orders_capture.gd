@@ -3,6 +3,7 @@ extends SceneTree
 # P35 pair look: move, attack-move and rally chevrons by age, and the quiet destination mark, in the real match screen
 # at 1280x800 and 2x; one script for the base and slice trees.
 const Skirmish = preload("res://scenes/skirmish.tscn")
+const SimPump = preload("res://scripts/match/sim_pump.gd")
 const BaseScene = preload("res://tests/test_base_scene.gd")
 const OverlayTests = preload("res://tests/test_playtest_overlay.gd")
 const LabCapture = preload("res://scripts/lab/lab_capture.gd")
@@ -35,6 +36,8 @@ var _only: String = ""
 var _drawn_at: int = 0
 
 func _initialize() -> void:
+	# Inline, so captures stay deterministic for pair looks now that a windowed run defaults to the worker.
+	SimPump.force_mode_for_test("inline")
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	if args.size() not in [1, 2] or (args.size() == 2 and not args[1].begins_with("--only=")):
 		printerr("usage: godot --path game --script res://scripts/lab/orders_capture.gd -- OUTPUT_DIR [--only=SHOT_NAME]")
