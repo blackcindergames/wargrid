@@ -942,6 +942,10 @@ func _env_disables_the_row(runner) -> void:
 	SimSettings.platform_in_tests = "none"
 
 func test_flip_latched_row_reads_off(runner) -> bool:
+	await _with_env("", func() -> void: await _latched_row_reads_off(runner))
+	return true
+
+func _latched_row_reads_off(runner) -> void:
 	SimSettings.platform_in_tests = "desktop"
 	SimSettings.save_worker(true)
 	var menu = PauseMenu.new(false)
@@ -957,7 +961,6 @@ func test_flip_latched_row_reads_off(runner) -> bool:
 	menu.free()
 	DirAccess.remove_absolute(AudioSettings.path)
 	SimSettings.platform_in_tests = "none"
-	return true
 
 # The pump falls back after the screen was built: the F3 word and the playtest header say so from then on.
 func test_sb5b_start_fallback_reaches_f3_and_header(runner) -> bool:
