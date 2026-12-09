@@ -1,4 +1,5 @@
 # yaml-language-server: $schema=../round.schema.json
+closed: 2026-12-09
 title: 'Attack-move mark: same as move, coral, coral with an x, double or inward chevrons'
 intro: >-
   Should an attack-move click leave its own ground mark? One step, the whole look: five marks for the
