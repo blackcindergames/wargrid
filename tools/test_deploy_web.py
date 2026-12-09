@@ -19,14 +19,19 @@ DOCKER_COPY = "COPY ${SWS_CONFIG} /sws.toml"
 PRODUCTION = "https://wargrid.blackcindergames.com/"
 
 
-def preset_threads(presets_cfg: str, preset: str) -> bool | None:
-    """thread_support of the options section that belongs to the preset with this name."""
+def preset_options(presets_cfg: str, preset: str) -> dict[str, str] | None:
+    """The options section that belongs to the preset with this name."""
     parser = configparser.RawConfigParser(delimiters=("=",), interpolation=None)
     parser.read_string(presets_cfg)
     sections = [s for s in parser.sections() if not s.endswith(".options") and parser[s].get("name") == f'"{preset}"']
     if len(sections) != 1 or f"{sections[0]}.options" not in parser:
         return None
-    return parser[f"{sections[0]}.options"].get("variant/thread_support") == "true"
+    return dict(parser[f"{sections[0]}.options"])
+
+
+def preset_threads(presets_cfg: str, preset: str) -> bool | None:
+    options = preset_options(presets_cfg, preset)
+    return None if options is None else options.get("variant/thread_support") == "true"
 
 
 def served_headers(root: Path, build_arg: str | None) -> tuple[dict[str, str], list[str]]:
@@ -199,6 +204,18 @@ class DeployWebTest(unittest.TestCase):
         preset, arg = self.route("0.7.0-dev", "test-nothreads")
         self.assertEqual(preset, "Web")
         self.assertEqual(pairing_problems(self.root, preset, arg, want_threads=False), [])
+
+    def test_threaded_preset_replaces_the_missing_features_error_with_the_browser_line(self) -> None:
+        head = (preset_options((REPO / "game/export_presets.cfg").read_text(), "Web Threads") or {}).get(
+            "html/head_include", ""
+        )
+        for needle in (
+            "crossOriginIsolated",
+            "SharedArrayBuffer",
+            "status-notice",
+            "Open this link in Firefox, Chrome or Safari.",
+        ):
+            self.assertIn(needle, head)
 
     def test_release_workflow_ships_the_default_pair(self) -> None:
         workflow = (self.root / ".github/workflows/release.yml").read_text()
