@@ -13,11 +13,38 @@ const ViewRows = preload("res://scripts/simulation/view_rows.gd")
 const Hud = preload("res://scripts/match/hud.gd")
 const TeamMatch = preload("res://scripts/debug/team_match.gd")
 const SimPump = preload("res://scripts/match/sim_pump.gd")
+const FrameProbe = preload("res://scripts/debug/frame_probe.gd")
+
+# Diagnostic switches (ashfall-modes investigation); all inert when absent.
+class DiagSpin:
+	static func spin(usec: int) -> void:
+		var end: int = Time.get_ticks_usec() + usec
+		while Time.get_ticks_usec() < end: pass
+
+class GpuLoad extends Node2D:
+	var layers: int = 0
+	func _draw() -> void:
+		var size: Vector2 = get_viewport_rect().size
+		for i in layers: draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.004))
+
+var _diag_args: Array = OS.get_cmdline_user_args()
+var _diag_spin: Dictionary = _spin_from(_diag_args)
+var _diag_quick: bool = _diag_args.has("--diag-quick")
+var _diag_noshow: bool = _diag_args.has("--diag-noshow") or _diag_args.has("--diag-noshow-spin")
+# `--diag-noshow-spin`: no draw-list rebuild, but a 1450 us CPU spin where it would run (same main-thread busy time, no GPU change).
+var _diag_noshow_spin: bool = _diag_args.has("--diag-noshow-spin")
+var _diag_nosim: bool = _diag_args.has("--diag-nosim")
+# `--diag-sweep`: every 5 s of the sample, two ticks at 31 Hz shift the tick grid about 2.15 ms against the display's vblank grid.
+var _diag_sweep: bool = _diag_args.has("--diag-sweep")
+var _diag_sweep_mark: int = 0
+var _diag_fast_ticks: int = 0
 
 # Counts the path queue on the job's own thread, so the worker arm keeps the queue line without reading its simulation.
 class QueuePump extends "res://scripts/match/sim_pump.gd":
+	var spin_usec: int = 0
 	func _note_for(job: Job, slot: Slot) -> Note:
 		var note: Note = super(job, slot)
+		if spin_usec > 0 and job.step: DiagSpin.spin(spin_usec)
 		if note != null: note.set_meta(&"path_queue", _sim._path_queue.size())
 		return note
 
@@ -109,7 +136,9 @@ func _exit_tree() -> void:
 func _ready() -> void:
 	ViewCaps.apply(get_tree().root)
 	# Vsync would quantize frame intervals to display refresh and hide render cost.
-	if not _web: DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	if not _web and not _diag_args.has("--diag-vsync"): DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	_diag_ready()
+	_sample_usec = int(float(_arg("--diag-sample", "60")) * 1000000.0)
 	var zoom: float = _zoom()
 	$Camera2D.position = Iso.world_to_plane(Vector2(32, 32))
 	$Camera2D.zoom = Vector2(zoom, zoom)
@@ -139,12 +168,39 @@ static func arm_from(args: Array, threads: bool) -> String:
 static func leg_due(leg: int, in_flight: bool, settled: bool) -> bool:
 	return not in_flight and (leg == -1 or settled)
 
+func _diag_ready() -> void:
+	var dump: String = _arg("--diag-dump", "")
+	if dump != "":
+		var probe := FrameProbe.new()
+		probe.bench = self
+		probe.out_dir = dump
+		add_child(probe)
+	var gpu: int = int(_arg("--diag-gpu", "0"))
+	if gpu > 0:
+		var layer := CanvasLayer.new()
+		var gpu_load := GpuLoad.new()
+		gpu_load.layers = gpu
+		layer.add_child(gpu_load)
+		add_child(layer)
+	print("DIAG args=", " ".join(_diag_args), " max_fps=", Engine.max_fps, " vsync_mode=", DisplayServer.window_get_vsync_mode(),
+		" window=", DisplayServer.window_get_size(), " scale=", DisplayServer.screen_get_scale(), " refresh=", DisplayServer.screen_get_refresh_rate(),
+		" adapter=", RenderingServer.get_video_adapter_name(), " api=", RenderingServer.get_video_adapter_api_version(), " pid=", OS.get_process_id())
+
+static func _spin_from(args: Array) -> Dictionary:
+	for arg: String in args:
+		if arg.begins_with("--diag-spin="):
+			var parts: PackedStringArray = arg.trim_prefix("--diag-spin=").split(":")
+			return {parts[0]: int(parts[1])}
+	return {}
+
 func _start_pump(sim: Simulation) -> void:
 	if _pump != null: _pump.stop()
 	_orders = []
 	_leg_in_flight = false
 	if sim == null: return
-	_pump = QueuePump.new(sim, _arm == "worker")
+	var queue_pump := QueuePump.new(sim, _arm == "worker")
+	queue_pump.spin_usec = _diag_spin.get("worker", 0)
+	_pump = queue_pump
 	_pump.view_team = maxi(_fog_team, 0) if _layout_name() == TEAM_LAYOUT else 0
 	_pump.start()
 	var shown: Array[int] = []
@@ -153,12 +209,14 @@ func _start_pump(sim: Simulation) -> void:
 
 # Posts one step when the pump has room, then takes what it published; both sit inside each caller's timed tick.
 func _step(bots: Array[int] = []) -> Array[SimPump.Note]:
+	if _diag_nosim: return [] as Array[SimPump.Note]
 	if _pump.has_room():
 		var job := SimPump.Job.new()
 		job.commands = _orders
 		job.bots = bots
 		if _pump.post(job): _orders = []
 	var notes: Array[SimPump.Note] = _pump.drain()
+	if not notes.is_empty() and _diag_spin.has("collect"): DiagSpin.spin(_diag_spin.collect)
 	if not _pump.failure().is_empty(): _fail("Rendered workload pump failed: " + _pump.failure())
 	elif _pump.mode() != _arm: _fail(_mode_failure())
 	return notes
@@ -196,6 +254,11 @@ func _arg_of(args: Array, flag: String, fallback: String) -> String:
 
 func _layouts_from(args: Array) -> Array[String]:
 	if _hud_from(args): return [HUD_LAYOUT] as Array[String]
+	var listed: String = _arg_of(args, "--layouts", "")
+	if listed != "":
+		var named: Array[String] = []
+		for layout: String in listed.split(","): named.append(layout)
+		return named
 	var only: String = _arg_of(args, "--layout", "")
 	if only != "":
 		assert(LAYOUTS.has(only), "unknown layout " + only)
@@ -273,7 +336,21 @@ func _begin_layout() -> void:
 	_draw_calls.clear()
 	_sampling_done = false
 
+func _diag_sweep_tick() -> void:
+	if _diag_fast_ticks > 0:
+		_diag_fast_ticks -= 1
+		if _diag_fast_ticks == 0: Engine.physics_ticks_per_second = 30
+		return
+	if _sample_started == 0 or _sampling_done: return
+	var mark: int = int((Time.get_ticks_usec() - _sample_started) / 5000000.0)
+	if mark > _diag_sweep_mark:
+		_diag_sweep_mark = mark
+		Engine.physics_ticks_per_second = 31
+		_diag_fast_ticks = 2
+		print("DIAG sweep shift at ", Time.get_ticks_usec())
+
 func _physics_process(_delta: float) -> void:
+	if _diag_sweep: _diag_sweep_tick()
 	if _large:
 		_large_tick()
 		return
@@ -317,12 +394,17 @@ func _physics_process(_delta: float) -> void:
 	if blocked >= 0:
 		_fail("Rendered workload blocked unit " + str(state.units.id[blocked]))
 		return
-	if _sampling_done and not _leg_in_flight and Workload.settled_view(state.units):
+	if _sampling_done and _diag_quick: _next_layout()
+	elif _sampling_done and not _leg_in_flight and Workload.settled_view(state.units):
 		_finish_layout(_snapshot())
 
 # Redraws only when the simulation advanced, as the match screen does.
 func _show(notes: Array[SimPump.Note], state: Dictionary, selection: Array[int]) -> void:
-	if not notes.is_empty(): _view.set_view(state, selection)
+	if notes.is_empty(): return
+	if _diag_noshow_spin: DiagSpin.spin(1450)
+	if _diag_noshow: return
+	if _diag_spin.has("view"): DiagSpin.spin(_diag_spin.view)
+	_view.set_view(state, selection)
 
 # One simulated tick of the movement layouts: the leg's own note restarts its tick count and queue clock.
 func _leg_note(note: SimPump.Note) -> void:
@@ -341,6 +423,7 @@ func _leg_note(note: SimPump.Note) -> void:
 		_queue_start = -1
 
 func _process(_delta: float) -> void:
+	if _diag_spin.has("frame"): DiagSpin.spin(_diag_spin.frame)
 	_view.advance_frame()
 	var now: int = Time.get_ticks_usec()
 	if _sound != null and _sample_started > 0 and not _sampling_done and not _sound_state.is_empty():
@@ -372,7 +455,7 @@ func _process(_delta: float) -> void:
 			_window_started = now
 			_window_ticks = 0
 		if now - _sample_started >= _sample_usec:
-			var behind: String = behind_failure(_layout_name(), (now - _sample_started) / 1000000.0 * Engine.physics_ticks_per_second, _sample_ticks, _pump.refusal_count() - _sample_refusals)
+			var behind: String = "" if _diag_nosim else behind_failure(_layout_name(), (now - _sample_started) / 1000000.0 * Engine.physics_ticks_per_second, _sample_ticks, _pump.refusal_count() - _sample_refusals)
 			if behind != "":
 				_fail(behind)
 				return
