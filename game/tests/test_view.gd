@@ -212,7 +212,8 @@ func test_mark_clock_draws_that_age(runner) -> bool:
 	# Ten seconds ahead of wall time, so wall time would draw nothing and prune nothing.
 	var started: int = Time.get_ticks_usec() + 10000000
 	view.mark_clock_usec = started
-	view.add_hint(Vector2(5, 5), started)
+	view.add_hint(Vector2(5, 5))
+	runner.check(view.hints()[0].started == started, "OB4 a hint without a start takes it from the clock")
 	await runner.process_frame
 	runner.check(view.drawn_ground_marks.size() == CHEVRON_POINTS and _box(view.drawn_ground_marks).is_equal_approx(_ellipse_box(Vector2(5, 5), 18.0)), "OB4 at clock age 0 the ground layer draws the open chevrons, got %s" % _box(view.drawn_ground_marks))
 	view.mark_clock_usec = started + 200000

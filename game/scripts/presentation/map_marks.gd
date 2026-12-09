@@ -28,7 +28,6 @@ const ORDER_RING_FROM: float = 18.0
 const ORDER_RING_TO: float = 4.0
 const ORDER_RING_USEC: int = 400000
 const ORDER_RING_LINE: float = 1.5
-# Order chevrons (one page P35): starting values for the pair look.
 const CHEVRON_FROM: float = 18.0
 const CHEVRON_TO: float = 12.0
 const CHEVRON_ARM: float = 3.0

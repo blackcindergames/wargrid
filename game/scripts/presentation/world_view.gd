@@ -435,6 +435,7 @@ func _refresh_ground_marks() -> void:
 # One order point per cell for the selected own units walking to a place of their own, not to their own build site.
 func _destination_points() -> PackedVector2Array:
 	var points := PackedVector2Array()
+	if _selection.is_empty(): return points
 	var cells := {}
 	var builders := {}
 	for building: Dictionary in _state.get("buildings", []):
@@ -448,11 +449,11 @@ func _destination_points() -> PackedVector2Array:
 		points.append(point)
 	return points
 
-# Chases and attack-move slots rewrite the order to a firing cell; a collector's walk is its own loop.
+# Only the player's own move walks: chases, attack-move slots and a retaliation's walk home are the simulation's; a collector's walk is its own loop.
 func _walks_to_own_place(i: int) -> bool:
 	if _rows.owner[i] != view_player or (_rows.flags[i] & ViewRows.ORDERED) == 0 or _rows.target[i] != -1: return false
 	if (_rows.flags[i] & ViewRows.COLLECTING) != 0: return false
-	return _rows.mode[i] == ViewRows.NONE or _rows.modes[_rows.mode[i]] != "attack_move"
+	return _rows.mode[i] == ViewRows.NONE or _rows.modes[_rows.mode[i]] == "move"
 
 # The converged chevrons on each destination, but not under a live hint's own cell.
 func _quiet_marks(hint: Dictionary) -> PackedVector2Array:
