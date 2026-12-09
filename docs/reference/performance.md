@@ -15,8 +15,8 @@ Current numbers and rules on one page. Old measurements and the dated History ro
 | **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 115% | ➖ same | 2026-12-08 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 100% | 🔺 1% worse | 2026-12-09 |
 | 3v3 match, background upkeep (real 3v3) | 🟡 Close | █████████░ 91% | ➖ same | 2026-12-08 |
-| Drawing the screen, big map (Ashfall) | 🟢 OK | ████████░░ 84% | 🔻 1% better | 2026-12-08 |
-| Drawing the screen | 🟢 OK | ███████░░░ 75% | 🔻 1% better | 2026-12-08 |
+| Drawing the screen, big map (Ashfall) | 🟡 Close | ████████░░ 85% | 🔺 1% worse (busy host) | 2026-12-09 |
+| Drawing the screen | 🟢 OK | ███████░░░ 76% | 🔺 1% worse (busy host) | 2026-12-09 |
 | Combat, normal fights | 🟢 OK | ███████░░░ 70% | 🔻 1% better | 2026-12-08 |
 | Unit movement, slowest moments | 🟢 OK | █████░░░░░ 52% | 🔺 1% worse | 2026-12-08 |
 | Combat, normal fights, slowest moments | 🟢 OK | ████░░░░░░ 47% | ➖ same | 2026-12-08 |
@@ -34,8 +34,8 @@ Details:
 - combat stress p95: 158% of budget, exceeded (auto b2a906ec, 2026-12-08), unchanged vs P37 Twin-Gun weight (worst vs worst); run-to-run spread up to 41%
 - plumbing, movement layouts: 142% of budget, exceeded (auto b2a906ec, 2026-12-08), unchanged vs P37 Twin-Gun weight (worst vs worst); run-to-run spread not measured
 - plumbing, horde: 208% of budget, exceeded (auto b2a906ec, 2026-12-08), unchanged vs P37 Twin-Gun weight (worst vs worst); run-to-run spread not measured
-- rendered tick-frame p95: 75% of budget (P37 Twin-Gun weight, Low, 2026-12-08), 1% faster than P37 Twin-Gun weight (worst vs worst); run-to-run spread not measured
-- Ashfall tick-frame p95: 84% of budget (P37 Twin-Gun weight, Low, 2026-12-08), 1% faster than P37 Twin-Gun weight (worst vs worst); run-to-run spread not measured
+- rendered tick-frame p95: 76% of budget (Worker flip rendered, inline arm, 2026-12-09), 1% slower than P37 Twin-Gun weight, Low (worst vs worst); run-to-run spread not measured, busy host (load 2.6)
+- Ashfall tick-frame p95: 85% of budget (Worker flip rendered, inline arm, 2026-12-09), 1% slower than P37 Twin-Gun weight, Low (worst vs worst); run-to-run spread not measured, busy host (load 2.6)
 - lockstep p99: 13% of budget (auto b2a906ec, 2026-12-08), 1% faster than P37 Twin-Gun weight (worst vs worst); run-to-run spread not measured
 - deck frame p95: 176% of budget, exceeded (Deck frame goal P37, 2026-12-09), 1% faster than Deck frame goal P40 (worst vs worst); run-to-run spread not measured
 - deck frame p99: 100% of budget, exceeded (Deck frame goal P37, 2026-12-09), 1% slower than Deck frame goal P40 (worst vs worst); run-to-run spread not measured
