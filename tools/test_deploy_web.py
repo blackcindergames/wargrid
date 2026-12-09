@@ -33,7 +33,9 @@ def served_headers(root: Path, build_arg: str | None) -> tuple[dict[str, str], l
     """Headers the final Docker stage serves for `**` with this build arg, and what is wrong with the stage."""
     final_stage = (root / "web/Dockerfile").read_text().split("\nFROM ")[-1].splitlines()
     problems = [f"final stage lost `{line}`" for line in (DOCKER_ARG, DOCKER_COPY) if line not in final_stage]
-    default = next((line.removeprefix("ARG SWS_CONFIG=") for line in final_stage if line.startswith("ARG SWS_CONFIG=")), "")
+    default = next(
+        (line.removeprefix("ARG SWS_CONFIG=") for line in final_stage if line.startswith("ARG SWS_CONFIG=")), ""
+    )
     config = build_arg.removeprefix("SWS_CONFIG=") if build_arg else default
     toml_path = root / "web" / config
     if not toml_path.is_file():
@@ -62,7 +64,7 @@ def release_problems(workflow: str) -> list[str]:
     problems = [] if [e.strip("\"'") for e in exports] == want else [f"web exports {exports}, want exactly {want}"]
     problems += [f"release.yml mentions {m}" for m in ("sws.toml", "SWS_CONFIG") if m in workflow]
     deploy = workflow.partition("-a wargrid-web ")[2].partition("- name:")[0]
-    page = f'headers=$(curl -fsSI {PRODUCTION})'
+    page = f"headers=$(curl -fsSI {PRODUCTION})"
     checks = deploy.partition(page)[2]
     for header in (": ".join(COOP), ": ".join(COEP)):
         if f"\"$headers\" | grep -qi '^{header}' ||" not in checks:
@@ -213,7 +215,9 @@ class DeployWebTest(unittest.TestCase):
             "credentialless": lambda: self.edit(threads, "require-corp", "credentialless"),
             "wrong glob": lambda: self.edit(threads, 'source = "**"', 'source = "/index.html"'),
             "inline preset": lambda: self.set_threads("preset.11", "true", "false"),
-            "single-threaded config served": lambda: self.edit("web/Dockerfile", DOCKER_COPY, "COPY sws.toml /sws.toml"),
+            "single-threaded config served": lambda: self.edit(
+                "web/Dockerfile", DOCKER_COPY, "COPY sws.toml /sws.toml"
+            ),
             "wrong Docker default": lambda: self.edit("web/Dockerfile", DOCKER_ARG, "ARG SWS_CONFIG=sws.toml"),
         }
         for name, break_it in fixtures.items():
