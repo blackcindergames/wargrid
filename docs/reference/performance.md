@@ -8,13 +8,13 @@ Current numbers and rules on one page. Old measurements and the dated History ro
 | Area | Status | Budget used | vs last run | As of |
 | --- | --- | --- | --- | --- |
 | **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 219% | 🔺 3% worse (busy host) | 2026-12-10 |
-| **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 176% | 🔻 1% better | 2026-12-09 |
+| **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 193% | 🔺 10% worse | 2026-12-10 |
 | **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 160% | 🔺 6% worse (busy host) | 2026-12-10 |
 | **Combat, huge battles** | 🔴 Over | ██████████▶ 159% | 🔻 1% better (busy host) | 2026-12-10 |
 | **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 148% | 🔺 3% worse (busy host) | 2026-12-10 |
 | **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 129% | 🔺 8% worse (busy host) | 2026-12-10 |
+| **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 108% | 🔺 8% worse | 2026-12-10 |
 | **3v3 match, background upkeep (real 3v3)** | 🔴 Over | ██████████▶ 101% | 🔺 7% worse (busy host) | 2026-12-10 |
-| **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 100% | 🔺 1% worse | 2026-12-09 |
 | Drawing the screen, big map (Ashfall): main-thread work per simulation tick | 🟡 Close | █████████░ 90% | 🔺 16% worse (busy host) | 2026-12-09 |
 | Drawing the screen, big map (Ashfall): main-thread CPU per frame, slowest moments | 🟢 OK | ████████░░ 82% | 🔺 3% worse (busy host) | 2026-12-09 |
 | Drawing the screen, big map (Ashfall): simulation job on the worker | 🟢 OK | ████████░░ 80% | 🔺 5% worse (busy host) | 2026-12-09 |
@@ -41,8 +41,8 @@ Details:
 - Ashfall worker job p95: 80% of budget (P35 Orders you can see, 2026-12-09), 5% slower than Worker flip work guards, worker arm (worst vs worst); run-to-run spread not measured, busy host (load 3.0)
 - Ashfall frame CPU p99: 82% of budget (P35 Orders you can see, 2026-12-09), 3% slower than Worker flip work guards, worker arm (worst vs worst); run-to-run spread not measured, busy host (load 3.0)
 - lockstep p99: 14% of budget (auto 1cb6dc1e, 2026-12-10), 1% faster than P35 Orders you can see (worst vs worst); run-to-run spread not measured, busy host (load 2.9)
-- deck frame p95: 176% of budget, exceeded (Deck frame goal P37, 2026-12-09), 1% faster than Deck frame goal P40 (worst vs worst); run-to-run spread not measured
-- deck frame p99: 100% of budget, exceeded (Deck frame goal P37, 2026-12-09), 1% slower than Deck frame goal P40 (worst vs worst); run-to-run spread not measured
+- deck frame p95: 193% of budget, exceeded (Deck frame goal F96, 2026-12-10), 10% slower than Deck frame goal P35 (worst vs worst); run-to-run spread not measured
+- deck frame p99: 108% of budget, exceeded (Deck frame goal F96, 2026-12-10), 8% slower than Deck frame goal P35 (worst vs worst); run-to-run spread not measured
 - 3v3 upkeep: 101% of budget, exceeded (auto 1cb6dc1e, 2026-12-10), 7% slower than P35 Orders you can see (worst vs worst); run-to-run spread not measured, busy host (load 2.9)
 - 3v3 sim p95: 129% of budget, exceeded (auto 1cb6dc1e, 2026-12-10), 8% slower than P35 Orders you can see (worst vs worst); run-to-run spread not measured, busy host (load 2.9)
 - 3v3 bots + sim p95: 160% of budget, exceeded (auto 1cb6dc1e, 2026-12-10), 6% slower than P35 Orders you can see (worst vs worst); run-to-run spread not measured, busy host (load 2.9)

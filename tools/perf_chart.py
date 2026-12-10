@@ -349,6 +349,8 @@ DECK_RATES = {
     "Deck frame goal P33": DeckRates(51.34, 1.36, 250),
     "Deck frame goal P37": DeckRates(60.16, 0.44, 250),
     "Deck frame goal P40": DeckRates(61.60, 0.44, 250),
+    "Deck frame goal P35": DeckRates(61.40, 0.47, 250),
+    "Deck frame goal F96": DeckRates(54.18, 0.83, 250),
 }
 
 
