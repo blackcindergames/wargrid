@@ -118,7 +118,7 @@ The full design, with the later stages, is in the [sim boundary design](../super
 - **The redraw split is a known shortcut.** The code says it in a comment: when no idle frame comes between two ticks, splitting cannot help at that frame rate, so the clock retries later (`presentation_clock.gd`, `rendered`). In that case the refresh runs in the step's own frame, so that frame is the long one.
 - **Interpolation draws one tick behind.** A unit is drawn between its previous and its current tick pose, so the picture trails the simulation by up to one tick on top of the redraw wait. Rules never read the drawn pose. Picking and box selection do, on purpose (`_pick_bounds`, `_drawn_position`): a click hits what is on screen, and the command carries only unit ids. When the view jumps more than one tick between redraws it snaps instead of blending (`_track_poses`). It runs on the highest quality only because of its cost ([data layout decision](../reference/data-layout-decision.md), recommendation 3).
 
-Built: running the simulation on a worker thread behind the pump, on by default in the threaded Web build and off on desktop (SB5a and SB5b merged to `main`; production releases keep it off since SB6's PARK, user, 2026-12-02). Chapter 12 has the status.
+Built: running the simulation on a worker thread behind the pump, on by default on every threaded build with a display since the worker flip (user, 2026-12-09), production Web included; headless runs stay inline (SB5a and SB5b merged to `main`). Chapter 12 has the status.
 
 ## Where in the code
 
