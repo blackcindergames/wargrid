@@ -20,11 +20,11 @@ Bought packs stay out of this repository unless their licence allows the files i
 
 ## Performance
 
-Read [performance next](reference/performance-next.md) and the user's answers in [design answers](reference/design-answers-2026-11-08.md#performance-next-user-2026-11-11) (user, 2026-11-11), including "After performance next" for the order of work. Goal row: a 210-unit 3v3; hordes300 is a stress row. Measuring host: the Mac mini; the Steam Deck is the low-end proxy for the frame-goal rerun ([How a package runs](../AGENTS.md#how-a-package-runs) step 3). Follow-up on the post-M7 spike: read the [performance ledger](reference/performance.md), its archive's [post-M7 spike section](reference/performance-archive.md#post-m7-performance-spike-2026-11) and the [2026-11-05 spike](reference/performance-spike.md) fully.
+Read [performance next](reference/performance-next.md) and the user's answers in [design answers](reference/design-answers-2026-11-08.md#performance-next-user-2026-11-11) (user, 2026-11-11), including "After performance next" for the order of work. Goal row: a 210-unit 3v3; hordes300 is a stress row. Measuring host: the Mac mini; the Steam Deck is the low-end proxy for the frame-goal rerun ([How a package runs](../AGENTS.md#how-a-package-runs) step 3). Experiments tried and rejected or parked (native core, parallel movement, horde, benchmark hosts) are in the [experiments ledger](reference/experiments.md). Follow-up on the post-M7 spike: read the [performance ledger](reference/performance.md), its archive's [post-M7 spike section](reference/performance-archive.md#post-m7-performance-spike-2026-11) and the [2026-11-05 spike](reference/performance-spike.md) fully.
 
 ## Unit avoidance (P5, P6)
 
-Read the spike evidence (tag `archive/spike-avoidance`, `docs/reference/unit-avoidance-spike.md` there) and the user's answers in [design answers](reference/design-answers-2026-11-08.md#unit-avoidance-scope) (user, 2026-11-08).
+Read the [spike evidence](reference/unit-avoidance-spike.md) (restored from the local tag `archive/spike-avoidance`), what failed and why in the [experiments ledger](reference/experiments.md), and the user's answers in [design answers](reference/design-answers-2026-11-08.md#unit-avoidance-scope) (user, 2026-11-08).
 
 ## GDScript checks (`tools/run_lint.sh`, `tools/run_warnings.sh`)
 

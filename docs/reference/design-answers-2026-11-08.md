@@ -2,6 +2,152 @@
 
 The user answered these one by one on 2026-11-08 after research agents looked up the Zero Hour behaviour for each (sources: ZH source @ 0a05454 and the retail `INIZH.big`, cited per line; the research files stayed outside the repo in `~/projects/wargrid-overnight-work/questions/`). They are user decisions and inputs for the named milestones' planning, not designs: each milestone still gets its own design and plan. "Zero Hour default" means the user picked Zero Hour's behaviour.
 
+This file is in the order its sections were added, roughly by date of the answer, not by topic; new answers are appended at the end as a new `##` section and added to this index under their topic. The links below are the same anchors other documents use. "Superseded" marks a later decision in this file or a note inside the section that replaces part of it; read the note before quoting the old line.
+
+**Scope, process and packages**
+
+- [Overnight run](#overnight-run), undated
+- [Friend's playtest](#friends-playtest-reported-by-the-user-2026-11-08), 2026-11-08
+- [Main branch audit](#main-branch-audit-user-2026-11-11-night), 2026-11-11
+- [Planning overhaul: packages and playtest tooling](#planning-overhaul-packages-and-playtest-tooling-user-2026-11-11-night), 2026-11-11, partly superseded
+- [Package review](#package-review-user-2026-11-13), 2026-11-13
+- [Package review, second pass](#package-review-second-pass-user-2026-11-13-night), 2026-11-13
+- [P3 timed playtest](#p3-timed-playtest-user-2026-11-17), 2026-11-17
+- [Fun-first reorder](#fun-first-reorder-user-2026-11-20), 2026-11-20
+- [Director's newcomer proposals](#directors-newcomer-proposals-user-2026-11-20), 2026-11-20
+- [Fun-first prep](#fun-first-prep-user-2026-11-21), 2026-11-21, partly superseded
+- [Licensing direction](#licensing-direction-user-2026-11-30), 2026-11-30
+- [Day run 2026-12-05](#day-run-2026-12-05-user-2026-12-05), 2026-12-05
+- [Night reviews at kickoff](#night-reviews-at-kickoff-user-2026-12-07), 2026-12-07
+- [Knowledge audit decisions](#knowledge-audit-decisions-user-2026-12-10), 2026-12-10
+
+**Economy, bases and builders**
+
+- [Repair](#repair-friends-playtest-user-2026-11-08), 2026-11-08
+- [Dock-hold experiment](#dock-hold-experiment-user-2026-11-12), 2026-11-12
+- [Dock option C follow-up](#dock-option-c-follow-up-user-2026-11-12-night), 2026-11-12
+- [frc7 gap follow-up](#frc7-gap-follow-up-user-2026-11-12-night), 2026-11-12
+- [Hybrid economy frame](#hybrid-economy-frame-user-2026-11-22), 2026-11-22
+- [Late-income wizard round](#late-income-wizard-round-user-2026-11-22), 2026-11-22
+- [Income points proposal round](#income-points-proposal-round-user-2026-11-22), 2026-11-22
+
+**Units, movement and combat**
+
+- [Unit avoidance: scope](#unit-avoidance-scope), undated
+- [Avoidance spike](#avoidance-spike-night-of-2026-11-08), 2026-11-08
+- [Veterancy (ground batch A)](#veterancy-ground-batch-a), undated
+- [Ground batch A systems](#ground-batch-a-systems-user-2026-11-09), 2026-11-09, partly superseded
+- [Unit avoidance: behaviour](#unit-avoidance-behaviour), undated
+- [Movement and pathing](#movement-and-pathing-user-2026-11-10), 2026-11-10, partly superseded
+- [Turret aiming](#turret-aiming-user-2026-11-10-impact-note), 2026-11-10
+- [Movement design](#movement-design-p21-rider-user-2026-11-14), 2026-11-14
+- [General's powers light](#generals-powers-light-user-2026-11-15), 2026-11-15
+- [Zero Hour mechanics rounds](#zero-hour-mechanics-rounds-user-2026-11-29), 2026-11-29
+- [P27 answers](#p27-answers-user-2026-12-01), 2026-12-01
+- [P15 advisory round](#p15-advisory-round-user-2026-12-08), 2026-12-08
+
+**Bots**
+
+- [Bots (M8.1)](#bots-m81), undated, partly superseded
+- [Bots (M8)](#bots-m8), undated
+- [Bot vision](#bot-vision-user-2026-11-17), 2026-11-17
+- [Bot difficulty design](#bot-difficulty-design-user-2026-11-18), 2026-11-18
+- [Bot plan round](#bot-plan-round-user-2026-11-18), 2026-11-18, partly superseded
+- [P25 bot answers](#p25-bot-answers-user-2026-12-01), 2026-12-01
+- [Bot hosting for P9](#bot-hosting-for-p9-user-2026-12-06), 2026-12-06
+
+**HUD, controls and menus**
+
+- [HUD (M7.6)](#hud-m76), undated, partly superseded
+- [Minimap (M7.6)](#minimap-m76), undated
+- [Controls](#controls-friends-playtest-user-2026-11-08), 2026-11-08, partly superseded
+- [Result panel A/B](#result-panel-ab-user-2026-11-15), 2026-11-15
+- [Player-experience review](#player-experience-review-user-2026-11-16), 2026-11-16
+- [P2.3a groundwork questionnaire](#p23a-groundwork-questionnaire-user-2026-11-17), 2026-11-17, partly superseded
+- [P2.3a A/B lab picks](#p23a-ab-lab-picks-user-2026-11-18), 2026-11-18
+- [P2.3a design round](#p23a-design-round-user-2026-11-19), 2026-11-19
+- [P2.3b War Room round](#p23b-war-room-round-user-2026-11-21), 2026-11-21, partly superseded
+- [Queue follow-up round](#queue-follow-up-round-user-2026-11-23), 2026-11-23
+- [Production strip round](#production-strip-round-user-2026-11-23), 2026-11-23
+- [P2.3b top strip round](#p23b-top-strip-round-user-2026-11-22), 2026-11-22, partly superseded
+- [Esc menu round](#esc-menu-round-user-2026-11-24), 2026-11-24
+- [Faction guide round](#faction-guide-round-user-2026-11-27), 2026-11-27
+- [F55 rebuild site click](#f55-rebuild-site-click-user-2026-12-10), 2026-12-10
+- [P2.3a2 owner questions](#p23a2-owner-questions-user-2026-12-10), 2026-12-10, partly superseded
+- [P35 re-order mark](#p35-re-order-mark-user-2026-12-10), 2026-12-10
+
+**Art, marks and looks**
+
+- [Map art: faction shapes](#map-art-faction-shapes-m75-user-2026-11-13), 2026-11-13
+- [Visual and UX proposal review](#visual-and-ux-proposal-review-user-2026-11-15), 2026-11-15
+- [Visual and UX proposal, second pass](#visual-and-ux-proposal-second-pass-user-2026-11-15), 2026-11-15
+- [Battlefield art round](#battlefield-art-round-user-2026-11-26), 2026-11-26
+- [P22 fog looks round](#p22-fog-looks-round-user-2026-12-01), 2026-12-01
+- [Visual polish workshop](#visual-polish-workshop-user-2026-12-05), 2026-12-05, partly superseded
+- [Workshop rounds answered](#workshop-rounds-answered-user-2026-12-06-recorded-2026-12-07), 2026-12-06
+- [P31 selection brackets round](#p31-selection-brackets-round-user-2026-12-07), 2026-12-07
+- [Coral lightness round](#coral-lightness-round-user-2026-12-07), 2026-12-07
+- [P40 pair look](#p40-pair-look-user-2026-12-08), 2026-12-08
+- [P35 order marks](#p35-order-marks-user-2026-12-09), 2026-12-09
+- [Attack-move mark](#attack-move-mark-user-2026-12-09), 2026-12-09
+- [P39 cursors](#p39-cursors-user-2026-12-10), 2026-12-10
+- [P39 pair look](#p39-pair-look-user-2026-12-10), 2026-12-10
+- [P37 shadow looks](#p37-shadow-looks-user-2026-12-08), 2026-12-08
+- [P37 pair look](#p37-pair-look-user-2026-12-08), 2026-12-08
+- [Day 2026-12-05 advisory round](#day-2026-12-05-advisory-round-user-2026-12-08), 2026-12-08
+
+**Maps and fog**
+
+- [Fog of war (M7.9)](#fog-of-war-m79), undated, partly superseded
+- [Pre-research follow-ups: converter drops, Defcon6, web timing](#pre-research-follow-ups-converter-drops-defcon6-web-timing-user-2026-11-15), 2026-11-15
+
+**Sound**
+
+- [Licensed audio round](#licensed-audio-round-user-2026-11-24-written-2026-12-01), 2026-11-24
+
+**Netplay, relay, launcher and lobby**
+
+- [Play with a friend](#play-with-a-friend-user-2026-11-13), 2026-11-13
+- [New launcher](#new-launcher-user-2026-11-13), 2026-11-13, partly superseded
+- [Quick rematch slice 1 questionnaires](#quick-rematch-slice-1-questionnaires-user-2026-11-15), 2026-11-15
+- [Relay guards questionnaire](#relay-guards-questionnaire-user-2026-11-15), 2026-11-15
+- [Online teams refinement](#online-teams-refinement-user-2026-11-16), 2026-11-16, partly superseded
+- [Quick rematch slice 2 questionnaire](#quick-rematch-slice-2-questionnaire-user-2026-11-16), 2026-11-16
+- [Relay availability questionnaire](#relay-availability-questionnaire-user-2026-11-16), 2026-11-16
+- [P12 Notes that never block questionnaire](#p12-notes-that-never-block-questionnaire-user-2026-11-17), 2026-11-17
+- [Lobby prototype answers](#lobby-prototype-answers-user-2026-11-24), 2026-11-24
+- [Lobby round](#lobby-round-user-2026-11-26), 2026-11-26
+- [Lobby build answers](#lobby-build-answers-user-2026-11-26), 2026-11-26
+- [Lobby look after the first bot match](#lobby-look-after-the-first-bot-match-user-2026-11-26), 2026-11-26
+- [Lobby look round](#lobby-look-round-user-2026-11-26), 2026-11-26
+- [Live room in P20](#live-room-in-p20-user-2026-11-26), 2026-11-26
+- [Lobby after the friend match](#lobby-after-the-friend-match-user-2026-11-26), 2026-11-26
+- [P20 slice 2 look](#p20-slice-2-look-user-2026-11-27), 2026-11-27
+
+**Performance and simulation architecture**
+
+- [Simulation core and state digest](#simulation-core-and-state-digest-user-2026-11-09-late-evening), 2026-11-09, partly superseded
+- [Native simulation core spike](#native-simulation-core-spike-user-2026-11-10-evening), 2026-11-10
+- [Performance next](#performance-next-user-2026-11-11), 2026-11-11
+- [After performance next](#after-performance-next-user-2026-11-11-evening), 2026-11-11
+- [Worker-thread experiment preparation](#worker-thread-experiment-preparation-user-2026-11-14), 2026-11-14
+- [Worker thread A/B and the sim boundary](#worker-thread-ab-and-the-sim-boundary-user-2026-11-15), 2026-11-15
+- [Cheaper step](#cheaper-step-user-2026-11-15), 2026-11-15
+- [Sim boundary critique review](#sim-boundary-critique-review-user-2026-11-18), 2026-11-18
+- [SB5 planning answers](#sb5-planning-answers-user-2026-11-24), 2026-11-24
+
+**Reference reviews**
+
+- [Netplay reference review](#netplay-reference-review-user-2026-11-13), 2026-11-13
+- [Simulation reference review](#simulation-reference-review-user-2026-11-13), 2026-11-13
+- [OpenRCT2 review](#openrct2-review-user-2026-11-16), 2026-11-16
+- [Zero-K review](#zero-k-review-user-2026-11-16), 2026-11-16
+- [OpenRA review](#openra-review-user-2026-11-16), 2026-11-16
+- [Hypersomnia review](#hypersomnia-review-user-2026-11-16), 2026-11-16
+
+**Tooling and War Room**
+
+- [Tooling night](#tooling-night-user-2026-11-20), 2026-11-20
 
 ## Overnight run
 
@@ -55,7 +201,7 @@ Follow-up answers (user, 2026-11-09; [next-m76-hud.md](../questions/next-m76-hud
 - Map pings for teammates without text (against Zero Hour's 3 text beacons per player, `multiplayer.ini:37`); one per player, a new ping replaces the old (OpenRA), lasting 30 s; plain ping only, no icon kinds (2026-11-09 HUD round).
 
 HUD round on a click page (user, 2026-11-09 late evening; [re-check](../questions/hud-modern-recheck.md), [mock-up review](../questions/next-m76-hud.md); recommendations unless noted):
-- Minimap attack flash at most once every 10 s per area (about 250 units), so an attack elsewhere still flashes (Zero Hour as written; retail's bug makes it map-wide).
+- Minimap attack flash at most once every 10 s per area (about 250 units), so an attack elsewhere still flashes (Zero Hour as written; retail's bug makes it map-wide). (Later, 2026-12-06, user: the unit alert's caption and chime use one map-wide 10 s timer per line type, as Zero Hour plays, while the minimap flash keeps the per-area dedupe; see F88 in [STATUS](../STATUS.md).)
 - No health-bar setting: fixed "selected or damaged" (against the recommendation of an "Always" option); the unit under the mouse also shows its bar (Zero Hour, OpenRA). Under review: an art lab A/B of three rules, Zero Hour's selected or hovered, this one, and damaged or hovered ([second pass](#visual-and-ux-proposal-second-pass-user-2026-11-15), user, 2026-11-15).
 - Health bars keep the green-yellow-red fill; a thin frame shows own / ally / enemy colour (compromise with look Q13).
 - Teammates' attacks also show on your minimap, in a different colour (AoE IV).
@@ -311,7 +457,7 @@ Wargrid has no repair today (`rg -i repair game/scripts`: nothing). All Zero Hou
 
 - Idle builders repair damaged own buildings by themselves: after 5 s idle, the nearest damaged own building within 150 Zero Hour units, about 6 Wargrid cells (DozerAIUpdate.cpp:1111-1128; BoredTime 5000, BoredRange 150). Not enemy buildings, full-health ones or ones under construction (ActionManager.cpp:383-433).
 - A builder can also be ordered to repair: right-click a damaged own building.
-- Rate 2 % of max health per second per builder, free, several builders add up (RepairHealthPercentPerSecond 2 %; DozerAIUpdate.cpp:719, 725-727).
+- Rate 2 % of max health per second per builder, free, several builders add up (RepairHealthPercentPerSecond 2 %; DozerAIUpdate.cpp:719, 725-727). Construction does not: several Workers speeding up one build was dropped (user, recorded 2026-11-13), because a second builder is refused for a building another one is actively building, Workers included (`ActionManager::canResumeConstructionOf` and its comment, `ActionManager.cpp:485-489`; `WorkerAIUpdate.cpp:182` runs the Dozer state machine; `DozerAIUpdate.cpp:324`; `GeneralsGameCode` @ `afc2a103f`), and Wargrid has one `builder_id` per building.
 - Bot builders use the same scan range as humans (Zero Hour doubles it for bots, aidata.ini AIDozerBoredRadiusModifier 2.0; not copied, fair bots).
 - Pins moved by the depot-slot change (Ashfall team match digest, core series, peak units) may also be re-pinned overnight, recorded with old and new values, in their own commit (user, 2026-11-08).
 
@@ -433,7 +579,7 @@ Answers to an outside audit of `main` at `ec78012` (audit and fix list kept outs
 - **Cadence:** a new package every 2 to 3 days.
 - **Package rule:** mostly every package changes something the player can feel in a match; a pure engine package is allowed now and then, without a playtest.
 - **Big changes (movement, avoidance):** ship behind a toggle, old and new side by side in the build, flipped with a key like the art lab, before the new one becomes the default.
-- **Where packages go:** every package to the test app (`wargrid-web-test`); a public release bundles a week's packages.
+- **Where packages go:** every package to the test app (`wargrid-web-test`); a public release bundles a week's packages. (Superseded in practice: a release goes out when the owner asks for it, see `AGENTS.md` "Reference handling and Git"; the [fun-first reorder design](../superpowers/specs/2026-11-20-fun-first-reorder-design.md) of 2026-11-20 plans one release after P15.)
 - **Playtest findings:** a problem in what the package was about is fixed before the next package; other findings go on a list that orders later packages.
 - **In-match marker:** one key (for example F2) opens a quick note, Good / Bad / Confusing plus an optional line of text, pausing offline; it saves tick, camera spot, selection and a screenshot.
 - **Focus:** the launcher shows a card per build (what is new, what to try); in a match a toggleable checklist ticks items off as they are done.
@@ -1996,7 +2142,7 @@ After day-run match 1 (Breakwater) the owner took the minimap, placement, select
 
 **Minimap (WP1 to WP3, P33 and P34)**
 - **Projection:** one version for everyone, no setting (the owner rejected the workshop's toggle). The research and the reviewers favour B; the owner compares four variants side by side in the in-game lab first: B plain, B dressed, C plain, C dressed ("dressed" = tips or edges reach the slot edge, leftover corners in the off-map tone with a frame line), picks one and it ships. The lab build is presentation only (minimap, `map_preview.gd` and fog transform together; corner clicks clamp to the map edge) (user, 2026-12-05).
-- **Markers:** shape = owner (square own, disc ally, diamond enemy, as 2026-12-05), size = class (infantry small, vehicles larger, buildings by footprint); no fat discs (user, 2026-12-05). Reversed after the P33 match, where the markers still read as blobs and at 2 to 3 px a disc, square and diamond look alike: shape = class (infantry dot, vehicle square, heavy larger square, building outlined footprint, supply small muted gold diamond), colour = owner, so the team colours' hue families carry ally and enemy alone; the sizes come from a captured round of three sets (today's, fine 2 / 3 / 4 / 4 to 7 px, ultra-minimal dots), terrain returns to moderately muted (user, 2026-12-07). After the reference minimaps: a fourth set B' (infantry 2, vehicle 4, heavy 5 px); minimap terrain colours may be decoupled from the battlefield's, geography kept; camera frame one screen pixel; an enemy-only dark keyline shown as a round option for colour-blind players; remembered buildings as dim hollow footprints; bar: very good on a 24 to 27 inch desktop, good on a 16 inch laptop, best effort on the Steam Deck (user, 2026-12-07). Marker round `p33-markers`: set B is the provisional baseline, the neutral grey ground wins, the enemy keyline stays provisional; no set reads well enough at play size for bases, dense armies and infantry beside buildings, so the next round tests pixel alignment, units drawn above every building and filled against hollow buildings, judged from full-screen captures at HUD size and short moving clips, before any density-aware drawing; no number labels, marker spreading or clustering without evidence that the simpler fixes fail; the upright diamond stays; purple for teal is a later package (user, 2026-12-07). Then set C (every mobile unit a fine dot) replaces B as the baseline: the references (Zero Hour, StarCraft II, Age of Empires IV) tell no unit classes apart in a group either, so armies read by their area and bases by their footprint (user, 2026-12-07). The minimap's jobs, in order: ownership; locating friendly and enemy forces; telling stationary buildings from mobile forces, so buildings and units never merge into one blob; recognising concentrations of military activity; navigating terrain; recognising attacks and other important events. Better buildings get their own investigation (user, 2026-12-07). Round `p33-jobs`: on set C and the grey ground, buildings are dark filled plates (the owner colour 70 % toward the canvas), every enemy mark and group has the dark rim, the minimap's fog darkens to 65 % (the battlefield's fog is unchanged), and an attacked own or allied unit or building blinks white inside the amber ring, as 0 A.D. pings attacked entities. Plate ships everywhere, though framed was picked on the terrain step; the blue plate beside water (dE 9.6) is a known weak spot for the P33 match. The defaults are built now, before the P31/P32 merge (user, 2026-12-07).
+- **Markers:** shape = owner (square own, disc ally, diamond enemy, as 2026-12-05), size = class (infantry small, vehicles larger, buildings by footprint); no fat discs (user, 2026-12-05). (Superseded 2026-12-07: shape = class, colour = owner, as set out next.) Reversed after the P33 match, where the markers still read as blobs and at 2 to 3 px a disc, square and diamond look alike: shape = class (infantry dot, vehicle square, heavy larger square, building outlined footprint, supply small muted gold diamond), colour = owner, so the team colours' hue families carry ally and enemy alone; the sizes come from a captured round of three sets (today's, fine 2 / 3 / 4 / 4 to 7 px, ultra-minimal dots), terrain returns to moderately muted (user, 2026-12-07). After the reference minimaps: a fourth set B' (infantry 2, vehicle 4, heavy 5 px); minimap terrain colours may be decoupled from the battlefield's, geography kept; camera frame one screen pixel; an enemy-only dark keyline shown as a round option for colour-blind players; remembered buildings as dim hollow footprints; bar: very good on a 24 to 27 inch desktop, good on a 16 inch laptop, best effort on the Steam Deck (user, 2026-12-07). Marker round `p33-markers`: set B is the provisional baseline, the neutral grey ground wins, the enemy keyline stays provisional; no set reads well enough at play size for bases, dense armies and infantry beside buildings, so the next round tests pixel alignment, units drawn above every building and filled against hollow buildings, judged from full-screen captures at HUD size and short moving clips, before any density-aware drawing; no number labels, marker spreading or clustering without evidence that the simpler fixes fail; the upright diamond stays; purple for teal is a later package (user, 2026-12-07). Then set C (every mobile unit a fine dot) replaces B as the baseline: the references (Zero Hour, StarCraft II, Age of Empires IV) tell no unit classes apart in a group either, so armies read by their area and bases by their footprint (user, 2026-12-07). The minimap's jobs, in order: ownership; locating friendly and enemy forces; telling stationary buildings from mobile forces, so buildings and units never merge into one blob; recognising concentrations of military activity; navigating terrain; recognising attacks and other important events. Better buildings get their own investigation (user, 2026-12-07). Round `p33-jobs`: on set C and the grey ground, buildings are dark filled plates (the owner colour 70 % toward the canvas), every enemy mark and group has the dark rim, the minimap's fog darkens to 65 % (the battlefield's fog is unchanged), and an attacked own or allied unit or building blinks white inside the amber ring, as 0 A.D. pings attacked entities. Plate ships everywhere, though framed was picked on the terrain step; the blue plate beside water (dE 9.6) is a known weak spot for the P33 match. The defaults are built now, before the P31/P32 merge (user, 2026-12-07).
 - **Reduced motion:** one Settings row for all transitions, added with whichever of radar (P34) or orders (P35) lands second (user, 2026-12-05).
 - **Sounds:** radar down and up cues plus a placement tick replacing the generic click, picked in one listening round; no extra synth per order, the unit voice stays the one acknowledgement (user, 2026-12-05).
 
@@ -2125,7 +2271,7 @@ Answers to the [knowledge portability audit](../audits/knowledge-portability/con
 - **Night token alarm:** about 250M by default; a handoff may set another number.
 - **Data layout:** the [decision](data-layout-decision.md) is approved as the standing direction.
 - **This file:** it gets a topic index and "superseded" notes first; no split or rename now.
-- **Spike evidence:** the unit-avoidance spike note is to be restored into the tree with paths cleaned (not done yet); the `archive/*` tags stay local; a ledger of rejected experiments carries the conclusions.
+- **Spike evidence:** the unit-avoidance spike note is to be restored into the tree with paths cleaned (done 2026-12-10: [unit-avoidance-spike.md](unit-avoidance-spike.md)); the `archive/*` tags stay local; a ledger of rejected experiments carries the conclusions.
 - **Readability bar:** very good on a 24 to 27 inch desktop, good on a 16 inch laptop, best effort on the Steam Deck, for every small mark, not only the minimap.
 - **Keyed randomness:** the keyed generator is an input to the Cheaper step package only.
 

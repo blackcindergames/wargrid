@@ -1,0 +1,8 @@
+# Specs and plans
+
+`specs/` holds design documents (65 files) and `plans/` the task-by-task execution plans (76 files), most of them written for packages and spikes that are now merged. Treat them as history.
+
+- **Unchecked boxes are not open work.** Plans were not ticked when their packages merged (63 of the 76 plans still show open boxes, 2,218 in all). Current state is [`docs/STATUS.md`](../STATUS.md); scope and owed decisions are in [`docs/packages.md`](../packages.md). Do not redo a step because its box is empty, and tick one only with verification evidence.
+- **Still the live rule book for open work:** [the movement core design](specs/2026-11-14-movement-core-design.md), because P5 and P6 are planned, not built.
+- **Still the only place for rules whose package is merged:** [the P22 fog spec](specs/2026-11-29-p22-fog-of-war.md). The guide covers fog as hashed state ([chapter 10](../guide/10-determinism-and-replays.md)), the bots' view and leaks ([chapter 9](../guide/09-ai.md)) and the drawing, the placement rule and the leaks ([chapter 5](../guide/05-presentation.md)), but not these rules: sight per kind, building visibility from any lit footprint cell, the 7-tick order grace, and the same refusal for hidden and missing ids. Read it before changing fog, until those rules move into the guide.
+- **Rejected alternatives** sit in the "Rejected" lines of the specs (for example the [rematch](specs/2026-11-15-p2.2-quick-rematch-design.md), [launcher](specs/2026-11-14-p2.1-new-launcher-design.md) and [snapshot copy](specs/2026-11-08-snapshot-copy-design.md) designs) and, for experiments and ideas decided against after reviews, in the [experiments ledger](../reference/experiments.md).
