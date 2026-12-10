@@ -113,10 +113,9 @@ static func _stroke(edge: PackedFloat32Array, white: PackedFloat32Array, size: i
 				var t: float = (at - from).dot(along)
 				across = absf((at - from).cross(along))
 				beyond = maxf(-t, t - from.distance_to(to))
-			var end: float = clampf(0.5 - beyond * scale, 0.0, 1.0)
 			var i: int = y * size + x
-			edge[i] = maxf(edge[i], _cover(across, EDGE_LINE, scale) * end)
-			white[i] = maxf(white[i], _cover(across, LINE, scale) * end)
+			edge[i] = maxf(edge[i], _line(across, beyond, EDGE_LINE))
+			white[i] = maxf(white[i], _line(across, beyond, LINE))
 
 # The round's pictures filled the arrows unsmoothed over Godot's antialiased polyline, so the edge copies its mitred corners and feather.
 static func _fill(edge: PackedFloat32Array, white: PackedFloat32Array, size: int, origin: Vector2, scale: float, polygon: PackedVector2Array) -> void:
@@ -174,8 +173,10 @@ static func _triangle(edge: PackedFloat32Array, size: int, origin: Vector2, scal
 			if weights.x < 0.0 or weights.y < 0.0 or weights.z < 0.0: continue
 			edge[y * size + x] = maxf(edge[y * size + x], weights.dot(alphas))
 
-static func _cover(distance: float, width: float, scale: float) -> float:
-	return clampf((width / 2.0 - distance) * scale + 0.5, 0.0, 1.0)
+# As the round's pictures drew lines (Godot's antialiased draw_line and draw_arc): a narrowed solid core, feathered around.
+static func _line(across: float, beyond: float, width: float) -> float:
+	var half: float = _antialiased_width(width) / 2.0
+	return clampf(1.0 - maxf(across - half, beyond) / FEATHER, 0.0, 1.0)
 
 # Every match cursor is the arrow's image, so HUD and menus show it; the ping's cross leaves them the pointer.
 static func apply(name: String, direction: Vector2) -> void:
