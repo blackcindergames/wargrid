@@ -44,7 +44,7 @@ Existing data first: today's three system shapes (arrow, cross while attack-move
 - CU9 the images: 32 px at 1x and 64 px at 2x (attack-move 40 and 80), hotspot inside, the move + white on the hotspot, the pan tip ahead; eight-way snapping.
 - CU10 the armed ping's cross leaves HUD panels the pointer image, not the last map cursor.
 - CU11 an answer stands only for its own order and cell: open ground right after a refused rock shows move.
-- CU12 F55 as it stands, reproduced: over an own laborer's rebuild site the hover marks the site, but a context order picks the lower-id hole, which gives none, so the click moves the builder onto it under the pointer. Picking the site would show cannot ("Foundation is being rebuilt"); that fix is the owner's call.
+- CU12 F55 ([design answers](../../reference/design-answers-2026-11-08.md#f55-rebuild-site-click-user-2026-12-10)), reproduced first: while the laborer rebuilds, the click and the hover both take the site, never the hole under it; an own builder there shows cannot and the click answers the simulation's "Foundation is being rebuilt" (shown as "Already being rebuilt" once P2.3a2's words land); an own tank gets an own unfinished building's rule (select one builder). CU4 adds that the hover marks an enemy site too.
 - Existing cursor pins re-pinned to the named cursors: MP4 and MP13 (`test_mouse_pan.gd`), SL4 (`test_hud.gd`).
 
 ## Visual numbers
@@ -72,4 +72,4 @@ Nobody picked these (recommended values, built so; the pair look shows them):
 
 ## Out
 
-The repair cursor (no repair order yet), own cursors for gather, enter, rally and resume build, the ping's cursor, a cursor that grows with the window, any fix to the silent fallbacks themselves (CU3 and CU4 pin them), a sharp 2x cursor on macOS (needs an engine change), the guide chapter beyond the presentation one, benchmark and Deck rows (package gate).
+The repair cursor (no repair order yet), own cursors for gather, enter, rally and resume build, the ping's cursor, a cursor that grows with the window, any fix to the other silent fallbacks (CU3 pins them), a sharp 2x cursor on macOS (needs an engine change), the guide chapter beyond the presentation one, benchmark and Deck rows (package gate).

@@ -9,6 +9,7 @@ const Fixture = preload("res://tests/economy_fixture.gd")
 const Iso = preload("res://scripts/presentation/isometric.gd")
 const Cursors = preload("res://scripts/presentation/cursors.gd")
 const Orders = preload("res://scripts/match/orders.gd")
+const HudModel = preload("res://scripts/match/hud_model.gd")
 const Simulation = preload("res://scripts/simulation/simulation.gd")
 const Skirmish = preload("res://scenes/skirmish.tscn")
 
@@ -144,6 +145,7 @@ func test_masked_rebuild_site(runner) -> bool:
 	_select(main, [tank])
 	var shown: String = _cursor(main, Vector2(HOLE_ORIGIN) + Vector2(1, 1))
 	runner.check(not site.is_empty(), "CU4 fixture: the laborer's rebuild site stands on the hole")
+	runner.check(main._view.resolve_pick(main._view.make_canvas_position_local(main.orders._hover_at)).id == site.get("id"), "CU4 the hover marks the enemy site too, never the hole")
 	runner.check(shown == "attack" and main.orders.click.command.get("target_id", -1) == site.get("id") and main.driver.check_answer().error.is_empty(), "CU4 a masked FRC rebuild site: attack on the site, never the masked hole %d, got %s" % [hole.get("id", -1), main.orders.click])
 	main.free()
 	return true
@@ -247,7 +249,7 @@ func test_answer_fits_its_own_order(runner) -> bool:
 	main.free()
 	return true
 
-# F55 as it stands: the hole and the laborer's site share a footprint, and a context order picks the lower id, the hole.
+# F55 (user, 2026-12-10): while the laborer rebuilds, the site masks its hole for every click, as Zero Hour.
 func test_own_rebuild_site(runner) -> bool:
 	var sim := Simulation.new([], Vector2i(48, 48))
 	sim.add_player(ME, 20000)
@@ -262,12 +264,19 @@ func test_own_rebuild_site(runner) -> bool:
 		if building.has("rebuild"): hole = building
 		if building.has("hole_id"): site = building
 	var builder: int = sim.spawn(ME, Vector2(26.5, 9.5), "frc_builder")
+	var tank: int = sim.spawn(ME, Vector2(26.5, 12.5), "usa_tank")
 	var main = await _scene(runner, {"sim": Fixture.reveal(sim)})
 	_select(main, [builder])
-	var shown: String = _cursor(main, Vector2(HOLE_ORIGIN) + Vector2(1, 1))
+	var over: Vector2 = Vector2(HOLE_ORIGIN) + Vector2(1, 1)
+	var shown: String = _cursor(main, over)
 	var plane: Vector2 = main._view.make_canvas_position_local(main.orders._hover_at)
-	runner.check(not site.is_empty() and main._view.resolve_pick(plane).id == site.id, "CU12 fixture: the hover marks the laborer's site %s" % [site.get("id")])
-	runner.check(hole.id < site.id and main._view.pick_object(plane) == hole.id, "CU12 a context order picks the lower id, the masked hole %d, got %d" % [hole.id, main._view.pick_object(plane)])
-	runner.check(main.orders.click.command.get("type") == "move" and shown == "pointer", "CU12 the completed hole gives no context order, so the click moves onto it under the own site's pointer, got %s %s" % [main.orders.click, shown])
+	runner.check(not site.is_empty() and hole.id < site.id, "CU12 fixture: the laborer's site %s stands on the lower-id hole %s" % [site.get("id"), hole.get("id")])
+	runner.check(main._view.pick_object(plane) == site.id and main._view.resolve_pick(plane).id == site.id, "CU12 the click and the hover both take the site, never the masked hole, got %d and %s" % [main._view.pick_object(plane), main._view.resolve_pick(plane)])
+	runner.check(shown == "cannot" and main.orders.click.command.get("type") == "resume_build" and main.driver.check_answer().error == "Foundation is being rebuilt", "CU12 an own builder over it: cannot, from the simulation's refusal, got %s %s %s" % [shown, main.orders.click, main.driver.check_answer()])
+	BaseScene.new().right_click(main, plane)
+	BaseScene.tick(main)
+	runner.check(main.hud.refusal == "Foundation is being rebuilt", "CU12 the click answers with the refusal, got '%s'" % [main.hud.refusal])
+	_select(main, [tank])
+	runner.check(_cursor(main, over) == "cannot" and main.orders.click.reason == HudModel.SELECT_ONE_BUILDER, "CU12 an own tank over it: an own unfinished building's rule, got %s" % [main.orders.click])
 	main.free()
 	return true

@@ -899,7 +899,7 @@ func resolve_pick(plane_point: Vector2) -> Dictionary:
 	var building: int = -1
 	for object: Dictionary in _state.get("buildings", []):
 		var definition: Dictionary = Definitions.building(object.kind)
-		if definition.is_empty() or not _covers(object.origin, definition.footprint, point): continue
+		if definition.is_empty() or Combat.masked(object) or not _covers(object.origin, definition.footprint, point): continue
 		if building == -1 or object.owner == local_player: building = object.id
 	if building != -1: return {"tier": "building", "id": building}
 	for source: Dictionary in _state.get("sources", []):
@@ -923,7 +923,8 @@ func pick_object(plane_point: Vector2) -> int:
 	var found: int = -1
 	for list: String in ["buildings", "sources"]:
 		for object: Dictionary in _state.get(list, []):
-			if found != -1 and object.id >= found: continue
+			# A hole its laborer rebuilds is masked, so the site over it answers (F55, user, 2026-12-10, as Zero Hour).
+			if (found != -1 and object.id >= found) or Combat.masked(object): continue
 			var size: Vector2i = Registry.source_footprint(object)
 			if object.has("kind"):
 				var definition: Dictionary = Definitions.building(object.kind)
