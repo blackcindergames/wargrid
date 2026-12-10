@@ -1,7 +1,7 @@
 @warning_ignore_start("untyped_declaration")
 extends RefCounted
 
-# P2.3a2 first slice, written ahead of the build: red until the wording table and its screen rules exist (one page 2026-12-10).
+# P2.3a2 first slice (one page 2026-12-10); RW10 to RW12 pin the owner answers of 2026-12-10.
 # Words and sounds are the owner's: every line is read from the table, never written here.
 
 const BaseScene = preload("res://tests/test_base_scene.gd")
@@ -19,7 +19,7 @@ const SETUP_TEXTS := ["Invalid match players", "Player cannot start a match", "I
 const LOCAL_TEXTS := ["Choose homogeneous collector selection"]
 
 func cases() -> Array[Callable]:
-	return [test_every_command_refusal_has_a_row, test_refusal_line_speaks_the_table, test_impossible_order_reads_one_line, test_order_overtaken_by_death_is_silent, test_entry_gone_reads_neutral, test_refused_send_never_acknowledges, test_unreachable_move_is_answered, test_due_time_overtaken_is_silent, test_gone_target_is_silent_present_one_is_not]
+	return [test_every_command_refusal_has_a_row, test_refusal_line_speaks_the_table, test_impossible_order_reads_one_line, test_order_overtaken_by_death_is_silent, test_entry_gone_reads_neutral, test_refused_send_never_acknowledges, test_unreachable_move_is_answered, test_due_time_overtaken_is_silent, test_gone_target_is_silent_present_one_is_not, test_unreachable_line_takes_back_the_chevrons, test_impossible_order_beeps_and_is_recorded, test_finished_site_reads_neutral]
 
 func _words(runner) -> Variant:
 	var exists: bool = ResourceLoader.exists(WORDS_PATH)
@@ -230,5 +230,55 @@ func test_gone_target_is_silent_present_one_is_not(runner) -> bool:
 	cues = _tick(main, 1)
 	runner.check(main.hud.refusal == "Invalid attack target", "RW9 fixture: an attack on an own tank is refused with the same text, got '%s'" % main.hud.refusal)
 	runner.check(_line_shown(main) and _square_shown(main) and cues.has("error"), "RW9 the same text with its target still in view shows the warn line and beeps, got %s %s %s" % [_line_shown(main), _square_shown(main), cues])
+	main.free()
+	return true
+
+# Owner answer: the unreachable line clears the live chevrons and the quiet mark, with the beep.
+func test_unreachable_line_takes_back_the_chevrons(runner) -> bool:
+	var walls: Array[Vector2i] = []
+	for y in range(9, 12):
+		for x in range(9, 12):
+			if Vector2i(x, y) != Vector2i(10, 10): walls.append(Vector2i(x, y))
+	var sim = Simulation.new(walls, Vector2i(32, 32))
+	sim.add_player(1, 10000)
+	Fixture.reveal(sim)
+	var tank: int = sim.spawn(1, Vector2(10.5, 10.5), "usa_tank")
+	var main = await _scene(runner, sim)
+	main._view.mark_clock_usec = 1
+	main.orders.selected_ids.assign([tank])
+	main._submit({"type": "move", "entity_ids": [tank], "target": [20.5, 20.5]})
+	runner.check(main._view.hints().size() == 1, "RW10 fixture: the move click draws its chevrons, which a still clock keeps live")
+	var cues: Array = []
+	for i in 15:
+		cues.append_array(_tick(main, 1))
+		if _line_shown(main): break
+	var words = _words(runner)
+	if words != null: runner.check(_line_shown(main) and _line(main).text == words.line(words.UNREACHABLE), "RW10 the line reads the table's unreachable words, got '%s'" % _line(main).text)
+	runner.check(main._view.hints().is_empty(), "RW10 the line takes back the live chevrons, got %d" % main._view.hints().size())
+	main._view.collect_ground_marks(1)
+	runner.check(main._view._quiet.is_empty(), "RW10 no quiet destination mark stays, got %d points" % main._view._quiet.size())
+	runner.check(cues.count("error") == 1, "RW10 the line beeps once, got %s" % [cues])
+	main.free()
+	return true
+
+# Owner answer: "Order not possible" beeps; the raw text goes to the playtest record.
+func test_impossible_order_beeps_and_is_recorded(runner) -> bool:
+	var main = await _scene(runner, Fixture.make_world())
+	main._submit({"type": "stop", "entity_ids": []})
+	var cues: Array = _tick(main, 1)
+	runner.check(_line_shown(main) and _square_shown(main) and cues.has("error"), "RW11 an order a player cannot cause shows the warn line and beeps, got %s %s %s" % [_line_shown(main), _square_shown(main), cues])
+	var kept: Array = main.playtest_match().get("refusals", [])
+	runner.check(not kept.is_empty() and kept.back().raw == "Expected nonempty entity array", "RW11 the match record keeps the raw text, got %s" % [kept])
+	main.free()
+	return true
+
+func test_finished_site_reads_neutral(runner) -> bool:
+	var sim = Fixture.make_world()
+	var plant: int = Fixture.add_completed(sim, 1, "usa_power_plant", Vector2i(12, 12))
+	var main = await _scene(runner, sim)
+	main._submit({"type": "cancel_build", "building_id": plant})
+	var cues: Array = _tick(main, 1)
+	runner.check(main.hud.refusal == "Missing owned foundation", "RW12 fixture: cancelling a finished site is refused, got '%s'" % main.hud.refusal)
+	runner.check(_line_shown(main) and not _square_shown(main) and not cues.has("error"), "RW12 a site finished before its cancel ran reads neutral, got %s %s %s" % [_line_shown(main), _square_shown(main), cues])
 	main.free()
 	return true

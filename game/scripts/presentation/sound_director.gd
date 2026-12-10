@@ -2,6 +2,7 @@ extends RefCounted
 
 const Cues = preload("res://scripts/presentation/sound_cues.gd")
 const Announcer = preload("res://scripts/presentation/announcer.gd")
+const RefusalWords = preload("res://scripts/match/refusal_words.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Shared = preload("res://scripts/simulation/definitions/shared.gd")
 const ViewRows = preload("res://scripts/simulation/view_rows.gd")
@@ -63,10 +64,6 @@ func pending_step(index: int) -> Dictionary:
 func rejected(sound: String) -> void:
 	if sound in ["error", "disabled"]: _queued.append(ui_request(sound))
 	if sound in ["funds", "disabled"]: _funds_rejected = true
-
-# Simulation refusals keep their raw words until P2.3a2, so their sound is read off them.
-static func refusal_sound(error: String) -> String:
-	return "funds" if error == FUNDS_ERROR else "error"
 
 func update(state: Dictionary) -> Array[Dictionary]:
 	var requests: Array[Dictionary] = _queued.duplicate()
@@ -170,7 +167,7 @@ func _consume(step: Dictionary, current: Dictionary, teams: Dictionary, requests
 	for result: Dictionary in step.results:
 		if result.player != _local_player or result.ok: continue
 		if result.error == FUNDS_ERROR: _announce("insufficient_funds", result.tick)
-		else: requests.append(ui_request("error"))
+		elif not RefusalWords.overtaken(result.error): requests.append(ui_request("error"))
 
 # Any building that is not a rebuild hole, defences included (not `counts_for_victory`); an ally is on the local team.
 func _base_hit(record: Dictionary, teams: Dictionary, allied: bool) -> bool:

@@ -4,6 +4,7 @@ extends RefCounted
 const Scene = preload("res://scenes/skirmish.tscn")
 const Simulation = preload("res://scripts/simulation/simulation.gd")
 const Skirmish = preload("res://scripts/simulation/skirmish.gd")
+const RefusalWords = preload("res://scripts/match/refusal_words.gd")
 const BaseScene = preload("res://tests/test_base_scene.gd")
 const View = preload("res://scripts/presentation/world_view.gd")
 const Iso = preload("res://scripts/presentation/isometric.gd")
@@ -1521,7 +1522,7 @@ func test_sb2_refusal_survives_accepted_result(runner) -> bool:
 			if processing:
 				await runner.process_frame
 				await runner.process_frame
-			runner.check(main.hud.refusal == "Target outside map" and BaseScene.hud_text(main).contains("Target outside map"), "RA3 an accepted result keeps the refusal (processing %s, refused first %s), got '%s'" % [processing, refused_first, main.hud.refusal])
+			runner.check(main.hud.refusal == "Target outside map" and BaseScene.hud_text(main).contains(RefusalWords.line("Target outside map")), "RA3 an accepted result keeps the refusal (processing %s, refused first %s), got '%s'" % [processing, refused_first, main.hud.refusal])
 			main.free()
 	return true
 
@@ -1529,10 +1530,10 @@ func test_one_line_one_beep_per_drain(runner) -> bool:
 	var main = await _setup(runner)
 	var ids: Dictionary = _arena(main)
 	main._submit(_off_map_move(ids))
-	main._submit({"type": "stop", "entity_ids": [999]})
+	main._submit({"type": "stop", "entity_ids": []})
 	BaseScene.tick(main)
 	var text: String = BaseScene.hud_text(main)
-	runner.check(main.hud.refusal == "Missing entity or wrong owner" and text.count("Missing entity or wrong owner") == 1 and not text.contains("Target outside map"), "RN4 two refusals in one drain show the second once, got '%s'" % main.hud.refusal)
+	runner.check(main.hud.refusal == "Expected nonempty entity array" and text.count(RefusalWords.IMPOSSIBLE) == 1 and not text.contains(RefusalWords.line("Target outside map")), "RN4 two refusals in one drain show the second once, got '%s'" % main.hud.refusal)
 	runner.check(_error_cues(main) == 1, "RN4 two refusals in one drain beep once, got %d" % _error_cues(main))
 	main.free()
 	return true
@@ -1548,7 +1549,7 @@ func test_due_failure_beeps_once(runner) -> bool:
 		beeps += _error_cues(main)
 	var line: Control = main.get_node("HUD/Hud/RefusalLine")
 	var text: String = (line.find_child("Text", true, false) as Label).text
-	runner.check(line.visible and not text.is_empty() and text == main.hud.refusal, "RN7 an own due-time failure shows on the line, got '%s'" % text)
+	runner.check(line.visible and not text.is_empty() and text == RefusalWords.line(main.hud.refusal), "RN7 an own due-time failure shows on the line, got '%s'" % text)
 	runner.check(beeps == 1, "RN7 the due-time failure beeps once (the sound director's), got %d" % beeps)
 	main.free()
 	return true
@@ -1604,7 +1605,7 @@ func test_sb2_answer_waits_for_unpause(runner) -> bool:
 	main._pause.close()
 	BaseScene.tick(main)
 	var errors: int = _error_cues(main)
-	runner.check(main.hud.refusal == "Target outside map" and BaseScene.hud_text(main).count("Target outside map") == 1 and errors == 1, "RA5 the answer arrives once on resume, got '%s' and %d beeps" % [main.hud.refusal, errors])
+	runner.check(main.hud.refusal == "Target outside map" and BaseScene.hud_text(main).count(RefusalWords.line("Target outside map")) == 1 and errors == 1, "RA5 the answer arrives once on resume, got '%s' and %d beeps" % [main.hud.refusal, errors])
 	BaseScene.tick(main)
 	errors += _error_cues(main)
 	runner.check(errors == 1, "RA5 one beep in total, got %d" % errors)
@@ -1703,7 +1704,7 @@ func test_sb3_process_drains(runner) -> bool:
 	main._process(0.0)
 	var ticks: Array[int] = main._sound.director.consumed_ticks().slice(-2)
 	runner.check(ticks == [tick + 1, tick + 2] and main.driver.current().tick == tick + 2 and main.shown_state.tick == tick + 2, "SB3 _process drains both notes and shows the last tick, got %s and shown %d" % [ticks, main.shown_state.tick])
-	runner.check(main.hud.refusal == "Target outside map" and BaseScene.hud_text(main).contains("Target outside map") and _error_cues(main) == 1, "SB3 _process delivers the refusal to the HUD once, got '%s' and %d beeps" % [main.hud.refusal, _error_cues(main)])
+	runner.check(main.hud.refusal == "Target outside map" and BaseScene.hud_text(main).contains(RefusalWords.line("Target outside map")) and _error_cues(main) == 1, "SB3 _process delivers the refusal to the HUD once, got '%s' and %d beeps" % [main.hud.refusal, _error_cues(main)])
 	main.free()
 	return true
 

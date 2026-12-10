@@ -4,6 +4,7 @@ const Iso = preload("res://scripts/presentation/isometric.gd")
 const Definitions = preload("res://scripts/simulation/economy_definitions.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Construction = preload("res://scripts/simulation/construction.gd")
+const RefusalWords = preload("res://scripts/match/refusal_words.gd")
 const ViewRows = preload("res://scripts/simulation/view_rows.gd")
 const HudModel = preload("res://scripts/match/hud_model.gd")
 const SoundDirector = preload("res://scripts/presentation/sound_director.gd")
@@ -442,11 +443,15 @@ func answered(answer: Dictionary) -> void:
 	var online: bool = _screen.driver.closes_placement_on_click()
 	if answer.ok and not online: _clear_placement()
 	# The drained view, not the shown one: the builder may have died in a tick drained with this answer.
-	elif not answer.ok and online and not _awaiting_from.is_empty() and _screen.driver.current().view.units.index_of(_awaiting_from[0]) == -1: _screen.refuse(BUILDER_LOST, "")
+	elif not answer.ok and online and not _awaiting_from.is_empty() and _screen.driver.current().view.units.index_of(_awaiting_from[0]) == -1: _screen.refuse(BUILDER_LOST, "" if _beeped(answer.error) else "error")
 	# A gesture begun since the click keeps its release; reopening would turn it into a build.
 	elif not answer.ok and online and not busy() and [_builder(), gestures] == _awaiting_from: _enter_placement(kind)
 	# Set after the reopen, whose own repaint would otherwise spend it before the view that shows the builder gone.
-	_build_refused = not answer.ok
+	_build_refused = not answer.ok and _beeped(answer.error)
+
+# A dead builder's refusal is silent (overtaken), so Builder lost carries the beep.
+static func _beeped(error: String) -> bool:
+	return not RefusalWords.overtaken(error)
 
 func _building_input(event: InputEvent) -> bool:
 	if event.is_action_pressed("deselect"):

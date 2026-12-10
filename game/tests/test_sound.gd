@@ -384,9 +384,11 @@ func test_placement_and_errors(runner) -> bool:
 	runner.check(_cues(director.update(_state([], [mine]))) == ["placement"], "SD17 own foundation gives placement")
 	var enemy := _building(6, "usa_barracks", 2, Vector2(9, 9), {"completed": false})
 	runner.check(director.update(_state([], [mine, enemy])).is_empty(), "SD17 enemy foundation is silent")
-	var failed := {"tick": 2, "player": 1, "sequence": 1, "ok": false, "error": "No units left"}
+	var failed := {"tick": 2, "player": 1, "sequence": 1, "ok": false, "error": "Target outside map"}
 	_feed(director, 2, [], [failed])
 	runner.check(_cues(director.update(_state([], [mine, enemy]))) == ["error"], "SD17 own failed result gives error")
+	_feed(director, 2, [], [failed.merged({"sequence": 2, "error": "No units left"})])
+	runner.check(director.update(_state([], [mine, enemy])).is_empty(), "SD17 an overtaken own result is left to the screen, which knows the order")
 	_feed(director, 3, [], [{"tick": 3, "player": 2, "sequence": 1, "ok": false, "error": "No units left"}])
 	runner.check(director.update(_state([], [mine, enemy])).is_empty(), "SD17 player 2 failure is silent")
 	director.rejected("error")

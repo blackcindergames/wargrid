@@ -3,6 +3,7 @@ extends RefCounted
 const ViewRows = preload("res://scripts/simulation/view_rows.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Definitions = preload("res://scripts/simulation/economy_definitions.gd")
+const Construction = preload("res://scripts/simulation/construction.gd")
 
 static func unit_record(units: RefCounted, i: int) -> Dictionary:
 	var collection: Variant = {"enabled": (units.flags[i] & ViewRows.COLLECTING) != 0, "phase": units.phases[units.phase[i]]} if units.phase[i] != ViewRows.NONE else null
@@ -110,8 +111,8 @@ static func _builder_kinds(view: Dictionary, ids: Array[int], seat: int) -> Arra
 const SELECT_ONE_BUILDER := "Select one builder"
 const QUEUE_LIMIT: int = 9
 
-# The placement part of the player wording table P2.3a2 extends; fog and prerequisite keep the simulation's words.
-const PLACEMENT_REASONS := {"ground": "Blocked by a building or terrain", "edge": "Too close to the map edge", "supply": "Too close to a Supply Pile", "own_unit": "Your unit is in the way", "unit": "A unit is in the way", "heading": "A unit is heading there", "hidden": "Can't build there right now", "No reachable builder approach": "Your builder can't reach that spot"}
+# The placement part of the player wording table (refusal_words.gd), so the hover and the click say the same; a prerequisite keeps the simulation's words.
+const PLACEMENT_REASONS := {"ground": "Blocked by a building or terrain", "edge": "Too close to the map edge", "supply": "Too close to a Supply Pile", "own_unit": "Your unit is in the way", "unit": "A unit is in the way", "heading": "A unit is heading there", "hidden": "Cannot build there right now", "No reachable builder approach": "Your builder cannot reach that spot", Construction.NOT_SEEN: "Scout the build site first"}
 
 static func placement_reason(site_error: String) -> String:
 	return PLACEMENT_REASONS.get(site_error, site_error)

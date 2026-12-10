@@ -4,6 +4,7 @@ extends RefCounted
 const OnlineScene = preload("res://scenes/skirmish.tscn")
 const Launcher = preload("res://scenes/launcher.tscn")
 const LauncherScript = preload("res://scripts/launcher.gd")
+const RefusalWords = preload("res://scripts/match/refusal_words.gd")
 const LauncherSettings = preload("res://scripts/launcher_settings.gd")
 const AudioSettings = preload("res://scripts/presentation/audio_settings.gd")
 const MatchSettings = preload("res://scripts/match_settings.gd")
@@ -628,7 +629,7 @@ func test_two_tick_frame_keeps_earlier_results(runner) -> bool:
 	_double_build(control)
 	_peer_packets(control.transport, 2, 4, PEER_TICKS)
 	_run(control.main, 6)
-	runner.check(BaseScene.hud_text(control.main).contains(DUE_REJECTION), "N27 control: a one-tick frame shows the own due-time rejection")
+	runner.check(BaseScene.hud_text(control.main).contains(RefusalWords.line(DUE_REJECTION)), "N27 control: a one-tick frame shows the own due-time rejection")
 	control.main.free()
 	var online: Dictionary = await _online(runner, 1)
 	_double_build(online)
@@ -638,7 +639,7 @@ func test_two_tick_frame_keeps_earlier_results(runner) -> bool:
 	_peer_packets(online.transport, 2, 5, PEER_TICKS)
 	_run(online.main, 1)
 	runner.check(online.main.driver.pump.live().tick() == 7, "N27 fixture: the frame advanced ticks 5 and 6, got %d" % online.main.driver.pump.live().tick())
-	runner.check(BaseScene.hud_text(online.main).contains(DUE_REJECTION), "N27 a two-tick frame keeps the earlier tick's own rejection")
+	runner.check(BaseScene.hud_text(online.main).contains(RefusalWords.line(DUE_REJECTION)), "N27 a two-tick frame keeps the earlier tick's own rejection")
 	online.main.free()
 	return true
 
@@ -792,7 +793,7 @@ func test_rejection_line(runner) -> bool:
 	var main = online.main
 	online.lockstep._rejections.append({"tick": 5, "sequence": 0, "error": "No units left"})
 	_run(main, 1)
-	runner.check(BaseScene.hud_text(main).contains("No units left"), "H5 online rejection line, got " + BaseScene.hud_text(main))
+	runner.check((main.get_node("HUD/Hud/RefusalLine/Row/Text") as Label).text == RefusalWords.IMPOSSIBLE and main.get_node("HUD/Hud/RefusalLine").visible, "H5 an online rejection with no order of ours to look at reads the cannot-be-caused line, got " + BaseScene.hud_text(main))
 	_layout_ok(runner, main, "rejection")
 	main.free()
 	return true
@@ -1947,7 +1948,7 @@ func test_too_many_orders_note(runner) -> bool:
 	for i in 200: main._submit(order)
 	_run(main, 1)
 	var status: String = BaseScene.hud_text(main)
-	runner.check(status.contains(main.driver.TOO_MANY_ORDERS), "N-cap the HUD shows the refused order, got " + status)
+	runner.check(status.contains(RefusalWords.line(main.driver.TOO_MANY_ORDERS)), "N-cap the HUD shows the refused order, got " + status)
 	_layout_ok(runner, main, "too many orders")
 	main.free()
 	return true
