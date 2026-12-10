@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: audio
+question: "Three defenders firing at a missile volley: which still works?"
+why: >-
+  The same clips as the first step, three defenders each firing once a second for three seconds, the
+  second and third 150 ms and 400 ms behind the first, as Zero Hour allows three pulses at once
+  (soundeffects.ini:3352). B to E are trimmed to 0.5 s with a short fade, the planned build length, not
+  a pick. Each mix is level-matched to -18 LUFS. Listen for a sound that turns into noise or grates when
+  it repeats; if the pick differs from the first step, say which matters in the note.
+neutral: "None of these fit"
+options:
+  A:
+    name: "Today"
+    audio: game/audio/licensed/preview/p15-laser-volley-today.mp3
+    level: "-18.1 LUFS, 2.70 s"
+    notes: "Today's free carbine sound at double pitch (the laser has no licensed take)."
+  B:
+    name: "Laser Large 001"
+    audio: game/audio/licensed/preview/p15-laser-volley-laserlarge-001.mp3
+    level: "-18.0 LUFS, 2.90 s"
+    notes: "Kenney Sci-Fi Sounds (CC0), `laserLarge_001`."
+  C:
+    name: "Laser 6"
+    audio: game/audio/licensed/preview/p15-laser-volley-laser6.mp3
+    level: "-18.0 LUFS, 2.90 s"
+    notes: "Kenney Digital Audio (CC0), `laser6`."
+  D:
+    name: "Laser Rifle Shot Single A"
+    audio: game/audio/licensed/preview/p15-laser-volley-laser-rifle-single-a.mp3
+    level: "-18.0 LUFS, 2.90 s"
+    notes: "Ovani Sci-Fi, Weapon, Light (bought)."
+  E:
+    name: "Particle Caster Single 003"
+    audio: game/audio/licensed/preview/p15-laser-volley-particle-caster-single-003.mp3
+    level: "-18.2 LUFS, 2.90 s"
+    notes: "Ovani Sci-Fi III, Weapon, Gunshots (bought)."

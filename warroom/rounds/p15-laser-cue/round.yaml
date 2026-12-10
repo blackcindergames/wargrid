@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'P15 laser cue: the point-defence laser sound'
+intro: >-
+  Blocking: the point-defence laser gets its own sound from this pick; today it borrows the carbine at
+  double pitch. Plays only from this machine: the clips are gitignored previews in game/audio/licensed/preview/
+  of this tree, so the deploy has none: in this tree, `cd warroom && go run .`, then http://127.0.0.1:8780/ in
+  Firefox. Options are clips from the Ovani Sci-Fi and Sci-Fi III packs
+  (bought, never committed) and Kenney's CC0 packs, picked by file name, length and measured brightness;
+  nobody has listened to them yet. B to E are trimmed to 0.5 s with a short fade, the planned build length
+  (not a pick). Every clip is level-matched to -18 LUFS as in the radar sounds round,
+  never past a -1 dBFS peak. The cue plays once per intercept at the defender, at the intercept tick,
+  about 165 ms before the beam lights; this round picks the sound, not that timing. Pick by character and
+  length; the build sets the level. None of these, with a note, asks for another search. Play both steps
+  once more on laptop speakers: B carries much of its weight under 150 Hz.
+steps: [laser-pulse, laser-volley]

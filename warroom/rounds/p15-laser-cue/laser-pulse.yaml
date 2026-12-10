@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: audio
+question: "A defender's laser shoots down a missile: which sound?"
+why: >-
+  Today is option A, the carbine at double pitch; keep it if nothing beats it. Listen for a short zap that
+  reads as a shot being destroyed, not as one more gun firing. Zero Hour plays a short pulse for this role,
+  about 0.45 to 0.51 s per take (PaladinPointDefenseLaserPulse, soundeffects.ini:3346-3355, four takes
+  measured in memory from the Generals Audio.big, never copied), picked at random with a new pulse
+  cutting the last and PitchShift -10 10 (soundeffects.ini:3348-3349), at most three at once
+  (soundeffects.ini:3352), once per second per defender (DelayBetweenShots 1000, weapon.ini:384).
+  B to E are trimmed to 0.5 s with a short fade, the planned build length, not a pick.
+  Recommended without listening: D, which fits the licensed guns' character; check it still stands apart
+  from them. B is the CC0 pick if the free build should carry it too.
+neutral: "None of these fit"
+options:
+  A:
+    name: "Today"
+    audio: game/audio/licensed/preview/p15-laser-today.mp3
+    level: "-19.5 LUFS, 0.30 s"
+    notes: "Today's free carbine sound (game/audio/sfx/carbine.wav, Wargrid's own) at double pitch; the laser has no licensed take, so licensed builds play this too. Stops at the -1 dBFS peak cap, 1.5 LU under."
+  B:
+    name: "Laser Large 001"
+    audio: game/audio/licensed/preview/p15-laser-laserlarge-001.mp3
+    level: "-18.0 LUFS, 0.50 s"
+    notes: "Kenney Sci-Fi Sounds (CC0), `laserLarge_001`, trimmed from 0.72 s. Heavy under 150 Hz: check on laptop speakers."
+  C:
+    name: "Laser 6"
+    audio: game/audio/licensed/preview/p15-laser-laser6.mp3
+    level: "-18.0 LUFS, 0.50 s"
+    notes: "Kenney Digital Audio (CC0), `laser6`, trimmed from 1.27 s."
+  D:
+    name: "Laser Rifle Shot Single A"
+    audio: game/audio/licensed/preview/p15-laser-laser-rifle-single-a.mp3
+    level: "-18.0 LUFS, 0.50 s"
+    notes: "Ovani Sci-Fi, Weapon, Light (bought), trimmed from 1.09 s."
+  E:
+    name: "Particle Caster Single 003"
+    audio: game/audio/licensed/preview/p15-laser-particle-caster-single-003.mp3
+    level: "-19.5 LUFS, 0.50 s"
+    notes: "Ovani Sci-Fi III, Weapon, Gunshots (bought), trimmed from 2.0 s. The brightest; stops at the peak cap, 1.5 LU under, as a build would."
