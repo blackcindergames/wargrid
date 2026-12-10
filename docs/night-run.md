@@ -12,7 +12,7 @@ Runs while the user is reachable, at the PC or on the phone.
 2. Pick one or two small independent backup tasks (research, reruns, tooling) for when the main task ends or parks.
 3. Write the task from the package's one page (`AGENTS.md` [How a package runs](../AGENTS.md#how-a-package-runs) step 1; a plan only for work larger than a day) so a coordinator on any model can run it: exact paths, verify commands, stop conditions. A run that ends at an owner look prepares a [War Room](../warroom/README.md) round for it (YAML in `warroom/rounds/`), not a loose page. The coordinator may run on Opus (user, 2026-11-18: the pump night's coordinator ran on Opus despite `/model sonnet`; accepted).
 4. Check it for vague steps and missing paths; only a plan gets a fresh Opus (high) readiness review (user, 2026-11-22).
-5. The night runs in auto mode under the day's rules (global Autonomy policy); `~/projects/wargrid-overnight-work/night-settings.json` adds only `denyInsteadOfPrompting` and the extra directories. Add a directory the run needs there yourself, and drop entries whose path no longer exists (user, 2026-12-07). Offscreen captures use the commands under [Offscreen captures](guide/13-testing-and-tooling.md#offscreen-captures) with `godot --path game`, `--audio-driver Dummy`, rendered to files only (user, 2026-11-22).
+5. The night runs in auto mode under the day's rules ([working agreement](../AGENTS.md#working-agreement)); `~/projects/wargrid-overnight-work/night-settings.json` adds only `denyInsteadOfPrompting` and the extra directories. Add a directory the run needs there yourself, and drop entries whose path no longer exists (user, 2026-12-07). Offscreen captures use the commands under [Offscreen captures](guide/13-testing-and-tooling.md#offscreen-captures) with `godot --path game`, `--audio-driver Dummy`, rendered to files only (user, 2026-11-22).
 6. Write the handoff to `~/projects/wargrid-private/docs/<task>-prompt.txt`: the task and its one page or plan, the backups in order, the run's ledger path (resume record, rulings, morning summary beside it), run-specific rules, the deliverable and stops (`AGENTS.md` [How a package runs](../AGENTS.md#how-a-package-runs) step 6), and the start line:
 
    ```text
@@ -20,7 +20,7 @@ Runs while the user is reachable, at the PC or on the phone.
    /start-night-run ~/projects/wargrid-private/docs/<task>-prompt.txt
    ```
 
-7. Commit the repository changes this preparation made (pre-authorized, user 2026-11-12); a branch may be pushed, `main` never (user, 2026-11-28).
+7. Commit the repository changes this preparation made (pre-authorized, user 2026-11-12); a branch may be pushed; `main` as the [working agreement](../AGENTS.md#working-agreement) allows (user, 2026-12-07, replacing "`main` never" of 2026-11-28).
 8. End with the start line to paste, always with the coordinator's model and effort spelled out (default `--model claude-opus-5-5 --effort high`; user, 2026-11-27).
 
 ## Start

@@ -1,6 +1,6 @@
 # Next: what the three bot play styles do, and how levels are tested (M8.1)
 
-Sources. **ZH src** = ~/projects/CnC_Generals_Zero_Hour @ 0a05454, paths under `GeneralsMD/Code/GameEngine/Source/`. **Research doc** = wargrid `docs/reference/m7-verification-archive-research.md` (decoded `SkirmishScripts.scb`). Already decided, not asked: about five levels (six since 2026-11-18) cut by removing competence, never by rule or economy bonuses; three styles (aggressive, economic, defensive) plus "random"; one difficulty and one style setting for all bots (blueprint §7 M8.1, lobby mockup, design-answers 2026-11-08). ZH has no play styles; the ZH options below are the closest things in its skirmish scripts.
+Sources. **ZH src** = ~/projects/CnC_Generals_Zero_Hour @ 0a05454, paths under `GeneralsMD/Code/GameEngine/Source/`. **Research doc** = wargrid `docs/reference/m7-verification-archive-research.md` (decoded `SkirmishScripts.scb`). Already decided, not asked: about five levels (six since 2026-11-18) cut by removing competence, never by rule or economy bonuses; three styles (aggressive, economic, defensive) plus "random" (five since the 2026-11-29 scope, with raider and adaptive; this file was written for three); one difficulty and one style setting for all bots (blueprint §7 M8.1, lobby mockup, design-answers 2026-11-08). ZH has no play styles; the ZH options below are the closest things in its skirmish scripts.
 
 ## Findings (short, cited)
 - **source** ZH's level differences come from scripts: Easy 3 waves, Normal 4, Hard 5; first launch about 300 s / 150 s / 10 s (`zh-defaults-followup.md` Skirmish AI; research doc "Wave timing").
@@ -16,7 +16,7 @@ Q1. What is the main thing that makes the aggressive style aggressive?
 
 Q2. Should the aggressive style also raid collectors?
    a) Yes, a small fast group goes for collectors by the back route, like ZH's "Supply Hunters" (research doc line 99)   b) No, all units go with the main attack   c) Only at higher levels
-   Recommendation: c, because raiding is a competence that lower levels can lack. Why it matters: "raider" was cut as a style; this keeps the behaviour inside aggressive.
+   Recommendation: c, because raiding is a competence that lower levels can lack. Why it matters: "raider" was cut as a style; this keeps the behaviour inside aggressive. (Superseded: raider is one of five styles; blueprint M8.1 scope, user 2026-12-10.)
 
 Q3. What is the main thing that makes the economic style economic?
    a) It expands to a second supply center early   b) It runs more collectors per supply center   c) It teches to stronger units before attacking

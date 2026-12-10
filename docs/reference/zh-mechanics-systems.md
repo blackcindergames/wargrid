@@ -108,7 +108,7 @@ Zero Hour has no single effect list. It has one mechanism per kind, and the diff
 - **Two kinds of travelling shot** (`Object/Weapon.cpp`, `WeaponTemplate::fireWeaponTemplate`, `:764-1190`):
   - A weapon without `ProjectileObject` deals **delayed damage**: `distance / WeaponSpeed` frames later, at the victim's *current* position if it still lives (`:1026-1099`, `:1361-1365`). That is a bullet that cannot be dodged. A laser deals its damage at once (`:1035-1057`).
   - A weapon with `ProjectileObject` creates an object (`:1102-1161`). The damage is dealt when that object detonates (`:1609-1615`) and is credited to the launcher (`:1562-1573`).
-- **Shells** (`Object/Behavior/DumbProjectileBehavior.cpp`) fly a curve fixed at launch to the victim's position, one step per frame (`:402-461`, `:579-717`). They detonate on collision, at the end of the curve or at the end of their lifespan (`:465-598`).
+- **Shells** (`Object/Behavior/DumbProjectileBehavior.cpp`) fly a curve fixed at launch to the victim's position, one step per frame (`:402-461`, `:579-717`); corrected 2026-12-01: retail direct-fire tank shells set `FlightPathAdjustDistPerSecond` to 100 and follow a target moving up to 100 units/s ([batch A](../questions/next-batch-a.md), Findings). They detonate on collision, at the end of the curve or at the end of their lifespan (`:465-598`).
   - What a shell hits on the way is data: `ProjectileCollidesWith` (allies, enemies, structures, walls, shrubbery, missiles) in `shouldProjectileCollideWith` (`Weapon.cpp:668-761`).
   - The intended victim is always hit; the launcher never is.
 - **Missiles** (`Object/Update/AIUpdate/MissileAIUpdate.cpp`) are physics objects with ignition, fuel and a no-turn distance (`:85-104`, `:432-643`).
@@ -138,7 +138,7 @@ Zero Hour has no single effect list. It has one mechanism per kind, and the diff
 
 - "All rockets and shells travel, the existing ones and the Patriot assist weapon included", with one re-pin of every combat trace that also covers turret aiming (blueprint Ground batch A; turret aiming answers).
 - The USA defence's misses against infantry come from flight time, "no malus or miss chance", built with A1's travelling shots (F47 in `main`'s [STATUS](../STATUS.md), user, 2026-11-24).
-- "A shell flies to where its target stood when it was fired; a fast unit can dodge."
+- "A shell flies to where its target stood when it was fired; a fast unit can dodge." (Wrong: corrected 2026-12-01, no vehicle dodges a tank shell; re-decided by the user that day, [batch A](../questions/next-batch-a.md).)
 - "Tank shells hit structures and walls on the way."
 - "Tank shells scatter against infantry by Zero Hour's per-weapon radius (Crusader 10 units), using the simulation's seeded random."
 - "A unit ordered to attack inside its minimum range backs away until the target is past it, then fires."

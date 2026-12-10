@@ -1,6 +1,6 @@
 # M4 verification
 
-Status: **IN PROGRESS** (kickoff 2026-11-03, branch `m4-combat`, Sonnet 5.5 medium, main session). Evidence below is automated headless output only; no playtest, rendered run or retail-parity claim. Baseline: 97 cases / 101,355 checks / exit 0 / 4.87 s wall (`/usr/bin/time -p sh tools/run_tests.sh`); Python comparator 6 tests OK.
+Status: **closed, M4 is finished** ([development notes](../development.md#start-here); this record was kept as written, with its header reading "in progress" until 2026-12-10) (kickoff 2026-11-03, branch `m4-combat`, Sonnet 5.5 medium, main session). Evidence below is automated headless output only; no playtest, rendered run or retail-parity claim. Baseline: 97 cases / 101,355 checks / exit 0 / 4.87 s wall (`/usr/bin/time -p sh tools/run_tests.sh`); Python comparator 6 tests OK.
 
 ## Checkpoints
 

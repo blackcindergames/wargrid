@@ -29,18 +29,18 @@ Next exact action:
 
 Fresh context per task keeps the token saving of the old restart rule (retrospective item 1) without a manual `/clear` (user, 2026-11-06). Start and coordinator rules: [night run](night-run.md#start) and [coordinator rules](night-run.md#coordinator-rules). Milestone-specific:
 
-- **Stop gate.** Dispatch the gate reviewers ([How a package runs](../AGENTS.md#how-a-package-runs) step 3), record their findings, notify the user and end the session (a night run takes its backups instead). Playtest, visible windows, push, PR, merge and outline expansion wait for the user. A gate that ends at an owner look prepares a [War Room](../warroom/README.md) round for it, not a loose page.
+- **Stop gate.** Dispatch the gate reviewers ([How a package runs](../AGENTS.md#how-a-package-runs) step 3), record their findings, notify the user and end the session (a night run takes its backups instead). Playtest, visible windows and outline expansion wait for the user; push and merge follow the [working agreement](../AGENTS.md#working-agreement). A gate that ends at an owner look prepares a [War Room](../warroom/README.md) round for it, not a loose page.
 - Push only as plain `git push`: the ask rule matches the command prefix, so `git -C … push` would bypass it.
 
 ## Pre-authorized actions
 
 Granted by the user on 2026-11-03 for milestone runs:
 
-- a local commit after each green checkpoint (short message, never push);
+- a local commit after each green checkpoint (short message; pushing was not part of this grant and follows the [working agreement](../AGENTS.md#working-agreement) since 2026-12-07);
 - dispatching the gate review subagent at each stop gate;
 - closing any window or background process the run started.
 
-Still the owner's: design changes, relaxing any budget or assertion, visible game windows. Git follows the global Autonomy policy.
+Still the owner's: design changes, relaxing any budget or assertion, visible game windows. Git follows the [working agreement](../AGENTS.md#working-agreement).
 
 ## Engineering lessons
 

@@ -100,7 +100,7 @@ A win or loss is the simulation's own end, so the driver sees it in the notes: `
 
 ## The wire protocol
 
-The protocol is JSON text, one message per WebSocket text frame, at most 64 KiB, with version `Wire.PROTOCOL` (2). Every message has a `type`. Who sends what:
+The protocol is JSON text, one message per WebSocket text frame, at most 64 KiB, with version `Wire.PROTOCOL` (3). Every message has a `type`. Who sends what:
 
 | Message | From | Content |
 |---|---|---|
@@ -114,7 +114,7 @@ The protocol is JSON text, one message per WebSocket text frame, at most 64 KiB,
 | `again` | client, relay | the client asks to play again, no content; the relay echoes it to the other seats with `seat` set to the asker. Valid once, after the seat's own `over` |
 | `error` | relay | a reason (`lobby expired` and `room expired` join the older ones); the relay closes the socket shortly after |
 
-Bad ordering of `over` and `again` is `invalid message`: `over` in a lobby, before the seat's first accepted tick or twice, a `tick` after the seat's own `over`, `again` before the seat's own `over` or twice. The protocol number stays 2.
+Bad ordering of `over` and `again` is `invalid message`: `over` in a lobby, before the seat's first accepted tick or twice, a `tick` after the seat's own `over`, `again` before the seat's own `over` or twice. The protocol number stayed 2 for this addition; it is 3 since the live room (below).
 
 A tick message is one line (this is the committed vector `protocol/vectors/tick.json`):
 

@@ -30,7 +30,7 @@ Q3. If a prerequisite building is lost while units are queued, what happens to t
    Recommendation: a, because the check happens once, at queueing, which is cheap and same-tick safe. Why it matters: needs a same-tick case against "building destroyed".
 
 Q4. Where does a tank shell land if its target moves after the shot?
-   a) Where the target was when the shell was fired; a fast unit can dodge — ZH default (DumbProjectileBehavior.cpp:358-395, :601-621 unused in retail)   b) The shell follows the target   c) It always hits if the target was in range when fired
+   a) Where the target was when the shell was fired; a fast unit can dodge — ZH default (DumbProjectileBehavior.cpp:358-395, :601-621 unused in retail; wrong, see the correction of 2026-12-01 in Findings: re-decided as b)   b) The shell follows the target   c) It always hits if the target was in range when fired
    Recommendation: a, because it is ZH and simplest to make deterministic. Why it matters: decides if speed protects light vehicles.
 
 Q5. Does a tank shell hit a building that stands between the tank and its target?
