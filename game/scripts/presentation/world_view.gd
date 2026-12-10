@@ -920,18 +920,18 @@ func pick_object(plane_point: Vector2) -> int:
 	var mobile: int = pick_entity(plane_point)
 	if mobile != -1: return mobile
 	var point: Vector2 = Iso.plane_to_world(plane_point)
-	var objects: Array = _state.get("buildings",[]).duplicate()
-	objects.append_array(_state.get("sources",[]))
-	objects.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return a.id < b.id)
-	for object: Variant in objects:
-		var size: Vector2i = Registry.source_footprint(object)
-		if object.has("kind"):
-			var definition: Dictionary = Definitions.building(object.kind)
-			if definition.is_empty(): continue
-			size = definition.footprint
-		var origin := Vector2(object.origin[0],object.origin[1])
-		if point.x >= origin.x and point.y >= origin.y and point.x <= origin.x + size.x and point.y <= origin.y + size.y: return object.id
-	return -1
+	var found: int = -1
+	for list: String in ["buildings", "sources"]:
+		for object: Dictionary in _state.get(list, []):
+			if found != -1 and object.id >= found: continue
+			var size: Vector2i = Registry.source_footprint(object)
+			if object.has("kind"):
+				var definition: Dictionary = Definitions.building(object.kind)
+				if definition.is_empty(): continue
+				size = definition.footprint
+			var origin := Vector2(object.origin[0],object.origin[1])
+			if point.x >= origin.x and point.y >= origin.y and point.x <= origin.x + size.x and point.y <= origin.y + size.y: found = object.id
+	return found
 
 func set_build_preview(cells: Array[Vector2i], valid: bool, crossed: Array[Vector2i] = [], kind: String = "", site_error: String = "") -> void:
 	var bands: Array[Rect2i] = _supply_bands(cells, kind, site_error)

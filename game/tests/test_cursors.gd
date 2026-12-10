@@ -8,6 +8,7 @@ const SkirmishTests = preload("res://tests/test_skirmish_scene.gd")
 const Fixture = preload("res://tests/economy_fixture.gd")
 const Iso = preload("res://scripts/presentation/isometric.gd")
 const Cursors = preload("res://scripts/presentation/cursors.gd")
+const Orders = preload("res://scripts/match/orders.gd")
 const Simulation = preload("res://scripts/simulation/simulation.gd")
 const Skirmish = preload("res://scenes/skirmish.tscn")
 
@@ -20,7 +21,7 @@ const POCKET := Vector2i(8, 34)
 const HOLE_ORIGIN := Vector2i(30, 8)
 
 func cases() -> Array[Callable]:
-	return [test_attack_move_and_pointer, test_cannot_from_the_simulation, test_silent_fallbacks, test_masked_rebuild_site, test_fog_hides_the_answer, test_armed_attack_move, test_click_sends_the_pointers_order, test_pan_cursor, test_cursor_images]
+	return [test_attack_move_and_pointer, test_cannot_from_the_simulation, test_silent_fallbacks, test_masked_rebuild_site, test_fog_hides_the_answer, test_armed_attack_move, test_click_sends_the_pointers_order, test_pan_cursor, test_cursor_images, test_ping_leaves_the_hud_the_pointer, test_answer_fits_its_own_order, test_own_rebuild_site]
 
 # Revealed, so every enemy reads visible; the view's fog still follows own sight, which the watcher spreads over the test cells.
 func _world(watcher: bool = true) -> Dictionary:
@@ -170,15 +171,16 @@ func test_armed_attack_move(runner) -> bool:
 
 func test_click_sends_the_pointers_order(runner) -> bool:
 	var world: Dictionary = _world()
+	var ids: Dictionary = world.ids
 	var main = await _scene(runner, world)
-	_select(main, [world.ids.tank])
-	_cursor(main, Vector2(21.25, 24.75))
-	var shown: Dictionary = main.orders.click.command.duplicate(true)
-	BaseScene.new().right_click(main, Iso.world_to_plane(Vector2(21.25, 24.75)))
-	BaseScene.tick(main)
-	var rows = main.shown_state.units
-	var i: int = rows.index_of(world.ids.tank)
-	runner.check(shown.type == "move" and Vector2(rows.order_x[i], rows.order_y[i]).is_equal_approx(Vector2(shown.target[0], shown.target[1])), "CU7 the right click sends the move the pointer showed, %s vs order %s" % [shown, Vector2(rows.order_x[i], rows.order_y[i])])
+	for spot: Array in [[[ids.tank], Vector2(21.25, 24.75), "move"], [[ids.tank], Vector2(23.5, 19.5), "attack"], [[ids.collector], Vector2(13.5, 23.5), "gather"]]:
+		_select(main, spot[0])
+		_cursor(main, spot[1])
+		var shown: Dictionary = main.orders.click.command.merged({"player": ME})
+		BaseScene.new().right_click(main, Iso.world_to_plane(spot[1]))
+		var sent: Dictionary = main.driver._queue.back() if not main.driver._queue.is_empty() else {}
+		runner.check(shown.get("type") == spot[2] and sent == shown, "CU7 the right click sends the %s the pointer showed, %s vs sent %s" % [spot[2], shown, sent])
+		BaseScene.tick(main)
 	main.free()
 	return true
 
@@ -188,15 +190,25 @@ func test_pan_cursor(runner) -> bool:
 	var scene: Array = await EdgeTests.new()._scene(runner, overlays, BaseScene.HUD_SIZES[0])
 	var port: SubViewport = scene[0]
 	var main = scene[1]
+	var shown: Array = []
+	Orders.set_cursor = func(name: String, direction: Vector2) -> void: shown.append([name, direction])
 	var at := Vector2(640, 300)
 	SkirmishTests._push_move(port, at)
 	SkirmishTests._push_button(port, at, MOUSE_BUTTON_RIGHT, true)
 	SkirmishTests._push_move(port, at + Vector2(-60, 50))
-	runner.check(main.orders.cursor() == ["pan", Vector2(-1, 1)], "CU8 a right-drag down-left: the pan arrow points there, got %s" % [main.orders.cursor()])
+	runner.check(shown.back() == ["pan", Vector2(-1, 1)], "CU8 a right-drag down-left: the pan arrow points there, got %s" % [shown])
 	SkirmishTests._push_button(port, at + Vector2(-60, 50), MOUSE_BUTTON_RIGHT, false)
 	runner.check(main.orders.cursor()[0] != "pan", "CU8 the release ends the pan cursor")
 	SkirmishTests._push_move(port, Vector2(1279, 300))
-	runner.check(main.orders.cursor() == ["pan", Vector2(1, 0)], "CU8 the pointer in the right edge band: the pan arrow points right, got %s" % [main.orders.cursor()])
+	runner.check(shown.back() == ["pan", Vector2(1, 0)], "CU8 the pointer in the right edge band: the pan arrow points right, got %s" % [shown])
+	# No tick and a processing screen, so no fresh view whose refresh would hide whether the frame itself updates the cursor.
+	main.set_physics_process(false)
+	main.set_process(true)
+	await SkirmishTests._frames(runner)
+	main.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	main._process(0.016)
+	runner.check(shown.back()[0] != "pan", "CU8 the window loses focus: the next frame takes the pan arrow away, got %s" % [shown])
+	Orders.set_cursor = Cursors.apply
 	port.free()
 	overlays._end(saved)
 	return true
@@ -213,4 +225,49 @@ func test_cursor_images(runner) -> bool:
 	var right: Image = Cursors.image("pan", Vector2(1, 0), 1.0)
 	runner.check(right.get_pixel(16 + 7, 16).a > 0.9 and right.get_pixel(16 - 7, 16).a < 0.1, "CU9 the right pan arrow's tip is right of the hotspot, its notch left")
 	runner.check(Cursors.eight_way(Vector2(3, 1)) == Vector2(1, 0) and Cursors.eight_way(Vector2(1, 1.2)) == Vector2(1, 1) and Cursors.eight_way(Vector2(-0.1, -5)) == Vector2(0, -1), "CU9 a pan direction snaps to the nearest of eight")
+	return true
+
+func test_ping_leaves_the_hud_the_pointer(runner) -> bool:
+	Cursors.apply("attack", Vector2.ZERO)
+	Cursors.apply("cross", Vector2.ZERO)
+	runner.check(Cursors.arrow == "pointer", "CU10 the armed ping's cross: HUD panels keep the arrow, which carries the pointer, not the last map cursor, got %s" % [Cursors.arrow])
+	Cursors.reset()
+	return true
+
+# The answer arrives a tick after the request, so a refusal for one cell or building never shows over another.
+func test_answer_fits_its_own_order(runner) -> bool:
+	var world: Dictionary = _world()
+	var main = await _scene(runner, world)
+	_select(main, [world.ids.tank])
+	runner.check(_cursor(main, BLOCK_CENTRE) == "cannot", "CU11 fixture: the rock is refused")
+	BaseScene.new().hover(main, Iso.world_to_plane(BLOCK_CENTRE + Vector2(0.3, -0.2)))
+	runner.check(main.orders.cursor()[0] == "cannot", "CU11 the same cell keeps its refusal before the next answer, got %s" % [main.orders.cursor()])
+	BaseScene.new().hover(main, Iso.world_to_plane(Vector2(21.5, 24.5)))
+	runner.check(main.orders.cursor()[0] == "move", "CU11 open ground before its own answer: move, never the rock's refusal, got %s" % [main.orders.cursor()])
+	main.free()
+	return true
+
+# F55 as it stands: the hole and the laborer's site share a footprint, and a context order picks the lower id, the hole.
+func test_own_rebuild_site(runner) -> bool:
+	var sim := Simulation.new([], Vector2i(48, 48))
+	sim.add_player(ME, 20000)
+	sim.add_player(ENEMY, 20000)
+	Fixture.add_completed(sim, ME, "frc_command_center", Vector2i(2, 2))
+	Fixture.add_completed(sim, ENEMY, "usa_command_center", Vector2i(42, 2))
+	sim.remove_object(Fixture.add_completed(sim, ME, "frc_barracks", HOLE_ORIGIN))
+	for i in 602: sim.step()
+	var hole: Dictionary = {}
+	var site: Dictionary = {}
+	for building: Dictionary in sim.snapshot().buildings:
+		if building.has("rebuild"): hole = building
+		if building.has("hole_id"): site = building
+	var builder: int = sim.spawn(ME, Vector2(26.5, 9.5), "frc_builder")
+	var main = await _scene(runner, {"sim": Fixture.reveal(sim)})
+	_select(main, [builder])
+	var shown: String = _cursor(main, Vector2(HOLE_ORIGIN) + Vector2(1, 1))
+	var plane: Vector2 = main._view.make_canvas_position_local(main.orders._hover_at)
+	runner.check(not site.is_empty() and main._view.resolve_pick(plane).id == site.id, "CU12 fixture: the hover marks the laborer's site %s" % [site.get("id")])
+	runner.check(hole.id < site.id and main._view.pick_object(plane) == hole.id, "CU12 a context order picks the lower id, the masked hole %d, got %d" % [hole.id, main._view.pick_object(plane)])
+	runner.check(main.orders.click.command.get("type") == "move" and shown == "pointer", "CU12 the completed hole gives no context order, so the click moves onto it under the own site's pointer, got %s %s" % [main.orders.click, shown])
+	main.free()
 	return true

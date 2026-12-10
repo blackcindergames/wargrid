@@ -46,6 +46,7 @@ const PAN_DIRECTIONS := {"n": Vector2(0, -1), "ne": Vector2(1, -1), "e": Vector2
 const ROW: Array[String] = ["attack", "move", "cannot-move", "select", "pan"]
 const ROW_Y: float = -100.0
 const ROW_STEP: float = 60.0
+const POINTER_MIDDLE := Vector2(7, 10)
 # step: Kenney file, the hotspot as a share of the glyph's drawn box
 const STEPS := {
 	"attack": ["target_round_b", Vector2(0.5, 0.5)],
@@ -188,7 +189,8 @@ func _shoot(shot: Dictionary, path: String) -> bool:
 		var box: Rect2i = image.get_used_rect()
 		var anchor: Vector2 = Vector2(0.5, 0.5) if centred else (STEPS[step][1] as Vector2)
 		var hotspot: Vector2 = Vector2(box.position) + Vector2(box.size) * anchor
-		if shot.option == "c" and not centred: hotspot = Cursors.hotspot(GAME_NAMES[step], files)
+		# Option C sits where the round drew it: on its hotspot, the row's pointer on its middle.
+		if shot.option == "c": hotspot = Cursors.hotspot(GAME_NAMES[step], files) + (POINTER_MIDDLE * files if centred and step == "select" else Vector2.ZERO)
 		# Placed on whole window pixels, so each cursor pixel lands on one screen pixel.
 		var corner: Vector2 = (at * ratio - hotspot).round() / ratio
 		_layer.textures.append({"texture": ImageTexture.create_from_image(image), "rect": Rect2(corner, Vector2(image.get_size()) / ratio)})

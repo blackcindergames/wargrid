@@ -442,11 +442,15 @@ func cursor() -> Array:
 		"attack_move", "move": return [type, Vector2.ZERO]
 	return ["pointer", Vector2.ZERO]
 
-# The last answer for the same order and units stands until this point's own answer arrives, a tick later.
+# An answer arrives a tick after its request and stands only for the same order on the same cell.
 func _refused() -> bool:
 	var answer: Dictionary = _screen.driver.check_answer()
 	if answer.is_empty() or answer.error.is_empty() or not _checked(click.command): return false
-	return answer.command.type == click.command.type and answer.command.get("entity_ids") == click.command.get("entity_ids")
+	return _cell(answer.command) == _cell(click.command.merged({"player": _screen.local_player}))
+
+static func _cell(command: Dictionary) -> Dictionary:
+	if not command.has("target"): return command
+	return command.merged({"target": Vector2(command.target[0], command.target[1]).floor()}, true)
 
 # A cell the team does not light now is never checked, so the cursor tells nothing the fog hides (P22's placement rule).
 func _checked(command: Dictionary) -> bool:

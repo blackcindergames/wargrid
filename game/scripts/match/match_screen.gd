@@ -136,6 +136,7 @@ func _ready() -> void:
 	_focused = DisplayServer.get_name() == "headless" or DisplayServer.window_is_focused()
 	get_viewport().size_changed.connect(_resized)
 	if driver == null: driver = OfflineDriver.new(local_player, teams)
+	Cursors.prepare()
 	_result_panel = ResultPanel.new()
 	_result_panel.play_again_pressed.connect(_play_again)
 	_result_panel.change_setup_pressed.connect(_leave)

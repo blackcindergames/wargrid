@@ -8,6 +8,7 @@ const EDGE := Color(14.0 / 255.0, 18.0 / 255.0, 22.0 / 255.0)
 const LINE: float = 2.5
 const EDGE_LINE: float = 4.5
 const FILL_EDGE: float = 3.0
+const FEATHER: float = 1.25
 const MARK_SCALE: float = 1.5
 const RING: float = 9.0
 const POINTER: Array[Vector2] = [Vector2(0, 0), Vector2(0, 20), Vector2(5.5, 14.5), Vector2(14, 14)]
@@ -26,6 +27,8 @@ const ATTACK_MOVE_SIZE: int = 40
 const POINTER_HOTSPOT := Vector2(2, 2)
 
 static var _images: Dictionary = {}
+# The image the arrow cursor carries, which HUD panels show too.
+static var arrow: String = ""
 
 # [segments as pairs, rings as (x, y, radius), filled polygons, image size, hotspot], 1x pixels around the hotspot.
 static func shape(name: String, direction: Vector2) -> Array:
@@ -115,34 +118,81 @@ static func _stroke(edge: PackedFloat32Array, white: PackedFloat32Array, size: i
 			edge[i] = maxf(edge[i], _cover(across, EDGE_LINE, scale) * end)
 			white[i] = maxf(white[i], _cover(across, LINE, scale) * end)
 
+# The round's pictures filled the arrows unsmoothed over Godot's antialiased polyline, so the edge copies its mitred corners and feather.
 static func _fill(edge: PackedFloat32Array, white: PackedFloat32Array, size: int, origin: Vector2, scale: float, polygon: PackedVector2Array) -> void:
+	var points: PackedVector2Array = polygon.duplicate()
+	points.append(polygon[0])
+	var count: int = points.size()
+	var previous: Vector2 = (points[count - 1] - points[count - 2]).normalized()
+	var first: Vector2 = (points[1] - points[0]).normalized()
+	var half: float = _antialiased_width(FILL_EDGE) / 2.0
+	var solid := PackedVector2Array()
+	var rim := PackedVector2Array()
+	for k in count:
+		var ahead: Vector2 = previous if k == count - 1 else (points[k + 1] - points[k]).normalized()
+		if k == count - 1: previous = first
+		var offset: Vector2 = _mitre(ahead, previous)
+		solid.append_array([points[k] + offset * half, points[k] - offset * half])
+		rim.append_array([points[k] + offset * (half + FEATHER), points[k] - offset * (half + FEATHER)])
+		previous = ahead
+	for k in count - 1:
+		var j: int = k * 2
+		_triangle(edge, size, origin, scale, [solid[j], solid[j + 1], solid[j + 2]], Vector3.ONE)
+		_triangle(edge, size, origin, scale, [solid[j + 1], solid[j + 2], solid[j + 3]], Vector3.ONE)
+		for side in 2:
+			_triangle(edge, size, origin, scale, [solid[j + side], rim[j + side], solid[j + 2 + side]], Vector3(1, 0, 1))
+			_triangle(edge, size, origin, scale, [rim[j + side], solid[j + 2 + side], rim[j + 2 + side]], Vector3(0, 1, 0))
 	var box := Rect2(polygon[0], Vector2.ZERO)
 	for point: Vector2 in polygon: box = box.expand(point)
-	box = box.grow(FILL_EDGE)
+	for y in range(maxi(0, floori(origin.y + box.position.y * scale)), mini(size, ceili(origin.y + box.end.y * scale))):
+		for x in range(maxi(0, floori(origin.x + box.position.x * scale)), mini(size, ceili(origin.x + box.end.x * scale))):
+			# Nudged as a GPU's top-left rule: a centre on a right or bottom edge stays out.
+			if Geometry2D.is_point_in_polygon((Vector2(x, y) + Vector2(0.502, 0.501) - origin) / scale, polygon): white[y * size + x] = 1.0
+
+# Godot's polyline joint: the bisector, lengthened to a mitre of at most three half widths.
+static func _mitre(ahead: Vector2, previous: Vector2) -> Vector2:
+	var bisector: Vector2 = (previous - ahead).normalized()
+	var sine: float = sin(atan2(bisector.cross(previous), bisector.dot(previous)))
+	if is_zero_approx(sine) or ahead.is_equal_approx(previous) or bisector.is_zero_approx(): return ahead.orthogonal()
+	return bisector * clampf(1.0 / sine, -3.0, 3.0)
+
+# Godot narrows an antialiased line so the feather keeps it about as wide as asked.
+static func _antialiased_width(width: float) -> float:
+	if width <= FEATHER * 2.0: return width * 0.5
+	if width <= FEATHER * 4.0: return remap(width, FEATHER * 2.0, FEATHER * 4.0, width * 0.5, width - FEATHER * 0.5)
+	return width - FEATHER * 0.5
+
+# Vertex alphas blend across the triangle as a GPU's do; a pixel counts when its centre is inside.
+static func _triangle(edge: PackedFloat32Array, size: int, origin: Vector2, scale: float, corners: Array[Vector2], alphas: Vector3) -> void:
+	var area: float = (corners[1] - corners[0]).cross(corners[2] - corners[0])
+	if is_zero_approx(area): return
+	var box := Rect2(corners[0], Vector2.ZERO).expand(corners[1]).expand(corners[2])
 	for y in range(maxi(0, floori(origin.y + box.position.y * scale)), mini(size, ceili(origin.y + box.end.y * scale))):
 		for x in range(maxi(0, floori(origin.x + box.position.x * scale)), mini(size, ceili(origin.x + box.end.x * scale))):
 			var at: Vector2 = (Vector2(x, y) + Vector2(0.5, 0.5) - origin) / scale
-			var distance: float = INF
-			for k in polygon.size(): distance = minf(distance, at.distance_to(Geometry2D.get_closest_point_to_segment(at, polygon[k], polygon[(k + 1) % polygon.size()])))
-			var inside: float = 1.0 if Geometry2D.is_point_in_polygon(at, polygon) else -1.0
-			var i: int = y * size + x
-			edge[i] = maxf(edge[i], _cover(distance, FILL_EDGE, scale))
-			white[i] = maxf(white[i], clampf(0.5 + inside * distance * scale, 0.0, 1.0))
+			var weights := Vector3((corners[1] - at).cross(corners[2] - at), (corners[2] - at).cross(corners[0] - at), (corners[0] - at).cross(corners[1] - at)) / area
+			if weights.x < 0.0 or weights.y < 0.0 or weights.z < 0.0: continue
+			edge[y * size + x] = maxf(edge[y * size + x], weights.dot(alphas))
 
 static func _cover(distance: float, width: float, scale: float) -> float:
 	return clampf((width / 2.0 - distance) * scale + 0.5, 0.0, 1.0)
 
-# Every match cursor but the ping's cross is the arrow's image, so HUD and menus show the pointer under it.
+# Every match cursor is the arrow's image, so HUD and menus show it; the ping's cross leaves them the pointer.
 static func apply(name: String, direction: Vector2) -> void:
+	arrow = "pointer" if name == "cross" else name
 	if DisplayServer.get_name() == "headless": return
-	if name == "cross":
-		Input.set_default_cursor_shape(Input.CURSOR_CROSS)
-		return
 	var scale: float = pixel_scale()
-	Input.set_custom_mouse_cursor(image(name, direction, scale), Input.CURSOR_ARROW, hotspot(name, scale))
-	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+	Input.set_custom_mouse_cursor(image(arrow, direction, scale), Input.CURSOR_ARROW, hotspot(arrow, scale))
+	Input.set_default_cursor_shape(Input.CURSOR_CROSS if name == "cross" else Input.CURSOR_ARROW)
+
+# Drawn when the match opens (about 7 ms at 1x, 27 ms at 2x), so the first hover never stalls a frame.
+static func prepare() -> void:
+	if DisplayServer.get_name() == "headless": return
+	for name: String in ["attack", "attack_move", "move", "cannot", "pointer"]: image(name, Vector2.ZERO, pixel_scale())
+	for step in 8: image("pan", eight_way(Vector2.from_angle(step * PI / 4.0)), pixel_scale())
 
 static func reset() -> void:
+	arrow = ""
 	if DisplayServer.get_name() == "headless": return
 	Input.set_custom_mouse_cursor(null)
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)

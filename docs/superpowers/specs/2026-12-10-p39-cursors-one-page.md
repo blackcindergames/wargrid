@@ -39,9 +39,12 @@ Existing data first: today's three system shapes (arrow, cross while attack-move
 - CU4 the masked FRC rebuild site ([F55](../../STATUS.md#findings-list)): the cursor answers for the rebuild site over the hole, never the masked hole.
 - CU5 a grey cell: plain move and no check asked.
 - CU6 armed attack-move: its cursor over ground, cannot where refused, gone when disarmed.
-- CU7 the right click sends the move the pointer showed.
-- CU8 pan: a right-drag down-left shows the down-left arrow; the right edge band shows the right arrow.
+- CU7 the right click sends the order the pointer showed: move, attack and gather.
+- CU8 pan, as the system cursor gets it: a right-drag down-left shows the down-left arrow; the right edge band shows the right arrow; losing focus takes it away on the next frame without a new view.
 - CU9 the images: 32 px at 1x and 64 px at 2x (attack-move 40 and 80), hotspot inside, the move + white on the hotspot, the pan tip ahead; eight-way snapping.
+- CU10 the armed ping's cross leaves HUD panels the pointer image, not the last map cursor.
+- CU11 an answer stands only for its own order and cell: open ground right after a refused rock shows move.
+- CU12 F55 as it stands, reproduced: over an own laborer's rebuild site the hover marks the site, but a context order picks the lower-id hole, which gives none, so the click moves the builder onto it under the pointer. Picking the site would show cannot ("Foundation is being rebuilt"); that fix is the owner's call.
 - Existing cursor pins re-pinned to the named cursors: MP4 and MP13 (`test_mouse_pan.gd`), SL4 (`test_hud.gd`).
 
 ## Visual numbers
@@ -61,7 +64,8 @@ Nobody picked these (recommended values, built so; the pair look shows them):
 ## Decided for you
 
 - The check rides every tick job as a standing request (like the placement preview), never a blocking query: the worker owns the simulation, and a query per mouse motion would stall the main thread.
-- Until the answer for a new point arrives (one tick), the last answer for the same order type and units stands; a new order type shows its plain cursor.
+- An answer stands only for the same order on the same cell until the next arrives (one tick); anything else shows its plain cursor meanwhile.
+- The arrowheads copy how the round's pictures drew them (Godot's antialiased polyline under an unsmoothed fill: mitred corners, 1.25 px feather), as the owner's pair look asked (2026-12-10).
 - "Unexplored" is "not lit now" (no explored state exists, P22); a target outside the map is still checked (it hides nothing).
 - One image swaps under the system arrow shape rather than spare cursor shapes; the ping's system cross and the HUD's pointing hand and help cursors stay.
 - Clicks without a picked cursor (gather, enter, resume build, rally) show the pointer, or cannot when refused.
