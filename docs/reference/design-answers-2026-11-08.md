@@ -2082,6 +2082,7 @@ Answered from the one page on `p2-3a2-why` (questions 1 to 4 and 7; 6 waits for 
 - **Its acknowledgement:** the line clears the live chevrons and the quiet destination mark, with the beep.
 - **Refusals a player cannot cause:** "Order not possible" beeps.
 - **Click-time check (slice 2):** online only.
+- **After the match (PX review):** "Supply pile is empty" is coral with the beep whether the pile ran dry before the click or vanished on the way; the cancelled entry that has just finished reads "Already finished", as the finished site does. The silent and grey rows, which an offline match cannot show, are checked online at the next friend session; the merge does not wait for it.
 
 ## P35 re-order mark (user, 2026-12-10)
 
