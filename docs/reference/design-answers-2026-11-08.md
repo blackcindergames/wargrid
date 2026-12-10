@@ -2274,4 +2274,5 @@ Answers to the [knowledge portability audit](../audits/knowledge-portability/con
 - **Spike evidence:** the unit-avoidance spike note is to be restored into the tree with paths cleaned (done 2026-12-10: [unit-avoidance-spike.md](unit-avoidance-spike.md)); the `archive/*` tags stay local; a ledger of rejected experiments carries the conclusions.
 - **Readability bar:** very good on a 24 to 27 inch desktop, good on a 16 inch laptop, best effort on the Steam Deck, for every small mark, not only the minimap.
 - **Keyed randomness:** the keyed generator is an input to the Cheaper step package only.
+- **Follow-up round (same day):** Heavy Tank hit points stay unchanged and the item is closed (the bot lab found no reliable difference between 550 and 587, [packages](../packages.md)). The War Room picks sync stays a tooling note without a package row. `tools/session_usage.py --lanes` stays as an on-demand option. F47 is measured first and closes if running infantry escapes the USA defence at a rate near Zero Hour's. Measured the same day and closed: [STATUS](../STATUS.md) F47.
 
