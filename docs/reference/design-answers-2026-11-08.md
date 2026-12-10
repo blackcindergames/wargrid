@@ -2069,6 +2069,20 @@ Round `p35-pair-look` was closed without per-step picks: the owner found its 14 
 
 Round `attack-mark`: attack-move keeps the move's white chevrons (A), against a coral mark (B), coral with an x (C), double chevrons (D1) and inward chevrons (D2), compared on sand, grey and dark ground, rapid alternation, a crowd, greyscale and three colour-vision simulations (comparison at tag `archive/attack-mark-lab`). The game director, the player-experience reviewer and the product design director all advised keeping A. The A03 reference research (private) found every source-available reference with a transient ground marker shares it between move and attack-move, with Zero-K the one exception by colour and size only. Two riders followed: armed attack-move gets its own cursor in P39, and the order-controls work shows queue lines only while Shift is held, plays no voice for a leg added to a moving unit and draws no new mark for force-attack (user, 2026-12-09). P39's card asks whether fast move and attack-move orders in a fight can be told apart; a "no" reopens a distinct attack-move mark in white shape, never colour.
 
+## P2.3a2 owner questions (user, 2026-12-10)
+
+Answered from the one page on `p2-3a2-why` (questions 1 to 4 and 7; 6 waits for slice 1's match as the page recommends; 5 is superseded by the P35 re-order fix below):
+- **Voice:** "cannot", not "can't": "Cannot move there", "Cannot attack that", "Cannot go in there", "Cannot unload that", "Cannot see that target". P32's two placement words follow: "Cannot build there right now", "Your builder cannot reach that spot".
+- **Words:** every recommended row as listed on the page, in that voice: "No armed units selected", "Out of range", "Outside the map", "No room inside", "Already being rebuilt", "Supply pile is empty", "Queue full", "Unit is inside a transport", "Too many orders at once", "Select only collectors", "Scout the build site first"; neutral "No longer in the queue", "Already finished".
+- **Unreachable click:** presentation reads the ordered units ending `blocked` with no destination and shows "Cannot move there"; no simulation change. A partly reachable group gets no line; the match checks it.
+- **Its acknowledgement:** the line clears the live chevrons and the quiet destination mark, with the beep.
+- **Refusals a player cannot cause:** "Order not possible" beeps.
+- **Click-time check (slice 2):** online only.
+
+## P35 re-order mark (user, 2026-12-10)
+
+A new move click hides the faint destination marks it sends units away from at once, rather than leaving them until the order runs (p35-harden-night review). Built on `main` (OD12, OD13).
+
 ## P37 shadow looks (user, 2026-12-08)
 
 Round `p37-shadow-looks`, answered before P37 builds: the hull shadow stays the grid-aligned rhombus as picked, centred, 30 % on every ground, darkening where shadows overlap (A on turn, offset, grey-dark, overlap); vehicle hull shadows show at every quality, not only High (B; riflemen keep today's rule), so P37 needs a benchmark row for that pass on Low (user, 2026-12-08). Shadows draw before the horde and crate rings, and P37's pair look adds a capture with marks, health bars and a tight horde (build details).
