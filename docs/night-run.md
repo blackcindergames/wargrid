@@ -8,7 +8,7 @@ Runs while the user is reachable, at the PC or on the phone.
 
 0. Before picking work, run the previous-run check below (the same as Start step 2). Open items of an earlier run are raised first, so a new run never buries them.
 
-1. Read the session notes (`~/projects/wargrid-private/docs/session-notes.md`: Next action, Deferred experiments and research) and [packages](packages.md). Offer two or three candidates ranked by `AGENTS.md` [How a package runs](../AGENTS.md#how-a-package-runs) step 5 (no playtest, no visible window, no push); the user picks.
+1. Read the session notes (`~/projects/wargrid-private/docs/session-notes.md`: Next action, Deferred experiments and research) and [packages](packages.md). Offer two or three candidates ranked by `AGENTS.md` [How a package runs](../AGENTS.md#how-a-package-runs) step 5 (no playtest, no visible window; push only as the working agreement and step 5 allow, so a hardening night pushes its merge); the user picks.
 2. Pick one or two small independent backup tasks (research, reruns, tooling) for when the main task ends or parks.
 3. Write the task from the package's one page (`AGENTS.md` [How a package runs](../AGENTS.md#how-a-package-runs) step 1; a plan only for work larger than a day) so a coordinator on any model can run it: exact paths, verify commands, stop conditions. A run that ends at an owner look prepares a [War Room](../warroom/README.md) round for it (YAML in `warroom/rounds/`), not a loose page. The coordinator may run on Opus (user, 2026-11-18: the pump night's coordinator ran on Opus despite `/model sonnet`; accepted).
 4. Check it for vague steps and missing paths; only a plan gets a fresh Opus (high) readiness review (user, 2026-11-22).
@@ -31,7 +31,7 @@ Runs at the PC, in the session started with the handoff's start line, inside the
 2. Previous-run check (user, 2026-11-15): every `morning-summary.md` under `~/projects/wargrid-overnight-work/*/` needs an Investigations entry in the session notes (add missing ones as open, see [kickoff](kickoff.md)); list each open one with its morning items; they do not block the run (user, 2026-11-22). Also list unresolved gates of Pending user action that name a branch, push or deploy the run could touch.
 3. `ps -o args= -p $PPID` must contain `--remote-control` and `night-settings.json`. If either is missing, name it, print the handoff's start line and stop. A hybrid start (attended settings first) only when the handoff says so.
 4. `pgrep -fl 'godot|generalszh'`: list processes of other sessions, never kill them. Tick-based work continues; stop only if the handoff runs benchmarks. Over ssh (Deck, Raspberry Pi) `pgrep -f NAME` matches its own remote shell, so write `pgrep -f '[N]AME'` (wrongly skipped a Deck rerun twice).
-5. Keep the host awake: `caffeinate -ims -w $PPID` with `run_in_background` (system awake, display may sleep; other tools' assertions are harmless). Report the `pmset -g assertions` lines that keep the display on.
+5. Keep the host awake: `caffeinate -ims -w $PPID` with `run_in_background` (system awake, display may sleep; other tools' assertions are harmless). A queued rendered step runs under `caffeinate -dims`: rendered rows were only ever validated on a lit, unlocked display (a rendered benchmark under display sleep was never measured). Report the `pmset -g assertions` lines that keep the display on.
 6. Post the Task / What / Status table, then coordinate under the rules below and the handoff.
 
 ## Coordinator rules
@@ -50,6 +50,14 @@ Runs at the PC, in the session started with the handoff's start line, inside the
 - **Task size.** The handoff splits a task known to be big into short subagents (docs, gate run and benchmark apart): cost grows with requests times context (user, 2026-11-17, after night 7).
 - **Reviews** follow `AGENTS.md` [How a package runs](../AGENTS.md#how-a-package-runs) step 3.
 - **Compaction.** If the coordinator compacts, it writes the resume record and ends; the user starts it again. The record is the handoff; the conversation is not.
+
+## Harness notes (Claude Code)
+
+Traps of one agent product's permission and tool setup; another product needs the same care only where it has the same mechanism.
+
+- **Literal command forms (only under rule-based permissions).** Until 2026-12-07 nights ran under deny and ask rules that match the command text: no `~` or `$VAR` expansion, nothing inside a script, and a refused command is never retried in another spelling. The night settings carry no command rules now (Prepare step 5), so this matters only if such rules return.
+- **Scripts across agents.** A multi-step job goes into a script: a designer agent writes it, the coordinator reads it in full, a runner agent runs it unchanged, and any edit goes back for a fresh read.
+- **Waits in subagents.** A subagent gets no completion notice and its turn ends when it stops calling tools: any wait inside one is a blocking loop with a deadline, and its report is written before it returns.
 
 ## Morning
 

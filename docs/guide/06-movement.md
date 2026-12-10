@@ -2,7 +2,7 @@
 
 Four small scripts turn "send these tanks over there" into positions that change every tick: a grid pathfinder, a straightener that turns its staircase routes into straight lines where the unit's body fits, a locomotion step that models heading and speed, and a destination allocator that gives each unit of a group its own end cell. The design is simple on purpose: the search routes points on a four-way grid, only the straightener knows a unit's radius, nothing collides. **The movement and pathing milestone, planned and not started, rewrites this** (rectangle navmesh, size classes, any-angle paths; proposed, not built, see the end), so this chapter spends its words on the ideas and their known limits, not on every branch.
 
-Unit avoidance, units going around each other, exists only on the tag `archive/spike-avoidance` and is not part of this chapter; chapter 12 covers it as proposed work.
+Unit avoidance, units going around each other, exists only as prototypes on the local tag `archive/spike-avoidance` ([spike note](../reference/unit-avoidance-spike.md)) and is not part of this chapter; chapter 12 covers it as proposed work.
 
 ## Four steps from a click to motion
 
