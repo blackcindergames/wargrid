@@ -2069,6 +2069,10 @@ Round `p35-pair-look` was closed without per-step picks: the owner found its 14 
 
 Round `attack-mark`: attack-move keeps the move's white chevrons (A), against a coral mark (B), coral with an x (C), double chevrons (D1) and inward chevrons (D2), compared on sand, grey and dark ground, rapid alternation, a crowd, greyscale and three colour-vision simulations (comparison at tag `archive/attack-mark-lab`). The game director, the player-experience reviewer and the product design director all advised keeping A. The A03 reference research (private) found every source-available reference with a transient ground marker shares it between move and attack-move, with Zero-K the one exception by colour and size only. Two riders followed: armed attack-move gets its own cursor in P39, and the order-controls work shows queue lines only while Shift is held, plays no voice for a leg added to a moving unit and draws no new mark for force-attack (user, 2026-12-09). P39's card asks whether fast move and attack-move orders in a fight can be told apart; a "no" reopens a distinct attack-move mark in white shape, never colour.
 
+## P39 cursors (user, 2026-12-10)
+
+Round `p39-cursors`, every step C, the Wargrid-drawn set in the map marks' language (white over a dark edge, sharp at any size): attack the map's reticle, cannot move the struck ring, the pointer arrowhead, the eight-way pan the notched arrowheads. Move: not C's ring and dot but P35's closed chevrons, so the cursor matches the mark a move click draws (note on the move step). Armed attack-move: C's attack reticle with P35's four closed chevrons around it (asked after the round, since it had no attack-move step). C's sizes and line widths were starting values nobody picked; the pair look shows them.
+
 ## P2.3a2 owner questions (user, 2026-12-10)
 
 Answered from the one page on `p2-3a2-why` (questions 1 to 4 and 7; 6 waits for slice 1's match as the page recommends; 5 is superseded by the P35 re-order fix below):
