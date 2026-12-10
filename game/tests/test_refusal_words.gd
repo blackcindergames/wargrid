@@ -73,6 +73,10 @@ func _scanned_texts() -> Array:
 
 func test_every_command_refusal_has_a_row(runner) -> bool:
 	var texts: Array = _scanned_texts()
+	# Exports ship compiled scripts without source; the editor suites run the scan.
+	if OS.has_feature("template") and texts.is_empty():
+		runner.check(ResourceLoader.exists(COMMAND_SOURCES[0]), "RW1 an export ships the command sources compiled, without the text this scan reads")
+		return true
 	runner.check(texts.size() >= 50, "RW1 fixture: the scan finds the command refusals, got %d" % texts.size())
 	var words = _words(runner)
 	if words == null: return true
