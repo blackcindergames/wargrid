@@ -4022,3 +4022,30 @@ date,commit,label,machine,metric,scenario,run,p95_ms,p99_ms,mean_ms,method,load,
 2026-12-10,1cb6dc1e,auto 1cb6dc1e,dev,plumbing,team_match_fog:profile,1,,,0.6792,P1,2.94,log sha256:740a2626989e
 2026-12-10,1cb6dc1e,auto 1cb6dc1e,dev,team_tick,team_match:profile,1,2.906,,1.2072,P1,2.94,log sha256:740a2626989e
 2026-12-10,1cb6dc1e,auto 1cb6dc1e,dev,step,team_match:profile,1,2.347,,1.0834,P1,2.94,log sha256:740a2626989e
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,movement_tick,open,1,0.795,0.951,,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,movement_tick,dense,1,1.514,1.995,,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,combat_tick,open,1,1.733,2.076,,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,combat_tick,dense,1,1.744,2.102,,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,combat_tick,contact,1,1.19,1.772,,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,combat_tick,skirmish3v3,1,1.325,1.502,,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,combat_tick,transports,1,1.232,1.38,,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,combat_tick,defences,1,0.819,1.087,,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,combat_tick,docks,1,0.575,0.63,,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,combat_tick,hordes300,1,2.996,3.598,,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,combat_tick,ramp,1,0.596,0.875,,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,combat_tick,frc,1,0.692,1.051,,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,lockstep_overhead,contact,1,0.016,0.083,,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,plumbing,movement_open:profile,1,,,1.271,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,plumbing,movement_dense:profile,1,,,1.3032,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,plumbing,combat_contact:profile,1,,,0.3651,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,plumbing,combat_skirmish3v3:profile,1,,,0.5427,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,plumbing,combat_open:profile,1,,,0.5791,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,plumbing,skirmish_match:profile,1,,,0.2337,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,plumbing,large_196:profile,1,,,1.6855,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,plumbing,combat_dense:profile,1,,,0.5166,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,plumbing,combat_hordes300:profile,1,,,1.8914,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,plumbing,team_match:profile,1,,,0.8544,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,plumbing,team_match_pump:profile,1,,,0.8549,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,plumbing,team_match_fog:profile,1,,,0.6673,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,team_tick,team_match:profile,1,2.674,,1.1227,P1,2.34,log sha256:088651a9b74f
+2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,step,team_match:profile,1,2.118,,1.0099,P1,2.34,log sha256:088651a9b74f
