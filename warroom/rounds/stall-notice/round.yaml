@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'Stall notice: the line you see when the game falls behind'
+intro: >-
+  The simulation now runs on its own thread (the worker, on by default since 2026-12-09). When that
+  thread falls behind, today the match just slows down without a word, and if it returns nothing for
+  at least 3 seconds (and 90 frames) the match ends: on the freeze card offline, with a HUD line
+  online. This round picks the words, and whether there are any: first the notice while the match
+  falls behind, then the freeze card's line after a stall. If no option fits, write your own line in
+  the note. Pictures
+  are offscreen captures of the real match screen at 1280 x 800 (your base mid-match, three tanks
+  selected); the capture script puts each line on the surface it would use, since the game shows none
+  of the new lines yet. Only the words change between options: the place, font and colour are the
+  ones the game already uses for that surface. Judge at True 100 % (F). When a notice appears and how
+  long it stays cannot show in a still: that is judged in play once the picked line is built. Not
+  asked here: whether a heavy tick should end the match after 3 seconds at all, or show a waiting line
+  and allow longer first (the review raised it; it would change what the game does, not its words).
+steps: [notice, freeze-card]
+controls:
+  fit: true

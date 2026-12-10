@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Which line, if any, while the game falls behind?
+look: The notice sits top centre, under the top strip. Press F for true 100 %.
+why: >-
+  What happens: each frame the match screen hands the worker the next tick, and the worker holds at
+  most three unfinished ticks. While it holds three, the frame hands over nothing (the code calls this
+  a refusal), so the match plays fewer ticks than real time asks: units move, fight and build slower.
+  Orders you give wait for the next tick; none is dropped. Online your ticks reach the others late,
+  so their game waits for yours and shows them today's "Waiting for player N". Today you see nothing
+  until the match ends (next step). The game cannot tell why the worker fell behind: a slow computer,
+  a slow stretch of game code, other programs on the machine, or a long frame on the main thread all
+  look the same to it (STATUS F98: once on the fast development Mac).
+
+  Surface for B to E: the HUD notice, the top-centre slab that today shows "Waiting for player 2"
+  online and the "You and ... vs ..." start line of team matches; muted grey, one line up to 600 px,
+  longer text wraps. It holds one line at a time; proposed: an online waiting or "You are out" line
+  and the start line keep their place over this one.
+
+  Trigger for B to E (nobody picked these numbers; starting values, checked against the F98 and
+  F100 runs before they are pinned): shown while the worker refused ticks and the match played under
+  90 % of the ticks real time asks over the last 2 seconds; gone after 2 seconds of keeping up. The
+  pump today counts refusals on frames in a row, which a steady half speed (refused and taken frames
+  alternating) can miss, so the trigger reads the tick rate instead. Only the worker can fall behind
+  this way: with the simulation-thread setting off, a slow match still shows no line.
+
+  Zero Hour: no such line turned up in a search of its source (GeneralsGameCode at 7a8afad71); a slow
+  solo game there just runs slower.
+rec: E
+recWhy: >-
+  E says what it means (the match, not the network, runs slow) and that nothing you click is lost,
+  so you do not spam orders, and it claims no cause the game cannot know; it is short and calls it
+  the match, as the freeze card does. D gives a cause, but "this computer" is a guess: it would also
+  show on a strong machine (F98), and a wrong blame costs every later warning some trust. B could
+  read as a frame-rate or network warning. C names the symptom you can already see. A leaves a slow
+  match looking like a bug until the match ends. One edge: online, orders wait in a
+  queue that is sent with each of your ticks; if your ticks lag long and you click a lot, it can fill
+  and refuse an order with today's "Too many orders at once; wait a moment" line.
+options:
+  A:
+    name: No notice (today)
+    img: docs/images/stall-notice/notice-none.webp
+    notes: The match slows without a word; a 3 s stall still ends the match.
+    sees: Your base mid-match, three tanks selected, 1280 x 800, as the game draws it today.
+  B:
+    name: '"Game running slow"'
+    img: docs/images/stall-notice/notice-b.webp
+    notes: HUD notice, top centre, while the match plays under real time.
+    sees: The same view with the notice the capture script puts up.
+  C:
+    name: '"Falling behind: the match runs slower than real time"'
+    img: docs/images/stall-notice/notice-c.webp
+    notes: HUD notice, top centre, while the match plays under real time.
+    sees: The same view with the notice the capture script puts up.
+  D:
+    name: '"This computer can''t keep up: the match runs slower, orders still count"'
+    img: docs/images/stall-notice/notice-d.webp
+    notes: HUD notice, top centre, while the match plays under real time. The cause is a guess.
+    sees: The same view with the notice the capture script puts up.
+  E:
+    name: '"Match running slow: your orders still count"'
+    img: docs/images/stall-notice/notice-e.webp
+    notes: HUD notice, top centre, while the match plays under real time.
+    sees: The same view with the notice the capture script puts up.

@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'After a stall: today''s freeze card line, or one saying what happened?'
+look: Only the line under "Match stopped" changes; title, code and buttons stay.
+why: >-
+  What happens: when the worker returns no tick for at least 3 seconds and 90 frames (or the screen
+  waits 5 seconds for one answer from it), the game gives up on it. The worker may still be inside the
+  simulation, so nothing can read it again and the match cannot go on. A stall can be a computer far
+  too slow or a job stuck in a loop; the game cannot tell which, and today's "hit an error" says more
+  than it knows. The window itself keeps working (the card's buttons respond); only the match stops.
+  The report that Copy report takes names the stall either way (a reason starting with "stall:").
+  B and C are only for those stall endings; every other failure (a job that logged an error, a thread
+  that died) keeps today's line.
+
+  Offline only: this card is the end of a solo or bot match. Online there is no freeze card: a stall
+  ends the match with the HUD notice "Match stopped: game error. Please report it." and no Copy
+  report. Proposed: the picked words carry over there ("Match stopped: the match froze. Please report
+  it." for C); say otherwise in the note.
+
+  The code at the right reads GAME ERROR in every picture: it is the card's label for any failure.
+  Name another code in the note (for example STALLED) if you want one for stalls. You can also write
+  your own line in the note.
+rec: C
+recWhy: >-
+  C says what the player saw (the match froze) instead of an error they did not see, and keeps the
+  same ask, so the report still reaches us. B's "stopped responding" is the wording of a system hang
+  dialog, while the window still works, so it could send a player to close the game; it also repeats
+  "stopped" under the title. Both fit two lines on the card.
+options:
+  A:
+    name: '"The game hit an error and cannot continue" (today)'
+    img: docs/images/stall-notice/freeze-today.webp
+    notes: Freeze card body, shown for every failure, stalls included.
+    sees: Today's freeze card after a stall, over your base, 1280 x 800 (a stall clears the selection).
+  B:
+    name: '"The game stopped responding and cannot continue"'
+    img: docs/images/stall-notice/freeze-stall.webp
+    notes: Freeze card body for stall endings only; other failures keep today's line.
+    sees: The same card with the stall line the capture script puts in; the rest unchanged.
+  C:
+    name: '"The match froze and cannot continue"'
+    img: docs/images/stall-notice/freeze-froze.webp
+    notes: Freeze card body for stall endings only; other failures keep today's line.
+    sees: The same card with the stall line the capture script puts in; the rest unchanged.
