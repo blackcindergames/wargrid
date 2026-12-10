@@ -115,6 +115,8 @@ var _stale: int = 0
 var _in_flight: Dictionary = {}
 # The last accepted move's ground units and tick, until they move or all end blocked.
 var _unreachable: Dictionary = {}
+# The newest order sent, if it was a move: only its answer arms the unreachable check.
+var _last_move: Dictionary = {}
 var _refusals: Array[Dictionary] = []
 # Window events are sorted here in `_input`; tests that call `_unhandled_input` directly feed map logic points past the view.
 var _off_picture: InputEvent = null
@@ -304,6 +306,7 @@ func _take_answers() -> void:
 		# A refused ping stays silent (plan T2-8): its only effect would have been the mark.
 		if not answer.ok and answer.command.get("type") != "ping":
 			_record_refusal(answer.command.get("tick", -1), answer.command.get("sequence", -1), answer.error)
+			_take_back_hint(answer.command)
 			var heard: Dictionary = RefusalWords.answer(answer.error, answer.command, view)
 			if not heard.line.is_empty():
 				refused = answer
@@ -749,8 +752,10 @@ func _show(state: Dictionary, fresh: bool = true) -> void:
 	_view.set_view(state, orders.view_selection())
 	zone = Profiler.begin()
 	_ensure_sound()
-	_take_results(state)
-	_check_unreachable(state)
+	# A repaint can follow a drain whose view is held a frame; its results wait for that view.
+	if fresh:
+		_take_results(state)
+		_check_unreachable(state)
 	hud.update_hud(state, _hud_selection(), view_player, local_player)
 	hud.show_ping(can_ping(), orders.ping_armed)
 	_place_floor()
@@ -778,13 +783,22 @@ func _refuse_due(result: Dictionary, state: Dictionary) -> void:
 	var said: Dictionary = RefusalWords.answer(result.error, _in_flight.get(result.sequence, {}), state)
 	if not said.line.is_empty(): _say(result.error, said, said.sound if RefusalWords.overtaken(result.error) else "")
 
+func _newest_sent(command: Dictionary) -> bool:
+	return not _last_move.is_empty() and command.entity_ids == _last_move.entity_ids and Vector2(command.target[0], command.target[1]).is_equal_approx(Vector2(_last_move.target[0], _last_move.target[1]))
+
+# A refused order takes back its own chevrons; a newer click's stay.
+func _take_back_hint(command: Dictionary) -> void:
+	var point: Variant = orders._hint_point(command) if command.has("type") else null
+	var hints: Array = _view.hints()
+	if point != null and not hints.is_empty() and Vector2(hints[0].point).is_equal_approx(point): _view.clear_hint()
+
 func _record_refusal(tick: int, sequence: int, raw: String) -> void:
 	_refusals.append({"tick": tick, "sequence": sequence, "raw": raw})
 	if _refusals.size() > 50: _refusals.pop_front()
 
 func _accepted(command: Dictionary) -> void:
-	# Runs before this answer is counted, so more than one unanswered means a newer order is in flight.
-	if command.type == "move": _unreachable = {"ids": command.entity_ids, "tick": command.tick} if _unanswered <= 1 else {}
+	# Online an answer can land after a newer click; only the newest order sent may arm it.
+	if command.type == "move": _unreachable = {"ids": command.entity_ids, "tick": command.tick} if _newest_sent(command) else {}
 	# A move has no due result to free its entry.
 	elif command.type != "ping": _in_flight[command.get("sequence", -1)] = command
 
@@ -795,11 +809,10 @@ func _check_unreachable(view: Dictionary) -> void:
 	var ground: int = 0
 	for id: int in _unreachable.ids:
 		var i: int = rows.index_of(id)
-		if i == -1: continue
+		if i == -1 or (rows.flags[i] & ViewRows.CONTAINED) != 0: continue
 		var status: int = rows.status[i]
 		if status == ViewRows.STATUSES.find("path_pending"): return
-		# A flying unit reaches the point, so the group is partly reachable (owner, 2026-12-10).
-		if Registry.air_kinds.has(rows.kinds[rows.kind[i]]) or status != ViewRows.STATUSES.find("blocked") or (rows.flags[i] & ViewRows.ORDERED) != 0:
+		if status != ViewRows.STATUSES.find("blocked") or (rows.flags[i] & ViewRows.ORDERED) != 0:
 			_unreachable = {}
 			return
 		ground += 1
@@ -924,12 +937,13 @@ func _submit(payload: Dictionary, reshow: bool = true) -> Dictionary:
 	_unanswered += 1
 	if reshow: _reshow()
 	if sent.ok: _sound.order(payload)
+	if sent.ok: _last_move = payload if payload.get("type") == "move" else {}
 	return sent
 
 # The result and freeze cards already say why nothing is taken, as with the notice.
-func refuse(text: String, sound: String = "error") -> void:
-	# Through the table's columns, so a local overtaken text (a refused preview) is worded too; local texts carry no order to look for.
-	_say(text, RefusalWords.answer(text, {}, shown_state) if RefusalWords.covers(text) else {"line": text, "neutral": false}, sound)
+func refuse(text: String, sound: String = "error", command: Dictionary = {}) -> void:
+	# Through the table's columns, so a local overtaken text (a refused preview) is worded too.
+	_say(text, RefusalWords.answer(text, command, shown_state) if RefusalWords.covers(text) else {"line": text, "neutral": false}, sound)
 
 func _say(raw: String, said: Dictionary, sound: String) -> void:
 	if shown_over() or frozen(): return
@@ -984,6 +998,7 @@ func _restart_world() -> void:
 	_stale = 0
 	_in_flight = {}
 	_unreachable = {}
+	_last_move = {}
 	_refusals = []
 	_last_result_tick = -1
 	_last_result_sequence = -1

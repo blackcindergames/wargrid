@@ -428,7 +428,7 @@ func _placement_input(event: InputEvent) -> void:
 			# As Zero Hour: a spot this view already knows is refused is never sent, so no order voice plays.
 			if _known_refused():
 				var funds: bool = _answer.error == SoundDirector.FUNDS_ERROR
-				_screen.refuse(_answer.error if funds or _answer.site_error.is_empty() else HudModel.placement_reason(_answer.site_error), "disabled" if funds else "error")
+				_screen.refuse(_answer.error if funds or _answer.site_error.is_empty() else _placement_words(_answer.site_error), "disabled" if funds else "error", {"building_kind": _placement_kind})
 				return
 			_screen._submit({"type":"build","builder_id":_builder(),"building_kind":_placement_kind,"origin":[_preview_origin.x,_preview_origin.y]})
 			_awaiting_build = _placement_kind
@@ -443,15 +443,19 @@ func answered(answer: Dictionary) -> void:
 	var online: bool = _screen.driver.closes_placement_on_click()
 	if answer.ok and not online: _clear_placement()
 	# The drained view, not the shown one: the builder may have died in a tick drained with this answer.
-	elif not answer.ok and online and not _awaiting_from.is_empty() and _screen.driver.current().view.units.index_of(_awaiting_from[0]) == -1: _screen.refuse(BUILDER_LOST, "" if _beeped(answer.error) else "error")
+	elif not answer.ok and online and not _awaiting_from.is_empty() and _screen.driver.current().view.units.index_of(_awaiting_from[0]) == -1: _screen.refuse(BUILDER_LOST, "" if _beeped(answer) else "error")
 	# A gesture begun since the click keeps its release; reopening would turn it into a build.
 	elif not answer.ok and online and not busy() and [_builder(), gestures] == _awaiting_from: _enter_placement(kind)
 	# Set after the reopen, whose own repaint would otherwise spend it before the view that shows the builder gone.
-	_build_refused = not answer.ok and _beeped(answer.error)
+	_build_refused = not answer.ok and _beeped(answer)
 
 # A dead builder's refusal is silent (overtaken), so Builder lost carries the beep.
-static func _beeped(error: String) -> bool:
-	return not RefusalWords.overtaken(error)
+func _beeped(answer: Dictionary) -> bool:
+	return not RefusalWords.answer(answer.error, answer.command, _screen.driver.current().view).sound.is_empty()
+
+# Hover and click read a preview's reason through the wording table, so they say the same.
+func _placement_words(site_error: String) -> String:
+	return RefusalWords.answer(site_error, {"building_kind": _placement_kind}, _screen.shown_state).line if RefusalWords.covers(site_error) else HudModel.placement_reason(site_error)
 
 func _building_input(event: InputEvent) -> bool:
 	if event.is_action_pressed("deselect"):
@@ -678,7 +682,7 @@ func show_preview(answer: Dictionary) -> void:
 	if answer.get("kind") == _placement_kind:
 		_answer = answer
 		# Any answer of this kind, so a sweep keeps the last reason until the new spot's answer instead of flickering.
-		_screen.hud.show_placement_reason(HudModel.placement_reason(answer.site_error))
+		_screen.hud.show_placement_reason(_placement_words(answer.site_error))
 		if answer.origin == _preview_origin: _show_ghost()
 	# A still mouse asks again each tick, so a click is judged against the shown tick.
 	if _preview_key.size() == 3 and _preview_key[2] != _screen.shown_state.tick:

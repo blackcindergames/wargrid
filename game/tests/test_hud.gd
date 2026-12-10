@@ -4689,7 +4689,7 @@ func test_placement_reason_fits(runner) -> bool:
 			var rect: Rect2 = _refusal_line(main).get_global_rect()
 			var panels: Dictionary = BaseScene.hud_panels(main)
 			var hits: Array = panels.keys().filter(func(other: String) -> bool: return other != "HUD/Hud/RefusalLine" and panels.has("HUD/Hud/RefusalLine") and panels["HUD/Hud/RefusalLine"].intersects(panels[other]))
-			runner.check(_line_text(main) == HudModel.placement_reason(cause) and rect.size.x <= 416.0 and view.encloses(rect) and Rect2(168.0, 0.0, size.x - 432.0 - 168.0, size.y).encloses(rect) and hits.is_empty(), "RH5 '%s' fits 416 between the minimap's 168 and the slab's W-432, clear of every panel%s, got '%s' %s %s" % [cause, at, _line_text(main), rect, hits])
+			runner.check(_line_text(main) == main.orders._placement_words(cause) and rect.size.x <= 416.0 and view.encloses(rect) and Rect2(168.0, 0.0, size.x - 432.0 - 168.0, size.y).encloses(rect) and hits.is_empty(), "RH5 '%s' fits 416 between the minimap's 168 and the slab's W-432, clear of every panel%s, got '%s' %s %s" % [cause, at, _line_text(main), rect, hits])
 		runner.check(_refusal_cues(main).is_empty() and main.hud.refusal == "", "RH5 the hover line plays no sound and is no refusal%s, got %s '%s'" % [at, _refusal_cues(main), main.hud.refusal])
 		port.free()
 	overlays._end(saved)

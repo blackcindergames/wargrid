@@ -14,6 +14,8 @@ const PREREQUISITE := "Missing completed prerequisite"
 # Also the answer to walkable ground none of the ordered units can reach (owner, 2026-12-10).
 const UNREACHABLE := "Target must be walkable and within map"
 const FOUNDATION := "Missing owned foundation"
+# A cancelled queue entry and a site, finished before the order ran (owner, 2026-12-10).
+const FINISHED := "Already finished"
 
 const WORDS := {
 	"Production queue full": "Queue full",
@@ -25,6 +27,7 @@ const WORDS := {
 	"Container is full": "No room inside",
 	"Foundation is being rebuilt": "Already being rebuilt",
 	"Source is empty": "Supply pile is empty",
+	"Missing supply source": "Supply pile is empty",
 	"Target not visible": "Cannot see that target",
 	OnlineDriver.TOO_MANY_ORDERS: "Too many orders at once",
 	"Choose homogeneous collector selection": "Select only collectors",
@@ -42,8 +45,7 @@ const OVERTAKEN := {
 	"Invalid builder": ["builder_id", "", IMPOSSIBLE],
 	"Invalid builder or building kind": ["builder_id", "", IMPOSSIBLE],
 	FOUNDATION: ["building_id", "", IMPOSSIBLE],
-	"Missing production entry": ["", "No longer in the queue", ""],
-	"Missing supply source": ["", "Supply pile is empty", ""],
+	"Missing production entry": ["", FINISHED, ""],
 	"Match ended": ["", "", ""],
 }
 
@@ -69,7 +71,7 @@ static func overtaken(raw: String) -> bool:
 static func answer(raw: String, command: Dictionary, view: Dictionary) -> Dictionary:
 	if OVERTAKEN.has(raw):
 		var row: Array = OVERTAKEN[raw]
-		if raw == FOUNDATION and HudModel.building(view, command.get("building_id", -1)).get("completed", false): return _said("Already finished", true, "")
+		if raw == FOUNDATION and HudModel.building(view, command.get("building_id", -1)).get("completed", false): return _said(FINISHED, true, "")
 		if row[0].is_empty() or _gone(view, command, row[0]): return _said(row[1], true, "")
 		return _said(row[2], false, "error")
 	if raw == FUNDS: return _said(line(raw), false, "funds")
@@ -83,7 +85,7 @@ static func _placement(raw: String) -> bool:
 	return HudModel.PLACEMENT_REASONS.has(Construction.SITE_CAUSES.get(raw, raw))
 
 static func _cannot_be_caused(raw: String) -> bool:
-	return raw in CANNOT_BE_CAUSED or raw.begins_with("Missing field: ") or raw.begins_with("Invalid ") or raw.ends_with(" must be an integer")
+	return raw in CANNOT_BE_CAUSED or raw.begins_with("Missing field: ") or (raw.begins_with("Invalid ") and raw.count(" ") == 1) or raw.ends_with(" must be an integer")
 
 # With no object in the command the view cannot show it gone, so the row keeps its words.
 static func _gone(view: Dictionary, command: Dictionary, field: String) -> bool:

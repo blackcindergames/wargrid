@@ -11,6 +11,8 @@ const Simulation = preload("res://scripts/simulation/simulation.gd")
 const OnlineDriver = preload("res://scripts/match/online_driver.gd")
 const OnlineTests = preload("res://tests/test_online_scene.gd")
 const Wire = preload("res://scripts/net/wire.gd")
+const Iso = preload("res://scripts/presentation/isometric.gd")
+const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 
 const WORDS_PATH := "res://scripts/match/refusal_words.gd"
 const COMMAND_SOURCES := ["res://scripts/simulation/simulation.gd", "res://scripts/simulation/construction.gd", "res://scripts/simulation/combat.gd", "res://scripts/simulation/containers.gd"]
@@ -19,7 +21,7 @@ const SETUP_TEXTS := ["Invalid match players", "Player cannot start a match", "I
 const LOCAL_TEXTS := ["Choose homogeneous collector selection"]
 
 func cases() -> Array[Callable]:
-	return [test_every_command_refusal_has_a_row, test_refusal_line_speaks_the_table, test_impossible_order_reads_one_line, test_order_overtaken_by_death_is_silent, test_entry_gone_reads_neutral, test_refused_send_never_acknowledges, test_unreachable_move_is_answered, test_due_time_overtaken_is_silent, test_gone_target_is_silent_present_one_is_not, test_unreachable_line_takes_back_the_chevrons, test_impossible_order_beeps_and_is_recorded, test_finished_site_reads_neutral, test_stale_move_answer_leaves_a_newer_order_alone, test_air_unit_makes_the_group_reachable, test_reachable_moves_get_no_line, test_local_overtaken_text_is_worded]
+	return [test_every_command_refusal_has_a_row, test_refusal_line_speaks_the_table, test_impossible_order_reads_one_line, test_order_overtaken_by_death_is_silent, test_entry_gone_reads_neutral, test_refused_send_never_acknowledges, test_unreachable_move_is_answered, test_due_time_overtaken_is_silent, test_gone_target_is_silent_present_one_is_not, test_unreachable_line_takes_back_the_chevrons, test_impossible_order_beeps_and_is_recorded, test_finished_site_reads_neutral, test_stale_move_answer_leaves_a_newer_order_alone, test_air_unit_makes_the_group_reachable, test_reachable_moves_get_no_line, test_local_overtaken_text_is_worded, test_missing_pile_beeps_like_an_empty_one, test_refused_move_takes_back_its_chevrons, test_placement_prerequisite_names_the_building, test_lost_answer_keeps_the_unreachable_check, test_repaint_leaves_due_results_to_the_fresh_view, test_unit_inside_a_transport_is_not_counted, test_refused_build_with_its_builder_in_view_beeps_once, test_unreachable_online_for_a_moving_unit]
 
 func _words(runner) -> Variant:
 	var exists: bool = ResourceLoader.exists(WORDS_PATH)
@@ -82,6 +84,7 @@ func test_every_command_refusal_has_a_row(runner) -> bool:
 	if words == null: return true
 	for text: String in texts + [OnlineDriver.TOO_MANY_ORDERS] + LOCAL_TEXTS:
 		runner.check(words.covers(text), "RW1 '%s' has a row in the wording table" % text)
+	runner.check(not words.covers("Invalid order for a later rule"), "RW1 only the formatted 'Invalid <key>' shape is covered by its prefix, so a new 'Invalid ...' text needs its own row")
 	return true
 
 func test_refusal_line_speaks_the_table(runner) -> bool:
@@ -285,6 +288,8 @@ func test_finished_site_reads_neutral(runner) -> bool:
 	var cues: Array = _tick(main, 1)
 	runner.check(main.hud.refusal == "Missing owned foundation", "RW12 fixture: cancelling a finished site is refused, got '%s'" % main.hud.refusal)
 	runner.check(_line_shown(main) and not _square_shown(main) and not cues.has("error"), "RW12 a site finished before its cancel ran reads neutral, got %s %s %s" % [_line_shown(main), _square_shown(main), cues])
+	var words = _words(runner)
+	if words != null: runner.check(_line(main).text == words.line("Missing production entry"), "RW12 a finished site and a finished queue entry read alike (owner, 2026-12-10), got '%s' and '%s'" % [_line(main).text, words.line("Missing production entry")])
 	main.free()
 	return true
 
@@ -352,5 +357,150 @@ func test_local_overtaken_text_is_worded(runner) -> bool:
 	main.refuse("Invalid builder or building kind")
 	var words = _words(runner)
 	if words != null: runner.check(_line_shown(main) and _square_shown(main) and _line(main).text == words.IMPOSSIBLE, "RW16 a local refusal with an overtaken text reads the cannot-be-caused line, got '%s'" % _line(main).text)
+	main.free()
+	return true
+
+# Owner answer (2026-12-10): a pile gone reads as an empty one, coral with the beep.
+func test_missing_pile_beeps_like_an_empty_one(runner) -> bool:
+	var sim = Fixture.make_world()
+	var heli: int = sim.spawn(1, Vector2(12.5, 12.5), "usa_collector")
+	var main = await _scene(runner, sim)
+	main._submit({"type": "gather", "entity_ids": [heli], "source_id": 999999})
+	var cues: Array = _tick(main, 1)
+	runner.check(main.hud.refusal == "Missing supply source", "RW17 fixture: a gather on a pile gone is refused, got '%s'" % main.hud.refusal)
+	var words = _words(runner)
+	if words != null: runner.check(_line_shown(main) and _square_shown(main) and cues.has("error") and _line(main).text == words.line("Source is empty"), "RW17 the warn line reads as an empty pile and beeps, got '%s' %s %s" % [_line(main).text, _square_shown(main), cues])
+	main.free()
+	return true
+
+# Deeper into blocked ground than the simulation's snap reaches, so the move is refused at issue.
+func test_refused_move_takes_back_its_chevrons(runner) -> bool:
+	var block: Array[Vector2i] = []
+	for y in range(12, 37):
+		for x in range(12, 37): block.append(Vector2i(x, y))
+	var sim = Simulation.new(block, Vector2i(48, 48))
+	sim.add_player(1, 10000)
+	Fixture.reveal(sim)
+	var tank: int = sim.spawn(1, Vector2(4.5, 4.5), "usa_tank")
+	var main = await _scene(runner, sim)
+	main._view.mark_clock_usec = 1
+	main._submit({"type": "move", "entity_ids": [tank], "target": [24.5, 24.5]})
+	runner.check(main._view.hints().size() == 1, "RW18 fixture: the click on a wall draws its chevrons")
+	_tick(main, 1)
+	runner.check(main.hud.refusal == "Target must be walkable and within map", "RW18 fixture: the move is refused at issue, got '%s'" % main.hud.refusal)
+	runner.check(_line_shown(main) and main._view.hints().is_empty(), "RW18 the refusal takes back the order's chevrons, got %d hints" % main._view.hints().size())
+	main.free()
+	return true
+
+# The click on a refused spot says what a refusal from the simulation would: the missing building by name.
+func test_placement_prerequisite_names_the_building(runner) -> bool:
+	var helper = BaseScene.new()
+	var main = await _scene(runner, Fixture.make_world())
+	main.orders.selected_ids.assign([1])
+	main._refresh()
+	main.orders._enter_placement("usa_supply_center")
+	var spot: Vector2 = Iso.world_to_plane(Vector2(12.25, 12.25))
+	helper.hover(main, spot)
+	_tick(main, 2)
+	runner.check(main.orders._answer.get("error") == "Missing completed prerequisite", "RW19 fixture: the preview refuses for the missing Power Plant, got %s" % [main.orders._answer.get("error")])
+	helper.pointer(main, spot, MOUSE_BUTTON_LEFT, false)
+	var words = _words(runner)
+	if words != null:
+		var said: String = words.answer("Missing completed prerequisite", {"building_kind": "usa_supply_center"}, main.shown_state).line
+		runner.check(said != words.IMPOSSIBLE and _line_shown(main) and _line(main).text == said, "RW19 the click names the missing building, got '%s', want '%s'" % [_line(main).text, said])
+		main.orders.show_preview(main.orders._answer.merged({"site_error": "Missing completed prerequisite"}))
+		main.hud.clear_refusal()
+		runner.check(_line(main).text == said, "RW19 the hover says the same, got '%s'" % _line(main).text)
+	main.free()
+	return true
+
+# An order that never got its answer must not turn the unreachable answer off for the rest of the match.
+func test_lost_answer_keeps_the_unreachable_check(runner) -> bool:
+	var scene: Array = await _walled_scene(runner)
+	var main = scene[0]
+	main._unanswered += 1
+	main._submit({"type": "move", "entity_ids": [scene[1]], "target": [20.5, 20.5]})
+	runner.check(_answered_within(main, 15), "RW20 with one answer lost earlier, an unreachable move is still answered")
+	main.free()
+	return true
+
+# A repaint between a drain and its fresh view must not judge the drained results against the old view.
+func test_repaint_leaves_due_results_to_the_fresh_view(runner) -> bool:
+	var sim = Fixture.make_world()
+	sim.add_player(2, 0)
+	var tank: int = sim.spawn(1, Vector2(8.5, 8.5), "usa_tank")
+	var enemy: int = sim.spawn(2, Vector2(14.5, 8.5), "usa_tank")
+	var main = await _scene(runner, sim)
+	var tick: int = main.shown_state.tick
+	main._in_flight[7] = {"type": "attack", "entity_ids": [tank], "target_id": enemy, "tick": tick, "sequence": 7}
+	main.stepped_results.append({"tick": tick + 1, "player": 1, "sequence": 7, "ok": false, "error": "No units left"})
+	main.driver.pump.live().remove_object(tank)
+	main._reshow()
+	runner.check(not _line_shown(main), "RW21 a repaint over the old view leaves the drained result alone, got '%s'" % _line(main).text)
+	BaseScene.publish(main)
+	runner.check(not _line_shown(main) and not main._in_flight.has(7), "RW21 the fresh view judges it: units gone, silent, got '%s'" % (_line(main).text if _line_shown(main) else ""))
+	main.free()
+	return true
+
+func test_unit_inside_a_transport_is_not_counted(runner) -> bool:
+	var row: Dictionary = Registry.kind("usa_light_vehicle").duplicate(true)
+	row.contains = {"slots": 5, "accepts": ["infantry"], "passengers_fire": true, "passenger_damage_percent": 100}
+	Registry.add_test_kind("rw_car", row)
+	var scene: Array = await _walled_scene(runner)
+	var main = scene[0]
+	var sim = main.driver.pump.live()
+	var car: int = sim.spawn(1, Vector2(24.5, 24.5), "rw_car")
+	var rider: int = sim.spawn(1, Vector2(25.5, 24.5), "usa_rifle_infantry")
+	Fixture.send(sim, {"type": "enter", "entity_ids": [rider], "target_id": car})
+	for i in 200:
+		if Fixture.object(sim, rider).get("container_id", 0) == car: break
+		sim.step()
+	runner.check(Fixture.object(sim, rider).get("container_id", 0) == car, "RW22 fixture: the rider is inside the car")
+	main._refresh()
+	main._submit({"type": "move", "entity_ids": [scene[1], rider], "target": [20.5, 20.5]})
+	runner.check(_answered_within(main, 15), "RW22 a unit inside a transport does not make an unreachable move reachable")
+	main.free()
+	return true
+
+# Review: a refused build whose builder is still in view beeps through the refusal, so a Builder lost after it stays quiet.
+func test_refused_build_with_its_builder_in_view_beeps_once(runner) -> bool:
+	var main = await _scene(runner, Fixture.make_world())
+	main.orders._awaiting_build = "usa_power_plant"
+	main.orders.answered({"command": {"type": "build", "builder_id": 1, "building_kind": "usa_power_plant", "origin": [8, 4]}, "ok": false, "error": "Invalid builder or building kind"})
+	runner.check(main.orders._build_refused, "RW23 the refusal beeped (its builder is in view), so a Builder lost in the next view stays quiet")
+	main.free()
+	return true
+
+# The one page's owed online case: the order runs after the moving unit has left its cell.
+func test_unreachable_online_for_a_moving_unit(runner) -> bool:
+	var suite = OnlineTests.new()
+	var online: Dictionary = await suite._online(runner, 1)
+	var main = online.main
+	suite._peer_packets(online.transport, 2, 4, 80)
+	suite._run(main, 8)
+	var unit: Dictionary = {}
+	for entity: Dictionary in main.driver.pump.live().snapshot().entities:
+		if entity.owner == 1 and not Registry.air_kinds.has(entity.kind):
+			unit = entity
+			break
+	var at := Vector2(unit.position[0], unit.position[1])
+	var pocket := Vector2i(at.floor()) + Vector2i(8, 0)
+	var ring: Array[Vector2i] = []
+	for y in range(pocket.y - 1, pocket.y + 2):
+		for x in range(pocket.x - 1, pocket.x + 2):
+			if Vector2i(x, y) != pocket: ring.append(Vector2i(x, y))
+	main.driver.pump.live().replace_blocked_cells(ring)
+	main._submit({"type": "move", "entity_ids": [unit.id], "target": [at.x, at.y + 6.0]})
+	suite._run(main, 20)
+	var moving: Dictionary = Fixture.object(main.driver.pump.live(), unit.id)
+	runner.check(moving.status == "moving", "RW24 fixture: the unit is on its way, got %s" % moving.status)
+	main._submit({"type": "move", "entity_ids": [unit.id], "target": [pocket.x + 0.5, pocket.y + 0.5]})
+	var answered: bool = false
+	for i in 20:
+		suite._run(main, 1)
+		answered = answered or _line_shown(main)
+	var gone: Array = Fixture.object(main.driver.pump.live(), unit.id).position
+	runner.check(Vector2(gone[0], gone[1]).distance_to(at) > 0.1, "RW24 fixture: the unit had left its start cell")
+	runner.check(answered and _line(main).text == load(WORDS_PATH).line(load(WORDS_PATH).UNREACHABLE), "RW24 online, a click into a walled pocket is answered after the unit left its cell")
 	main.free()
 	return true
