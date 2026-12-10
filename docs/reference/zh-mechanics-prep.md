@@ -174,7 +174,7 @@ Serves: poison and radiation ticks, Microwave and ECM disable, Laser Lock, Aveng
 ### S3 Projectiles (travelling shots)
 
 Already decided: all rockets and shells travel, and every combat trace is re-pinned once (blueprint, Ground batch A). That single re-pin also covers turret aiming (blueprint, turret aiming answers, user, 2026-11-10). Decided constraints:
-- a shell flies to where its target stood when it was fired;
+- a shell flies to where its target stood when it was fired (wrong: corrected 2026-12-01, tank shells follow a moving target; see [batch A](../questions/next-batch-a.md), Findings);
 - tank shells hit structures and walls on the way;
 - a unit inside its minimum range backs away first.
 

@@ -158,7 +158,7 @@ HUD v4 mock-ups, round 1 on a labelled A/B page (user, 2026-11-13; picks as reco
 
 ## Bots (M8.1)
 
-- Three selectable play styles besides "random": aggressive, economic, defensive.
+- Three selectable play styles besides "random": aggressive, economic, defensive. (Superseded: five, with raider and adaptive; blueprint M8.1 scope of 2026-11-29, confirmed by the user 2026-12-10.)
 
 ## Veterancy (ground batch A)
 
@@ -299,7 +299,7 @@ Zero Hour's key map is in the retail `EnglishZH.big` `data\english\commandmap.in
 - Space jumps to the last alert (CommandXlat.cpp:2867-2884); H centres on the Command Center (CommandXlat.cpp:2861).
 - Builders queue several buildings with Shift+place; plain placement still replaces (a Wargrid addition: Zero Hour has no building queue).
 - Units queue move points with Shift + right-click (Zero Hour: hold Alt).
-- Number keys become control groups as in Zero Hour (Ctrl+0-9 make, 0-9 select, Shift adds, Alt centres). With the HUD, building and production are mainly done with the mouse, plus Zero Hour's per-button letter hotkeys, shown on the buttons (the letters come from the localized `generals.csf` `&` markers, not decoded yet).
+- Number keys become control groups as in Zero Hour (Ctrl+0-9 make, 0-9 select, Shift adds, Alt centres). With the HUD, building and production are mainly done with the mouse, plus Zero Hour's per-button letter hotkeys, shown on the buttons (the letters come from the localized `generals.csf` `&` markers, not decoded yet). (Superseded 2026-11-13: position keys, see "W, A, S, D are no camera keys" in the HUD v4 answers.)
 - No Q (select all) or E (select same type) hotkeys; double-click keeps selecting a type.
 - Ctrl + right-click forces an attack, as Zero Hour (retail commandmap BEGIN_FORCEATTACK = Ctrl).
 - Period (.) jumps to and selects the next idle builder, as Age of Empires II DE ("Pressing the '.' Key will move you to and select an idle Villager", ageofempires.com Match Goals & Hotkeys, read 2026-11-08; StarCraft II uses F1, Blizzard game guide); comma (,) does the same for idle army units (community guides; not on the official page).
@@ -1068,7 +1068,7 @@ Eight rounds on the several-machine sketch in [relay scaling](relay-scaling.md#a
 Source: Hypersomnia review (private). Items that went into package rows, findings, the blueprint and the determinism rules are noted there; these wait.
 
 - **Bot reaction delay as a level lever** (user, 2026-11-16), later, M8.1 bot levels input: the delay between seeing a threat and reacting cuts competence, as the other level levers do; it only means something once fog exists, because today's bot reads the whole state.
-- **Keyed randomness dropped** (user, 2026-11-16): the draw stays one global stream. Revisit only if a "Cheaper step" experiment fails its digests because of draw order.
+- **Keyed randomness dropped** (user, 2026-11-16): the draw stays one global stream. Revisit only if a "Cheaper step" experiment fails its digests because of draw order. The keyed generator on the [Cheaper step](../packages.md) row (2026-11-27) is an input to that package only, no general reopening (user, 2026-12-10).
 
 ## P12 Notes that never block questionnaire (user, 2026-11-17)
 
@@ -1108,7 +1108,7 @@ Answers to a read-only gap map of today's HUD against HUD v5 (working notes `p2-
 - **Interim:** today's button column becomes one bottom-right slab until P2.3b; no queue row in P2.3a.
 - **Window shapes:** the view is capped at 2.4:1 (2560x1080 and 3440x1440 fill the screen) and 16:10 (Steam Deck, MacBooks in fullscreen), the same online and offline; black bars beyond, a different shade from the canvas. Today's aspect is `keep`, so nobody loses width. Research found no RTS with a documented fairness cap (Zero Hour fork PR #1711 calls extra view an advantage). Rendered gate row at 2560x1080; headless layout tests at 1280x720, 1280x800 and 3440x1440.
 - **A/B before the plan, one batched window session in the in-game lab (no offscreen probe first, user 2026-11-17):** the two colour token sets, the health-bar rule, value size 13 against 14 px, and the drag box: white outline with faint fill, green outline without fill, owner colour with low fill.
-- **Plumbing:** tabular numbers through a `FontVariation` with `tnum`; `game/ui/launcher_theme.tres` grows into the one theme; the `view_player` rider happens in P2.3a.
+- **Plumbing:** tabular numbers through a `FontVariation` with `tnum`; `game/ui/launcher_theme.tres` grows into the one theme (superseded by "Theme split for now", user 2026-11-26: the launcher theme applies to the launcher only, the match keeps its own); the `view_player` rider happens in P2.3a.
 - **Places:** online notices top centre; the F3 overlay, the playtest checklist and the note form drop down under the Playtest chip.
 - **Panels:** enemy and allied buildings and units show name and health with their owner colour on the edge; enemy sites show no build percent (replaced 2026-11-19: they show it, [advisor review](#advisor-review-of-the-p23a-answers-user-2026-11-19)); one unit shows name and health only; health rounds up; kind rows in roster order; your stalled site reads a muted `PAUSED · NO BUILDER` in place of `UNDER CONSTRUCTION`.
 - **Supply pile panel:** only `CREDITS LEFT` (boxes times 75; `Empty` at zero); docked and waiting counts dropped; "in line" stays on the collector's panel. Zero Hour's hover shows the dollar value left (GeneralsGameCode `InGameUI.cpp:2719-2727` @ afc2a103f). Piles are click-only.
@@ -2103,3 +2103,21 @@ Round `day-2026-12-05-advisory`, every default kept as built: water A, teal-blue
 ## Night reviews at kickoff (user, 2026-12-07)
 
 - **Dry Wells balance input:** the wp5 night's bot lab had China win 37 of 40 against USA on Dry Wells in the Twin-Gun era (unverified, private `wp5-night/p30-botlab.md`); it is input for P37 and the P15 heavy tank numbers, after P30's varied matches confirm it (user, 2026-12-07).
+
+## Knowledge audit decisions (user, 2026-12-10)
+
+Answers to the [knowledge portability audit](../audits/knowledge-portability/consolidation-plan.md#owner-decisions):
+
+- **Exploration:** welcome in named spikes and in the relay and netplay area; package work keeps "do not scaffold future systems".
+- **Bot play styles:** five (aggressive, economic, defensive, raider, adaptive), the blueprint's 2026-11-29 scope; the three of 2026-11-08 and "raider was cut" in the question file are superseded.
+- **Lobby backend:** the separate lobby service is the direction of 2026-11-09 and is re-decided at M9 planning, now that the live room runs in the relay.
+- **Private stays private:** the outside-reviewer recipes, the reference-project table with its licence verdicts, the reference-sweep inputs and the research method stay in the private notes; tracked files name them. Agents on the owner's machine can read them; a cloud agent or the CI review cannot, and a public "never port from" line for that case was offered and declined.
+- **Working agreement:** the autonomy rules are copied into `AGENTS.md` now, for every agent product, and reviewed about 2026-12-14; code style and the default loop go in with them as the audit plan's first step. The kickoff lane table is dropped.
+- **Benchmark on a busy host:** never skip or dismiss a run by load average alone; a back-to-back pair decides. (The question named "the pair's own A/A check", which does not exist per run: the pair gate reports PASSED, FAILED or INCONCLUSIVE, and an inconclusive pair is rerun later.)
+- **Night token alarm:** about 250M by default; a handoff may set another number.
+- **Data layout:** the [decision](data-layout-decision.md) is approved as the standing direction.
+- **This file:** it gets a topic index and "superseded" notes first; no split or rename now.
+- **Spike evidence:** the unit-avoidance spike note is to be restored into the tree with paths cleaned (not done yet); the `archive/*` tags stay local; a ledger of rejected experiments carries the conclusions.
+- **Readability bar:** very good on a 24 to 27 inch desktop, good on a 16 inch laptop, best effort on the Steam Deck, for every small mark, not only the minimap.
+- **Keyed randomness:** the keyed generator is an input to the Cheaper step package only.
+

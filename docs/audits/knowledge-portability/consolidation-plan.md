@@ -103,7 +103,7 @@ Answered by the owner in a selector round on 2026-12-10. "As recommended" means 
 | Q4 | May the reviewer recipes, the licence table, the reference-sweep inputs and the research method become public documents? | **No, against the recommendation.** They stay private: the other agent products run on the owner's machine and can read the private notes. A follow-up offer of one public "never port from" line was also declined. |
 | Q5 | May "Waits for the owner" live in the public `STATUS.md`? | Not asked: it follows Q4 and stays in the private session notes. The owner can reverse this. |
 | Q6 | Verdicts for lapsed trials. | Lane table: dropped, as recommended. Autonomy policy: copied into `AGENTS.md` now with its review date, as recommended; verdict about 2026-12-14. |
-| Q7 | Benchmark on a busy host: load threshold, or run and settle with a pair? | The pair decides, as recommended: never skip or dismiss by load alone; defer only when the pair's own A/A check fails. |
+| Q7 | Benchmark on a busy host: load threshold, or run and settle with a pair? | The pair decides, as recommended: never skip or dismiss by load alone; defer only when the pair's own A/A check fails. Correction after the review of the first documentation step: no per-run A/A check exists and no pair runs on a clean `main`; applied as "run it, say the host was busy, settle a doubtful row with a `PERF_REF` pair, rerun an INCONCLUSIVE pair". |
 | Q8 | Default night token alarm. | About 250M as the default; a handoff may set another number. |
 | Q9 | Status of the data-layout decision, "proposed, not approved" since 2026-11-11. | Approved as the standing direction. |
 | Q10 | Rename or split the design answers file? | Index and superseded notes first, as recommended; no split now. |
