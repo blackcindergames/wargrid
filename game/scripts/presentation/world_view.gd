@@ -76,6 +76,8 @@ var drawn_ground_marks := PackedVector2Array()
 var _ground_hover := PackedVector2Array()
 var drawn_ground_hover := PackedVector2Array()
 var _destinations := PackedVector2Array()
+# The cells the last order click sends units away from: stale until its order runs a few ticks later.
+var _replaced := {}
 var _quiet := PackedVector2Array()
 var drawn_destination_marks := PackedVector2Array()
 # Captures and tests draw an exact mark age; -1 is wall time.
@@ -382,6 +384,10 @@ func _rebuild_batch() -> void:
 
 # The order chevrons run on wall time from the order, so a stalled match still shows them close.
 func add_hint(point: Vector2, now_usec: int = -1) -> void:
+	_replaced = {}
+	for old in _destinations: _replaced[Vector2i(old.floor())] = true
+	# A click before the last one's order ran replaces that order too.
+	if not _hints.is_empty(): _replaced[Vector2i(Vector2(_hints[0].point).floor())] = true
 	_hints = [{"point": point, "started": _mark_now() if now_usec < 0 else now_usec}]
 	_arrival_layer.queue_redraw()
 
@@ -455,11 +461,12 @@ func _walks_to_own_place(i: int) -> bool:
 	if (_rows.flags[i] & ViewRows.COLLECTING) != 0: return false
 	return _rows.mode[i] == ViewRows.NONE or _rows.modes[_rows.mode[i]] == "move"
 
-# The converged chevrons on each destination, but not under a live hint's own cell.
+# The converged chevrons on each destination, but not under a live hint's own cell nor where the hint's click sent units away from.
 func _quiet_marks(hint: Dictionary) -> PackedVector2Array:
 	var lines := PackedVector2Array()
 	for point in _destinations:
-		if hint.is_empty() or Vector2i(point.floor()) != Vector2i(Vector2(hint.point).floor()): lines.append_array(MapMarks.chevrons(Iso.world_to_plane(point), MapMarks.CHEVRON_TO))
+		var cell := Vector2i(point.floor())
+		if hint.is_empty() or (cell != Vector2i(Vector2(hint.point).floor()) and not _replaced.has(cell)): lines.append_array(MapMarks.chevrons(Iso.world_to_plane(point), MapMarks.CHEVRON_TO))
 	return lines
 
 func _ground_mark_lines() -> PackedVector2Array:
