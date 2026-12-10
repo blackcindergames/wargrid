@@ -2073,6 +2073,10 @@ Round `attack-mark`: attack-move keeps the move's white chevrons (A), against a 
 
 Round `p39-cursors`, every step C, the Wargrid-drawn set in the map marks' language (white over a dark edge, sharp at any size): attack the map's reticle, cannot move the struck ring, the pointer arrowhead, the eight-way pan the notched arrowheads. Move: not C's ring and dot but P35's closed chevrons, so the cursor matches the mark a move click draws (note on the move step). Armed attack-move: C's attack reticle with P35's four closed chevrons around it (asked after the round, since it had no attack-move step). C's sizes and line widths were starting values nobody picked; the pair look shows them.
 
+## P39 pair look (user, 2026-12-10)
+
+Offscreen captures of the slice beside the round's C pictures: attack and cannot move as picked; the pointer and pan arrows came out smaller with a thinner edge and are rebuilt at the round's size and edge. On macOS and the web a cursor image's pixels count as points, so those platforms use the 32 px image (the picked size, a little softer on a Retina screen); Windows and Linux use 64 px at 2x. The move cursor keeps the built numbers (chevrons on a 13 px circle, 6 px arms, a 4 px +), and armed attack-move the 9 px reticle inside the chevrons on a 17 px circle in a 40 px image.
+
 ## P2.3a2 owner questions (user, 2026-12-10)
 
 Answered from the one page on `p2-3a2-why` (questions 1 to 4 and 7; 6 waits for slice 1's match as the page recommends; 5 is superseded by the P35 re-order fix below):
