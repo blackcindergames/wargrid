@@ -20,6 +20,7 @@ intro: >-
   window and over a supply pile. Judge sizes at True 100 % (F). Pick one set per step; mixing sets is
   allowed. How the captures were made is in the first step's fold.
 steps: [attack, move, cannot-move, select, pan, sets]
+closed: 2026-12-10
 earlier: [mark-colours, selection-brackets]
 controls:
   fit: true
