@@ -49,13 +49,18 @@ func cases() -> Array[Callable]:
 func _picked(selector: OptionButton) -> String:
 	return selector.get_item_metadata(selector.selected)
 
+var _scratch_made: Array[String] = []
+
 func scratch_for(name: String) -> String:
 	var scratch := "user://test-launcher-%s-%d.cfg" % [name, OS.get_process_id()]
 	DirAccess.remove_absolute(scratch)
+	_scratch_made.append(scratch) # a case that opens several launchers or writes a side file leaves more than the last path
 	return scratch
 
 func _restore(saved: String) -> void:
 	DirAccess.remove_absolute(AudioSettings.path)
+	for scratch in _scratch_made: DirAccess.remove_absolute(scratch)
+	_scratch_made.clear()
 	AudioSettings.path = saved
 
 func test_picks_defaults(runner) -> bool:

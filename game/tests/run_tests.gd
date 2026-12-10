@@ -120,6 +120,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	var scratch_at_start: PackedStringArray = leftover_scratch(OS.get_process_id()) # a reused pid must not blame an older run's files
 	AudioSettings.path = settings_scratch() # a developer machine's real volumes must not reach the suite
 	PlaytestSession.dir = "user://test-runner-playtests-%d" % OS.get_process_id() # scene tests resume and write sittings; the player's real one must stay untouched
 	SimSettings.platform_in_tests = "none" # cases opt into a stored request; the rest keep the environment switch
@@ -190,6 +191,11 @@ func _run() -> void:
 		print("FAIL: zero tests/checks")
 	remove_dir(PlaytestSession.dir)
 	DirAccess.remove_absolute(settings_scratch())
+	var left: PackedStringArray = leftover_scratch(OS.get_process_id())
+	for old in scratch_at_start: left.erase(old)
+	if not left.is_empty():
+		failures += 1
+		print("FAIL: scratch files left in the user folder ", left)
 	await create_timer(0.5).timeout # the audio thread frees stopped playbacks asynchronously; quitting sooner leaks them
 	print(pumps_line(SimPump.pump_counts()))
 	if switch_on(): print("SIM PUMPS LIVE ", SimPump.live_workers())
@@ -198,6 +204,12 @@ func _run() -> void:
 		print("TESTS PASSED ", checks)
 	_stop_watchdog()
 	quit(0 if failures == 0 else 1)
+
+static func leftover_scratch(pid: int) -> PackedStringArray:
+	var left := PackedStringArray()
+	for entry: String in Array(DirAccess.get_files_at("user://")) + Array(DirAccess.get_directories_at("user://")):
+		if entry.begins_with("test-") and entry.get_basename().ends_with("-%d" % pid): left.append(entry)
+	return left
 
 static func settings_scratch() -> String:
 	return "user://test-settings-%d.cfg" % OS.get_process_id()
