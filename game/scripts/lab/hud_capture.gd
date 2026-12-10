@@ -2,6 +2,7 @@ extends SceneTree
 
 const SimPump = preload("res://scripts/match/sim_pump.gd")
 const MatchScreen = preload("res://scripts/match/match_screen.gd")
+const RefusalWords = preload("res://scripts/match/refusal_words.gd")
 const LabCapture = preload("res://scripts/lab/lab_capture.gd")
 const HudModel = preload("res://scripts/match/hud_model.gd")
 const ProductionStrip = preload("res://scripts/match/production_strip.gd")
@@ -15,7 +16,7 @@ const View = preload("res://scripts/presentation/world_view.gd")
 
 const SETTLE_FRAMES: int = 3
 const FRAME_CAP: int = 6000
-const LONGEST: String = "Footprint covers ground unit or destination"
+const LONGEST: String = "No reachable builder approach"
 const ROWS: Array = [["china_tank", 20], ["china_light_vehicle", 20], ["china_rifle_infantry", 10], ["china_rocket_infantry", 34], ["china_collector", 12]]
 
 var _hud := HudTests.new()
@@ -61,7 +62,7 @@ func shots() -> Array[Dictionary]:
 		_shot("collector-cache", _collector.bind("frc"), "WAITING AT SUPPLY CACHE"),
 		_shot("collector-no-depot", _no_depot, "NO SUPPLY DEPOT"),
 		_shot("refusal", _refusal, "Not enough credits"),
-		_shot("refusal-longest", _refusal_longest, LONGEST),
+		_shot("refusal-longest", _refusal_longest, RefusalWords.line(LONGEST)),
 		_shot("strip", _strip.bind(8), "4800"),
 		_shot("low-power", _strip.bind(12), "LOW POWER · DEFENCES OFF"),
 		_shot("preview-short", _hover_build.bind(800, "china_factory"), HudTests.MINUS + "1200"),

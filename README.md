@@ -50,7 +50,7 @@ Early development; the latest build is on the [Releases](https://github.com/blac
 What is done and what comes next (generated from [packages](docs/packages.md) and [STATUS](docs/STATUS.md)):
 
 <!-- roadmap:begin -->
-**40 of 67 parts done**
+**41 of 67 parts done**
 
 | | What | State |
 | --- | --- | --- |
@@ -99,7 +99,7 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 | ✅ | A camera like Zero Hour | Done |
 | ✅ | See the whole map | Done |
 | 📋 | Hear the whole battlefield | Planned |
-| 📋 | Know why an order failed | Planned |
+| ✅ | Know why an order failed | Done |
 | ✅ | Read the battlefield | Done |
 | 📋 | You and two friends vs three bots | Planned |
 | 📋 | Reconnect after a drop | Planned |

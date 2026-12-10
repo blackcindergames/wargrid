@@ -63,7 +63,6 @@ const UnitGlyphs = preload("res://scripts/presentation/unit_glyphs.gd")
 const DashedPanel = preload("res://scripts/presentation/dashed_panel.gd")
 const ProductionStrip = preload("res://scripts/match/production_strip.gd")
 const Minimap = preload("res://scripts/presentation/minimap.gd")
-const SoundDirector = preload("res://scripts/presentation/sound_director.gd")
 # hud-v5-layout "Selection panel": 8 right of the minimap.
 const PANEL_LEFT: float = Minimap.SLOT + 8.0
 const PANEL_WIDTH: float = 408.0
@@ -98,6 +97,9 @@ var _notice: PanelContainer
 var _notice_text: Label
 var _refusal_line: PanelContainer
 var _refusal_text: Label
+var _refusal_square: ColorRect
+var _refusal_words: String = ""
+var _refusal_neutral: bool = false
 var _refused_at: int = 0
 var _group_line: PanelContainer
 var _group_text: Label
@@ -380,6 +382,7 @@ func _build_refusal_line() -> void:
 	square.size_flags_vertical = SIZE_SHRINK_CENTER
 	square.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_child(square)
+	_refusal_square = square
 	_refusal_text = _label(row, "Text", &"HudRow")
 	_refusal_text.add_theme_color_override("font_color", get_theme_color("warn", &"Tokens"))
 	_refusal_line.visible = false
@@ -460,8 +463,11 @@ func show_note(text: String, duration_msec: int = 2000) -> void:
 	_group_text.text = text
 	_group_line.visible = true
 
-func refuse(raw_error: String) -> void:
+# `words` defaults to the raw text; a neutral line (an order overtaken in flight) is muted and has no warn square.
+func refuse(raw_error: String, words: String = "", neutral: bool = false) -> void:
 	refusal = raw_error
+	_refusal_words = raw_error if words.is_empty() else words
+	_refusal_neutral = neutral
 	_refused_at = now_msec.call()
 	_show_line()
 
@@ -476,9 +482,13 @@ func show_placement_reason(reason: String) -> void:
 
 func _show_line() -> void:
 	var refusing: bool = not refusal.is_empty() and now_msec.call() - _refused_at < 3000
-	# The announcer's words, so the line and the voice agree; the simulation keeps its own.
-	var words: String = (SoundDirector.Announcer.CAPTIONS.insufficient_funds if refusal == SoundDirector.FUNDS_ERROR else refusal) if refusing else placement_reason
+	var words: String = _refusal_words if refusing else placement_reason
 	if not words.is_empty(): _refusal_text.text = words
+	var neutral: bool = refusing and _refusal_neutral
+	# Only on a change: a colour override re-themes the label, and this runs every frame.
+	if _refusal_square.visible == neutral:
+		_refusal_square.visible = not neutral
+		_refusal_text.add_theme_color_override("font_color", get_theme_color("muted" if neutral else "warn", &"Tokens"))
 	_refusal_line.visible = not words.is_empty()
 
 # The timer only hides the line; `refusal` keeps the words until replaced, cleared or reset.

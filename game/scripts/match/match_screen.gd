@@ -12,6 +12,8 @@ const Orders = preload("res://scripts/match/orders.gd")
 const MousePan = preload("res://scripts/match/mouse_pan.gd")
 const Hud = preload("res://scripts/match/hud.gd")
 const HudModel = preload("res://scripts/match/hud_model.gd")
+const RefusalWords = preload("res://scripts/match/refusal_words.gd")
+const ViewRows = preload("res://scripts/simulation/view_rows.gd")
 const ResultPanel = preload("res://scripts/match/result_panel.gd")
 const LAUNCHER_SCENE: String = "res://scenes/launcher.tscn"
 const STOPS_PER_DOUBLING: int = 6
@@ -109,6 +111,13 @@ var _playtest: PlaytestOverlay
 var _leaving: bool = false
 var _unanswered: int = 0
 var _stale: int = 0
+# Accepted orders by sequence until their due result, so a due-time refusal can look for its object.
+var _in_flight: Dictionary = {}
+# The last accepted move's ground units and tick, until they move or all end blocked.
+var _unreachable: Dictionary = {}
+# The newest order sent, if it was a move: only its answer arms the unreachable check.
+var _last_move: Dictionary = {}
+var _refusals: Array[Dictionary] = []
 # Window events are sorted here in `_input`; tests that call `_unhandled_input` directly feed map logic points past the view.
 var _off_picture: InputEvent = null
 var _pointer: Vector2 = Vector2.ZERO
@@ -281,7 +290,7 @@ func _map_id() -> String:
 
 func _match_record(header: Dictionary, lines: PackedStringArray) -> Dictionary:
 	var record: Dictionary = header.record if header.has("record") else driver.record()
-	var played: Dictionary = _header(header).merged({"end_tick": record.tick, "end_digest": record.digest, "result": _result_text(record.match), "commands": lines, "accidental_cancels": orders.accidental_cancels, "zoom_start": default_stop, "zoom_changes": zoom_changes, "next_clicks": hud.next_clicks})
+	var played: Dictionary = _header(header).merged({"end_tick": record.tick, "end_digest": record.digest, "result": _result_text(record.match), "commands": lines, "accidental_cancels": orders.accidental_cancels, "zoom_start": default_stop, "zoom_changes": zoom_changes, "next_clicks": hud.next_clicks, "refusals": _refusals.duplicate()})
 	if record.has("tick_hashes"): played.tick_hashes = record.tick_hashes
 	return played
 
@@ -289,16 +298,25 @@ func _match_record(header: Dictionary, lines: PackedStringArray) -> Dictionary:
 # shortcut: answers are counted, not matched; an order that never gets one leaves the line to its timer; match by sequence if that shows up.
 func _take_answers() -> void:
 	var answers: Array[Dictionary] = driver.take_answers()
+	var view: Dictionary = driver.current().view
 	var refused: Dictionary = {}
+	var said: Dictionary = {}
 	var fresh: bool = false
 	for answer: Dictionary in answers:
 		# A refused ping stays silent (plan T2-8): its only effect would have been the mark.
-		if not answer.ok and answer.command.get("type") != "ping": refused = answer
+		if not answer.ok and answer.command.get("type") != "ping":
+			_record_refusal(answer.command.get("tick", -1), answer.command.get("sequence", -1), answer.error)
+			_take_back_hint(answer.command)
+			var heard: Dictionary = RefusalWords.answer(answer.error, answer.command, view)
+			if not heard.line.is_empty():
+				refused = answer
+				said = heard
 		if answer.command.is_empty(): continue
+		if answer.ok: _accepted(answer.command)
 		_unanswered = maxi(_unanswered - 1, 0)
 		if _stale > 0: _stale -= 1
 		elif answer.ok and answer.command.get("type") != "ping": fresh = true
-	if not refused.is_empty(): refuse(refused.error, SoundPlayer.SoundDirector.refusal_sound(refused.error))
+	if not refused.is_empty(): _say(refused.error, said, said.sound)
 	elif fresh: hud.clear_refusal()
 	for answer: Dictionary in answers:
 		if answer.ok: _playtest.observe_command(answer.command)
@@ -734,7 +752,10 @@ func _show(state: Dictionary, fresh: bool = true) -> void:
 	_view.set_view(state, orders.view_selection())
 	zone = Profiler.begin()
 	_ensure_sound()
-	_take_results(state)
+	# A repaint can follow a drain whose view is held a frame; its results wait for that view.
+	if fresh:
+		_take_results(state)
+		_check_unreachable(state)
 	hud.update_hud(state, _hud_selection(), view_player, local_player)
 	hud.show_ping(can_ping(), orders.ping_armed)
 	_place_floor()
@@ -751,10 +772,55 @@ func _show(state: Dictionary, fresh: bool = true) -> void:
 func _take_results(state: Dictionary) -> void:
 	for result: Dictionary in stepped_results + state.command_results:
 		if result.player == local_player and (result.tick > _last_result_tick or (result.tick == _last_result_tick and result.sequence > _last_result_sequence)):
-			# The sound director already beeps for a due-time failure.
-			if not result.ok: refuse(result.error, "")
+			if not result.ok: _refuse_due(result, state)
+			_in_flight.erase(result.sequence)
 			_last_result_tick = result.tick
 			_last_result_sequence = result.sequence
+
+# The sound director beeps for a due-time row the table always beeps for; an overtaken row beeps here, only when its object is still in view.
+func _refuse_due(result: Dictionary, state: Dictionary) -> void:
+	_record_refusal(result.tick, result.sequence, result.error)
+	var said: Dictionary = RefusalWords.answer(result.error, _in_flight.get(result.sequence, {}), state)
+	if not said.line.is_empty(): _say(result.error, said, said.sound if RefusalWords.overtaken(result.error) else "")
+
+func _newest_sent(command: Dictionary) -> bool:
+	return not _last_move.is_empty() and command.entity_ids == _last_move.entity_ids and Vector2(command.target[0], command.target[1]).is_equal_approx(Vector2(_last_move.target[0], _last_move.target[1]))
+
+# A refused order takes back its own chevrons; a newer click's stay.
+func _take_back_hint(command: Dictionary) -> void:
+	var point: Variant = orders._hint_point(command) if command.has("type") else null
+	var hints: Array = _view.hints()
+	if point != null and not hints.is_empty() and Vector2(hints[0].point).is_equal_approx(point): _view.clear_hint()
+
+func _record_refusal(tick: int, sequence: int, raw: String) -> void:
+	_refusals.append({"tick": tick, "sequence": sequence, "raw": raw})
+	if _refusals.size() > 50: _refusals.pop_front()
+
+func _accepted(command: Dictionary) -> void:
+	# Online an answer can land after a newer click; only the newest order sent may arm it.
+	if command.type == "move": _unreachable = {"ids": command.entity_ids, "tick": command.tick} if _newest_sent(command) else {}
+	# A move has no due result to free its entry.
+	elif command.type != "ping": _in_flight[command.get("sequence", -1)] = command
+
+# Owner answer (2026-12-10): a move none of its ground units can reach is answered once all of them end blocked with no order.
+func _check_unreachable(view: Dictionary) -> void:
+	if _unreachable.is_empty() or view.tick <= _unreachable.tick: return
+	var rows: ViewRows = view.units
+	var ground: int = 0
+	for id: int in _unreachable.ids:
+		var i: int = rows.index_of(id)
+		if i == -1 or (rows.flags[i] & ViewRows.CONTAINED) != 0: continue
+		var status: int = rows.status[i]
+		if status == ViewRows.STATUSES.find("path_pending"): return
+		if status != ViewRows.STATUSES.find("blocked") or (rows.flags[i] & ViewRows.ORDERED) != 0:
+			_unreachable = {}
+			return
+		ground += 1
+	_unreachable = {}
+	if ground == 0: return
+	_view.clear_hint()
+	_record_refusal(view.tick, -1, RefusalWords.UNREACHABLE)
+	refuse(RefusalWords.UNREACHABLE)
 
 # A kind row narrows the selection to its kind; with Shift it drops that kind.
 func _select_kind(kinds: Array, shift: bool) -> void:
@@ -864,21 +930,28 @@ func _show_hint(payload: Dictionary) -> void:
 # A batch passes `reshow` false and repaints once after it.
 func _submit(payload: Dictionary, reshow: bool = true) -> Dictionary:
 	orders.gestures += 1
-	_show_hint(payload)
+	_unreachable = {}
 	var sent: Dictionary = driver.submit(payload)
+	# An order refused before it leaves is never acknowledged (F29, N-cap rider).
+	if sent.ok: _show_hint(payload)
 	_unanswered += 1
 	if reshow: _reshow()
-	_sound.order(payload)
+	if sent.ok: _sound.order(payload)
+	if sent.ok: _last_move = payload if payload.get("type") == "move" else {}
 	return sent
 
 # The result and freeze cards already say why nothing is taken, as with the notice.
-func refuse(text: String, sound: String = "error") -> void:
+func refuse(text: String, sound: String = "error", command: Dictionary = {}) -> void:
+	# Through the table's columns, so a local overtaken text (a refused preview) is worded too.
+	_say(text, RefusalWords.answer(text, command, shown_state) if RefusalWords.covers(text) else {"line": text, "neutral": false}, sound)
+
+func _say(raw: String, said: Dictionary, sound: String) -> void:
 	if shown_over() or frozen(): return
 	_stale = _unanswered
 	if not sound.is_empty():
 		_ensure_sound()
 		_sound.rejected(sound)
-	hud.refuse(text)
+	hud.refuse(raw, said.line, said.neutral)
 	# A repeat keeps the note's words, so its sound would wait for the peer without a fresh refresh.
 	_shown_note = ""
 
@@ -923,6 +996,10 @@ func _restart_world() -> void:
 	hud.reset()
 	_unanswered = 0
 	_stale = 0
+	_in_flight = {}
+	_unreachable = {}
+	_last_move = {}
+	_refusals = []
 	_last_result_tick = -1
 	_last_result_sequence = -1
 	stepped_results.clear()

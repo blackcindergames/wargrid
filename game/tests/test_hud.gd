@@ -4,6 +4,7 @@ extends RefCounted
 const Skirmish = preload("res://scenes/skirmish.tscn")
 const OverlayTests = preload("res://tests/test_playtest_overlay.gd")
 const ResultPanel = preload("res://scripts/match/result_panel.gd")
+const RefusalWords = preload("res://scripts/match/refusal_words.gd")
 const FocusCardView = preload("res://scripts/playtest/focus_card_view.gd")
 const FocusCards = preload("res://scripts/playtest/focus_cards.gd")
 const BaseScene = preload("res://tests/test_base_scene.gd")
@@ -4469,7 +4470,7 @@ func test_refusal_line_place(runner) -> bool:
 		if square == null or text == null:
 			port.free()
 			break
-		runner.check(text.text == "Target outside map", "RN1 the raw words%s, got '%s'" % [at, text.text])
+		runner.check(text.text == RefusalWords.line("Target outside map"), "RN1 the table's words%s, got '%s'" % [at, text.text])
 		var square_rect: Rect2 = square.get_global_rect()
 		var text_rect: Rect2 = text.get_global_rect()
 		runner.check(absf(square_rect.position.x - rect.position.x - 8.0) <= 0.5 and absf(text_rect.position.x - square_rect.end.x - 8.0) <= 0.5 and absf(rect.end.x - text_rect.end.x - 8.0) <= 0.5, "RN1 padding 8, gap 8, the width hugs%s, got %s %s %s" % [at, rect, square_rect, text_rect])
@@ -4479,10 +4480,10 @@ func test_refusal_line_place(runner) -> bool:
 			if other != "HUD/Hud/RefusalLine" and panels.has("HUD/Hud/RefusalLine"): runner.check(not panels["HUD/Hud/RefusalLine"].intersects(panels[other]), "RN1 the line clears %s%s" % [other, at])
 		var catches: Array = [line] + line.find_children("*", "Control", true, false)
 		runner.check(catches.all(func(part: Control) -> bool: return part.mouse_filter == Control.MOUSE_FILTER_IGNORE), "RN1 the line never catches the mouse%s" % at)
-		main.refuse("Footprint covers ground unit or destination", "")
+		main.refuse("No reachable builder approach", "")
 		await _frames(runner)
 		rect = line.get_global_rect()
-		runner.check(_line_text(main) == "Footprint covers ground unit or destination" and rect.size.x <= 416.0 and view.encloses(rect), "RN1 the longest command text fits 416, inside the view%s, got %s" % [at, rect])
+		runner.check(_line_text(main) == RefusalWords.line("No reachable builder approach") and rect.size.x <= 416.0 and view.encloses(rect), "RN1 the longest command text fits 416, inside the view%s, got %s" % [at, rect])
 		var slab: Control = main.get_node("HUD/Economy")
 		runner.check(slab.is_visible_in_tree() and not rect.intersects(slab.get_global_rect()), "RN1 the longest line clears the slab%s, slab %s" % [at, slab.get_global_rect()])
 		runner.check(Rect2(168.0, 0.0, size.x - 432.0 - 168.0, size.y).encloses(rect) and absf(rect.get_center().x - centre) <= 1.0, "RN1 the longest line stays between the minimap's 168 and the slab's W-432%s, got %s" % [at, rect])
@@ -4493,6 +4494,11 @@ func test_refusal_line_place(runner) -> bool:
 		rect = line.get_global_rect()
 		var over: bool = rect.position.x < panel.end.x
 		runner.check(main.get_node("HUD/Hud/SelectionPanel").is_visible_in_tree() and absf(rect.end.y - (panel.position.y - 8.0 if over else size.y - 8.0)) <= 0.5 and absf(rect.get_center().x - centre) <= 1.0, "RN1 hud-v5-layout: a line over the selection panel lifts 8 above it, else stays grounded%s, got %s beside %s" % [at, rect, panel])
+		main.hud.refuse("Missing production entry", RefusalWords.line("Missing production entry"), true)
+		await _frames(runner)
+		rect = line.get_global_rect()
+		var neutral_text: Rect2 = text.get_global_rect()
+		runner.check(not square.is_visible_in_tree() and _colour(text) == _token("muted") and absf(rect.get_center().x - centre) <= 1.0 and absf(rect.size.y - 28.0) <= 0.5 and absf(neutral_text.position.x - rect.position.x - 8.0) <= 0.5 and absf(rect.end.x - neutral_text.end.x - 8.0) <= 0.5, "RN1 a neutral line: same slab and spot, muted text, no square, padding 8 hugging the words%s, got %s %s" % [at, rect, neutral_text])
 		port.free()
 	overlays._end(saved)
 	return true
@@ -4565,15 +4571,16 @@ func test_accepted_answer_clears(runner) -> bool:
 	var stop := {"type": "stop", "entity_ids": [ids.tank]}
 	main._submit(skirmish._off_map_move(ids))
 	BaseScene.tick(main)
-	runner.check(_line_text(main) == "Target outside map", "RN3 fixture: a refusal on the line, got '%s'" % _line_text(main))
+	var words: String = RefusalWords.line("Target outside map")
+	runner.check(_line_text(main) == words, "RN3 fixture: a refusal on the line, got '%s'" % _line_text(main))
 	main._submit(stop)
-	runner.check(_line_text(main) == "Target outside map" and main.hud.refusal == "Target outside map", "RN3 a submit before its answer leaves the line, got '%s'" % _line_text(main))
+	runner.check(_line_text(main) == words and main.hud.refusal == "Target outside map", "RN3 a submit before its answer leaves the line, got '%s'" % _line_text(main))
 	BaseScene.tick(main)
 	runner.check(not _line_shown(main) and main.hud.refusal == "", "RN3 a drain with only an accepted answer clears it, got '%s'" % main.hud.refusal)
 	for refused_first: bool in [true, false]:
 		for payload: Dictionary in ([skirmish._off_map_move(ids), stop] if refused_first else [stop, skirmish._off_map_move(ids)]): main._submit(payload)
 		BaseScene.tick(main)
-		runner.check(_line_text(main) == "Target outside map" and main.hud.refusal == "Target outside map", "RN3 an accepted and a refused answer in one drain keep the refusal (refused first %s), got '%s'" % [refused_first, _line_text(main)])
+		runner.check(_line_text(main) == words and main.hud.refusal == "Target outside map", "RN3 an accepted and a refused answer in one drain keep the refusal (refused first %s), got '%s'" % [refused_first, _line_text(main)])
 		main._submit(stop)
 		BaseScene.tick(main)
 	main._submit(skirmish._off_map_move(ids))
@@ -4642,7 +4649,7 @@ func test_placement_reason_on_hover(runner) -> bool:
 	helper.right_click(main, refused)
 	BaseScene.tick(main)
 	runner.check(main.orders._placement_kind.is_empty() and not _line_shown(main), "RH3 ending placement clears the reason, got '%s'" % _line_text(main))
-	var words: Dictionary = {"ground": "Blocked by a building or terrain", "edge": "Too close to the map edge", "supply": "Too close to a Supply Pile", "own_unit": "Your unit is in the way", "unit": "A unit is in the way", "heading": "A unit is heading there", "hidden": "Can't build there right now", "Build site in fog: move a unit closer": "Build site in fog: move a unit closer", "No reachable builder approach": "Your builder can't reach that spot", "Missing completed prerequisite": "Missing completed prerequisite", "": ""}
+	var words: Dictionary = {"ground": "Blocked by a building or terrain", "edge": "Too close to the map edge", "supply": "Too close to a Supply Pile", "own_unit": "Your unit is in the way", "unit": "A unit is in the way", "heading": "A unit is heading there", "hidden": "Cannot build there right now", "Build site in fog: move a unit closer": "Scout the build site first", "No reachable builder approach": "Your builder cannot reach that spot", "Missing completed prerequisite": "Missing completed prerequisite", "": ""}
 	for cause: String in words:
 		runner.check(HudModel.placement_reason(cause) == words[cause], "RH4 '%s' reads '%s', got '%s'" % [cause, words[cause], HudModel.placement_reason(cause)])
 	main.orders._enter_placement("usa_power_plant")
@@ -4682,7 +4689,7 @@ func test_placement_reason_fits(runner) -> bool:
 			var rect: Rect2 = _refusal_line(main).get_global_rect()
 			var panels: Dictionary = BaseScene.hud_panels(main)
 			var hits: Array = panels.keys().filter(func(other: String) -> bool: return other != "HUD/Hud/RefusalLine" and panels.has("HUD/Hud/RefusalLine") and panels["HUD/Hud/RefusalLine"].intersects(panels[other]))
-			runner.check(_line_text(main) == HudModel.placement_reason(cause) and rect.size.x <= 416.0 and view.encloses(rect) and Rect2(168.0, 0.0, size.x - 432.0 - 168.0, size.y).encloses(rect) and hits.is_empty(), "RH5 '%s' fits 416 between the minimap's 168 and the slab's W-432, clear of every panel%s, got '%s' %s %s" % [cause, at, _line_text(main), rect, hits])
+			runner.check(_line_text(main) == main.orders._placement_words(cause) and rect.size.x <= 416.0 and view.encloses(rect) and Rect2(168.0, 0.0, size.x - 432.0 - 168.0, size.y).encloses(rect) and hits.is_empty(), "RH5 '%s' fits 416 between the minimap's 168 and the slab's W-432, clear of every panel%s, got '%s' %s %s" % [cause, at, _line_text(main), rect, hits])
 		runner.check(_refusal_cues(main).is_empty() and main.hud.refusal == "", "RH5 the hover line plays no sound and is no refusal%s, got %s '%s'" % [at, _refusal_cues(main), main.hud.refusal])
 		port.free()
 	overlays._end(saved)

@@ -384,15 +384,18 @@ func test_placement_and_errors(runner) -> bool:
 	runner.check(_cues(director.update(_state([], [mine]))) == ["placement"], "SD17 own foundation gives placement")
 	var enemy := _building(6, "usa_barracks", 2, Vector2(9, 9), {"completed": false})
 	runner.check(director.update(_state([], [mine, enemy])).is_empty(), "SD17 enemy foundation is silent")
-	var failed := {"tick": 2, "player": 1, "sequence": 1, "ok": false, "error": "No units left"}
+	var failed := {"tick": 2, "player": 1, "sequence": 1, "ok": false, "error": "Target outside map"}
 	_feed(director, 2, [], [failed])
 	runner.check(_cues(director.update(_state([], [mine, enemy]))) == ["error"], "SD17 own failed result gives error")
-	_feed(director, 3, [], [{"tick": 3, "player": 2, "sequence": 1, "ok": false, "error": "No units left"}])
+	_feed(director, 3, [], [{"tick": 3, "player": 1, "sequence": 2, "ok": false, "error": "No units left"}])
+	var overtaken: Array = _cues(director.update(_state([], [mine, enemy])))
+	runner.check(overtaken.is_empty(), "SD17 an overtaken own result is left to the screen, which knows the order, got %s" % [overtaken])
+	_feed(director, 4, [], [{"tick": 4, "player": 2, "sequence": 1, "ok": false, "error": "Target outside map"}])
 	runner.check(director.update(_state([], [mine, enemy])).is_empty(), "SD17 player 2 failure is silent")
 	director.rejected("error")
 	runner.check(_cues(director.update(_state([], [mine, enemy]))) == ["error"], "SD17 rejected gives error")
 	director.rejected("funds")
-	_feed(director, 4, [], [{"tick": 4, "player": 1, "sequence": 2, "ok": false, "error": "Insufficient credits"}])
+	_feed(director, 5, [], [{"tick": 5, "player": 1, "sequence": 3, "ok": false, "error": "Insufficient credits"}])
 	runner.check(director.update(_state([], [mine, enemy])).is_empty(), "SD17 funds error gives no error cue")
 	return true
 

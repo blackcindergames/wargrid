@@ -234,7 +234,7 @@ func test_checklist_triggers(runner) -> bool:
 	main.driver.adopt(sim)
 	var pile: Dictionary = sim.snapshot().sources[0]
 	var laborer: int = sim.spawn(1, Vector2(pile.origin[0] + 6.5, pile.origin[1] + 8.5), "frc_builder")
-	main._submit({"type": "gather", "entity_ids": [999999], "source_id": pile.id})
+	main._submit({"type": "gather", "entity_ids": [laborer], "source_id": 999999})
 	BaseScene.tick(main)
 	runner.check(not main.hud.refusal.is_empty() and not overlay.checked("collect"), "PO6 a rejected gather ticks nothing, error '%s'" % main.hud.refusal)
 	main._submit({"type": "gather", "entity_ids": [laborer], "source_id": pile.id})
@@ -815,7 +815,7 @@ func test_sb2_checklist_waits_for_answer(runner) -> bool:
 	main._refresh()
 	var pile: Dictionary = sim.snapshot().sources[0]
 	var laborer: int = sim.spawn(1, Vector2(pile.origin[0] + 6.5, pile.origin[1] + 8.5), "frc_builder")
-	main._submit({"type": "gather", "entity_ids": [999999], "source_id": pile.id})
+	main._submit({"type": "gather", "entity_ids": [laborer], "source_id": 999999})
 	BaseScene.tick(main)
 	runner.check(not main.hud.refusal.is_empty() and not overlay.checked("collect"), "RA2 a refused gather ticks nothing, note '%s'" % main.hud.refusal)
 	main._submit({"type": "gather", "entity_ids": [laborer], "source_id": pile.id})
