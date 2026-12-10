@@ -8,7 +8,9 @@ why: >-
   px at 1x, 18 x 24 px with B's edge); the click lands at its tip. Kenney's pack has no "arrows closing on a
   point" move cursor, so the down arrow is the nearest. C is a ring with a dot in the middle, echoing the
   map's move mark, a ring closing onto the point; the click lands on the dot. It is about 22 px across.
-rec: ''
+rec: C
+recWhy: >-
+  Same family as the other marks. Note: C's move ring differs from attack only by ticks vs a dot; I'd ask in a note for the move cursor to be P35's closed chevrons, so it matches the move mark the click draws.
 folds:
 - label: "C's starting values (nobody picked)"
   text: >-

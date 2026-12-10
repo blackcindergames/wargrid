@@ -8,7 +8,9 @@ why: >-
   scrolling shows no cursor change. A and B are Kenney's `navigation_n` to `navigation_nw` (agent's pick), rounded
   arrowheads (20 x 14 px at 1x, 24 x 18 px with B's edge). C is a sharper notched arrowhead, white over a dark
   edge, about 18 x 16 px. The ring the arrows sit on exists only in this picture.
-rec: ''
+rec: C
+recWhy: >-
+  The dart points clearly in eight directions and has the dark edge; A's chevron has none.
 folds:
 - label: "C's starting values (nobody picked)"
   text: >-

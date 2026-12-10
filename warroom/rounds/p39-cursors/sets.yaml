@@ -10,7 +10,9 @@ why: >-
   bigger and the cursor stays its pixel size, and the row over a supply pile. Today's 200-box pile draws
   amber pallets on a dark pad with its "Boxes" label, not white boxes, so all three sets read on it; the
   white cargo on collectors is not captured.
-rec: ''
+rec: C
+recWhy: >-
+  One visual language with the map marks (white over a dark edge), sharp at any size where Kenney exists only at 32 and 64 px. Only weak spot: attack and move look alike, fixed by the move note.
 options:
   A:
     name: Kenney, white fill

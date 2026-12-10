@@ -10,7 +10,9 @@ why: >-
   that follows the click share one shape; it is about 22 px across, smaller than A and B. C's attack and
   move cursors share the same ring and differ only by the ticks against the centre dot (compare them in the
   last step). On the dark hull C's dark edge disappears and the white lines carry it alone.
-rec: ''
+rec: C
+recWhy: >-
+  The cursor is the reticle the map draws after the click, so aim and result share one shape; its dark edge keeps it on light ground, which A lacks. B reads as well but is a generic Kenney ring.
 folds:
 - label: How the captures were made
   text: >-

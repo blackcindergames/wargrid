@@ -7,7 +7,9 @@ why: >-
   elsewhere. Today it is the system arrow. A and B are Kenney's `pointer_c` (agent's pick), an arrowhead without a tail
   (18 x 24 px at 1x, 22 x 28 px with B's edge). C is a Wargrid-drawn arrowhead of the same kind, white over a
   dark edge, about 17 x 23 px. All three point with their top-left tip; the click lands there.
-rec: ''
+rec: C
+recWhy: >-
+  A classic arrow with the marks' dark edge; reads on sand, grey and dark hulls. A has no edge; B's thick black edge is heavier than every other mark.
 folds:
 - label: "C's starting values (nobody picked)"
   text: >-

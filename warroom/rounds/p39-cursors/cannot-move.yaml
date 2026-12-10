@@ -11,7 +11,9 @@ why: >-
   the same cursor wherever a right-click cannot give its order, so it also shows over an enemy your
   selection cannot attack (the "Cannot attack" extra: your Bulldozer selected, the pointer on the enemy
   tank).
-rec: ''
+rec: C
+recWhy: >-
+  Thinner than B and in the map marks' white-over-dark style; A has no edge and fades on light ground.
 folds:
 - label: "C's starting values (nobody picked)"
   text: >-
