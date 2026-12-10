@@ -10,6 +10,7 @@ case $(uname -s) in MINGW* | MSYS* | CYGWIN*) group() { exec "$@"; } ;; esac # W
 stop() { for p in $pids; do kill -TERM -$p || kill -TERM $p; done 2>/dev/null; exit 1; }
 trap stop HUP INT TERM
 engine=${GODOT_BIN:-godot}
+sh "$repo_root/tools/check_godot.sh" "$engine" || exit 1
 exe=${WARGRID_TEST_EXE:-} # an exported tests build runs the suite itself and needs no import
 stamp="$repo_root/game/.godot/wargrid-imported"
 stale() { [ ! -f "$stamp" ] || [ -n "$(find "$repo_root/game" -path "$repo_root/game/.godot" -prune -o -newer "$stamp" -print -quit)" ]; }
@@ -42,7 +43,7 @@ for pid in $pids; do
 	code=0
 	wait "$pid" || { code=$?; status=1; }
 	grep -q '^CASES ' "$log_dir/tests.$i.log" || echo "shard $i/$shards exit=$code" # a Windows watchdog kill exits 0
-	grep -Ev '^(CASES|TESTS PASSED|SIM PUMPS) ' "$log_dir/tests.$i.log"
+	grep -Ev '^((CASES|TESTS PASSED|SIM PUMPS) |SIM PUMP (worker|inline))' "$log_dir/tests.$i.log"
 	i=$((i + 1))
 done
 if cat "$log_dir"/tests.*.log | grep -E 'ERROR:|SCRIPT ERROR:' >/dev/null; then status=1; fi

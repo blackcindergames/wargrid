@@ -46,7 +46,7 @@ static func bar_shown(rule: int, selected: bool, hovered: bool, hp: int, max_hp:
 	match rule:
 		0: return hovered or hp < max_hp
 		1: return selected or hovered
-		_: return WorldView.shows_health(selected, hp, max_hp, hovered)
+		_: return selected or hovered or hp < max_hp
 
 static func font(weight: int, spacing: int = 0) -> FontVariation:
 	var key: Array = [weight, spacing]

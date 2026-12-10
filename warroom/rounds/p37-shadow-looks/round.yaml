@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'P37 shadow looks: turn, offset, quality, grey ground, overlap'
+closed: '2026-12-08'
+intro: >-
+  Blocking: P37 builds the hull shadows you picked in twin-gun-weight after this round, which asks the
+  five look questions left by the check of that pick, one per step. Option A is always your pick as
+  drawn; 0 shows your picked picture in the same frame. The pictures are still captures of the game, so
+  they cannot show motion, hulls turning, fog, selection marks or health bars. Decided for you, build
+  details: P37 draws all shadows before the horde and crate rings, so a shadow in front never darkens a
+  ring behind it, and P37's pair look adds a capture with selection marks, health bars and a tight
+  horde. None of these, with a note saying what you want, builds A until the pair look.
+steps: [turn, offset, low-quality, grey-dark, overlap]
+earlier: [twin-gun-weight, twin-gun-grey]
+controls:
+  fit: true
+  cvd: true

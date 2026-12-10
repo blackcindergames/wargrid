@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'P15 defaults: the heavy building and the strip glyphs'
+closed: '2026-12-08'
+advisory: true
+intro: >-
+  Advisory: P15 built these looks and they have been in the game since it merged (2026-12-01). Yes keeps
+  what is built; Change with a note becomes a follow-up for the next package that touches the buildings or
+  the HUD. Nothing waits on this round, and an unanswered step ships as built. Every picture is an
+  offscreen capture of today's build (main at 45480a5a) drawn by the game's own code: your buildings and
+  units in your blue on sand, no fog, no selection. The only HUD part drawn is the production strip at
+  the top right, without the Menu button it sits beside in a match. Building pictures are the middle
+  720 x 450 of a 1280 x 800 screen, glyph pictures its top right corner; 2x is a Retina window. Judge the glyphs at True 100 % (View, then Fit 100): at Fit the
+  small pictures are scaled up. Not in this round: the tank bodies (the p15-heavies and twin-gun
+  rounds), the glyphs in the command card and the production queue, and grey ground.
+steps: [buildings, heavy-glyph, sapper-glyph]
+controls:
+  fit: true

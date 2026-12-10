@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: The quiet mark keeps its centre +?
+look: 0 shows the sheet at 400 ms. Look at the middle of the quiet mark.
+why: >-
+  The one page draws the quiet mark as "the closed chevrons"; the sheet's closed frame has a +, so the
+  build keeps the + in the quiet mark. Nobody picked that. The sheet's 400 ms set also keeps its +.
+  Without it the quiet mark would be four faint chevrons with an empty middle. Change, with a note,
+  to drop the + before the match.
+rec: ''
+ref:
+  label: 'Picked: the sheet at 400 ms, zoom 1'
+  img: docs/images/p35-pair-look/picked-400ms-z1-2x.webp
+  local: true
+options:
+  A:
+    name: Quiet mark with its + (as built)
+    img: docs/images/p35-pair-look/quiet-sand-dest-off-z1-2x.webp
+    notes: The quiet mark half a second after the click, sand, zoom 1.
+    sees: Three selected tanks heading right, the quiet mark at their destination, sand, zoom 1.
+    extra:
+    - label: Grey ground, zoom 1
+      img: docs/images/p35-pair-look/quiet-grey-dest-off-z1-2x.webp

@@ -9,6 +9,7 @@ const Terrain = preload("res://scripts/presentation/terrain_view.gd")
 const TICK_USEC: int = 33333
 const WorldBatch = preload("res://scripts/presentation/world_batch.gd")
 const Iso = preload("res://scripts/presentation/isometric.gd")
+const MapMarks = preload("res://scripts/presentation/map_marks.gd")
 const Shapes = preload("res://scripts/presentation/shapes.gd")
 const Bake = preload("res://scripts/presentation/shape_bake.gd")
 const Director = preload("res://scripts/presentation/visual_director.gd")
@@ -18,7 +19,7 @@ const CombatFixture = preload("res://tests/combat_fixture.gd")
 const MovementWorkload = preload("res://scripts/debug/movement_workload.gd")
 
 func cases() -> Array[Callable]:
-	return [test_pick, test_pile_label_drawn_over_buildings, test_box_and_order,test_economy_picking,test_build_preview,test_click_hint_lifetime,test_hint_replaced_and_fades, test_resume_hint,test_depth_order_matches_comparator,test_battery_target_line,test_building_label_has_no_kind_id,test_horde_count,test_rebuild_laborer_unselectable, test_crates_frc_only, test_passengers_not_pickable, test_terrain_redraws_only_when_map_changes, test_structures_redraw_only_when_they_change, test_small_pile_view, test_structures_redraw_when_a_pile_vanishes, test_pick_under_roof, test_structure_bodies_in_shared_list, test_building_health_bar_in_overlay_pass, test_health_bar_rule, test_health_color_ends, test_selection_is_ground_diamond, test_twin_gun_diamond_is_wider, test_biome_change_redraws_terrain, test_grid_only_while_placing, test_cues_draw_on_low_in_the_view, test_effects_age_per_tick_not_per_refresh, test_bodies_submitted_each_frame, test_quality_change_rebuilds, test_draw_timing_only_on_request, test_air_pick_box_follows_lift, test_pick_covers_drawn_body, test_selected_battery_line_without_a_shot, test_kind_info_follows_air_kinds, test_custom_ground_colors_rearm_the_biome, test_default_biome_is_sand, test_ground_is_built_once, test_shells_blend_between_ticks, test_blend_between_ticks, test_overlays_and_picks_follow_the_drawn_pose, test_stall_holds_and_does_not_rebuild, test_catch_up_and_restart_snap, test_same_tick_refresh_keeps_the_pose, test_heading_wraps, test_low_never_blends, test_smooth_off_never_blends, test_blend_leaves_effects_alone, test_wide_infantry_pick_default, test_pivot_roles_pick_extent_covers_every_pose, test_horde_ring_in_the_batch, test_neon_reaches_structures_and_rings, test_selection_is_a_set_for_per_frame_loops, test_resolve_pick_table, test_pick_target_skips_teammate, test_contained_units_leave_the_view, test_riders_still_shoot_visibly]
+	return [test_pick, test_pile_label_drawn_over_buildings, test_box_and_order,test_economy_picking,test_build_preview, test_move_chevrons_close_then_fade, test_new_order_restarts_chevrons, test_chevrons_white_on_dark_edge, test_mark_clock_draws_that_age, test_resume_hint,test_depth_order_matches_comparator,test_battery_target_line,test_building_label_has_no_kind_id,test_horde_count,test_rebuild_laborer_unselectable, test_crates_frc_only, test_passengers_not_pickable, test_terrain_redraws_only_when_map_changes, test_structures_redraw_only_when_they_change, test_small_pile_view, test_structures_redraw_when_a_pile_vanishes, test_pick_under_roof, test_structure_bodies_in_shared_list, test_building_health_bar_in_overlay_pass, test_health_bar_rule, test_health_color_ends, test_selection_is_ground_diamond, test_twin_gun_diamond_is_wider, test_biome_change_redraws_terrain, test_grid_only_while_placing, test_cues_draw_on_low_in_the_view, test_effects_age_per_tick_not_per_refresh, test_bodies_submitted_each_frame, test_quality_change_rebuilds, test_draw_timing_only_on_request, test_air_pick_box_follows_lift, test_pick_covers_drawn_body, test_selected_battery_line_without_a_shot, test_kind_info_follows_air_kinds, test_custom_ground_colors_rearm_the_biome, test_default_biome_is_sand, test_ground_is_built_once, test_shells_blend_between_ticks, test_blend_between_ticks, test_overlays_and_picks_follow_the_drawn_pose, test_stall_holds_and_does_not_rebuild, test_catch_up_and_restart_snap, test_same_tick_refresh_keeps_the_pose, test_heading_wraps, test_low_never_blends, test_smooth_off_never_blends, test_blend_leaves_effects_alone, test_wide_infantry_pick_default, test_pivot_roles_pick_extent_covers_every_pose, test_horde_ring_in_the_batch, test_neon_reaches_structures_and_rings, test_selection_is_a_set_for_per_frame_loops, test_resolve_pick_table, test_pick_target_skips_teammate, test_contained_units_leave_the_view, test_riders_still_shoot_visibly]
 
 func test_pick(runner) -> bool:
 	var view = View.new()
@@ -111,32 +112,119 @@ func _tick_state(sim, ticks: int) -> Dictionary:
 	for i in ticks: sim.step()
 	return sim.snapshot()
 
-func test_click_hint_lifetime(runner) -> bool:
+const CHEVRON_POINTS: int = 20
+
+# The hint as the ground layer draws it at `now`: white segments at the ring width, their alpha and the under-stroke's.
+func _drawn_hint(view, now: int) -> Dictionary:
+	var segments := PackedVector2Array()
+	var alpha: float = 0.0
+	var under: float = 0.0
+	for line: Array in view.collect_ground_marks(now).passes(1.0):
+		var colour: Color = line[1]
+		if line[2] == MapMarks.ORDER_RING_LINE + MapMarks.UNDER_EXTRA and Color(colour, 1.0).is_equal_approx(Color(MapMarks.UNDER, 1.0)): under = maxf(under, colour.a)
+		elif line[2] == MapMarks.ORDER_RING_LINE and Color(colour, 1.0) == Color.WHITE:
+			segments.append_array(line[0])
+			alpha = maxf(alpha, colour.a)
+	return {"segments": segments, "alpha": alpha, "under": under}
+
+static func _box(points: PackedVector2Array) -> Rect2:
+	if points.is_empty(): return Rect2()
+	var box := Rect2(points[0], Vector2.ZERO)
+	for point in points: box = box.expand(point)
+	return box
+
+# Apexes outward on the 2:1 ellipse around the click, so the drawn extent is the ellipse's box.
+static func _ellipse_box(point: Vector2, radius: float) -> Rect2:
+	var radii := Vector2(radius, radius / 2.0)
+	return Rect2(Iso.world_to_plane(point) - radii, radii * 2.0)
+
+func _chevrons_at(view, now: int, point: Vector2, radius: float) -> bool:
+	var segments: PackedVector2Array = _drawn_hint(view, now).segments
+	return segments.size() == CHEVRON_POINTS and _box(segments).is_equal_approx(_ellipse_box(point, radius))
+
+func test_move_chevrons_close_then_fade(runner) -> bool:
 	var view = View.new()
 	var sim = Simulation.new()
 	sim.spawn(1, Vector2(2.5, 2.5))
-	var state: Dictionary = sim.snapshot()
-	view.set_state(state, [])
-	view.add_hint(Vector2(5, 5), state.tick)
-	view.set_state(state, [])
-	runner.check(view.hints().size() == 1, "H1 one click is one hint, stalled tick keeps exactly one")
-	view.set_state(_tick_state(sim, 39), [])
-	runner.check(view.hints().size() == 1, "H1 hint alive at +39")
-	view.set_state(_tick_state(sim, 1), [])
-	runner.check(view.hints().is_empty(), "H1 hint gone at +40")
+	view.set_state(sim.snapshot(), [])
+	view.add_hint(Vector2(5, 5), 1000)
+	view.set_state(_tick_state(sim, 60), [])
+	runner.check(view.hints().size() == 1, "OB1 (H1) one click is one hint, ticks do not end it")
+	var start: Dictionary = _drawn_hint(view, 1000)
+	runner.check(start.segments.size() == CHEVRON_POINTS, "OB1 at 0 ms four chevrons and a centre + (10 segments), got %d points" % start.segments.size())
+	runner.check(_chevrons_at(view, 1000, Vector2(5, 5), 18.0), "OB1 (H1) at 0 ms the chevron apexes sit at radius 18 around the click, half as high, got %s" % _box(start.segments))
+	var closing: Rect2 = _box(_drawn_hint(view, 1000 + 75000).segments)
+	runner.check(_drawn_hint(view, 1000 + 75000).segments.size() == CHEVRON_POINTS and closing.size.x > 24.0 and closing.size.x < 36.0, "OB1 (H1) at 75 ms the chevrons are closing between radius 18 and 12, got %s" % closing)
+	for age: int in [150000, 200000, 249000]:
+		runner.check(_chevrons_at(view, 1000 + age, Vector2(5, 5), 12.0), "OB1 at %.0f ms the chevrons have closed to radius 12 and hold, got %s" % [age / 1000.0, _box(_drawn_hint(view, 1000 + age).segments)])
+	var held: Dictionary = _drawn_hint(view, 1000 + 249000)
+	runner.check(held.alpha == 1.0 and is_equal_approx(held.under, MapMarks.UNDER.a), "OB1 full strength through the hold, got alpha %f under %f" % [held.alpha, held.under])
+	var fading: Dictionary = _drawn_hint(view, 1000 + 325000)
+	runner.check(fading.alpha > 0.0 and fading.alpha < 1.0 and is_equal_approx(fading.under, MapMarks.UNDER.a * fading.alpha), "OB1 after the hold the stroke fades and the under-stroke fades with it, got alpha %f under %f" % [fading.alpha, fading.under])
+	runner.check(_drawn_hint(view, 1000 + 375000).alpha < fading.alpha, "OB1 the fade keeps falling toward 400 ms")
+	var last: Dictionary = _drawn_hint(view, 1000 + 399999)
+	runner.check(last.segments.size() == CHEVRON_POINTS and last.alpha > 0.0 and last.alpha < 0.01, "OB1 (H1) alive just before 0.4 s, nearly faded, got alpha %f" % last.alpha)
+	runner.check(view.collect_ground_marks(1000 + 400000).passes(1.0).is_empty(), "OB1 (H1) gone at 0.4 s of wall time")
 	view.free()
 	return true
 
-func test_hint_replaced_and_fades(runner) -> bool:
+func test_new_order_restarts_chevrons(runner) -> bool:
 	var view = View.new()
 	var sim = Simulation.new()
 	sim.spawn(1, Vector2(2.5, 2.5))
-	var state: Dictionary = sim.snapshot()
-	view.set_state(state, [])
-	view.add_hint(Vector2(5, 5), state.tick)
-	view.add_hint(Vector2(7, 3), state.tick)
-	runner.check(view.hints().size() == 1 and view.hints()[0].point == Vector2(7, 3), "H2 a new command replaces the previous marker")
-	runner.check(is_equal_approx(View.hint_alpha(0.0), 1.0) and is_equal_approx(View.hint_alpha(0.5), 0.5) and is_equal_approx(View.hint_alpha(1.0), 0.0), "H2 the ring fades linearly to nothing")
+	view.set_state(sim.snapshot(), [])
+	view.add_hint(Vector2(5, 5), 1000)
+	var second: int = 1000 + 200000
+	view.add_hint(Vector2(7, 3), second)
+	runner.check(view.hints().size() == 1 and view.hints()[0].point == Vector2(7, 3), "OB2 (H2) a new command replaces the previous marker")
+	runner.check(_chevrons_at(view, second, Vector2(7, 3), 18.0), "OB2 (H2) a command 200 ms after the first restarts the chevrons open at the new point, got %s" % _box(_drawn_hint(view, second).segments))
+	runner.check(_chevrons_at(view, second + 200000, Vector2(7, 3), 12.0), "OB2 only one set is drawn, closed on the new point, got %d points" % _drawn_hint(view, second + 200000).segments.size())
+	view.free()
+	return true
+
+func test_chevrons_white_on_dark_edge(runner) -> bool:
+	var view = View.new()
+	view.set_state(Simulation.new().snapshot(), [])
+	view.add_hint(Vector2(5, 5), 1000)
+	var now: int = 1000 + 200000
+	var colours: Array = []
+	for line: Array in view.collect_ground_marks(now).passes(1.0):
+		if not Color(line[1], 1.0).is_equal_approx(Color(MapMarks.UNDER, 1.0)) and not colours.has(line[1]): colours.append(line[1])
+	runner.check(colours == [Color.WHITE], "OB3 the chevrons are white, got %s" % [colours])
+	var held: Dictionary = _drawn_hint(view, now)
+	runner.check(held.segments.size() == CHEVRON_POINTS and is_equal_approx(held.under, MapMarks.UNDER.a), "OB3 the chevrons carry the dark under-stroke at the order ring's width, as the other marks")
+	var point: Variant = Orders.new(null)._hint_point({"type": "attack_move", "entity_ids": [1], "target": [5.0, 5.0]})
+	var attack = View.new()
+	attack.set_state(Simulation.new().snapshot(), [])
+	if point != null: attack.add_hint(point, 1000)
+	runner.check(point != null and _drawn_hint(attack, now).segments == held.segments, "OB3 an attack-move click draws the same chevrons as a move")
+	attack.free()
+	view.free()
+	return true
+
+func test_mark_clock_draws_that_age(runner) -> bool:
+	var view = View.new()
+	runner.root.add_child(view)
+	var sim = Simulation.new()
+	sim.spawn(1, Vector2(2.5, 2.5))
+	view.set_state(sim.snapshot(), [])
+	runner.check(view.mark_clock_usec == -1, "OB4 the view has mark_clock_usec, -1 (wall time) by default")
+	# Ten seconds ahead of wall time, so wall time would draw nothing and prune nothing.
+	var started: int = Time.get_ticks_usec() + 10000000
+	view.mark_clock_usec = started
+	view.add_hint(Vector2(5, 5))
+	runner.check(view.hints()[0].started == started, "OB4 a hint without a start takes it from the clock")
+	await runner.process_frame
+	runner.check(view.drawn_ground_marks.size() == CHEVRON_POINTS and _box(view.drawn_ground_marks).is_equal_approx(_ellipse_box(Vector2(5, 5), 18.0)), "OB4 at clock age 0 the ground layer draws the open chevrons, got %s" % _box(view.drawn_ground_marks))
+	view.mark_clock_usec = started + 200000
+	view.advance_frame()
+	await runner.process_frame
+	runner.check(view.hints().size() == 1, "OB4 a hint 0.2 s old on the clock stays")
+	runner.check(view.drawn_ground_marks.size() == CHEVRON_POINTS and _box(view.drawn_ground_marks).is_equal_approx(_ellipse_box(Vector2(5, 5), 12.0)), "OB4 at clock age 200 ms the ground layer draws the closed chevrons, got %s" % _box(view.drawn_ground_marks))
+	view.mark_clock_usec = started + 400000
+	view.advance_frame()
+	await runner.process_frame
+	runner.check(view.hints().is_empty() and view.drawn_ground_marks.is_empty(), "OB4 the prune reads the clock: at clock age 400 ms the hint is pruned and nothing is drawn, though wall time has not reached it")
 	view.free()
 	return true
 
@@ -354,11 +442,11 @@ func test_structures_redraw_only_when_they_change(runner) -> bool:
 	var selected: Array[int] = [hall]
 	view.set_state(sim.snapshot(), selected)
 	await runner.process_frame
-	runner.check(layer.draws == first + 1, "V12 selecting a building redraws the layer")
+	runner.check(layer.draws == first, "V12 selecting a building keeps the layer: its white mark is drawn above the bodies")
 	Fixture.add_completed(sim, 1, "usa_power_plant", Vector2i(14, 8))
 	view.set_state(sim.snapshot(), selected)
 	await runner.process_frame
-	runner.check(layer.draws == first + 2, "V12 a new building redraws the layer")
+	runner.check(layer.draws == first + 1, "V12 a new building redraws the layer")
 	view.free()
 	return true
 
@@ -368,7 +456,7 @@ class LoggingView extends View:
 	func _draw_label(_point: Vector2, text: String) -> void:
 		if text.begins_with("Boxes"): order.append("label on parent" if _canvas == self else "label on other")
 
-	func _draw_footprint(_origin: Array, size: Vector2i, color: Color, _selected: bool) -> void:
+	func _draw_footprint(_origin: Array, size: Vector2i, color: Color) -> void:
 		if size == Vector2i(3, 3) and color != Color("9f8045"): order.append("building on parent" if _canvas == self else "building behind")
 
 func test_pile_label_drawn_over_buildings(runner) -> bool:
@@ -393,7 +481,7 @@ func test_pile_label_drawn_over_buildings(runner) -> bool:
 class SourceSizeView extends View:
 	var sizes: Array[Vector2i] = []
 
-	func _draw_footprint(_origin: Array, size: Vector2i, color: Color, _selected: bool) -> void:
+	func _draw_footprint(_origin: Array, size: Vector2i, color: Color) -> void:
 		if color == Color("9f8045"): sizes.append(size)
 
 func test_small_pile_view(runner) -> bool:
@@ -458,7 +546,7 @@ func test_structure_bodies_in_shared_list(runner) -> bool:
 class HealthView extends View:
 	var canvases: Array = []
 
-	func _draw_health(_top_left: Vector2, object: Dictionary, _selected: bool) -> void:
+	func _draw_health(_top_left: Vector2, object: Dictionary) -> void:
 		if object.has("origin"): canvases.append(_canvas)
 
 func test_building_health_bar_in_overlay_pass(runner) -> bool:
@@ -475,10 +563,9 @@ func test_building_health_bar_in_overlay_pass(runner) -> bool:
 	return true
 
 func test_health_bar_rule(runner) -> bool:
-	runner.check(not View.shows_health(false, 100, 100, false), "V18 unselected full hp shows no bar")
-	runner.check(View.shows_health(true, 100, 100, false), "V18 selected full hp shows a bar")
-	runner.check(View.shows_health(false, 99, 100, false), "V18 damaged shows a bar")
-	runner.check(View.shows_health(false, 100, 100, true), "V18 hovered shows a bar")
+	runner.check(not View.shows_health(100, 100, false), "V18 full hp, not hovered shows no bar")
+	runner.check(View.shows_health(99, 100, false), "V18 damaged shows a bar")
+	runner.check(View.shows_health(100, 100, true), "V18 hovered shows a bar")
 	return true
 
 func test_health_color_ends(runner) -> bool:
@@ -497,7 +584,7 @@ func _diamond_width(kind: String) -> float:
 	view.set_state(sim.snapshot(), selected)
 	var lines: PackedVector2Array = view.selected_unit_lines()
 	view.free()
-	return lines[2].x - lines[6].x
+	return lines[5].x - lines[13].x
 
 func test_twin_gun_diamond_is_wider(runner) -> bool:
 	var tank: float = _diamond_width("usa_tank")
@@ -516,13 +603,13 @@ func test_selection_is_ground_diamond(runner) -> bool:
 	view.set_state(sim.snapshot(), selected)
 	var lines: PackedVector2Array = view.selected_unit_lines()
 	var anchor: Vector2 = Iso.world_to_plane(Vector2(6.5, 7.5))
-	runner.check(lines.size() == 8, "V20 a selected unit adds 4 segments, got %d points" % lines.size())
+	runner.check(lines.size() == 16, "V20 a selected unit adds 4 brackets of 2 segments, got %d points" % lines.size())
 	var center := Vector2.ZERO
 	for point in lines: center += point / lines.size()
-	runner.check(center.distance_to(anchor) < 0.01, "V20 the diamond is centred on the ground anchor")
-	var top: float = lines[0].y
-	var bottom: float = lines[4].y
-	runner.check(lines[0].x == anchor.x and lines[2].x - lines[6].x > 2.0 * (bottom - top) - 0.01, "V20 the diamond is twice as wide as high, like a cell")
+	runner.check(center.distance_to(anchor) < 0.01, "V20 the brackets are centred on the ground anchor")
+	var top: float = lines[1].y
+	var bottom: float = lines[9].y
+	runner.check(lines[1].x == anchor.x and lines[5].x - lines[13].x > 2.0 * (bottom - top) - 0.01, "V20 the brackets' diamond is twice as wide as high, like a cell")
 	view.free()
 	return true
 
@@ -554,14 +641,19 @@ func test_grid_only_while_placing(runner) -> bool:
 	view.set_state(sim.snapshot(), [])
 	await runner.process_frame
 	var draws: int = terrain.draws
-	runner.check(view.grid_lines().is_empty(), "V22 no grid without a preview")
-	view.set_build_preview([Vector2i(8, 4)], true)
+	runner.check(not view.has_method("grid_lines"), "V22 no map-wide grid while placing")
+	var cells: Array[Vector2i] = [Vector2i(8, 4), Vector2i(9, 4), Vector2i(8, 5), Vector2i(9, 5)]
+	view.set_build_preview(cells, false, cells)
 	await runner.process_frame
-	runner.check(not view.grid_lines().is_empty() and view.grid_lines().size() % 2 == 0, "V22 grid lines while placing")
+	var footprint := Rect2(Iso.world_to_plane(Vector2(8, 4)), Vector2.ZERO).expand(Iso.world_to_plane(Vector2(10, 4))).expand(Iso.world_to_plane(Vector2(10, 6))).expand(Iso.world_to_plane(Vector2(8, 6))).grow(0.01)
+	var outside: Array[Vector2] = []
+	for line: Array in view.collect_marks().passes(1.0):
+		for point: Vector2 in line[0]:
+			if not footprint.has_point(point): outside.append(point)
+	runner.check(outside.is_empty(), "V22 every placement mark stays on the footprint, got %s" % [outside])
 	view.set_build_preview([], false)
 	await runner.process_frame
-	runner.check(view.grid_lines().is_empty(), "V22 the grid ends with the preview")
-	runner.check(terrain.draws == draws, "V22 the grid never redraws the cached terrain")
+	runner.check(terrain.draws == draws, "V22 placing never redraws the cached terrain")
 	view.free()
 	return true
 
@@ -626,6 +718,7 @@ func test_bodies_submitted_each_frame(runner) -> bool:
 
 func test_quality_change_rebuilds(runner) -> bool:
 	var duel := _duel()
+	duel[0].spawn(1, Vector2(7.5, 7.5), "usa_rifle_infantry")
 	var view = View.new()
 	view.set_state(duel[0].snapshot(), [])
 	var high: int = view._batch.triangle_count
@@ -817,11 +910,11 @@ func test_overlays_and_picks_follow_the_drawn_pose(runner) -> bool:
 	var new_point: Vector2 = Iso.world_to_plane(Vector2(13.5, 10.5)) + extent.get_center()
 	runner.check(view.pick_entity(old_point) == f.id and view.pick_entity(new_point) == -1, "W3 a click hits where the unit is drawn at alpha 0")
 	var lines: PackedVector2Array = view.selected_unit_lines()
-	runner.check(((lines[0] + lines[3]) / 2.0).is_equal_approx(Iso.world_to_plane(Vector2(10.5, 10.5))), "W3 the selection diamond sits on the drawn unit at alpha 0")
+	runner.check(((lines[1] + lines[9]) / 2.0).is_equal_approx(Iso.world_to_plane(Vector2(10.5, 10.5))), "W3 the selection brackets sit on the drawn unit at alpha 0")
 	view.blend(1.0)
 	runner.check(view.pick_entity(new_point) == f.id and view.pick_entity(old_point) == -1, "W3 a click hits the new pose at alpha 1")
 	lines = view.selected_unit_lines()
-	runner.check(((lines[0] + lines[3]) / 2.0).is_equal_approx(Iso.world_to_plane(Vector2(13.5, 10.5))), "W3 the selection diamond follows")
+	runner.check(((lines[1] + lines[9]) / 2.0).is_equal_approx(Iso.world_to_plane(Vector2(13.5, 10.5))), "W3 the selection brackets follow")
 	view.free()
 	return true
 
@@ -1036,7 +1129,7 @@ func test_selection_is_a_set_for_per_frame_loops(runner) -> bool:
 	view.set_state(sim.snapshot(), [])
 	runner.check(view.selected_unit_lines().is_empty() and view.focus_targets().is_empty() and view.resume_candidate() == -1, "V34 nothing selected means no overlay work")
 	view.set_state(sim.snapshot(), ids.slice(0, 150))
-	runner.check(view._selection is Dictionary and view._selection.size() == 150 and view.selected_unit_lines().size() == 8 * view.pick_entities(Rect2(-1e6, -1e6, 2e6, 2e6)).filter(func(id: int) -> bool: return view._selection.has(id)).size(), "V34 each selected unit gets one diamond, looked up in a set")
+	runner.check(view._selection is Dictionary and view._selection.size() == 150 and view.selected_unit_lines().size() == 16 * view.pick_entities(Rect2(-1e6, -1e6, 2e6, 2e6)).filter(func(id: int) -> bool: return view._selection.has(id)).size(), "V34 each selected unit gets one set of brackets, looked up in a set")
 	runner.check(view.resume_candidate() == -1, "V34 more than one selected never resumes")
 	view.free()
 	return true
@@ -1127,7 +1220,7 @@ func _view_of(sim, selected: Array[int], quality: int) -> View:
 	return view
 
 func _bar_ids(view: View) -> Array:
-	return Array(view._order).filter(func(i: int) -> bool: return view._wants_bar(view._unit_items[i], view._selection.has(view._rows.id[i]))).map(func(i: int) -> int: return view._rows.id[i])
+	return Array(view._order).filter(func(i: int) -> bool: return view._wants_bar(view._unit_items[i])).map(func(i: int) -> int: return view._rows.id[i])
 
 func _drawn_state(sim, rider: int) -> Dictionary:
 	var high = _view_of(sim, [rider], GraphicsSettings.HIGH)

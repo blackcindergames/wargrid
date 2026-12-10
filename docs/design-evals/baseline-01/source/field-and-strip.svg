@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <title>Low-power treatment over the captured Dry Wells viewport</title>
+  <g id="own-missile-battery" transform="translate(640 392)">
+    <path d="M .64 -16 L 5.76 -16 L 1.28 -8.96 L 4.8 -8.96 L -3.84 0 L -.96 -6.72 L -4.8 -6.72 Z"
+          fill="white" stroke="#0e1b23" stroke-opacity=".9" stroke-width="3"
+          stroke-linejoin="round" paint-order="stroke fill"/>
+  </g>
+  <g id="power-slab-continuation" font-family="Public Sans, sans-serif">
+    <rect x="468" y="8" width="237" height="32" fill="#121c24"/>
+    <path d="M469 13V35" stroke="#43545e"/>
+    <text x="478" y="21" fill="#eef3f5" font-size="13" font-weight="600">Building and training at half speed</text>
+    <text x="478" y="36" fill="#c6d2d9" font-size="13">Power Plant gives +5 when complete</text>
+  </g>
+</svg>

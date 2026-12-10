@@ -12,7 +12,7 @@ const HudModel = preload("res://scripts/match/hud_model.gd")
 # [window, logical]: what the match's stretch caps lay each window out at
 const HUD_SIZES: Array[Array] = [[Vector2i(1280, 720), Vector2i(1280, 720)], [Vector2i(1280, 800), Vector2i(1280, 800)], [Vector2i(1920, 1080), Vector2i(1280, 720)], [Vector2i(3440, 1440), Vector2i(1720, 720)]]
 
-const HUD_PANELS: Array[String] = ["HUD/Economy", "HUD/Hud/TopStrip", "HUD/Hud/ProductionStrip", "HUD/MenuChip", "HUD/Hud/Notice", "HUD/Hud/RefusalLine", "HUD/Hud/GroupLine", "HUD/Hud/AlertLine", "HUD/Hud/SelectionPanel"]
+const HUD_PANELS: Array[String] = ["HUD/Economy", "HUD/Hud/TopStrip", "HUD/Hud/ProductionStrip", "HUD/MenuChip", "HUD/Hud/Notice", "HUD/Hud/RefusalLine", "HUD/Hud/GroupLine", "HUD/Hud/AlertLine", "HUD/Hud/SelectionPanel", "HUD/Hud/Minimap"]
 
 # The no-overlap lists: each shown HUD panel by path, sized as the layout tests always read them.
 static func hud_panels(main) -> Dictionary:
@@ -45,7 +45,7 @@ static func sized_port(runner, window: Vector2i, logical: Vector2i) -> SubViewpo
 	return port
 
 func cases() -> Array[Callable]:
-	return [test_base_ready,test_placement_input,test_production_ui,test_context_orders,test_execution_feedback,test_sb2_preview_cost,test_sb2_ghost_colour_after_step,test_sb2_red_ghost_click_refused_locally,test_sb2_red_answer_elsewhere_does_not_block,test_sb2_restart_drops_pending_preview,test_sb2_reenter_placement_ignores_old_answer,test_sb2_preview_waits_for_unpause,test_resume_status,test_queue_label,test_one_snapshot_per_refresh,test_ticks_take_no_snapshot,test_refresh_waits_for_next_frame,test_rejection_survives_two_steps,test_sb1_repaint_keeps_step_pending,test_sb2_placement_waits_for_build_answer,test_f23_placement_closes_when_builder_dies,test_f23_builder_dies_in_the_click_step,test_f23_builder_lost_after_an_earlier_refusal,test_f51_builder_boards_with_placement_armed,test_ghost_funds_refusal_clicks_each_time,test_f33_red_ghost_refused_after_a_two_step_frame,test_preview_once_per_physics_step,test_build_menu_from_capabilities,test_build_menu_wraps_eleven,test_build_menu_quantity_label]
+	return [test_base_ready,test_placement_input,test_production_ui,test_context_orders,test_execution_feedback,test_sb2_preview_cost,test_sb2_ghost_colour_after_step,test_sb2_red_ghost_click_refused_locally,test_sb2_red_answer_elsewhere_does_not_block,test_sb2_restart_drops_pending_preview,test_sb2_reenter_placement_ignores_old_answer,test_ghost_crosses_only_blocked_cells,test_ghost_short_of_credits_looks_valid,test_ghost_body_follows_placement,test_band_and_ring_follow_the_placement,test_sb2_preview_waits_for_unpause,test_resume_status,test_queue_label,test_one_snapshot_per_refresh,test_ticks_take_no_snapshot,test_refresh_waits_for_next_frame,test_rejection_survives_two_steps,test_sb1_repaint_keeps_step_pending,test_sb2_placement_waits_for_build_answer,test_f23_placement_closes_when_builder_dies,test_f23_builder_dies_in_the_click_step,test_f23_builder_lost_after_an_earlier_refusal,test_f51_builder_boards_with_placement_armed,test_ghost_funds_refusal_clicks_each_time,test_f33_red_ghost_refused_after_a_two_step_frame,test_preview_once_per_physics_step,test_build_menu_from_capabilities,test_build_menu_wraps_eleven,test_build_menu_quantity_label]
 
 func _m3_world() -> Simulation:
 	var sim: Simulation = Fixture.make_world()
@@ -299,7 +299,7 @@ func test_execution_feedback(runner) -> bool:
 	main.driver.flush()
 	Fixture.steps(main.driver.pump.live(),3)
 	publish(main)
-	runner.check(hud_text(main).contains("Insufficient credits") and main.hud.refusal == "Insufficient credits","Bs5 due rejection visible")
+	runner.check(hud_text(main).contains("Not enough credits") and main.hud.refusal == "Insufficient credits","Bs5 due rejection visible")
 	main._submit({"type":"stop","entity_ids":[999]})
 	tick(main)
 	var error: String = main.hud.refusal
@@ -407,6 +407,98 @@ func test_sb2_reenter_placement_ignores_old_answer(runner) -> bool:
 	runner.check(not view._preview_valid and main.driver.preview_answer().is_empty(),"RP6 the old answer does not colour the new placement")
 	tick(main)
 	runner.check(view._preview_valid and main.driver.preview_answer().get("origin") == Vector2i(8,4),"RP6 only the new request is answered, got %s" % [main.driver.preview_answer()])
+	main.free()
+	return true
+
+func test_ghost_crosses_only_blocked_cells(runner) -> bool:
+	var main = await _placing(runner)
+	var view = main.get_node("WorldView")
+	hover(main,Iso.world_to_plane(Vector2(4.25,4.25)))
+	runner.check(view._preview_crossed == view._preview_cells,"GM1 before its first answer the ghost crosses every cell, got %s" % [view._preview_crossed])
+	tick(main)
+	var builder: Array[Vector2i] = [Vector2i(4,4)]
+	runner.check(not view._preview_valid and view._preview_crossed == builder,"GM1 only the builder's cell is crossed, got %s" % [view._preview_crossed])
+	hover(main,Iso.world_to_plane(Vector2(3.25,4.25)))
+	runner.check(not view._preview_valid and view._preview_crossed == builder,"GM2 while the new answer is pending, an old blocked cell inside the new footprint stays, got %s" % [view._preview_crossed])
+	hover(main,Iso.world_to_plane(Vector2(8.25,4.25)))
+	runner.check(not view._preview_valid and view._preview_crossed.is_empty(),"GM2 old blocked cells outside the new footprint drop, got %s" % [view._preview_crossed])
+	tick(main)
+	runner.check(view._preview_valid and view._preview_crossed.is_empty(),"GM1 a free spot crosses nothing")
+	for cause: String in ["hidden","Build site in fog: move a unit closer"]:
+		main.orders.show_preview({"kind":"usa_power_plant","origin":Vector2i(8,4),"ok":false,"error":cause,"blocked":[],"site_error":cause,"tick":main.shown_state.tick})
+		runner.check(not view._preview_valid and view._preview_crossed == view._preview_cells,"GM3 '%s' crosses every cell, got %s" % [cause, view._preview_crossed])
+	main.orders.show_preview({"kind":"usa_power_plant","origin":Vector2i(8,4),"ok":false,"error":"Footprint covers ground unit or destination","blocked":[[8,4,"edge"]],"site_error":"hidden","tick":main.shown_state.tick})
+	runner.check(view._preview_crossed == view._preview_cells,"GM3 'hidden' crosses every cell even when edge cells are listed, got %s" % [view._preview_crossed])
+	main.free()
+	return true
+
+func test_ghost_short_of_credits_looks_valid(runner) -> bool:
+	var main = await setup(runner)
+	main.driver.adopt(Fixture.make_world(800))
+	main.orders.selected_ids.assign([1])
+	main._refresh()
+	build_key(main,"usa_power_plant")
+	Fixture.send(main.driver.pump.live(),{"type":"build","builder_id":1,"building_kind":"usa_power_plant","origin":[12,4],"tick":0})
+	var view = main.get_node("WorldView")
+	hover(main,Iso.world_to_plane(Vector2(8.25,4.25)))
+	tick(main)
+	tick(main)
+	var answer: Dictionary = main.driver.preview_answer()
+	runner.check(answer.get("error","") == "Insufficient credits" and answer.get("site_error","?") == "","GM4 fixture: a free site short of credits, got %s" % [answer])
+	runner.check(view._preview_valid and view._preview_crossed.is_empty(),"GM4 credits short on a free site draws the valid look")
+	main.free()
+	return true
+
+func _ghost_body(view) -> Dictionary:
+	return view.placement_body() if view.has_method("placement_body") else {}
+
+func test_ghost_body_follows_placement(runner) -> bool:
+	var main = await setup(runner)
+	main.driver.adopt(Fixture.make_world(800))
+	main.orders.selected_ids.assign([1])
+	main._refresh()
+	build_key(main,"usa_power_plant")
+	Fixture.send(main.driver.pump.live(),{"type":"build","builder_id":1,"building_kind":"usa_power_plant","origin":[12,4],"tick":0})
+	var view = main.get_node("WorldView")
+	var half: Vector2 = Vector2(Registry.kind("usa_power_plant").footprint) / 2.0
+	hover(main,Iso.world_to_plane(Vector2(4.25,4.25)))
+	tick(main)
+	runner.check(not view._preview_valid and _ghost_body(view).get("anchor") == Vector2(4,4) + half,"PG5 a refused spot (the builder's cell) shows the body there, got %s" % [_ghost_body(view)])
+	hover(main,Iso.world_to_plane(Vector2(8.25,4.25)))
+	tick(main)
+	tick(main)
+	var answer: Dictionary = main.driver.preview_answer()
+	runner.check(answer.get("error","") == "Insufficient credits" and answer.get("site_error","?") == "","PG5 fixture: a free site short of credits, got %s" % [answer])
+	var expected := {"kind":"usa_power_plant","owner":main.local_player,"anchor":Vector2(8,4) + half}
+	runner.check(_ghost_body(view) == expected,"PG5 credits short on a free spot shows the plain body, credits never colour it, got %s" % [_ghost_body(view)])
+	key(main,KEY_ESCAPE)
+	var ghost: Node = view.get_node_or_null("PlacementGhost")
+	runner.check(main.orders._placement_kind.is_empty() and _ghost_body(view).is_empty() and ghost != null and not ghost.visible,"PG6 Esc ends placement and the body goes with it, got %s" % [_ghost_body(view)])
+	main.free()
+	return true
+
+func test_band_and_ring_follow_the_placement(runner) -> bool:
+	var main = await setup(runner)
+	var sim = Fixture.make_world()
+	sim.add_supply_source(Vector2i(20,10),100)
+	main.driver.adopt(sim)
+	main.orders.selected_ids.assign([1])
+	main._refresh()
+	var view = main.get_node("WorldView")
+	main.orders._enter_placement("usa_defence")
+	hover(main,Iso.world_to_plane(Vector2(8.25,4.25)))
+	runner.check(view.placement_ring().get("centre") == Vector2(8.5,4.5),"PB5 placing a defence rings the ghost before any answer, got %s" % [view.placement_ring()])
+	key(main,KEY_ESCAPE)
+	runner.check(view.placement_ring().is_empty(),"PB5 ending placement drops the ring")
+	main.orders._enter_placement("usa_supply_center")
+	hover(main,Iso.world_to_plane(Vector2(17.25,10.25)))
+	runner.check(view.placement_bands().is_empty() and view.placement_ring().is_empty(),"PB6 no answer yet, no band; a depot has no ring")
+	var answer := {"kind":"usa_supply_center","origin":Vector2i(17,10),"ok":false,"error":"Too close to a supply source","blocked":[[19,10,"supply"],[19,11,"supply"],[19,12,"supply"]],"site_error":"supply","tick":main.shown_state.tick}
+	main.orders.show_preview(answer)
+	runner.check(view.placement_bands().size() == 1,"PB6 the supply answer draws the pile's band, got %s" % [view.placement_bands()])
+	answer.site_error = "edge"
+	main.orders.show_preview(answer)
+	runner.check(view.placement_bands().is_empty(),"PB6 another cause drops the band")
 	main.free()
 	return true
 
@@ -524,7 +616,7 @@ func test_rejection_survives_two_steps(runner) -> bool:
 	tick(main)
 	await runner.process_frame
 	await runner.process_frame
-	runner.check(hud_text(main).contains("Insufficient credits"),"RF8 a rejection from the first of two steps reaches the HUD")
+	runner.check(hud_text(main).contains("Not enough credits"),"RF8 a rejection from the first of two steps reaches the HUD")
 	main.free()
 	return true
 
@@ -546,7 +638,7 @@ func test_sb1_repaint_keeps_step_pending(runner) -> bool:
 	runner.check(director.collected_ticks() == [1,2] and not director.consumed_ticks().has(1) and not director.consumed_ticks().has(2),"RB5 a repaint leaves the step's sound pending, got %s and %s" % [director.collected_ticks(),director.consumed_ticks()])
 	await runner.process_frame
 	await runner.process_frame
-	runner.check(hud_text(main).contains("Insufficient credits"),"RB5 the rejection still reaches the HUD after a repaint")
+	runner.check(hud_text(main).contains("Not enough credits"),"RB5 the rejection still reaches the HUD after a repaint")
 	runner.check(director.consumed_ticks().count(1) == 1 and director.consumed_ticks().count(2) == 1,"RB5 each step's sound plays once, got %s" % [director.consumed_ticks()])
 	runner.check(main._view._state.tick == main.driver.pump.live().tick(),"RB5 the deferred refresh shows the new tick")
 	main.free()
@@ -640,6 +732,15 @@ func test_ghost_funds_refusal_clicks_each_time(runner) -> bool:
 		publish(main)
 		clicks.append(main._sound.last_requests().filter(func(request: Dictionary) -> bool: return request.cue == "disabled").size())
 	runner.check(main.driver.queued().is_empty() and clicks == [1,1],"F33b each click on a ghost known short of credits clicks disabled, like a credit-blocked cell, got %s" % [clicks])
+	main.driver.pump.live().spawn(1,Vector2(8.5,4.5))
+	hover(main,spot)
+	tick(main)
+	tick(main)
+	answer = main.driver.preview_answer()
+	pointer(main,spot,MOUSE_BUTTON_LEFT,false)
+	publish(main)
+	var cues: Array = main._sound.last_requests().map(func(request: Dictionary) -> String: return request.cue)
+	runner.check(answer.get("site_error","") == "own_unit" and main.hud.refusal == "Insufficient credits" and cues.has("disabled") and not cues.has("error"),"F33b short of credits on a blocked spot, the click keeps the credits words and sound, got %s '%s' %s" % [answer, main.hud.refusal, cues])
 	main.free()
 	return true
 
@@ -654,7 +755,7 @@ func test_f33_red_ghost_refused_after_a_two_step_frame(runner) -> bool:
 	main._drain_notes()
 	pointer(main,cell,MOUSE_BUTTON_LEFT,false)
 	var answer: Dictionary = main.driver.preview_answer()
-	runner.check(main.driver.queued().is_empty() and answer.get("tick",-1) == main.shown_state.tick and not answer.get("ok",true) and main.hud.refusal == answer.get("error",""),"F33 a click on a still red ghost after a two-step frame is refused on the spot, held %d, tick %d, answer %s" % [main.driver.queued().size(), main.shown_state.tick, main.driver.preview_answer()])
+	runner.check(main.driver.queued().is_empty() and answer.get("tick",-1) == main.shown_state.tick and not answer.get("ok",true) and main.hud.refusal == HudModel.placement_reason(answer.get("site_error","")),"F33 a click on a still red ghost after a two-step frame is refused on the spot, held %d, tick %d, answer %s" % [main.driver.queued().size(), main.shown_state.tick, main.driver.preview_answer()])
 	main.free()
 	return true
 

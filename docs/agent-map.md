@@ -40,4 +40,8 @@ Read the [relay stack spike](reference/relay-stack-spike.md) and [relay scaling]
 
 ## War Room (`warroom/`)
 
-Read [warroom/AGENTS.md](../warroom/AGENTS.md); its gate is `sh warroom/tools/quality.sh`. A round is YAML in `warroom/rounds/`; picks are read back from `warroom/picks.json` (local) or `/picks.json` with the admin token; the old per-round A/B pages are history. "A/B" is only a name: a step offers as many options as the question needs, A to H (user, 2026-11-20).
+Read [warroom/AGENTS.md](../warroom/AGENTS.md); its gate is `sh warroom/tools/quality.sh`. A round is YAML in `warroom/rounds/`; picks are read back from `warroom/picks.json` (local) or `/picks.json` with the admin token; the old per-round A/B pages are history. "A/B" is only a name: a step offers as many options as the question needs, A to H (user, 2026-11-20). A round leads with the whole look against the whole look, keeps to about four steps of real forks, fills `rec` and `recWhy` on every step, and leaves motion to an in-game toggle (user, 2026-12-09; the 14-step `p35-pair-look` round left only "accept all").
+
+## RTS design research (`.claude/workflows/rts-research.js`)
+
+Method, registry, topics, findings and coverage live in the private notes repository under `docs/research/rts/` (its README and methodology); read them before changing the workflow or running research by hand. Coverage is per question and revision, never per repository; fresh mode keeps earlier notes away from discovery agents (user, 2026-12-06). Accepted ideas enter this repository as design answers, `docs/questions/later-ux-experiments.md` rows or packages.

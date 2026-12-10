@@ -17,7 +17,7 @@ const DEUTAN: Array = [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.0
 const MIN_DELTA_E: float = 20.0
 
 func cases() -> Array[Callable]:
-	return [test_sort_key_orders_layers_then_depth, test_unit_in_front_of_factory_draws_later, test_unit_behind_factory_draws_earlier, test_air_kind_draws_above_ground, test_build_one_submission, test_empty_state, test_rise_from_work, test_damage_stage_edges, test_building_rises_with_work, test_supply_stack_shrinks, test_small_pile_inside_footprint, test_shadow_only_with_flag, test_lab_roles_mapped, test_back_to_front_across_objects, test_lifts_clear_unit_height, test_top_lift_by_role, test_golden_output, test_shot_dash, test_rocket_streak, test_shot_tracer_and_rocket, test_hit_flash_waits_for_the_impact, test_ground_burst, test_laser_beam, test_depth_order_matches_sorted, test_unit_item_rewrite_leaves_nothing_stale, test_structure_items_follow_units, test_scrap_tier_picks_the_turret, test_unit_item_carries_the_tier, test_sapper_core_glow, test_team_colours_by_player, test_team_colours_delta_e, test_colour_remap_reset_between_matches, test_one_v_one_colours_unchanged, test_salvage_crate_heap, test_crate_ring_counts_down, test_salvage_flash_and_chevron]
+	return [test_sort_key_orders_layers_then_depth, test_unit_in_front_of_factory_draws_later, test_unit_behind_factory_draws_earlier, test_air_kind_draws_above_ground, test_build_one_submission, test_empty_state, test_rise_from_work, test_damage_stage_edges, test_building_rises_with_work, test_supply_stack_shrinks, test_small_pile_inside_footprint, test_shadow_only_with_flag, test_hull_shadow_reaches_the_hull, test_hull_shadow_fixed_to_the_grid, test_hull_shadow_at_every_quality, test_shadows_draw_before_rings, test_lab_roles_mapped, test_back_to_front_across_objects, test_lifts_clear_unit_height, test_top_lift_by_role, test_golden_output, test_shot_dash, test_rocket_streak, test_shot_tracer_and_rocket, test_hit_flash_waits_for_the_impact, test_ground_burst, test_laser_beam, test_depth_order_matches_sorted, test_unit_item_rewrite_leaves_nothing_stale, test_structure_items_follow_units, test_scrap_tier_picks_the_turret, test_unit_item_carries_the_tier, test_sapper_core_glow, test_team_colours_by_player, test_team_colours_delta_e, test_colour_remap_reset_between_matches, test_one_v_one_colours_unchanged, test_relation_colours_by_family, test_relation_colours_delta_e, test_salvage_crate_heap, test_crate_ring_counts_down, test_salvage_flash_and_chevron]
 
 func _find(items: Array[Dictionary], id: int) -> Dictionary:
 	for item in items:
@@ -178,12 +178,73 @@ func test_small_pile_inside_footprint(runner) -> bool:
 	return true
 
 func test_shadow_only_with_flag(runner) -> bool:
-	var sim = Fixture.make_world()
-	var tank: int = sim.spawn(1, Vector2(5.5, 5.5), "usa_tank")
-	var item: Dictionary = _find(WorldBatch.objects(sim.snapshot()), tank)
+	var item: Dictionary = _unit_item("usa_rifle_infantry")
 	var plain = _single(item)
 	var shadowed = _single(item, true)
-	runner.check(shadowed.triangle_count == plain.triangle_count + 2, "WB14 shadow adds two triangles only with the flag")
+	runner.check(shadowed.triangle_count == plain.triangle_count + 2, "WB14 a rifleman's shadow adds two triangles only with the flag")
+	return true
+
+func _unit_item(kind: String, at := Vector2(5.5, 5.5)) -> Dictionary:
+	var sim = Fixture.make_world()
+	var id: int = sim.spawn(1, at, kind)
+	return _find(WorldBatch.objects(sim.snapshot()), id)
+
+func _shadow_triangles(batch: Object) -> int:
+	@warning_ignore("integer_division")
+	return Array(batch.colors).count(Palette.SHADOW) / 3
+
+# The first quad of a batch: [size, centre offset from the anchor, colours all the shadow's].
+func _first_quad(batch: Object, item: Dictionary) -> Array:
+	var quad: PackedVector2Array = batch.points.slice(0, 6)
+	var lo := Vector2(1e9, 1e9)
+	var hi := Vector2(-1e9, -1e9)
+	for point in quad:
+		lo = lo.min(point)
+		hi = hi.max(point)
+	var shaded: bool = Array(batch.colors.slice(0, 6)).all(func(color: Color) -> bool: return color == Palette.SHADOW)
+	return [hi - lo, (lo + hi) / 2.0 - Iso.world_to_plane(item.anchor), shaded]
+
+func test_hull_shadow_reaches_the_hull(runner) -> bool:
+	for row: Array in [["china_heavy_tank", Vector2(68, 34)], ["usa_tank", Vector2(39, 20)], ["usa_rifle_infantry", Vector2(12, 12)]]:
+		var item: Dictionary = _unit_item(row[0])
+		var quad: Array = _first_quad(_single(item, true), item)
+		runner.check(absf(quad[0].x - row[1].x) <= 1.0 and absf(quad[0].y - row[1].y) <= 1.0, "WB a %s shadow is %s px, got %s" % [row[0], row[1], quad[0]])
+		runner.check(quad[1].length() < 0.01 and quad[2], "WB a %s shadow is centred on the anchor at 30 %% black, offset %s" % [row[0], quad[1]])
+	return true
+
+func test_hull_shadow_fixed_to_the_grid(runner) -> bool:
+	var item: Dictionary = _unit_item("china_heavy_tank")
+	var first: PackedVector2Array = _single(item, true).points.slice(0, 6)
+	var same: bool = true
+	for bucket in Shapes.HEADING_BUCKETS:
+		item.heading = bucket * TAU / Shapes.HEADING_BUCKETS
+		same = same and _single(item, true).points.slice(0, 6) == first
+	runner.check(same, "WB the Twin-Gun's shadow quad is the same at every heading bucket")
+	return true
+
+func test_hull_shadow_at_every_quality(runner) -> bool:
+	for row: Array in [["china_heavy_tank", 2], ["usa_tank", 2], ["usa_light_vehicle", 2], ["usa_rifle_infantry", 0], ["frc_suicide_infantry", 0], ["usa_collector", 0]]:
+		var item: Dictionary = _unit_item(row[0])
+		var low = _single(item)
+		runner.check(_shadow_triangles(low) == row[1], "WB a %s draws %d shadow triangles with the flag off, got %d" % [row[0], row[1], _shadow_triangles(low)])
+	runner.check(_shadow_triangles(_single(_unit_item("usa_collector"), true)) == 2, "WB an aircraft keeps its shadow at High")
+	return true
+
+func test_shadows_draw_before_rings(runner) -> bool:
+	var horde: Dictionary = _unit_item("china_rifle_infantry", Vector2(5.5, 5.5))
+	horde.horde = true
+	var twin: Dictionary = _unit_item("china_heavy_tank", Vector2(6.0, 6.5))
+	twin.id = horde.id + 1
+	var batch = WorldBatch.new()
+	batch.build([horde, twin] as Array[Dictionary], {}, 2, true)
+	var last_shadow: int = -1
+	var first_ring: int = batch.colors.size()
+	for i in batch.colors.size():
+		var color: Color = batch.colors[i]
+		if color == Palette.SHADOW: last_shadow = i
+		elif is_equal_approx(color.a, WorldBatch.RING_FILL_ALPHA) or is_equal_approx(color.a, WorldBatch.RING_LINE_ALPHA): first_ring = mini(first_ring, i)
+	runner.check(last_shadow >= 0 and first_ring < batch.colors.size(), "WB the batch has shadows and a ring")
+	runner.check(last_shadow < first_ring, "WB every shadow triangle precedes every ring triangle, last shadow %d, first ring %d" % [last_shadow, first_ring])
 	return true
 
 func test_back_to_front_across_objects(runner) -> bool:
@@ -191,7 +252,7 @@ func test_back_to_front_across_objects(runner) -> bool:
 	var factory_only = _single(pair[0])
 	var both = WorldBatch.new()
 	both.build([pair[1], pair[0]] as Array[Dictionary], {}, 2, false)
-	runner.check(factory_only.points.size() > 0 and both.points.slice(0, factory_only.points.size()) == factory_only.points, "WB15 the factory behind the tank is painted first")
+	runner.check(factory_only.points.size() > 0 and both.points.slice(6, 6 + factory_only.points.size()) == factory_only.points, "WB15 after the tank's hull shadow, the factory behind the tank is painted first")
 	runner.check(both.points.size() > factory_only.points.size(), "WB15 the tank follows")
 	return true
 
@@ -206,14 +267,14 @@ func test_top_lift_by_role(runner) -> bool:
 	runner.check(WorldBatch.top_lift("usa_power_plant") > WorldBatch.top_lift("usa_barracks"), "WB17 the power plant's drums rise above a barracks")
 	return true
 
-const GOLDEN_COLORS := "ff8a438f3cd7452aecf4f9fdf0967e6e5dbf96987f158546920affaf8487d3e1"
+const GOLDEN_COLORS := "4fe37e64cd67961a4f366fb7b022c06464d5bef10f981ec5453410caa0086b60"
 const GOLDEN_SHAPES: Array = [
-	[5164, 2746593.7618376, 6032642.12815475], [5188, 2749370.27069533, 6047063.86398315],
-	[5502, 2977224.16189253, 6369083.72817612], [5526, 2980000.67075026, 6383505.46400452],
-	[5862, 3216399.18940091, 6766229.62548447], [5886, 3219175.69825864, 6780651.36131287],
-	[6200, 3447029.58945584, 7102671.22550583], [6224, 3449806.09831357, 7117092.96133423],
-	[6508, 3638178.71369725, 7430163.76688766], [6532, 3640955.22255498, 7444585.50271606],
-	[6846, 3868809.11375219, 7766605.36690903], [6870, 3871585.62260991, 7781027.10273743]
+	[5358, 2894356.96167815, 6221930.27006912], [5382, 2897133.47053587, 6236287.24321365],
+	[5502, 2977224.1619879, 6366890.27017593], [5526, 2980000.67084563, 6381247.24332047],
+	[6056, 3364162.38924146, 6955517.76739883], [6080, 3366938.89809918, 6969874.74054337],
+	[6200, 3447029.58955121, 7100477.76750565], [6224, 3449806.09840894, 7114834.74065018],
+	[6702, 3785941.9135378, 7619451.90880203], [6726, 3788718.42239553, 7633808.88194656],
+	[6846, 3868809.11384755, 7764411.90890884], [6870, 3871585.62270528, 7778768.88205338]
 ]
 const SUM_TOLERANCE := 0.01 # libm trig differs by 1 ulp across platforms (1.5e-5 px, CI run 43101932602)
 
@@ -668,6 +729,41 @@ func test_one_v_one_colours_unchanged(runner) -> bool:
 	Palette.clear_team_colours()
 	for owner in range(1, 9):
 		runner.check(Palette.owner_colors(owner)[0] == Palette.OWNER_BASE[owner - 1] and Palette.owner_colors(owner, true)[0] == Palette.OWNER_BRIGHT[owner - 1], "TC4 owner %d keeps its slot colour in both sets" % owner)
+	return true
+
+func test_relation_colours_by_family(runner) -> bool:
+	var got: Dictionary = Palette.relation_colours(1, [1, 2, 1, 2, 1, 2] as Array[int])
+	var base: Array = [1, 2, 3, 4, 5, 6].map(func(owner: int) -> String: return got[owner][0].to_html(false))
+	runner.check(base == ["628ffa", "d6120c", "4ad49b", "ec8600", "0e92a7", "f8e425"], "TC5 you blue, allies green then teal, enemies red, orange, yellow in seat order, got %s" % [base])
+	var mixed: Dictionary = Palette.relation_colours(2, [1, 2, 2, 1] as Array[int])
+	runner.check(mixed[2][0] == Palette.OWNER_BASE[0] and mixed[3][0] == Color("4ad49b") and mixed[1][0] == Color("d6120c"), "TC5 the viewer is blue on either team")
+	var big: Dictionary = Palette.relation_colours(1, [1, 2, 2, 2, 2, 2] as Array[int])
+	runner.check(big[5][0] == Color("d6120c").lightened(0.35) and big[6][0] == Color("ec8600").lightened(0.35), "TC5 a fourth and fifth enemy reuse red and orange lighter")
+	Palette.set_relation_colours(1, [1, 1, 2, 2] as Array[int])
+	runner.check(View.owner_color(2) == Color("4ad49b") and View.owner_color(3) == Color("d6120c") and View.owner_color(2, true) == Color("3cf0b4"), "TC5 the world draws the family colours, Neon included")
+	Palette.clear_team_colours()
+	return true
+
+# Every layout with sides of one to three players: each pair at least 20 apart, normal and under deuteranopia.
+func test_relation_colours_delta_e(runner) -> bool:
+	for bright: bool in [false, true]:
+		for deutan: bool in [false, true]:
+			var lowest: float = 1000.0
+			var worst: String = ""
+			for mates in range(1, 4):
+				for foes in range(1, 4):
+					var teams: Array[int] = []
+					for i in mates: teams.append(1)
+					for i in foes: teams.append(2)
+					var colours: Dictionary = Palette.relation_colours(1, teams)
+					for a in range(1, teams.size() + 1):
+						for b in range(a + 1, teams.size() + 1):
+							var gap: float = _delta_e(colours[a][1 if bright else 0], colours[b][1 if bright else 0], deutan)
+							if gap < lowest:
+								lowest = gap
+								worst = "%dv%d players %d and %d" % [mates, foes, a, b]
+			print("RELATION COLOURS neon=%s deuteranopia=%s lowest dE76 %.1f (%s)" % [bright, deutan, lowest, worst])
+			runner.check(lowest >= MIN_DELTA_E, "TC6 neon %s, deuteranopia %s: every pair in sides up to three is at least %.0f apart, lowest %.1f at %s" % [bright, deutan, MIN_DELTA_E, lowest, worst])
 	return true
 
 # P15 salvage round, crate B: an FRC heap on a cream mat in its own colours, hull-high, at the cell centre.

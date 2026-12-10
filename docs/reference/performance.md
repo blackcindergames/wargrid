@@ -3,45 +3,49 @@
 Current numbers and rules on one page. Old measurements and the dated History rows live in the [archive](performance-archive.md#history), where a new History row is also added.
 
 <!-- perf-charts:begin -->
-**8 of 15 areas over budget**
+**8 of 17 areas over budget**
 
 | Area | Status | Budget used | vs last run | As of |
 | --- | --- | --- | --- | --- |
-| **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 232% | ➖ same (busy host) | 2026-12-05 |
-| **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 192% | 🔺 3% worse | 2026-12-04 |
-| **Combat, huge battles** | 🔴 Over | ██████████▶ 178% | ➖ same (busy host) | 2026-12-05 |
-| **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 161% | ➖ same (busy host) | 2026-12-05 |
-| **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 148% | 🔻 13% better (busy host) | 2026-12-05 |
-| **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 121% | 🔻 10% better (busy host) | 2026-12-05 |
-| **3v3 match, background upkeep (real 3v3)** | 🔴 Over | ██████████▶ 107% | 🔻 13% better (busy host) | 2026-12-05 |
-| **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 105% | 🔺 1% worse | 2026-12-04 |
-| Drawing the screen, big map (Ashfall) | 🟡 Close | █████████░ 91% | 🔺 4% worse | 2026-12-02 |
-| Drawing the screen | 🟡 Close | ████████░░ 89% | 🔻 2% better | 2026-12-02 |
-| Combat, normal fights | 🟢 OK | ████████░░ 80% | ➖ same (busy host) | 2026-12-05 |
-| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 54% | 🔺 1% worse (busy host) | 2026-12-05 |
-| Unit movement, slowest moments | 🟢 OK | ████░░░░░░ 48% | 🔺 9% worse (busy host) | 2026-12-05 |
-| Unit movement | 🟢 OK | ████░░░░░░ 47% | 🔻 1% better (busy host) | 2026-12-05 |
-| Online play overhead | 🟢 OK | █░░░░░░░░░ 14% | 🔻 1% better (busy host) | 2026-12-05 |
+| **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 219% | 🔺 3% worse (busy host) | 2026-12-10 |
+| **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 176% | 🔻 1% better | 2026-12-09 |
+| **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 160% | 🔺 6% worse (busy host) | 2026-12-10 |
+| **Combat, huge battles** | 🔴 Over | ██████████▶ 159% | 🔻 1% better (busy host) | 2026-12-10 |
+| **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 148% | 🔺 3% worse (busy host) | 2026-12-10 |
+| **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 129% | 🔺 8% worse (busy host) | 2026-12-10 |
+| **3v3 match, background upkeep (real 3v3)** | 🔴 Over | ██████████▶ 101% | 🔺 7% worse (busy host) | 2026-12-10 |
+| **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 100% | 🔺 1% worse | 2026-12-09 |
+| Drawing the screen, big map (Ashfall): main-thread work per simulation tick | 🟡 Close | █████████░ 90% | 🔺 16% worse (busy host) | 2026-12-09 |
+| Drawing the screen, big map (Ashfall): main-thread CPU per frame, slowest moments | 🟢 OK | ████████░░ 82% | 🔺 3% worse (busy host) | 2026-12-09 |
+| Drawing the screen, big map (Ashfall): simulation job on the worker | 🟢 OK | ████████░░ 80% | 🔺 5% worse (busy host) | 2026-12-09 |
+| Drawing the screen | 🟢 OK | ███████░░░ 77% | ➖ same | 2026-12-09 |
+| Combat, normal fights | 🟢 OK | ███████░░░ 70% | 🔻 1% better (busy host) | 2026-12-10 |
+| Unit movement, slowest moments | 🟢 OK | █████░░░░░ 52% | ➖ same (busy host) | 2026-12-10 |
+| Combat, normal fights, slowest moments | 🟢 OK | █████░░░░░ 50% | 🔺 3% worse (busy host) | 2026-12-10 |
+| Unit movement | 🟢 OK | ████░░░░░░ 43% | 🔺 1% worse (busy host) | 2026-12-10 |
+| Online play overhead | 🟢 OK | █░░░░░░░░░ 14% | 🔻 1% better (busy host) | 2026-12-10 |
 
 Percent of the limit for a low-end device, estimated from this Mac, except the Steam Deck rows, which are measured on the Deck (see the ledger for how). 🔺 = used more of the limit than last run. Small changes can be run-to-run noise. As of = when that area was last measured; areas drawn from rendered runs update only at milestone gates.
 
 Details:
 
-- movement p95: 47% of budget (auto 6153427a, 2026-12-05), 1% faster than P25 Bots that fight back (worst vs worst); run-to-run spread up to 50%, busy host (load 3.0)
-- movement p99: 48% of budget (auto 6153427a, 2026-12-05), 9% slower than P25 Bots that fight back (worst vs worst); run-to-run spread up to 50%, busy host (load 3.0)
-- combat gated p95: 80% of budget (auto 6153427a, 2026-12-05), unchanged vs P25 Bots that fight back (worst vs worst); run-to-run spread up to 58%, busy host (load 3.0)
-- combat gated p99: 54% of budget (auto 6153427a, 2026-12-05), 1% slower than P25 Bots that fight back (worst vs worst); run-to-run spread up to 58%, busy host (load 3.0)
-- combat stress p95: 178% of budget, exceeded (auto 6153427a, 2026-12-05), unchanged vs P25 Bots that fight back (worst vs worst); run-to-run spread up to 41%, busy host (load 3.0)
-- plumbing, movement layouts: 161% of budget, exceeded (auto 6153427a, 2026-12-05), unchanged vs P25 Bots that fight back (worst vs worst); run-to-run spread not measured, busy host (load 3.0)
-- plumbing, horde: 232% of budget, exceeded (auto 6153427a, 2026-12-05), unchanged vs P25 Bots that fight back (worst vs worst); run-to-run spread not measured, busy host (load 3.0)
-- rendered tick-frame p95: 89% of budget (worker-go-blockers merge rendered, 2026-12-02), 2% faster than SB6 merge (worst vs worst); run-to-run spread not measured
-- Ashfall tick-frame p95: 91% of budget (worker-go-blockers merge rendered, 2026-12-02), 4% slower than SB6 merge (worst vs worst); run-to-run spread not measured
-- lockstep p99: 14% of budget (auto 6153427a, 2026-12-05), 1% faster than P25 Bots that fight back (worst vs worst); run-to-run spread not measured, busy host (load 3.0)
-- deck frame p95: 192% of budget, exceeded (Deck frame goal P26, 2026-12-04), 3% slower than Deck frame goal P28 (worst vs worst); run-to-run spread not measured
-- deck frame p99: 105% of budget, exceeded (Deck frame goal P26, 2026-12-04), 1% slower than Deck frame goal P28 (worst vs worst); run-to-run spread not measured
-- 3v3 upkeep: 107% of budget, exceeded (auto 6153427a, 2026-12-05), 13% faster than P25 Bots that fight back (worst vs worst); run-to-run spread not measured, busy host (load 3.0)
-- 3v3 sim p95: 121% of budget, exceeded (auto 6153427a, 2026-12-05), 10% faster than P25 Bots that fight back (worst vs worst); run-to-run spread not measured, busy host (load 3.0)
-- 3v3 bots + sim p95: 148% of budget, exceeded (auto 6153427a, 2026-12-05), 13% faster than P25 Bots that fight back (worst vs worst); run-to-run spread not measured, busy host (load 3.0)
+- movement p95: 43% of budget (auto 1cb6dc1e, 2026-12-10), 1% slower than P35 Orders you can see (worst vs worst); run-to-run spread up to 50%, busy host (load 2.9)
+- movement p99: 52% of budget (auto 1cb6dc1e, 2026-12-10), unchanged vs P35 Orders you can see (worst vs worst); run-to-run spread up to 50%, busy host (load 2.9)
+- combat gated p95: 70% of budget (auto 1cb6dc1e, 2026-12-10), 1% faster than P35 Orders you can see (worst vs worst); run-to-run spread up to 58%, busy host (load 2.9)
+- combat gated p99: 50% of budget (auto 1cb6dc1e, 2026-12-10), 3% slower than P35 Orders you can see (worst vs worst); run-to-run spread up to 58%, busy host (load 2.9)
+- combat stress p95: 159% of budget, exceeded (auto 1cb6dc1e, 2026-12-10), 1% faster than P35 Orders you can see (worst vs worst); run-to-run spread up to 41%, busy host (load 2.9)
+- plumbing, movement layouts: 148% of budget, exceeded (auto 1cb6dc1e, 2026-12-10), 3% slower than P35 Orders you can see (worst vs worst); run-to-run spread not measured, busy host (load 2.9)
+- plumbing, horde: 219% of budget, exceeded (auto 1cb6dc1e, 2026-12-10), 3% slower than P35 Orders you can see (worst vs worst); run-to-run spread not measured, busy host (load 2.9)
+- rendered tick-frame p95: 77% of budget (Worker flip work guards, inline arm, 2026-12-09), unchanged vs Worker flip rendered after review fixes, inline arm (worst vs worst); run-to-run spread not measured
+- Ashfall tick work p95: 90% of budget (P35 Orders you can see, 2026-12-09), 16% slower than Worker flip work guards, worker arm (worst vs worst); run-to-run spread not measured, busy host (load 3.0)
+- Ashfall worker job p95: 80% of budget (P35 Orders you can see, 2026-12-09), 5% slower than Worker flip work guards, worker arm (worst vs worst); run-to-run spread not measured, busy host (load 3.0)
+- Ashfall frame CPU p99: 82% of budget (P35 Orders you can see, 2026-12-09), 3% slower than Worker flip work guards, worker arm (worst vs worst); run-to-run spread not measured, busy host (load 3.0)
+- lockstep p99: 14% of budget (auto 1cb6dc1e, 2026-12-10), 1% faster than P35 Orders you can see (worst vs worst); run-to-run spread not measured, busy host (load 2.9)
+- deck frame p95: 176% of budget, exceeded (Deck frame goal P37, 2026-12-09), 1% faster than Deck frame goal P40 (worst vs worst); run-to-run spread not measured
+- deck frame p99: 100% of budget, exceeded (Deck frame goal P37, 2026-12-09), 1% slower than Deck frame goal P40 (worst vs worst); run-to-run spread not measured
+- 3v3 upkeep: 101% of budget, exceeded (auto 1cb6dc1e, 2026-12-10), 7% slower than P35 Orders you can see (worst vs worst); run-to-run spread not measured, busy host (load 2.9)
+- 3v3 sim p95: 129% of budget, exceeded (auto 1cb6dc1e, 2026-12-10), 8% slower than P35 Orders you can see (worst vs worst); run-to-run spread not measured, busy host (load 2.9)
+- 3v3 bots + sim p95: 160% of budget, exceeded (auto 1cb6dc1e, 2026-12-10), 6% slower than P35 Orders you can see (worst vs worst); run-to-run spread not measured, busy host (load 2.9)
 <!-- perf-charts:end -->
 
 ## Target device (measured 2026-11-06)
@@ -59,7 +63,7 @@ Movement gate: until Task 15 (2026-11-08) the sim-only tick p95 ≤ 8 ms and p99
 | Sim-only tick p99 | 60% of a tick | 20 ms | 3.64 ms | 0.856 / 0.890, worst of 13 1.858 / 1.209 (46020ab, sim-only since P1) | passes |
 | Presentation plumbing per tick (`snapshot` + view deep copy + sort; since 2026-11-15 recorded on every `run_benchmark.sh` as the hand-off sum `view_state` + `view.sort` + `view.batch` from headless `run_profile.gd`, scenarios `<label>:profile`, profiler on) | 15% of a tick | 5 ms | 0.91 ms | about 1.9 ms (0.69 + 0.67 + 0.57, scratch probe 2026-11-03, not a repo tool yet; spike R2, Ashfall rendered, profile on: `snapshot` 1.47 + `view.copy` 0.08 + `view.points` 0.08 + `view.sort` 0.05 = 1.68, **but `snapshot` is called twice per tick there: the second call is the harness's `MovementWorkload.settled()`, not the game; one snapshot costs 0.73-0.75 ms, so the plumbing is 0.87 ms on Ashfall (passes by 0.04), 1.21 on the horde layout and 1.30 on large_196 (exceeded)**; confirmed post-P1 (one snapshot call per tick) on 46020ab, `--profile`, n 2: Ashfall 0.86-0.87, open / dense 0.88-0.90, horde 1.21-1.23, large_196 1.29-1.31; see [snapshot copy design](../superpowers/specs/2026-11-08-snapshot-copy-design.md); snapshot size is gated by node count below | **Ashfall passes, horde and large_196 exceeded** until the art lab; **since the art lab (2026-11-10, gate 2) exceeded on every layout, Ashfall included**: snapshot 0.75 + `WorldBatch.objects()` + `build()` 1.17 (Low) / 1.42 ms (High), headless scratch timing after the look fix, so about 1.9 (Low) to 2.2 ms (High) against 0.91 (before the look fix: 1.12 / 1.37). after the speed-ups 0.75 + 0.87 (Low) / 1.01 (High) = about 1.6-1.8 ms ([art lab exit rerun](performance-archive.md#art-lab-exit-rerun-2026-11-10-tree-96f89e8)), still over; what stays over goes to a performance spike ([art lab verification](art-lab-verification.md)) |
 | Rendered frame interval p95 (300 units, vsync off, includes tick frames) | full frame | 16.7 ms | 3.04 ms | post-P1 on 46020ab (2026-11-08, n 2 per mode, load 1.69-2.64): unprofiled open 1.84-2.00 / dense 0.89-1.94, `--profile` open 1.83-1.98 / dense 1.86-2.01 (R2, pre-P1, `--profile`: open 1.40-2.16 / dense 2.10-2.16; M6 Task 13: 5.4 / 6.7). Horde layout (400 units fighting): unprofiled 3.40-3.86, `--profile` 3.72-4.02, not part of this row | open and dense pass in both modes (worst 2.01); the horde layout is above 3.04, reported, not loosened |
-| Rendered frame interval p95, Ashfall layout (194x187, 300 move-only units, 6 buildings, 12 supply sources; `movement_benchmark.tscn`, R2) | full frame | 16.7 ms | 3.04 ms | post-P1 on 46020ab (2026-11-08, n 2 per mode, load 1.69-2.64): unprofiled 2.250 / 2.833, `--profile` 2.338 / 2.663 (R2, pre-P1, `--profile`: 2.89-3.02; the one unprofiled 0.506 of 2026-11-08 is not reproduced, its cause not established) | passes in both modes by 0.21-0.79 ms. `ASHFALL_FRAME_P95_MS` 3.3 in `movement_benchmark.gd` is a regression guard only (first 4.5, which allowed 48 % over this budget; tightened to 3.3 on 2026-11-08 by the user's decision): it held in all 4 runs and its failing direction was exercised (guard 0.1 in a scratch copy: exit 1). It is not this budget |
+| Rendered frame interval p95, Ashfall layout (194x187, 300 move-only units, 6 buildings, 12 supply sources; `movement_benchmark.tscn`, R2) | full frame | 16.7 ms | 3.04 ms | post-P1 on 46020ab (2026-11-08, n 2 per mode, load 1.69-2.64): unprofiled 2.250 / 2.833, `--profile` 2.338 / 2.663 (R2, pre-P1, `--profile`: 2.89-3.02; the one unprofiled 0.506 of 2026-11-08 is not reproduced, its cause not established) | passes in both modes by 0.21-0.79 ms. The 3.3 ms regression guard that stood beside it (`ASHFALL_FRAME_P95_MS`, tightened from 4.5 on 2026-11-08 by the user's decision) is dropped, see the Ashfall work guards below |
 | Steam Deck frame goal, 3v3 match in Firefox (user, 2026-11-22; D4 (b) of the low-end report, private): per-frame CPU p95, p99, frames per second, long frames per second (a long frame is a start interval over 33.3 ms); fixed numbers whatever the panel rate. Measured on the Deck itself, team load (the 3v3 match bench page) | full frame | CPU p95 ≤ 16.7 ms, CPU p99 ≤ 33.3 ms, ≥ 57 frames per second, ≤ 1 long frame per second | same (measured on the Deck, no ÷F) | `main` `b6950a59` (after P15), 2026-12-01, median of 3 on its combat window: CPU p95 29.90 ms, p99 34.74 ms, 61.72 frames per second, 0.40 long frames per second ([History](#history)) | **CPU p95 and p99 exceeded** (179 % and 104 % of the limit on the worst page), frames per second and long frames pass; charted lines are the two CPU limits only |
 | Lockstep overhead per tick p99 (`finish_tick` + `receive`: encode, decode, digest on hash ticks; excludes sim step and snapshot) | 10% of a tick | 3.3 ms | 0.6 ms | 0.067 (contact) | passes |
 
@@ -80,6 +84,17 @@ Derived budgets are proposals. Do not loosen a budget or the factor to make a ro
 **Unmeasured devices (D19, user, 2026-11-19).** No laptop and no LCD Deck are available: the L1 (Ryzen 5 5600H, GTX 1650 laptop) and L2 (Iris Xe thin-and-light) factors and the LCD Deck (APU 0405, inferred; 60 Hz) stay unmeasured; the L1 and L2 factors in the low-end report (private) are estimates from CPU benchmarks, and the LCD Deck has none.
 
 **Proposals (not applied).** W1 is report-only in the spike plan (user, 2026-11-15); W2 and M1 were never applied; the Deck rows decide at SB6 ([critique review(design-answers-2026-11-08.md#sim-boundary-critique-review-user-2026-11-18)). [Worker-thread design](../superpowers/specs/2026-11-12-worker-thread-design.md) proposes three rows for worker builds only; nothing here changes a budget, ceiling or guard, and each needs the user's yes plus a step-8 measurement row first. W1 worker tick p95 (`run_job`: step + bots + `view_state` + event copies) 3.40 ms dev machine (20 ms on target, 60 % of a tick), replacing sim-only p95 1.82 (looser). W2 worker tick p99 5.66 ms (33.3 ms on target, 100 % of a tick), replacing p99 3.64 (looser). M1 main presentation per published tick (`view.sort` + `view.batch` + HUD + sound update) 0.85 ms (5 ms on target, 30 % of a frame), replacing the plumbing 0.91 (slightly tighter, new definition). Design estimates (inferred, not measured): skirmish3v3 M1 0.38 pass, team_match 0.67-0.76 pass, hordes300 1.48 exceeded, movement_open about 1.0 exceeded. While production is a no-threads build, today's rows bind.
+
+**Ashfall work guards (user, 2026-12-09).** The rendered Ashfall gate "frame interval p95 ≤ 3.3 ms over all frames" is dropped and the frame-interval numbers (all, tick, other) stay in the `ASHFALL` line as report-only, like fps. Why: Ashfall frames are bound by the window server's present, and the phase between the 30 Hz tick grid and the display's vblank grid moves those numbers by 2 to 3 ms with no change in Wargrid (private investigation `ashfall-modes-2026-12-09`). The gates, on the default worker arm, Ashfall layout, are work metrics the phase does not touch:
+
+| Guard | Metric | Limit | Lab baseline |
+| --- | --- | --- | --- |
+| G1 | main-thread work of a tick frame, p95: physics-step begin to the next `_process` on frames that drained a tick (`tick_ms` plus the deferred `_draw` flush) | 2.2 ms | 1.72 to 1.82 ms |
+| G2 | worker job, p95: began to ended per job (the pump's job tracing) | 1.85 ms | 1.40 to 1.53 ms |
+| G3 | the behind and refusal check (more than 2 ticks short of 30 per second, or a refused post) | unchanged | 0 refusals |
+| G4 | main-thread CPU per frame, p99: frame interval minus the present span (`frame_pre_draw` to `frame_post_draw`, which holds the swap and its wait) plus the viewport's render CPU | 2.25 ms | 1.81 to 1.86 ms |
+
+The inline arm prints the same numbers and never fails (G2 is n/a); a run that sets `--layout`, `--zoom`, `--quality`, `--units` or interpolation, and the web run, are report-only too (`guards=` in the line). A worker run with no samples for a guard fails instead of passing empty. The line also logs `drawable=` (window size) and `viewport_texture=`, because a window manager can resize the window after launch while the header's `resolution=` stays the content-scaled viewport. The limits are about 20 % over the lab baselines, measured on a diagnostic copy of this benchmark, so the first recorded rows confirm them. The status table shows one row per guard (G1, G2, G4) from the first recorded worker-arm run; earlier `frame_interval` and `tick_frame` rows stay as history.
 
 **Performance direction (user, 2026-12-02, at SB6's G4).** Adopted: the native Deck build with threads is the frame-goal target, and 30 frames per second is the browser floor (levers 1 to 3 below, with 3 for the browser only). Evidence (SB6 Deck rows, [verification](sim-boundary-verification.md#task-8-verdict-2026-12-02-night)): the native release build on `team` at forced High misses the frame goal with the inline pump (CPU p95 23.41 ms, a reported miss) and meets it with the worker (12.16 ms); Deck Firefox inline at High runs 55.8 to 62.9 frames per second on `team`, above the floor. Not applied yet ([STATUS F81](../STATUS.md#findings-list)): F, the budgets, the ceilings and the Deck frame goal row stay as they are until a rework sets F for the native build and the floor's limits with a measurement row.
 

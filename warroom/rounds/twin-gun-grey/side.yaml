@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: One lit side for both grounds, or one per ground?
+look: In the groups, find the left (lit) face of tanks and Power Plant. Off the ground and the shadow? Then G.
+why: >-
+  Lit side against grey ground #7b7566: A 3.05:1 (passes), C 2.53, B 2.07 (bar 3:1); against sand all
+  pass (4.46, 3.70, 3.02). Tanks stand on their hull shadow (High quality only; below High the ground
+  numbers apply): lit side against it on grey A 1.80, C 1.49, B 1.22; on sand 2.42, 2.01, 1.64. The dark
+  side keeps 3.82:1 against grey ground on buildings and 2.25 against the shadow under tanks. Lighter buys
+  depth against the dark side (A 1.25, C 1.51, B 1.84). A keeps round 5's 3:1 side band on both grounds
+  (user, 2026-11-14); B and C give it up on grey. D is A on grey and B on sand. Numbers: panel.
+neutral: None of these
+pairs:
+- [lit side A, '#1c2e39', grey ground, '#7b7566']
+- [lit side C, '#283b47', grey ground, '#7b7566']
+- [lit side B, '#354856', grey ground, '#7b7566']
+- [dark side, '#0e1b23', grey ground, '#7b7566']
+- [lit side A, '#1c2e39', shadow on grey, '#565247']
+- [lit side C, '#283b47', shadow on grey, '#565247']
+- [lit side B, '#354856', shadow on grey, '#565247']
+- [dark side, '#0e1b23', shadow on grey, '#565247']
+- [lit side A, '#1c2e39', sand, '#a88e5c']
+- [lit side C, '#283b47', sand, '#a88e5c']
+- [lit side B, '#354856', sand, '#a88e5c']
+- [lit side A, '#1c2e39', shadow on sand, '#766340']
+- [lit side C, '#283b47', shadow on sand, '#766340']
+- [lit side B, '#354856', shadow on sand, '#766340']
+- [lit side A, '#1c2e39', dark side, '#0e1b23']
+- [lit side C, '#283b47', dark side, '#0e1b23']
+- [lit side B, '#354856', dark side, '#0e1b23']
+ref:
+  label: 'Today in the game: Twin-Gun, Rotary Gun Tank, Battle Tank, zoom 1, sand'
+  img: docs/images/twin-gun-weight/today-sand-z1.webp
+options:
+  A:
+    name: Today's side
+    notes: 'Near-black navy #1c2e39: 3.05:1 on grey (passes), 4.46 on sand; flattest piece.'
+    render: {state: grey-today}
+  B:
+    name: Lighter (your pick)
+    notes: 'Mid slate #354856: 2.07:1 on grey, 3.02 on sand; most depth, nearly merges with the shadow on grey.'
+    render: {state: grey-picked}
+  C:
+    name: Between
+    notes: 'Slate #283b47, halfway in lightness: 2.53:1 on grey, 3.70 on sand; some depth.'
+    render: {state: grey-mid}
+  D:
+    name: One per ground
+    notes: 'B on sand, A on grey: depth on every map today, 3:1 on grey; breaks on a map mixing both grounds.'
+    render: {state: grey-per-ground}

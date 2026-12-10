@@ -40,5 +40,33 @@
   title: 'P15 Laser: the beam that shoots down a rocket'
 - id: p15-sapper
   title: 'P15 Sapper: a body you spot before it reaches you'
+- id: day-2026-12-05-advisory
+  title: 'Day run 2026-12-05 defaults: water, team colours, sounds'
+- id: minimap-projection
+  title: 'P33 Minimap shape: one look for everyone'
+- id: p33-markers
+  title: 'P33 Minimap marks: shape for the class, colour for the owner'
+- id: p33-jobs
+  title: 'P33 Minimap jobs: buildings, armies and attacks at play size'
+- id: mark-colours
+  title: 'Mark colours: white, a coloured placement fill, or the workshop colours'
+- id: twin-gun-weight
+  title: 'Twin-Gun weight: body, side shade and shadow'
+- id: twin-gun-grey
+  title: 'Twin-Gun lit side on grey ground'
+- id: selection-brackets
+  title: 'P31 Selection brackets: shape, under-stroke, window sizes'
+- id: coral-lightness
+  title: 'P32 blocked-spot coral: today, lighter or lightest'
+- id: p40-pair-look
+  title: 'P40 pair look: the see-through building beside the picked pictures'
+- id: p15-advisory
+  title: 'P15 defaults: the heavy building and the strip glyphs'
+- id: p37-shadow-looks
+  title: 'P37 shadow looks: turn, offset, quality, grey ground, overlap'
+- id: p37-pair-look
+  title: 'P37 pair look: the taller Twin-Gun and hull shadows beside the picked picture'
+- id: p35-pair-look
+  title: 'P35 pair look: move chevrons and the quiet mark beside the picked sheet'
 - id: artillery-looks
   title: 'Artillery looks: one silhouette per faction'

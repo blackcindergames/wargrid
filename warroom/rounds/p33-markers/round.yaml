@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'P33 Minimap marks: shape for the class, colour for the owner'
+intro: >-
+  The minimap's shape is settled (upright diamond, tips at the slot edge, near-black corners). This round
+  picks its marks (user, 2026-12-07): shape says what a mark is, colour whose it is. Infantry a dot, a
+  vehicle a square, a tank or heavy tank a larger square, a building its hollow outline, supply a small
+  gold diamond, a remembered building a dim outline. Four sets: A is today's build as played (shape by
+  owner: square own, disc ally, diamond enemy); B fine (infantry 2, vehicle 3, tank 4 px, buildings 4 to
+  7 px); B' (2, 4, 5 px); C every mobile unit a 2 px dot. The sizes are the workshop's, meant for a 200 px
+  minimap, kept as pixels of our 168 px slot: scaled by 168/200, 3 and 4 would round alike. B, B' and C
+  also draw the camera frame one screen pixel wide. "Tank" is each faction's tank and heavy tank slot;
+  the light-vehicle slot (Scout Car, Armed Pickup, China's Medium Tank), collectors and bulldozers are
+  vehicles. What to expect: at Ashfall's 0.62 slot pixels per cell a packed group is one mark in every
+  set, so shape tells the class only for units standing apart (step 2); groups read by their size. Steps 1
+  to 9 show the sets on today's minimap ground, so only the marks differ; step 10 picks the ground, step
+  11 the enemy keyline, step 12 the set. In steps 2 to 9 the option letter is the set's (A, B, C) and B'
+  is D; step 1 hides the sets behind shuffled numbers. Every picture is an offscreen capture of
+  the minimap lab on Ashfall (step 9 Breakwater), standing still: the bottom-left corner of the match
+  screen at your desktop's scale (2.7x, a 1280 x 800 game on a 3840 x 2160 screen). Each option's extras
+  show the same at a 16-inch laptop (1.5x, a 1920 x 1200 screen) and the Steam Deck (1x), and the whole
+  screen. For the real size use View, then Fit 100 (True 100 %); the laptop picture then shows about 13 %
+  smaller than on a 16-inch laptop. Shift+C cycles colour vision: deuteranopia, protanopia, greyscale.
+  The yardstick (user, 2026-12-07): very good on a 24 to 27 inch desktop, good on a 16-inch laptop, best
+  effort on the Deck. "None reads well" records no winner; say why in the note.
+steps: [tanks, scattered, base, edge, established, dense, teams, supply, shore, terrain, keyline, set]
+earlier: [minimap-projection]
+closed: 2026-12-07
+controls:
+  fit: true
+  cvd: true

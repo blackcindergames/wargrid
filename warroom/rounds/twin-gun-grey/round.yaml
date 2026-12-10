@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'Twin-Gun lit side on grey ground'
+intro: >-
+  Blocking: P37 waits for this round. One lit side colour serves units and buildings on both grounds,
+  unless you pick D. Your lit side B from twin-gun-weight measures 2.07:1 on grey ground, under the 3:1
+  bar, and nearly merges with the hull shadow there. No lit side lighter than today's can reach 3:1 on
+  grey: today's (3.05:1) is about the lightest that does. So this is a trade, not a fix: today's flat
+  side, B with more depth, C between, or D, B on sand and today's side on grey. Every map is sand today;
+  grey ground arrives with a later biome package, so A gives up depth on every map now to pass on grey
+  later. D keeps both, but would break where one map mixes the two grounds. Every picture draws your
+  taller body and hull shadow and changes only the lit side. It opens on grey ground; G switches to
+  sand, J to zoom 0.63, where a match starts. Flip one picture at a time at True 100 % (View, then Fit
+  100); side by side shrinks the thin bands on the small tanks. The reference is the game today, on
+  sand, without the hull shadow: compare A to D with each other, not with it. The pictures cannot show
+  motion, fog, selection marks or how it plays. None of these, with a note, leaves the lit side open
+  and P37 keeps waiting.
+steps: [side]
+render:
+  page: docs/images/map-art/source/heavies.html
+  w: 1280
+  h: 720
+  hash: pic={state}
+  pass: {ground: ground}
+controls:
+  ground: [dark, sand]
+  fit: true
+  cvd: true
+  extra:
+  - id: gzoom
+    label: Group zoom
+    key: j
+    param: zoom
+    values:
+    - v: '1'
+      label: Zoom 1
+    - v: '0.63'
+      label: Zoom 0.63, farthest
+closed: 2026-12-07

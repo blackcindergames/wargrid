@@ -13,8 +13,8 @@ RUN for f in index.pck index.js index.html; do brotli -k -q 9 "$f" && gzip -k -9
 
 FROM joseluisq/static-web-server:2.44.3@sha256:ccf2d666ffe5f8ef2ec96bc40f07757605998c04b78f7d8fdb98a584dd4f5717
 COPY --from=compress /site /public
-# The default is production's policy (no isolation headers); only the threaded test deploy overrides it.
-ARG SWS_CONFIG=sws.toml
+# The default is production's policy: the threaded build needs the isolation headers; only the test-nothreads rollback overrides it.
+ARG SWS_CONFIG=sws-threads.toml
 COPY ${SWS_CONFIG} /sws.toml
 ENV SERVER_PORT=8080 SERVER_HEALTH=true SERVER_COMPRESSION_STATIC=true SERVER_CACHE_CONTROL_HEADERS=false SERVER_CONFIG_FILE=/sws.toml
 USER 65534:65534

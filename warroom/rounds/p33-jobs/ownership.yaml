@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'Ownership: should enemy marks carry a dark rim?'
+why: >-
+  Your first job: whose is what. A 3v3 on Ashfall, plate buildings: you blue, the green and teal allies,
+  red, orange and yellow enemies. With the rim every enemy mark and group sits on a 1 px dark copy (your
+  earlier pick, marked "not sure"). Press Shift+C: under deuteranopia the green ally and the red enemy, as
+  the grey ground lifts them, are 5.4 apart (under 10 they look alike), so there only the rim tells them
+  apart. In greyscale all six team colours turn the same grey (your blue 164, red 166), so there too only
+  the rim says enemy. Four minutes in, one red group is in view, so only it carries a rim. Draw calls per
+  minimap: 10 either way.
+look: 'Inside the white frame: your army beside teal (top), green beside red (bottom); then Shift+C'
+rec: B
+recWhy: >-
+  Under deuteranopia and in greyscale the rim is the only cue between friend and enemy; elsewhere it adds
+  a dark edge to every enemy group. Judged with the War Room's colour-vision filter; no colour-blind
+  player has tried it.
+neutral: 'Neither'
+options:
+  A:
+    name: 'Without rim'
+    img: docs/images/p33-jobs/teams-c-grey-plate-desktop-full.webp
+    notes: 'Plate buildings, enemy marks as allies'' are drawn.'
+    extra:
+    - label: '16-inch laptop (1.5x), whole screen'
+      img: docs/images/p33-jobs/teams-c-grey-plate-laptop-full.webp
+    - label: 'Desktop corner (diagnosis)'
+      img: docs/images/p33-jobs/teams-c-grey-plate-desktop.webp
+    - label: 'Supply beside the yellow enemy (corner)'
+      img: docs/images/p33-jobs/supply-c-grey-plate-desktop.webp
+    - label: 'Steam Deck (1x) corner'
+      img: docs/images/p33-jobs/teams-c-grey-plate-deck.webp
+  B:
+    name: 'With dark rim'
+    img: docs/images/p33-jobs/teams-c-grey-plate-key-desktop-full.webp
+    notes: 'A 1 px dark rim around every enemy mark and group.'
+    extra:
+    - label: '16-inch laptop (1.5x), whole screen'
+      img: docs/images/p33-jobs/teams-c-grey-plate-key-laptop-full.webp
+    - label: 'Desktop corner (diagnosis)'
+      img: docs/images/p33-jobs/teams-c-grey-plate-key-desktop.webp
+    - label: 'Supply beside the yellow enemy (corner)'
+      img: docs/images/p33-jobs/supply-c-grey-plate-key-desktop.webp
+    - label: 'Steam Deck (1x) corner'
+      img: docs/images/p33-jobs/teams-c-grey-plate-key-deck.webp

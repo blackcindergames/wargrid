@@ -53,6 +53,7 @@ var _next_production_id: int = 1
 var _tick: int = 0
 var _next_entity_id: int = 1
 var _entities: Dictionary = {}
+var _laser_ids: Array[int] = []
 var _pending: Array[Dictionary] = []
 var _path_queue: Array[int] = []
 var _last_sequences: Dictionary = {}
@@ -149,6 +150,7 @@ func spawn(owner: int, position: Vector2, kind: String = "", occupied: Variant =
 	var id: int = _next_entity_id
 	_entities[id] = {"id": id, "owner": owner, "position": [position.x, position.y], "order": null, "status": "idle", "route": [], "destination": null, "kind":kind,"hp":CombatDefinitions.profile(kind).max_hp,"max_hp":CombatDefinitions.profile(kind).max_hp,"combat":CombatDefinitions.initial_combat(kind),"speed":0.0,"move_after":0,"heading":[1.0,0.0],"construction_id":null,"collection": {"enabled":false,"preferred_source_id":null,"target_id":null,"phase":"idle","remaining_ticks":0,"retry_tick":0,"cargo":0} if not Registry.collects(kind).is_empty() else null}
 	_next_entity_id += 1
+	if _entities[id].combat != null and _entities[id].combat.has("laser_scan_tick"): _laser_ids.append(id)
 	if Registry.kind(kind).has("horde") and _entities[id].combat != null:
 		_entities[id].combat.horde = 0
 		_entities[id].combat.horde_tick = Horde.first_check(self,kind)
@@ -700,11 +702,12 @@ func step() -> void:
 	ids.sort()
 	var armed: Array[int] = []
 	var lasers: Array[int] = []
+	# A copy, so a laser produced later this tick first scans next tick, as before F92.
+	lasers.assign(_laser_ids)
 	for id in ids:
 		var combat: Variant = _entities[id].combat
 		if combat == null: continue
 		armed.append(id)
-		if combat.has("laser_scan_tick"): lasers.append(id)
 	Profiler.end(&"step.ids", zone)
 	zone = Profiler.begin()
 	Combat.plan(self,armed)
@@ -786,8 +789,9 @@ func _tick_hash() -> int:
 		floats[f + 1] = at[1] + 0.0
 		w += 3
 		f += 2
-		var combat: Variant = unit.combat
-		if combat != null and combat.has("laser_scan_tick"): words.append_array([combat.laser_ready_tick, combat.laser_scan_tick, -1 if combat.laser_target == null else combat.laser_target])
+	for id in _laser_ids:
+		var combat: Dictionary = _entities[id].combat
+		words.append_array([combat.laser_ready_tick, combat.laser_scan_tick, -1 if combat.laser_target == null else combat.laser_target])
 	for building: Dictionary in _buildings.values():
 		words.append(building.id)
 		words.append(building.hp)
@@ -1239,7 +1243,10 @@ func preview_build(player: int, builder_id: int, kind: String, origin: Vector2i,
 	var key: Array = [_navigation_version, kind, origin]
 	var cached: RefCounted = _standing_grid.grid if standing and _standing_grid.get("key") == key else null
 	var result: Dictionary = Construction.preview(self,player,builder_id,kind,origin,cached)
-	if standing and result.get("navigation") != null: _standing_grid = {"key": key, "grid": result.navigation}
+	if standing:
+		var site: Dictionary = result if result.error != Construction.NO_CREDITS else Construction.preview(self,player,builder_id,kind,origin,cached,false)
+		if site.get("navigation") != null: _standing_grid = {"key": key, "grid": site.navigation}
+		Construction.explain(self,player,kind,origin,site,result)
 	result.erase("navigation")
 	return result
 
@@ -1252,6 +1259,7 @@ func remove_object(id: int) -> Dictionary:
 		_detach_task(_entities[id])
 		_path_queue.erase(id)
 		_entities.erase(id)
+		_laser_ids.erase(id)
 		_chases.erase(id)
 		Combat.object_removed(self,id)
 	elif _buildings.has(id):

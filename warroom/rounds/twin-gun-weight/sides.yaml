@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Should owned units and buildings get a lighter lit side?
+look: Compare the sides on sand, then dark ground (G), tanks and Power Plant. More depth? Still off the ground?
+why: >-
+  Today's lit and dark sides are nearly the same, which flattens every piece. Owned units and buildings
+  share one side colour, so B lightens both and partly reverses "darker unit and building sides" (user,
+  2026-11-14). B meets the 3:1 side-band bar on sand but falls below it on dark ground. Numbers: panel.
+neutral: None of these
+folds:
+- label: All three together (not a pick)
+  text: More mass, the lighter lit side and the hull shadow at once, so you can judge a mix. Pick per step.
+  pics:
+  - label: 'All three: more mass, lighter sides, hull shadow'
+    render: {state: weight-all}
+pairs:
+- [lit side today, '#1c2e39', sand, '#a88e5c']
+- [lit side B, '#354856', sand, '#a88e5c']
+- [lit side today, '#1c2e39', dark ground, '#7b7566']
+- [lit side B, '#354856', dark ground, '#7b7566']
+- [dark side, '#0e1b23', dark ground, '#7b7566']
+- [lit side today, '#1c2e39', dark side, '#0e1b23']
+- [lit side B, '#354856', dark side, '#0e1b23']
+- [red top, '#d6120c', lit side B, '#354856']
+ref:
+  label: 'Today in the game: Twin-Gun, Rotary Gun Tank, Battle Tank, zoom 1, sand'
+  img: docs/images/twin-gun-weight/today-sand-z1.webp
+options:
+  A:
+    name: Today
+    notes: Lit side near-black navy, as today.
+    render: {state: weight-today}
+  B:
+    name: Lighter lit side
+    notes: Lit side mid slate, on units and buildings; the dark side stays.
+    render: {state: weight-sides}

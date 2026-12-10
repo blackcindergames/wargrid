@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent / "export_build.sh"
-FAKE_GODOT = '#!/bin/sh\necho "godot $*" >> "$STUB_LOG"; for last; do :; done; touch "$last"\n'
+FAKE_GODOT = '#!/bin/sh\n[ "$1" = --version ] && { echo 1.0.stable; exit 0; }\necho "godot $*" >> "$STUB_LOG"; for last; do :; done; touch "$last"\n'
 
 
 class ExportBuildTest(unittest.TestCase):
@@ -16,6 +16,9 @@ class ExportBuildTest(unittest.TestCase):
         (self.root / "tools").mkdir()
         (self.root / "game").mkdir()
         shutil.copy(SCRIPT, self.root / "tools/export_build.sh")
+        shutil.copy(SCRIPT.with_name("check_godot.sh"), self.root / "tools/check_godot.sh")
+        (self.root / ".github/workflows").mkdir(parents=True)
+        (self.root / ".github/workflows/ci.yml").write_text("  GODOT_VERSION: 1.0\n")
         godot = self.root / "godot"
         godot.write_text(FAKE_GODOT)
         godot.chmod(0o755)

@@ -253,6 +253,8 @@ func test_sb6_bench_params(runner) -> bool:
 	runner.check(defaults.trace == "off" and defaults.sound == "on", "SB6 trace and sound default to off and on, got %s" % [defaults])
 	var traced: Dictionary = MatchBench.parse_pairs(PackedStringArray(["trace=pace", "sound=off"]))
 	runner.check(traced.trace == "pace" and traced.sound == "off", "SB6 trace=pace and sound=off parse, got %s" % [traced])
+	runner.check(traced.driver == ("worker" if OS.has_feature("threads") else "inline"), "FLIP the bench defaults to the worker like the game where threads exist, got %s" % traced.driver)
+	runner.check(MatchBench.parse_pairs(PackedStringArray(["driver=inline"])).driver == "inline", "FLIP driver=inline stays a comparison arm")
 	return true
 
 func test_sb6_trace_pace_window(runner) -> bool:
@@ -1049,7 +1051,8 @@ func _sb3_preview_answer(runner, mode: String) -> void:
 	var preview: Dictionary = note.preview
 	var expected: Dictionary = pump.live().preview_build(1, builder, "usa_power_plant", origin)
 	runner.check(origin.x >= 0 and note.issued[0].ok and not expected.ok, "SB3 the job's build takes the previewed footprint")
-	runner.check(preview.keys() == ["kind", "origin", "ok", "error", "tick"], "SB3 preview answer shape")
+	runner.check(preview.keys() == ["kind", "origin", "ok", "error", "blocked", "site_error", "tick"], "SB3 preview answer shape")
+	runner.check(preview.site_error == "ground" and preview.blocked.size() == 4, "SB3 the answer names the cells the new foundation blocks, got %s" % [preview])
 	runner.check(preview.kind == "usa_power_plant" and preview.origin == origin and preview.ok == expected.ok and preview.error == expected.error and preview.tick == 1, "SB3 preview answered after the step")
 	pump.post(_job())
 	runner.check(_drain(pump)[0].preview == {}, "SB3 no preview, no answer")
@@ -2137,6 +2140,15 @@ static func latch_for_test() -> void:
 	failing.fail_next = true
 	failing.query(SimPump.Job.new())
 	failing.stop()
+
+# A worker whose thread cannot be created: the latch a failed start leaves.
+static func latch_start_for_test() -> void:
+	var forced: String = SimPump._forced
+	SimPump.force_mode_for_test("worker")
+	var pump = NoThreadPump.new(Skirmish.create(true, "ai", FACTIONS, Skirmish.MAP_PATH, [] as Array[int]))
+	SimPump.force_mode_for_test(forced)
+	pump.start()
+	pump.stop()
 
 static func mode_after_latch() -> String:
 	return "inline-fallback" if OS.get_environment("WARGRID_SIM_THREAD") == "1" and OS.has_feature("threads") else "inline"

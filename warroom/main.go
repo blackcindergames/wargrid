@@ -113,7 +113,10 @@ func printToken(w io.Writer, secret string, args []string) error {
 	return err
 }
 
-// printOpen lists the rounds, demos and closed rounds left out, that still have unanswered steps.
+// A fully answered round stays listed until it is closed, so its picks cannot be forgotten unrecorded.
+const notRecorded = "not recorded: write the picks into the design answers, then set closed"
+
+// printOpen lists the rounds, demos and closed rounds left out, that still have unanswered steps or unrecorded picks.
 func printOpen(w io.Writer, cfg *web.Config) error {
 	c := rounds.LoadCatalog(cfg.Rounds)
 	entries, err := store.NewStore(cfg.Picks).Entries()
@@ -131,7 +134,13 @@ func printOpen(w io.Writer, cfg *web.Config) error {
 				total++
 			}
 		}
-		if open := len(r.Open(entries)); open > 0 {
+		open := len(r.Open(entries))
+		if open == 0 && total > 0 {
+			if _, err := fmt.Fprintf(w, "%s\tall answered, %s\n", r.ID, notRecorded); err != nil {
+				return err
+			}
+		}
+		if open > 0 {
 			note := ""
 			if r.Advisory {
 				note = "\t" + rounds.AdvisoryNote

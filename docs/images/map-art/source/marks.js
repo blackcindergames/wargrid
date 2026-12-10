@@ -18,7 +18,7 @@ window.MARKS = (function () {
   };
   const poly = (ctx, pts, close) => () => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); pts.slice(1).forEach((q) => ctx.lineTo(q[0], q[1])); if (close) ctx.closePath(); };
   const ellipse = (ctx, x, y, rx, ry) => () => { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); };
-  // world_view.gd _ground_diamond: half width _half_width + 4, so infantry 10 px, armour-piercing vehicles 19, other vehicles 16.
+  // world_view.gd _diamond_corners: half width _half_width + 4, so infantry 10 px, armour-piercing vehicles 19, other vehicles 16.
   // shortcut: armour-piercing ids hard-coded (frc_tank not covered); read the weapon's damage type once another one is drawn here.
   const rxOf = (id) => (/infantry/.test(id) ? 10 : /^(china_light_vehicle|usa_tank)$/.test(id) ? 19 : 16);
   const diamond = (x, y, rx) => [[x, y - rx / 2], [x + rx, y], [x, y + rx / 2], [x - rx, y]];

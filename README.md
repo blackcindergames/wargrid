@@ -38,10 +38,10 @@ Wargrid is an isometric RTS written in Godot 4 and typed GDScript. It is inspire
 
 ## Play
 
-- **In the browser:** https://wargrid.blackcindergames.com (verified in Safari; Chrome and Firefox untested).
+- **In the browser:** https://wargrid.blackcindergames.com in a current Firefox, Chrome or Safari. If the page says to open the link in your browser, you opened it inside another app: open it in Firefox, Chrome or Safari (the game runs on a second CPU core, which needs cross-origin isolation; checked on the test site on 2026-11-28).
 - **Desktop:** Linux, Windows and macOS zips on the [Releases](https://github.com/blackcindergames/wargrid/releases) page. Builds are unsigned: on macOS 15 and later open System Settings > Privacy & Security > Open Anyway after the first blocked start (or run `xattr -dr com.apple.quarantine Wargrid.app` once); on Windows, SmartScreen needs More info, Run anyway.
 - **Online with a friend:** one player picks *Host game* and shares the code that appears; the other enters it under *Join game*. The host can keep changing the map and the bots, and the friend sees each change. Once the friend is in, the host clicks *Start match*. Both need the same version.
-- **From source:** Godot 4.7.2, see [setup and commands](docs/development.md#setup-and-commands).
+- **From source:** Godot 4.8 rc2, see [setup and commands](docs/development.md#setup-and-commands).
 
 ## Status
 
@@ -50,7 +50,7 @@ Early development; the latest build is on the [Releases](https://github.com/blac
 What is done and what comes next (generated from [packages](docs/packages.md) and [STATUS](docs/STATUS.md)):
 
 <!-- roadmap:begin -->
-**29 of 55 parts done**
+**40 of 67 parts done**
 
 | | What | State |
 | --- | --- | --- |
@@ -62,6 +62,7 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 | ✅ | Choose your faction | Done |
 | ✅ | Releases and sound | Done |
 | ✅ | Tell us what you see | Done |
+| ✅ | Team up with a bot (the seat) | Done |
 | ✅ | Laborers that pay | Done |
 | ✅ | You clicked, we heard | Done |
 | ✅ | New launcher | Done |
@@ -81,18 +82,29 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 | ✅ | Units leave through the door | Done |
 | ✅ | Tanks that leave the cliff | Done |
 | ✅ | Bots that fight back | Done |
-| ⏭ | Bots that counter your tanks | Next |
-| 📋 | Stuck units still shoot | Planned |
+| ✅ | Slimmer selection marks | Done |
+| ✅ | Build spots that say why | Done |
+| ✅ | See the building before you place it | Done |
+| ✅ | A minimap that fills its slot | Done |
+| ⏭ | Radar that shows when it drops | Next |
+| ✅ | Orders you can see | Done |
+| 📋 | Orders from the minimap | Planned |
+| 📋 | Build-spot colours | Planned |
+| 📋 | Cursors that show what a click does | Planned |
+| ✅ | A Twin-Gun with weight | Done |
+| 📋 | A roster for the lobby | Planned |
+| 📋 | Bots that counter your tanks | Planned |
+| ✅ | Stuck units still shoot | Done |
 | ✅ | Fog of war | Done |
 | ✅ | A camera like Zero Hour | Done |
-| 📋 | See the whole map | Planned |
+| ✅ | See the whole map | Done |
 | 📋 | Hear the whole battlefield | Planned |
 | 📋 | Know why an order failed | Planned |
-| 📋 | Read the battlefield | Planned |
-| 📋 | Reconnect after a drop | Planned |
-| 📋 | More maps | Planned |
-| 📋 | Desync reports that send themselves | Planned |
+| ✅ | Read the battlefield | Done |
 | 📋 | You and two friends vs three bots | Planned |
+| 📋 | Reconnect after a drop | Planned |
+| ✅ | More maps | Done |
+| 📋 | Desync reports that send themselves | Planned |
 | 📋 | Keep your teammate's base | Planned |
 | 📋 | Units that find their way | Planned |
 | 📋 | Three armies | Planned |
@@ -116,7 +128,7 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 <!-- perf-table:begin -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/perf-overview-dark.svg">
-  <img alt="Steam Deck OLED · Firefox · 3v3 match with six bots, about 250 units. Frame rate 55 FPS, goal ≥ 57: not met. Stutters (over 33 ms) 0.4/s, goal ≤ 1 per second: met. CPU, slowest frames 31.5 ms, limit 16.7 ms: not met." src="docs/images/perf-overview-light.svg" width="720">
+  <img alt="Steam Deck OLED · Firefox · 3v3 match with six bots, about 250 units. Frame rate 60 FPS, goal ≥ 57: met. Stutters (over 33 ms) 0.4/s, goal ≤ 1 per second: met. CPU, slowest frames 29.0 ms, limit 16.7 ms: not met." src="docs/images/perf-overview-light.svg" width="720">
 </picture>
 
 [Performance details](docs/reference/performance.md)

@@ -4,6 +4,7 @@ extends RefCounted
 const Terrain = preload("res://scripts/presentation/terrain_view.gd")
 const Palette = preload("res://scripts/presentation/palette.gd")
 const Iso = preload("res://scripts/presentation/isometric.gd")
+const SimPump = preload("res://scripts/match/sim_pump.gd")
 
 # Forwards to the real server and remembers each canvas item's parent, draw index and geometry.
 class ServerLog:
@@ -27,18 +28,25 @@ class ServerLog:
 		RenderingServer.canvas_item_clear(item)
 		items[item].points = PackedVector2Array()
 		items[item].colors = PackedColorArray()
+		items[item].erase("lines")
 
 	func canvas_item_add_triangle_array(item: RID, indices: PackedInt32Array, points: PackedVector2Array, colors: PackedColorArray) -> void:
 		RenderingServer.canvas_item_add_triangle_array(item, indices, points, colors)
 		items[item].points.append_array(points)
 		items[item].colors.append_array(colors)
 
+	func canvas_item_add_multiline(item: RID, points: PackedVector2Array, colors: PackedColorArray, width: float = -1.0) -> void:
+		RenderingServer.canvas_item_add_multiline(item, points, colors, width)
+		items[item].lines = points
+		items[item].line_colors = colors
+		items[item].line_width = width
+
 	func free_rid(rid: RID) -> void:
 		RenderingServer.free_rid(rid)
 		items.erase(rid)
 
 func cases() -> Array[Callable]:
-	return [test_map_change_rebuilds_only_changed_bands, test_bands_draw_in_the_single_pass_order, test_every_canvas_item_is_freed, test_palette_change_rebuilds_every_band]
+	return [test_map_change_rebuilds_only_changed_bands, test_bands_draw_in_the_single_pass_order, test_every_canvas_item_is_freed, test_palette_change_rebuilds_every_band, test_water_lies_flat_in_the_ground, test_ground_key_follows_water, test_cliffs_off_the_land_are_drawn_as_water]
 
 func test_map_change_rebuilds_only_changed_bands(runner) -> bool:
 	var terrain = Terrain.new()
@@ -118,6 +126,76 @@ func test_palette_change_rebuilds_every_band(runner) -> bool:
 	terrain.free()
 	return true
 
+func test_water_lies_flat_in_the_ground(runner) -> bool:
+	var terrain = Terrain.new()
+	var server_log := ServerLog.new()
+	terrain.server = server_log
+	var water: Array[Vector2i] = [Vector2i(10, 10), Vector2i(11, 10)]
+	terrain.set_map({"size": [64, 64], "blocked_cells": [[2, 3], [10, 10], [11, 10]]}, water)
+	terrain._draw()
+	_check_order(runner, terrain, server_log, [[2, 3]], 64, "with water")
+	var ground: Dictionary = _ground_item(terrain, server_log)
+	var wet: Array = water.map(func(cell: Vector2i) -> Color: return ground.colors[(cell.y * 64 + cell.x) * 4])
+	runner.check(wet.all(func(colour: Color) -> bool: return colour == Palette.WATER), "TW1 water cells are ground quads in the palette water colour, got %s" % [wet])
+	runner.check(ground.colors[(3 * 64 + 2) * 4] != Palette.WATER, "TW1 a cliff cell keeps the ground colour under its band")
+	var shore := PackedVector2Array()
+	for edge: Array in [[0, 1], [3, 0], [2, 3]]:
+		for cell: Vector2i in water:
+			var c: PackedVector2Array = terrain._corners(Vector2(cell), Vector2.ONE)
+			if (edge == [3, 0] and cell.x == 11): continue
+			shore.append_array([c[edge[0]], c[edge[1]]])
+	var right: PackedVector2Array = terrain._corners(Vector2(11, 10), Vector2.ONE)
+	shore.append_array([right[1], right[2]])
+	runner.check(ground.get("lines", PackedVector2Array()).size() == 12 and _same_segments(ground.lines, shore), "TW1 a shore line on each of the six land-water edges, got %s" % [ground.get("lines")])
+	runner.check(ground.get("line_width", 0.0) < 0.0, "TW1 the shore line is a one pixel primitive line")
+	terrain.free()
+	return true
+
+func test_ground_key_follows_water(runner) -> bool:
+	var terrain = Terrain.new()
+	var cells: Array = [[5, 5]]
+	_show(terrain, cells)
+	var builds: int = terrain.ground_builds
+	var water: Array[Vector2i] = [Vector2i(5, 5)]
+	terrain.set_map({"size": [64, 64], "blocked_cells": cells}, water)
+	terrain._draw()
+	runner.check(terrain.ground_builds == builds + 1 and terrain.rebuilt_bands.size() == 1, "TW2 new water rebuilds the ground and the band the wet cell left, got %d builds, bands %s" % [terrain.ground_builds - builds, terrain.rebuilt_bands])
+	terrain.set_map({"size": [64, 64], "blocked_cells": [[5, 5], [9, 9]]}, water)
+	terrain._draw()
+	runner.check(terrain.ground_builds == builds + 1, "TW2 a placement with the same water keeps the ground")
+	_show(terrain, cells)
+	runner.check(terrain.ground_builds == builds + 2, "TW2 a map without water rebuilds the ground again")
+	terrain.free()
+	return true
+
+func test_cliffs_off_the_land_are_drawn_as_water(runner) -> bool:
+	var rows: Array = ["~~~~~~", "~#~~#~", "~~~~#.", "~~~#~.", "~~~~..", "......"]
+	var got: Array[Vector2i] = SimPump.water_cells({"cells": rows})
+	var wet: Array[Vector2i] = []
+	for y in rows.size():
+		for x in rows[y].length():
+			if rows[y][x] == "~": wet.append(Vector2i(x, y))
+	var drowned: Array = got.filter(func(cell: Vector2i) -> bool: return not wet.has(cell))
+	drowned.sort()
+	runner.check(wet.all(func(cell: Vector2i) -> bool: return got.has(cell)), "TW3 every wet cell stays water")
+	runner.check(drowned == [Vector2i(1, 1), Vector2i(3, 3), Vector2i(4, 1)], "TW3 the slab in the sea, the cliff off a land-touching cliff and the cliff touching land only at a corner are water, the cliff beside land stays, got %s" % [drowned])
+	var dry: Array[Vector2i] = SimPump.water_cells({"cells": ["###", "###", "..."]})
+	runner.check(dry.is_empty(), "TW3 a cliff with no water beside it stays a cliff, got %s" % [dry])
+	return true
+
+func _ground_item(terrain, server_log: ServerLog) -> Dictionary:
+	for item: Dictionary in server_log.items.values():
+		if item.index == 0 and item.parent == terrain.get_canvas_item(): return item
+	return {}
+
+func _same_segments(got: PackedVector2Array, want: PackedVector2Array) -> bool:
+	var keys := func(points: PackedVector2Array) -> Array:
+		var out: Array = []
+		for i in range(0, points.size(), 2): out.append(str([points[i], points[i + 1]]) if points[i] < points[i + 1] else str([points[i + 1], points[i]]))
+		out.sort()
+		return out
+	return keys.call(got) == keys.call(want)
+
 func _show(terrain, cells: Array, side: int = 64) -> void:
 	terrain.set_map({"size": [side, side], "blocked_cells": cells})
 	terrain._draw()
@@ -139,7 +217,7 @@ func _check_order(runner, terrain, server_log: ServerLog, cells: Array, side: in
 	drawn.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.index < b.index)
 	var indices: Array = drawn.map(func(item: Dictionary) -> int: return item.index)
 	runner.check(indices == range(drawn.size()), "TB2 %s: ground 0 then band i at 1 + i, got %s" % [label, indices])
-	runner.check(drawn[0].points.size() == side * side * 4, "TB2 %s: the ground draws first" % label)
+	runner.check(drawn[0].points.size() == side * side * 4 + 8, "TB2 %s: the ground and its two edge faces draw first" % label)
 	var points := PackedVector2Array()
 	var colors := PackedColorArray()
 	for item: Dictionary in drawn.slice(1):

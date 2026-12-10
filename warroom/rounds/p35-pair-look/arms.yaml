@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'Arms: short and fixed, or the sheet''s, long and shrinking?'
+look: 0 shows the sheet. Look at the length of each chevron's two arms, open and closed.
+why: >-
+  Nobody picked this number. The one page says "3 ground units per side of each tip"; the build reads
+  that as arms 3 px across and 1.5 px down at zoom 1, the sheet's 2-to-1 slope, so each chevron is a
+  short, stubby arrowhead. The sheet's arms are long and thin: 12 x 6 px at 0 ms at the same tank
+  scale. The sheet also shrinks the whole set as it closes, so its arms get shorter (7.8 x 3.9 px at
+  150 ms, 6.6 x 3.3 px at 400 ms); the build moves only the chevrons inward and their arms stay 3 x 1.5.
+  B is the sheet's arms, shrinking with the set; Change, with a note, for another length. Either
+  changes the build before the match.
+rec: ''
+ref:
+  label: 'Picked: the sheet at 0 ms, zoom 1'
+  img: docs/images/p35-pair-look/picked-0ms-z1-2x.webp
+  local: true
+options:
+  A:
+    name: Arms 3 across, 1.5 down, fixed (as built)
+    img: docs/images/p35-pair-look/move-sand-0ms-z1-2x.webp
+    notes: The open set at 0 ms; the closed set at 150 ms keeps the same arms.
+    sees: Three selected tanks just sent right, sand, zoom 1, 0 ms after the click.
+    extra:
+    - label: 150 ms, closed, sand, zoom 1
+      img: docs/images/p35-pair-look/move-sand-150ms-z1-2x.webp
+    - label: 'Picked: the sheet at 150 ms, zoom 1'
+      img: docs/images/p35-pair-look/picked-150ms-z1-2x.webp
+      local: true
+  B:
+    name: Long arms that shrink with the set (the picture)
+    img: docs/images/p35-pair-look/picked-0ms-z1-2x.webp
+    local: true
+    notes: Arms 12 x 6 px at 0 ms, 7.8 x 3.9 at 150 ms, 6.6 x 3.3 at 400 ms (zoom 1).
+    sees: The picked sheet at 0 ms, scaled to the build's tank size, zoom 1.
+    extra:
+    - label: 'Picked: 150 ms, closed'
+      img: docs/images/p35-pair-look/picked-150ms-z1-2x.webp
+      local: true
+    - label: 'Picked: 400 ms'
+      img: docs/images/p35-pair-look/picked-400ms-z1-2x.webp
+      local: true

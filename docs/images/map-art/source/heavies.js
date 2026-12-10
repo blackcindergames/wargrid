@@ -68,5 +68,32 @@
   const shrink = (s, k, id, kz = 1) => ({ ...s, id, parts: s.parts.map((p) => ({ ...p, pivot: [p.pivot[0] * k, p.pivot[1] * k],
     prims: p.prims.map((q) => ({ ...q, offset: [q.offset[0] * k, q.offset[1] * k, q.offset[2] * kz], size: [q.size[0] * k, q.size[1] * k, q.size[2] * kz] })) })) });
 
-  root.HEAVIES = { china, usa, frc, shrink };
+  // twin-gun-weight round: more mass inside today's 3.35 (same ground reach), or today's body stretched to 4.3.
+  const mass = tank('china_heavy_mass', 'More mass, 3.35 tall', 'china', [
+    hull('body', [B(0, 0, 0, 1.24, 0.58, 2.0, 1), ...tracks(1.2, 0.37, 1.5, 0.16)]),
+    hull('deck', [B(0, 0, 2.0, 1.0, 0.5, 0.35, 1)]),
+    turret('turret', [-0.04, 0], [B(0, 0, 2.35, 0.66, 0.5, 0.65, 0), B(0, 0, 3.0, 0.34, 0.32, 0.35, 0),
+      B(0.64, -0.13, 2.5, 0.62, 0.12, 0.4, 4), B(0.64, 0.13, 2.5, 0.62, 0.12, 0.4, 4)]),
+  ]);
+  const weight = { mass, tall: shrink(china.A, 1, 'china_heavy_tall', 4.3 / 3.35) };
+
+  // Today's Battle Tank, Rotary Gun Tank and rifleman as shapes.gd builds them (_append_tank, _soldier).
+  const lineTank = (id, name, faction, size, dome, barrel, sideways, twinGun) => {
+    const body = [B(0, 0, 0, size[0], size[1] - 0.2, 2, 1), ...[-1, 1].map((l) => B(0, l * (size[1] / 2 - 0.05), 0, size[0] - 0.04, 0.1, 1.5, 2))];
+    const reach = dome[0] / 2 + barrel / 2;
+    const guns = twinGun ? [-1, 1].map((l) => B(reach, l * 0.08, 2.2, barrel, 0.07, 0.6, 4)) : [B(reach, 0, 2.2, barrel, 0.12, 0.7, 4)];
+    return tank(id, name, faction, [hull('body', body), turret('turret', [0, sideways], [B(0, 0, 2, dome[0], dome[1], dome[2], 0), ...guns])]);
+  };
+  const today = {
+    battle: lineTank('usa_tank', 'Battle Tank', 'usa', [0.75, 0.5], [0.4, 0.34, 1], 0.4, 0, false),
+    rotary: lineTank('china_tank', 'Rotary Gun Tank', 'china', [0.8, 0.6], [0.45, 0.45, 1], 0.35, 0, true),
+    rifle: { id: 'rifle_infantry', name: 'Rifleman', faction: 'usa', class: 'infantry', role: 'infantry', layer: 'ground', has_turret: false,
+      parts: [hull('body', [C(0, 0, 0, 0.13, 1.8, 3), C(0, 0, 1.8, 0.16, 1.4, 6), C(0, 0, 3.2, 0.11, 1.3, 7), B(0.12, 0.1, 2.2, 0.22, 0.04, 0.4, 4)])] },
+    // Today's Power Plant (_slab(1.7, 3, 0) + _drums(0)): owned buildings share the units' side colours.
+    plant: { id: 'power_plant', name: 'Power Plant', class: 'building', layer: 'ground', has_turret: false,
+      parts: [{ name: 'body', angle: 'fixed', pivot: [0, 0], prims: [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y]) => B(x * 0.425, y * 0.425, 0, 0.85, 0.85, 3, 0))
+        .concat([C(-0.4, -0.4, 3, 0.5, 10, 4), C(0.3, -0.3, 3, 0.5, 10, 4)]) }] },
+  };
+
+  root.HEAVIES = { china, usa, frc, shrink, weight, today };
 })(typeof window !== 'undefined' ? window : globalThis);

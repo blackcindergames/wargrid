@@ -967,7 +967,7 @@ func test_online_start_saves_picks(runner) -> bool:
 		launcher._seat = seat
 		launcher._start(_start_message("ashfall", 3))
 		var picks: Dictionary = LauncherSettings.load_picks()
-		var expected: Dictionary = {"faction": "frc", "bots": ["china"], "map": "ashfall" if seat == 1 else "dry_wells"}
+		var expected: Dictionary = {"faction": "frc", "bots": ["china"], "bot_teams": [2], "map": "ashfall" if seat == 1 else "dry_wells"}
 		runner.check(picks == expected, "L9e seat %d start saves %s, got %s" % [seat, expected, picks])
 		runner.root.get_tree().current_scene.free()
 		await runner.process_frame
@@ -987,9 +987,9 @@ func test_offline_uses_chosen_map(runner) -> bool:
 	await runner.process_frame
 	var map_row: OptionButton = launcher.get_node("Pages/Play/Body/MapColumn/Map")
 	var labels: Array = MatchSettings.PLAY_MAPS.values()
-	runner.check(map_row.item_count == 3 and launcher._map_id() == "dry_wells", "N11 three maps, Dry Wells selected by default")
+	runner.check(map_row.item_count == 5 and launcher._map_id() == "dry_wells", "N11 five maps, Dry Wells selected by default")
 	for i in map_row.item_count:
-		runner.check(map_row.get_item_text(i) == labels[i], "N11 dropdown item %d is %s" % [i, labels[i]])
+		runner.check(map_row.get_item_text(i).begins_with(labels[i] + " · "), "N11 dropdown item %d is %s and its player count, got %s" % [i, labels[i], map_row.get_item_text(i)])
 	for i in map_row.item_count:
 		map_row.select(i)
 		var id: String = launcher._map_id()
@@ -2506,13 +2506,14 @@ static func _restore_match_statics(before: Array) -> void:
 	SkirmishMain.match_seed = before[2]
 	SkirmishMain.factions = before[3]
 	SkirmishMain.placement = before[4]
+	SkirmishMain.teams = before[5]
 
 static func _restore_statics(before: Array) -> void:
 	_restore_match_statics(before)
 	Palette.clear_team_colours()
 
 static func _statics() -> Array:
-	return [SkirmishMain.map_path, SkirmishMain.starts, SkirmishMain.match_seed, SkirmishMain.factions, SkirmishMain.placement]
+	return [SkirmishMain.map_path, SkirmishMain.starts, SkirmishMain.match_seed, SkirmishMain.factions, SkirmishMain.placement, SkirmishMain.teams]
 
 func test_four_seat_create_teams(runner) -> bool:
 	var before: Array = _statics()
@@ -2609,7 +2610,7 @@ func test_right_click_teammate_moves(runner) -> bool:
 const HOST_LEFT: String = "The host left. The match is over."
 const OUT_LINE: String = "You are out. Your teammate plays on: watch, or leave from the menu (Esc)."
 const HOST_OUT_LINE: String = "You are out. Keep this window open: it runs the bots for your teammate."
-const START_LINE: String = "You and P1 USA vs 2 bots (China, FRC)"
+const START_LINE: String = "You and P1 USA vs Bot 1 (China), Bot 2 (FRC)"
 const STALL_LINE: String = "Waiting for your teammate…"
 
 func _outcome(main) -> String:
@@ -2718,8 +2719,8 @@ func test_rows_mark_bot_and_teammate_grouped(runner) -> bool:
 	_run(main, 8)
 	_defeat_bots(main)
 	_run(main, 2)
-	var want: Array = ["", "Your team", "P2 USA (you)", "P1 USA (teammate)", "Enemy bots", "P3 China (bot)", "P4 FRC (bot)"]
-	runner.check(_outcome(main) == "Victory" and _first_cells(main) == want, "T26 grouped rows, you first, marks on teammate and bots, got '%s' %s" % [_outcome(main), _first_cells(main)])
+	var want: Array = ["", "Your team", "P2 USA (you)", "P1 USA (teammate)", "Enemy bots", "Bot 1 (China)", "Bot 2 (FRC)"]
+	runner.check(_outcome(main) == "Victory" and _first_cells(main) == want, "T26 grouped rows, you first, the teammate marked, bots by their lobby names, got '%s' %s" % [_outcome(main), _first_cells(main)])
 	var cells: Array = main.get_node("HUD/ResultPanel/Center/Card/Box/Table").get_children()
 	runner.check(cells.size() == 28 and [5, 6, 7, 17, 18, 19].all(func(at: int) -> bool: return cells[at].text.is_empty()), "T26 a group row holds only its title, got %d cells" % cells.size())
 	var colours: Array = main._result_rows(main.shown_state).filter(func(row: Dictionary) -> bool: return row.has("name")).map(func(row: Dictionary) -> Color: return row.get("colour", Color.BLACK))
@@ -3073,16 +3074,30 @@ const CATCH_UP_FPS: Array = [[10, [3], [3, 3, 3, 3, 3, 3, 3, 3, 3, 3]], [6, [5],
 func test_sb5a_catch_up_bound_per_frame(runner) -> bool:
 	var modes: Array[String] = []
 	modes.assign(PumpTests.new()._modes())
-	if not SimPump.worker_wanted(): modes.append("")
+	modes.append("")
 	for mode in modes:
 		var label: String = mode if not mode.is_empty() else "default"
 		for row: Array in CATCH_UP_FPS:
-			var taken: Array[int] = await _frame_script(runner, mode, row[1], 12)
+			var taken: Array[int] = []
+			if mode.is_empty(): taken = await _default_frame_script(runner, row[1])
+			else: taken = await _frame_script(runner, mode, row[1], 12)
 			runner.check(taken.all(func(count: int) -> bool: return count <= 5), "SB5A at most 5 ticks per rendered frame at %d fps in %s mode, got %s" % [row[0], label, taken])
 			if mode != "worker": runner.check(taken.slice(2) == row[2], "SB5A %s mode takes the same ticks per frame at %d fps with the switch on or off, got %s" % [label, row[0], taken])
 			if mode != "worker" and row[0] == 6: runner.check(taken.slice(2, 8).reduce(func(sum: int, count: int) -> int: return sum + count, 0) == 30, "SB5A %s mode at 6 fps keeps pace, 30 ticks per 6 rendered frames, got %s" % [label, taken])
 	await _record_pace(runner, modes)
 	return true
+
+# The switch-off path whatever the shell sets (the forced worker row covers the worker); its pump is a probe, not the suite's own count.
+func _default_frame_script(runner, steps: Array) -> Array[int]:
+	var switch: String = OS.get_environment("WARGRID_SIM_THREAD")
+	var before: Dictionary = SimPump.pump_counts()
+	OS.unset_environment("WARGRID_SIM_THREAD")
+	var taken: Array[int] = await _frame_script(runner, "", steps, 12)
+	if not switch.is_empty(): OS.set_environment("WARGRID_SIM_THREAD", switch)
+	var after: Dictionary = SimPump.pump_counts()
+	runner.check(after["inline"] - before["inline"] == 1 and after["worker"] == before["worker"] and after["forced"] == before["forced"] and after["fallback"] == before["fallback"], "SB5A the default row builds one inline pump, got %s then %s" % [before, after])
+	SimPump._counts = before
+	return taken
 
 # Printed for the ledger only; no assertion, the pace floor is a record.
 func _record_pace(runner, modes: Array[String]) -> void:

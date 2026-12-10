@@ -1,0 +1,59 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'Move click: the closing chevrons or today''s closing ring?'
+look: 0 shows the picked sheet at 0 ms. Look at the mark at the click, right of the three tanks.
+why: >-
+  P35 replaces today's closing ring with four chevrons that close in on the clicked point. The P35 row
+  keeps the ring as the fallback if the chevrons read as "something is selected there" (the next
+  step). They look like the selection brackets partly because they are small, 0.42x the sheet's set
+  at the same tank scale: if you want the sheet's size, keep A here and pick B in the size step. A is
+  the build: at 0 ms the chevrons stand open, 36 x 18 px apex to apex at zoom 1, then
+  close to 24 x 12 px by 150 ms. B is the game before P35: a white ring of the same 36 x 18 px that
+  closes to a dot over 400 ms. Picking B keeps the ring; the chevron steps after this one then do not
+  apply, and the quiet-mark steps still do. The before captures at 150 ms are at an approximate age
+  (within 0.1 ms of it).
+rec: ''
+ref:
+  label: 'Picked: the sheet at 0 ms, zoom 1'
+  img: docs/images/p35-pair-look/picked-0ms-z1-2x.webp
+  local: true
+folds:
+- label: How the captures were made
+  text: >-
+    Offscreen captures in the Linux container (Godot 4.8 rc2, opengl3) of the real match screen with
+    `game/scripts/lab/orders_capture.gd`, which sends the orders through the match screen and draws each
+    mark at an exact age. The build is branch p35-orders-you-can-see at ca732812 plus that script
+    (committed in 420e0a64); "before" is main at a4c90e20 with the same script. Every shot is 1280 x 800
+    and 2560 x 1600; the pictures here are crops of the 2560 x 1600 shots (732 x 364), except where a
+    label says 1x or full frame. The picked crops are rendered from the sheet's SVG and scaled by tank
+    width: the sheet's tank is 34.7 units wide, the build's 81 px at zoom 1 and 51 px at the farthest
+    zoom (2560 x 1600), so the sheet is drawn at 2.34x and 1.47x. Crops are anchored on the click point,
+    the same pixel in every picture.
+options:
+  A:
+    name: Closing chevrons (as built)
+    img: docs/images/p35-pair-look/move-sand-0ms-z1-2x.webp
+    notes: Open at 0 ms; the extras show the closed set at 150 ms and the other grounds.
+    sees: Three selected tanks just sent right, sand, zoom 1, 0 ms after the click.
+    extra:
+    - label: 150 ms, closed, sand, zoom 1
+      img: docs/images/p35-pair-look/move-sand-150ms-z1-2x.webp
+    - label: 'Picked: the sheet at 150 ms, zoom 1'
+      img: docs/images/p35-pair-look/picked-150ms-z1-2x.webp
+      local: true
+    - label: 0 ms, grey ground, zoom 1
+      img: docs/images/p35-pair-look/move-grey-0ms-z1-2x.webp
+    - label: 0 ms, sand, farthest zoom
+      img: docs/images/p35-pair-look/move-sand-0ms-z063-2x.webp
+  B:
+    name: Today's closing ring (before P35)
+    img: docs/images/p35-pair-look/move-sand-0ms-z1-2x-before.webp
+    notes: The ring the last matches had; it closes to a dot by 400 ms.
+    sees: The same click before P35, sand, zoom 1, 0 ms.
+    extra:
+    - label: About 150 ms, part closed, sand, zoom 1
+      img: docs/images/p35-pair-look/move-sand-150ms-z1-2x-before.webp
+    - label: 0 ms, grey ground, zoom 1
+      img: docs/images/p35-pair-look/move-grey-0ms-z1-2x-before.webp
+    - label: 0 ms, sand, farthest zoom
+      img: docs/images/p35-pair-look/move-sand-0ms-z063-2x-before.webp

@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'Where shadows overlap, darken or cap at one shadow''s darkness?'
+look: 'Between the tanks in each block of nine. Any darker slivers in A? Flip with B (keys 1 and 2).'
+why: >-
+  Units at rest stand a cell apart, so overlaps hide under the bodies: at rest you cannot see the
+  difference between A and B. P37's tight-horde pair-look capture re-checks it.
+rec: 'A'
+recWhy: >-
+  You cannot see the difference, and A keeps the shadows in the batch that draws the bodies.
+neutral: 'None of these: note what you want'
+ref:
+  label: 'Your picked picture: twin-gun-grey, sand, zoom 1'
+  img: docs/images/p37-shadow-looks/picture-sand-z1.webp
+folds:
+- label: 'Numbers'
+  text: >-
+    Nothing collides and each unit of a group gets its own end cell, so a group at rest stands one unit
+    per cell: these blocks of nine Twin-Guns, the largest shadow, are the tightest the game parks them.
+    A and B differ in 40 pixels per block at zoom 1 and 15 at 0.63 (white in B's last picture); with a
+    second block driving half a cell into the first, 40 and 14. Line tank shadows are smaller than a
+    cell and never overlap at rest. B draws the shadows as one group faded as a whole, an extra pass,
+    not measured.
+- label: 'Differs from your picked picture'
+  text: >-
+    Every option: differs: the Twin-Gun is today's 3.35-tall body, not your taller 4.3 body (P37 builds
+    it); differs: the Power Plant is today's game building, one slab on a sand pad with an
+    owner-coloured rim, where the picture draws four slabs with seams and no pad; differs: edges, shadow
+    edges included, are hard pixel steps where the picture smooths them; differs: the ground cells shade
+    in the game's pattern, not the picture's; differs: the picture's labels (zoom line, owner names) are
+    not in the captures. A and B: differs: nine Twin-Guns per owner and no Power Plant instead of the
+    picture's group, since the picture has no tight group, so 0 shows the group in the same frame. Same
+    in A: shadow sizes and darkness. B: same sizes; where shadows overlap, B is lighter than the
+    picture, which darkens them.
+- label: 'Your picked picture at the other grounds and zooms'
+  text: >-
+    The twin-gun-grey picture (taller body, hull shadow, today's lit side) in the captures' crop.
+  pics:
+  - label: 'Picked: sand, zoom 0.63'
+    img: docs/images/p37-shadow-looks/picture-sand-z063.webp
+  - label: 'Picked: grey ground, zoom 1'
+    img: docs/images/p37-shadow-looks/picture-grey-z1.webp
+  - label: 'Picked: grey ground, zoom 0.63'
+    img: docs/images/p37-shadow-looks/picture-grey-z063.webp
+options:
+  A:
+    name: 'Darken where they overlap (as picked)'
+    notes: 'Each shadow drawn on its own; overlaps add up.'
+    img: docs/images/p37-shadow-looks/horde-darken-sand-z1.webp
+    sees: 'Sand, zoom 1.'
+    extra:
+    - label: 'Sand, zoom 0.63'
+      img: docs/images/p37-shadow-looks/horde-darken-sand-z063.webp
+    - label: 'Grey ground, zoom 1'
+      img: docs/images/p37-shadow-looks/horde-darken-grey-z1.webp
+    - label: 'Grey ground, zoom 0.63'
+      img: docs/images/p37-shadow-looks/horde-darken-grey-z063.webp
+    - label: 'Passing: a second block half a cell into the first, sand, zoom 1'
+      img: docs/images/p37-shadow-looks/passing-darken-sand-z1.webp
+  B:
+    name: 'Cap at one shadow'
+    notes: 'Shadows drawn as one; an overlap is as dark as one shadow.'
+    img: docs/images/p37-shadow-looks/horde-cap-sand-z1.webp
+    sees: 'Sand, zoom 1.'
+    extra:
+    - label: 'Sand, zoom 0.63'
+      img: docs/images/p37-shadow-looks/horde-cap-sand-z063.webp
+    - label: 'Grey ground, zoom 1'
+      img: docs/images/p37-shadow-looks/horde-cap-grey-z1.webp
+    - label: 'Grey ground, zoom 0.63'
+      img: docs/images/p37-shadow-looks/horde-cap-grey-z063.webp
+    - label: 'Passing: a second block half a cell into the first, sand, zoom 1'
+      img: docs/images/p37-shadow-looks/passing-cap-sand-z1.webp
+    - label: 'Where B differs from A (white), sand, zoom 1'
+      img: docs/images/p37-shadow-looks/horde-diff-sand-z1.webp

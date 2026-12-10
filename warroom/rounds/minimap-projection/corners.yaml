@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Should the map reach the edges of the minimap square?
+why: >-
+  Only for B and C: today's flat diamond has one form, so if you kept A in step 1, answer "Neither
+  (or kept A)". Plain keeps a margin between the map and the square's edge, filled with today's dark
+  minimap ground. Dressed grows the map until its tips (B) or edges (C) touch the square's edge:
+  about a tenth wider and taller on the minimap, about a fifth more map, and half again as large in
+  the launcher preview, on all three maps. It paints the corners left over in the battlefield's
+  off-map tone, as the player-experience reviewer proposed, with a thin frame line around the map,
+  and turns the launcher preview's box from navy to near black; start markers there stay inside the
+  frame. Dressed also keeps flashes at the edge inside the square, so the amber rings sit about 11 px
+  inside B's tips and about 15 px from C's corners. The game director proposed the bigger map with
+  panel-coloured corners and a frame line instead; that look is not shown here, ask for it in a note.
+  Each option shows B first; the first extra is the same close-up for C.
+look: Minimap left, launcher preview right; top to bottom Dry Wells, Breakwater, Ashfall; amber rings at the tips
+neutral: Neither (or kept A)
+options:
+  A:
+    name: Plain
+    img: docs/images/minimap-projection/closeup-b-plain.webp
+    notes: A margin around the map in today's dark minimap ground; no frame line.
+    sees: >-
+      B with a margin of a few pixels at each tip; the corners are the minimap's dark ground, so the
+      map's edge is where the colours change.
+    extra:
+    - label: C plain, close-up
+      img: docs/images/minimap-projection/closeup-c-plain.webp
+    - label: B plain, Dry Wells, whole screen
+      img: docs/images/minimap-projection/dry_wells-b-plain-2x.webp
+    - label: C plain, Dry Wells, whole screen
+      img: docs/images/minimap-projection/dry_wells-c-plain-2x.webp
+    - label: B plain, Dry Wells at 1x, real size at True 100 %
+      img: docs/images/minimap-projection/dry_wells-b-plain-1x.webp
+    - label: C plain, Dry Wells at 1x, real size at True 100 %
+      img: docs/images/minimap-projection/dry_wells-c-plain-1x.webp
+  B:
+    name: Dressed
+    img: docs/images/minimap-projection/closeup-b-dressed.webp
+    notes: Map touches the edge; leftover corners in the off-map tone with a frame line.
+    sees: >-
+      B about a tenth wider and taller, its four tips on the square's edge; the corner triangles darker, as the
+      ground beyond the map edge looks on the battlefield, with a thin line around the map.
+    extra:
+    - label: C dressed, close-up
+      img: docs/images/minimap-projection/closeup-c-dressed.webp
+    - label: B dressed, Dry Wells, whole screen
+      img: docs/images/minimap-projection/dry_wells-b-dressed-2x.webp
+    - label: C dressed, Dry Wells, whole screen
+      img: docs/images/minimap-projection/dry_wells-c-dressed-2x.webp
+    - label: B dressed, Dry Wells at 1x, real size at True 100 %
+      img: docs/images/minimap-projection/dry_wells-b-dressed-1x.webp
+    - label: C dressed, Dry Wells at 1x, real size at True 100 %
+      img: docs/images/minimap-projection/dry_wells-c-dressed-1x.webp

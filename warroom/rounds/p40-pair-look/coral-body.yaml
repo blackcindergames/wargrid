@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Does the lighter coral still read with the building over the spot?
+look: 0 shows your coral-lightness pick B, before P40. Same spot, same units; the see-through building is new.
+why: >-
+  Your `coral-lightness` pictures predate P40. The coral lines and crosses match B: the same count of
+  exact lighter-coral pixels (456 at zoom 1, 168 at the farthest zoom) on both grounds, and every other
+  pixel that differs by more than 2 of 255 lies inside the see-through building's box: the building at
+  55 % (the P40 row) and the fill under it, hidden under the roof as in the first step. The outline and
+  crosses stay on top. Change, with a note, if the see-through building makes the spot harder to read.
+rec: ''
+ref:
+  label: 'Picked: coral-lightness B, sand, zoom 1'
+  img: docs/images/p40-pair-look/coral-sand-z1-picked-b.webp
+options:
+  A:
+    name: Lighter coral with the building (as built)
+    img: docs/images/p40-pair-look/coral-sand-z1.webp
+    notes: The coral-lightness spot in the build, the see-through building over it.
+    sees: 'Sand, zoom 1, 500 x 350 crop of the 1280 x 800 capture, the same box as the B pictures.'
+    extra:
+    - label: Sand, farthest zoom
+      img: docs/images/p40-pair-look/coral-sand-z063.webp
+    - label: 'Picked B: sand, farthest zoom'
+      img: docs/images/p40-pair-look/coral-sand-z063-picked-b.webp
+    - label: Grey ground, zoom 1
+      img: docs/images/p40-pair-look/coral-dark-z1.webp
+    - label: 'Picked B: grey ground, zoom 1'
+      img: docs/images/p40-pair-look/coral-dark-z1-picked-b.webp
+    - label: Grey ground, farthest zoom
+      img: docs/images/p40-pair-look/coral-dark-z063.webp
+    - label: 'Picked B: grey ground, farthest zoom'
+      img: docs/images/p40-pair-look/coral-dark-z063-picked-b.webp

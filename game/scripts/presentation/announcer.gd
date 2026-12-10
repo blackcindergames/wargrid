@@ -4,6 +4,8 @@ const EXPIRY_TICKS := 150
 const COOLDOWN_TICKS := {"base_under_attack": 900, "building_lost": 900, "low_power": 3600, "insufficient_funds": 900, "allied_base_under_attack": 900, "ping": 150, "unit_ready": 150, "construction_complete": 150}
 # Zero Hour retail Eva.ini priorities; victory and defeat are not EVA lines, so they rank on top.
 const PRIORITY := {"victory": 9, "defeat": 9, "building_lost": 8, "base_under_attack": 7, "allied_base_under_attack": 6, "insufficient_funds": 3, "low_power": 2, "construction_complete": 1, "unit_ready": 1, "ping": 5}
+# The spoken words, so a player never reads one phrase while hearing another (user, 2026-11-15); the result card shows victory and defeat.
+const CAPTIONS := {"building_lost": "Structure lost", "base_under_attack": "Base under attack", "allied_base_under_attack": "Allied base under attack", "ping": "Teammate ping", "insufficient_funds": "Not enough credits", "low_power": "Low power", "construction_complete": "Construction complete", "unit_ready": "Unit ready"}
 
 var _waiting: Array[Dictionary] = []
 var _last_started: Dictionary = {}

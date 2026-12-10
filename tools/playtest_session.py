@@ -52,7 +52,7 @@ def summary_lines(session: dict, jpgs: list[Path | None]) -> list[str]:
     for k, m in enumerate(session["matches"], 1):
         lines.append(
             f"MATCH {k} {m['mode']} {m['map']} seed={m['seed']} seat={m['seat']} end_tick={m['end_tick']} "
-            f"build={_build(session, m)} result={m['result']}"
+            f"build={_build(session, m)} result={m['result']} sim={m.get('sim', '-')}"
         )
         for i, mk in enumerate(m["markers"], 1):
             jpg = next(flat, None)
@@ -113,6 +113,13 @@ def _bots(match: dict) -> str:
     return ",".join(f"{int(bot['player'])}:{bot['faction']}" for bot in match.get("bots") or []) or "-"
 
 
+def _teams(match: dict) -> str:
+    """Online teams follow the seats and bots; an offline record may put bots on your team."""
+    if match["mode"] == "online":
+        return "-"
+    return ",".join(str(int(team)) for team in match.get("teams") or []) or "-"
+
+
 def replay_rows(session: dict, path: Path) -> list[str]:
     rows = []
     for k, m in enumerate(session["matches"], 1):
@@ -138,6 +145,7 @@ def replay_rows(session: dict, path: Path) -> list[str]:
             _build(session, m),
             _bots(m),
             ",".join(str(int(seat)) for seat in m.get("starts") or []) or "-",
+            _teams(m),
         ]
         rows.append("\t".join(row))
     return rows

@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Make the faint hover and drag-box brackets clearer on sand?
+look: A drag box over a group on sand. Extras add a hovered tank (below the green bar) on sand, then on dark ground.
+why: >-
+  Hover and the drag-box preview draw the brackets faint: white at 45 % on a dark under-stroke at 35 %.
+  On sand that pair can read as a mid-grey smudge. B raises only the faint white to 60 %; C lowers only
+  the faint under-stroke to 25 %. Selected marks, line widths and colours are the same in all three, and
+  hover stays fainter than a selection in each; the dark-ground extra checks that on dark ground too.
+  Measured against A, B and C change about 2,650 and 6,180 pixels of the drag picture but only 88 and
+  221 of the hover picture (at most 37 of 255 brightness): look at the infantry inside the drag box first.
+rec: B
+recWhy: >-
+  B keeps the dark edge that holds the brackets on light ground and brightens only the white, so the
+  faint marks lift a step off the sand and stay well below a full selection. C lightens the smudge by
+  thinning that edge. The difference is small; Can't tell them apart keeps A.
+neutral: Can't tell them apart
+view: side
+options:
+  A:
+    name: Faint as built
+    img: docs/images/selection-brackets/drag-sand-z1-built-1280x800.webp
+    notes: White 45 %, under-stroke 35 %.
+    sees: The P31 branch at 1280 x 800.
+    extra:
+    - label: Rifle and tank selected, a second tank hovered, sand
+      img: docs/images/selection-brackets/hover-sand-z1-built-1280x800.webp
+    - label: Rifle and tank selected, a second tank hovered, dark ground
+      img: docs/images/selection-brackets/hover-dark-z1-built-1280x800.webp
+  B:
+    name: Brighter faint white
+    img: docs/images/selection-brackets/drag-sand-z1-white60-1280x800.webp
+    notes: White 60 %, under-stroke 35 %.
+    sees: The P31 branch with only the faint white raised, 1280 x 800.
+    extra:
+    - label: Rifle and tank selected, a second tank hovered, sand
+      img: docs/images/selection-brackets/hover-sand-z1-white60-1280x800.webp
+    - label: Rifle and tank selected, a second tank hovered, dark ground
+      img: docs/images/selection-brackets/hover-dark-z1-white60-1280x800.webp
+  C:
+    name: Lighter faint under-stroke
+    img: docs/images/selection-brackets/drag-sand-z1-under25-1280x800.webp
+    notes: White 45 %, under-stroke 25 %.
+    sees: The P31 branch with only the faint under-stroke lowered, 1280 x 800.
+    extra:
+    - label: Rifle and tank selected, a second tank hovered, sand
+      img: docs/images/selection-brackets/hover-sand-z1-under25-1280x800.webp
+    - label: Rifle and tank selected, a second tank hovered, dark ground
+      img: docs/images/selection-brackets/hover-dark-z1-under25-1280x800.webp

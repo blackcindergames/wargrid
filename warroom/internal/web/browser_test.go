@@ -1122,6 +1122,28 @@ func TestTodayAndExtrasSitInTheSamePlaceOnEveryStep(t *testing.T) {
 	}
 }
 
+func TestExtrasWrapAndScrollWithThePlainWheel(t *testing.T) {
+	const strip = `document.querySelector('.moreof [data-opt]:not([hidden]) .extras')`
+	s := newSite(t, siteOpts{})
+	s.viewport(t, 1440, 900)
+	// Step 4 has eight extras on A, more than one row holds.
+	s.open(t, "/r/selection-brackets/4")
+	extras := s.loc(".moreof [data-opt]:not([hidden]) .extras")
+	s.wantVisible(t, extras)
+	if eval(t, s.Page, `(() => { const e = `+strip+`; return e.scrollWidth > e.clientWidth + 1; })()`) == true {
+		t.Errorf("extras overflow sideways, where a plain mouse wheel cannot reach them")
+	}
+	failIf(t, extras.Hover())
+	failIf(t, s.Page.Mouse().Wheel(0, 400))
+	// The wheel scrolls asynchronously, so wait for it instead of reading scrollTop at once.
+	if _, err := s.Page.WaitForFunction(strip+`.scrollTop > 0`, nil, playwright.PageWaitForFunctionOptions{Timeout: playwright.Float(3000)}); err != nil {
+		t.Errorf("the plain wheel did not scroll the extras: %v", err)
+	}
+	if eval(t, s.Page, `(() => { const e = `+strip+`; e.scrollTop = e.scrollHeight; return e.querySelector("figure:last-child").getBoundingClientRect().bottom <= e.getBoundingClientRect().bottom + 1; })()`) != true {
+		t.Errorf("scrolled to the end, the last extra is still cut off")
+	}
+}
+
 func TestStageZoneIsTheSameForACropAndAFullFrame(t *testing.T) {
 	s := newSite(t, siteOpts{})
 	for _, vp := range [][2]int{{1440, 900}, {1280, 800}} {

@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'In each picture, which group is the tanks? Then pick the fastest'
+why: >-
+  The read you scored 1 of 5 in the match. Each picture shows two groups of eight of your units on
+  open ground on Ashfall, away from your camera: eight Battle Tanks and eight Riflemen, at the spacing
+  the game gives them. The four pictures are the four marker sets in a shuffled order, and the tanks
+  stand left in some and right in others. For each picture write in the note: 1 left, 2 right, and so
+  on, with how sure you are. Then pick the picture that told you fastest. Today's build is
+  recognisable by its thick camera frame and grey supply squares. The sets and the answers show after
+  the pick; the world shots are in step 12. Expect the groups to read by their size as much as by
+  their marks: at 0.62 slot pixels per cell, a group of eight is one mark in every set.
+look: 'Two blue groups in the middle of the minimap, a red enemy mark beside them; the white frame is your camera at home'
+blind: true
+neutral: 'None reads well'
+options:
+  A:
+    name: 'Picture 1'
+    img: docs/images/p33-markers/tanks-set1-desktop.webp
+    notes: 'One marker set; the tanks may stand left or right.'
+    reveal: 'Set B'' (2 / 4 / 5 px). The tanks are the right group here.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/tanks-set1-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/tanks-set1-deck.webp
+  B:
+    name: 'Picture 2'
+    img: docs/images/p33-markers/tanks-set2-desktop.webp
+    notes: 'One marker set; the tanks may stand left or right.'
+    reveal: 'Set C (all dots). The tanks are the left group here.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/tanks-set2-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/tanks-set2-deck.webp
+  C:
+    name: 'Picture 3'
+    img: docs/images/p33-markers/tanks-set3-desktop.webp
+    notes: 'One marker set; the tanks may stand left or right.'
+    reveal: 'Set A, today''s build. The tanks are the right group here.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/tanks-set3-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/tanks-set3-deck.webp
+  D:
+    name: 'Picture 4'
+    img: docs/images/p33-markers/tanks-set4-desktop.webp
+    notes: 'One marker set; the tanks may stand left or right.'
+    reveal: 'Set B (2 / 3 / 4 px). The tanks are the left group here.'
+    extra:
+    - label: '16-inch laptop (1.5x)'
+      img: docs/images/p33-markers/tanks-set4-laptop.webp
+    - label: 'Steam Deck (1x)'
+      img: docs/images/p33-markers/tanks-set4-deck.webp

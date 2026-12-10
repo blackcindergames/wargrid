@@ -27,13 +27,13 @@ const SeatFixture = preload("res://tests/seat_fixture.gd")
 const LOW: String = "LOW POWER · DEFENCES OFF"
 const MINUS: String = "\u2212"
 const THEME_PATH: String = "res://ui/game_theme.tres"
-const TOKENS: Dictionary = {"bg": "#121c24", "btn": "#223241", "panel2": "#26384a", "quiet": "#16212a", "well": "#0c141a", "line": "#2e3f4b", "text": "#eef3f5", "muted": "#93a5b0", "sel": "#60e5ed", "amber": "#f7c871", "warn": "#f47b6c"}
+const TOKENS: Dictionary = {"bg": "#121c24", "btn": "#223241", "panel2": "#26384a", "quiet": "#16212a", "well": "#0c141a", "line": "#2e3f4b", "text": "#eef3f5", "muted": "#93a5b0", "sel": "#60e5ed", "amber": "#f7c871", "warn": "#f47b6c", "free": "#65dfc4"}
 const TYPE_SCALE: Array[int] = [12, 13, 14, 16, 24, 30]
 const BUTTON_STATES: Array[String] = ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]
 const SMALL: int = 12
 
 func cases() -> Array[Callable]:
-	return [test_theme_tokens, test_type_scale, test_no_rounding_or_shadow, test_match_surfaces_keep_their_size, test_hud_reads_only_its_input, test_side_effects_live_in_the_screen, test_power_reads_used_over_available, test_forecast_forms, test_hover_previews_the_purchase, test_build_button_hover_inset, test_swatch_slot_colour, test_strip_anchor_without_tick, test_strip_patches_values, test_strip_holds_while_on_the_card, test_strip_skips_refused_purchases, test_chip_stack, test_esc_chip_only_when_esc_opens_the_menu, test_menu_chip_keeps_its_width, test_menu_chip_opens_the_menu, test_online_notice_top_centre, test_stack_follows_size_changes, test_slab_rect, test_slab_china_with_overlays, test_armed_button_look, test_slab_order_buttons, test_slab_buttons_hold_still, test_production_runs, test_production_time_left, test_now_producing_reads, test_now_holds_under_pointer, test_hold_ends_with_another_producer, test_queue_fresh_after_kind_rows, test_after_next_list, test_unit_glyphs, test_cell_cost_clear_of_chip, test_newest_of_kind_skips_pending, test_shift_batch_size, test_shift_queues_five, test_pending_cancels_pick_distinct, test_now_cancels_on_either_click, test_held_now_after_a_lost_cancel, test_held_now_release_and_mark, test_after_next_forgets_a_hidden_hover, test_shift_counts_orders_in_flight, test_rematch_forgets_cancels, test_glyphs_warm_with_the_hud, test_cell_card_teaches_cancel, test_accidental_cancels_and_next_clicks, test_next_hover_hint, test_cancel_flashes, test_cancel_while_the_note_is_open, test_cells_count_without_a_bar, test_queue_full_at_9, test_right_click_cell_cancels_newest_of_kind, test_queue_cancels_in_one_frame, test_production_panel_layout, test_unload_row_above_the_orders, test_unload_needs_its_own_rider, test_card_by_selection, test_card_click_equals_key, test_card_lattice, test_cell_names_fit, test_cell_costs_by_credits, test_blocked_cells, test_blocked_press_equals_key, test_build_click_sounds, test_cell_card_timing, test_open_cell_card_waits_for_a_change, test_cell_card_lines, test_prerequisite_hint, test_counter_lines_match_damage, test_faction_guide_counters, test_counter_line_on_the_cell_card, test_right_labels_on_the_name_line, test_key_labels, test_floor_follows_a_resize, test_panel_states_layout, test_panel_values, test_panel_edge_colours, test_owner_colours_contrast, test_side_band_contrast, test_panel_edge_is_the_body_colour, test_kind_rows, test_kind_rows_cap, test_more_cell_bar_is_the_pooled_health, test_more_cell_clicks_and_holds, test_roster_fits, test_row_click_narrows_and_shift_removes, test_rows_hold_under_the_pointer, test_rows_let_go_when_the_pointer_leaves_the_window, test_fresh_selection_over_the_panel_drops_the_hold, test_row_bar_is_the_health_sum, test_row_hover, test_rows_footer, test_collector_label_table, test_no_drop_off_label, test_collector_labels_in_a_mixed_army, test_idle_header, test_rebuild_count, test_unchanged_refresh_keeps_layout, test_refusal_line_place, test_refusal_timer_and_replace, test_accepted_answer_clears, test_placement_refusal_after_the_click_only, test_local_hints_on_the_line, test_esc_placement_layer, test_esc_attack_move_layer, test_esc_sub_grid_layer, test_esc_selection_layer, test_esc_inspection_layer, test_esc_layers_in_order, test_esc_in_the_frame_of_a_card_key, test_esc_and_back_in_one_frame, test_esc_during_a_drag_with_the_sub_grid_open, test_esc_as_the_builder_dies, test_ping_key_then_click_pings, test_ping_button_then_click_pings, test_armed_ping_esc_disarms, test_alt_click_ground_pings, test_alt_double_click_unit_sends_no_ping, test_ping_replaces_own_older, test_enemy_ping_not_shown, test_ping_expires_30s, test_edge_arrow_click_jumps, test_edge_arrow_outside_edge_band, test_ping_button_only_with_teammate, test_ping_full_frame_refusal_silent, test_ping_invalid_target_silent, test_ping_hud_layout, test_ping_in_dock_band_gets_arrow, test_accepted_ping_keeps_refusal_line, test_ping_hidden_after_teammate_left, test_alt_double_click_ground_pings_once, test_ping_in_leave_tick_applies, test_ping_esc_backs_out_one_layer, test_modes_disarm_ping, test_ping_chip_key_follows_layout, test_edge_arrow_jumps_on_release, test_own_ping_silent_teammate_heard, test_tier_pips_on_the_panel, test_tier_pips_on_kind_rows, test_ability_line_on_the_cell_card, test_salvage_line_on_the_cell_card, test_tier_flash_housekeeping]
+	return [test_theme_tokens, test_type_scale, test_no_rounding_or_shadow, test_match_surfaces_keep_their_size, test_hud_reads_only_its_input, test_side_effects_live_in_the_screen, test_power_reads_used_over_available, test_forecast_forms, test_hover_previews_the_purchase, test_build_button_hover_inset, test_swatch_slot_colour, test_strip_anchor_without_tick, test_strip_patches_values, test_strip_holds_while_on_the_card, test_strip_skips_refused_purchases, test_chip_stack, test_esc_chip_only_when_esc_opens_the_menu, test_menu_chip_keeps_its_width, test_menu_chip_opens_the_menu, test_online_notice_top_centre, test_stack_follows_size_changes, test_slab_rect, test_slab_china_with_overlays, test_armed_button_look, test_slab_order_buttons, test_slab_buttons_hold_still, test_production_runs, test_production_time_left, test_now_producing_reads, test_now_holds_under_pointer, test_hold_ends_with_another_producer, test_queue_fresh_after_kind_rows, test_after_next_list, test_unit_glyphs, test_cell_cost_clear_of_chip, test_newest_of_kind_skips_pending, test_shift_batch_size, test_shift_queues_five, test_pending_cancels_pick_distinct, test_now_cancels_on_either_click, test_held_now_after_a_lost_cancel, test_held_now_release_and_mark, test_after_next_forgets_a_hidden_hover, test_shift_counts_orders_in_flight, test_rematch_forgets_cancels, test_glyphs_warm_with_the_hud, test_cell_card_teaches_cancel, test_accidental_cancels_and_next_clicks, test_next_hover_hint, test_cancel_flashes, test_cancel_while_the_note_is_open, test_cells_count_without_a_bar, test_queue_full_at_9, test_right_click_cell_cancels_newest_of_kind, test_queue_cancels_in_one_frame, test_production_panel_layout, test_unload_row_above_the_orders, test_unload_needs_its_own_rider, test_card_by_selection, test_card_click_equals_key, test_card_lattice, test_cell_names_fit, test_cell_costs_by_credits, test_blocked_cells, test_blocked_press_equals_key, test_build_click_sounds, test_cell_card_timing, test_open_cell_card_waits_for_a_change, test_cell_card_lines, test_prerequisite_hint, test_counter_lines_match_damage, test_faction_guide_counters, test_counter_line_on_the_cell_card, test_right_labels_on_the_name_line, test_key_labels, test_floor_follows_a_resize, test_panel_states_layout, test_panel_values, test_panel_edge_colours, test_owner_colours_contrast, test_side_band_contrast, test_panel_edge_is_the_body_colour, test_kind_rows, test_kind_rows_cap, test_more_cell_bar_is_the_pooled_health, test_more_cell_clicks_and_holds, test_roster_fits, test_row_click_narrows_and_shift_removes, test_rows_hold_under_the_pointer, test_rows_let_go_when_the_pointer_leaves_the_window, test_fresh_selection_over_the_panel_drops_the_hold, test_row_bar_is_the_health_sum, test_row_hover, test_rows_footer, test_collector_label_table, test_no_drop_off_label, test_collector_labels_in_a_mixed_army, test_idle_header, test_rebuild_count, test_unchanged_refresh_keeps_layout, test_refusal_line_place, test_refusal_timer_and_replace, test_hidden_line_lifts_nothing, test_accepted_answer_clears, test_placement_refusal_after_the_click_only, test_placement_reason_on_hover, test_placement_reason_fits, test_local_hints_on_the_line, test_esc_placement_layer, test_esc_attack_move_layer, test_esc_sub_grid_layer, test_esc_selection_layer, test_esc_inspection_layer, test_esc_layers_in_order, test_esc_in_the_frame_of_a_card_key, test_esc_and_back_in_one_frame, test_esc_during_a_drag_with_the_sub_grid_open, test_esc_as_the_builder_dies, test_ping_key_then_click_pings, test_ping_button_then_click_pings, test_armed_ping_esc_disarms, test_alt_click_ground_pings, test_alt_double_click_unit_sends_no_ping, test_ping_replaces_own_older, test_enemy_ping_not_shown, test_ping_expires_30s, test_edge_arrow_click_jumps, test_edge_arrow_outside_edge_band, test_ping_button_only_with_teammate, test_ping_full_frame_refusal_silent, test_ping_invalid_target_silent, test_ping_hud_layout, test_ping_in_dock_band_gets_arrow, test_accepted_ping_keeps_refusal_line, test_ping_hidden_after_teammate_left, test_alt_double_click_ground_pings_once, test_ping_in_leave_tick_applies, test_ping_esc_backs_out_one_layer, test_modes_disarm_ping, test_ping_chip_key_follows_layout, test_edge_arrow_jumps_on_release, test_own_ping_silent_teammate_heard, test_tier_pips_on_the_panel, test_tier_pips_on_kind_rows, test_ability_line_on_the_cell_card, test_building_lines, test_building_line_on_the_cell_card, test_salvage_line_on_the_cell_card, test_tier_flash_housekeeping]
 
 # The match scene's economy column as skirmish.tscn has it; the Hud adds the rest.
 static func _economy() -> VBoxContainer:
@@ -434,7 +434,7 @@ func _forecast_follows_the_placement(runner) -> void:
 	main.hud._process(0.0)
 	var card: Control = main.get_node("HUD/Hud/CellCard")
 	var said: Array = card.find_children("*", "Label", true, false).filter(func(label: Label) -> bool: return label.is_visible_in_tree()).map(func(label: Label) -> String: return label.text)
-	runner.check(card.visible and _forecasting(main.hud) and said == ["Power Plant", "800 · 10s"], "TS2 no forecast on the cell card (3-4): the strip forecasts, the card reads its name and cost · time alone, got %s" % [said])
+	runner.check(card.visible and _forecasting(main.hud) and said == ["Power Plant", "800 · 10s", "Gives 5 power\nLow power slows production"], "TS2 no forecast on the cell card (3-4): the strip forecasts, the card reads its name, cost · time and its F75 line alone, got %s" % [said])
 	_cell(main, "usa_power_plant").mouse_exited.emit()
 	helper.build_key(main, "usa_power_plant")
 	runner.check(_forecasting(main.hud), "TS2 arming a building shows the preview")
@@ -2620,14 +2620,13 @@ func test_production_panel_layout(runner) -> bool:
 		var main = await overlays._scene(runner, Skirmish, port)
 		var ids: Dictionary = _queue_world(main)
 		_add_hq(main, ids)
-		var refusal := Rect2((408.0 + size.x - 432.0) / 2.0 - 208.0, size.y - 36.0, 416.0, 28.0)
 		var rally_tops: Array = []
 		for state: Array in _production_states(ids):
 			await _show_state(runner, port, main, state)
 			var at: String = "%s at %s" % [state[0], size]
 			var panel: Rect2 = _rect(main, "HUD/Hud/SelectionPanel")
-			runner.check(absf(panel.position.x) <= 0.5 and is_equal_approx(panel.size.x, 408.0) and absf(panel.end.y - size.y) <= 0.5 and absf(panel.size.y - 198.0) <= 1.0 and view.encloses(panel), "PL1 %s: x 0, 408 wide, bottom on H, 198 high, got %s" % [at, panel])
-			for other: Array in [["the slab", _rect(main, "HUD/Economy")], ["the strip", _rect(main, "HUD/Hud/TopStrip")], ["the refusal line", refusal]]: runner.check(not panel.intersects(other[1]), "PL1 %s: clear of %s" % [at, other[0]])
+			runner.check(absf(panel.position.x - 176.0) <= 0.5 and is_equal_approx(panel.size.x, 408.0) and absf(panel.end.y - size.y) <= 0.5 and absf(panel.size.y - 198.0) <= 1.0 and view.encloses(panel), "PL1 %s: x 176, 408 wide, bottom on H, 198 high, got %s" % [at, panel])
+			for other: Array in [["the slab", _rect(main, "HUD/Economy")], ["the strip", _rect(main, "HUD/Hud/TopStrip")], ["the minimap", _rect(main, "HUD/Hud/Minimap")]]: runner.check(not panel.intersects(other[1]), "PL1 %s: clear of %s" % [at, other[0]])
 			runner.check(is_equal_approx(_panel_part(main, "HealthBar").size.x, 160.0), "PL1 %s: the health bar keeps 160" % at)
 			var production: Control = main.get_node_or_null(PRODUCTION_PATH)
 			runner.check(production != null and production.is_visible_in_tree(), "PL1 %s: the production area shows" % at)
@@ -2645,7 +2644,12 @@ func test_production_panel_layout(runner) -> bool:
 				var list: Rect2 = _after_next(main).get_global_rect()
 				runner.check(_after_next(main).is_visible_in_tree() and view.encloses(list) and list.position.x >= panel.end.x, "PL2 %s: AFTER NEXT beside the panel, inside the view, got %s" % [at, list])
 				runner.check(main.hud.blocks(list.get_center()), "PL2 %s: AFTER NEXT blocks the map under it" % at)
-				for other: Array in [["the slab", _rect(main, "HUD/Economy")], ["the strip", _rect(main, "HUD/Hud/TopStrip")], ["the refusal line", refusal]]: runner.check(not list.intersects(other[1]), "PL2 %s: AFTER NEXT clear of %s" % [at, other[0]])
+				for other: Array in [["the slab", _rect(main, "HUD/Economy")], ["the strip", _rect(main, "HUD/Hud/TopStrip")], ["the minimap", _rect(main, "HUD/Hud/Minimap")]]: runner.check(not list.intersects(other[1]), "PL2 %s: AFTER NEXT clear of %s" % [at, other[0]])
+				# Short, so beside the panel only AFTER NEXT can lift it.
+				main.refuse("No", "")
+				await _frames(runner)
+				var line: Rect2 = _refusal_line(main).get_global_rect()
+				runner.check(_line_shown(main) and _after_next(main).is_visible_in_tree() and absf(line.end.y - _line_floor(main, line)) <= 0.5 and not line.intersects(list), "PL2 %s: a short refusal line sits 8 above AFTER NEXT where it overlaps it, else H - 8, got %s over %s" % [at, line, list])
 			_move(port, Vector2(size.x / 2.0, 200.0))
 			await _frames(runner)
 		runner.check(rally_tops.size() == 2 and is_equal_approx(rally_tops[0], rally_tops[1]), "PL3 the one-entry rally line sits on the idle footer's line at %s, got %s" % [size, rally_tops])
@@ -3137,7 +3141,7 @@ func test_cell_card_lines(runner) -> bool:
 		await _frames(runner)
 		main.hud.now_msec = func() -> int: return 0
 		var card: Control = main.get_node("HUD/Hud/CellCard")
-		for case: Array in [["usa_power_plant", "Power Plant", "800 · 10s", ""], ["usa_supply_center", "Supply Depot", "2000 · 10s", "Needs Power Plant"], ["usa_factory", "Vehicle Factory", "2000 · 15s", "Needs Supply Depot"], ["usa_defence", "Missile Battery", "1000 · 25s", "Needs Power Plant"]]:
+		for case: Array in [["usa_power_plant", "Power Plant", "800 · 10s", "", 2], ["usa_supply_center", "Supply Depot", "2000 · 10s", "Needs Power Plant", 2], ["usa_factory", "Vehicle Factory", "2000 · 15s", "Needs Supply Depot", 1], ["usa_defence", "Missile Battery", "1000 · 25s", "Needs Power Plant", 2]]:
 			var label: String = "%s at %s" % [case[1], size]
 			var cell: Button = _cell(main, case[0])
 			cell.mouse_entered.emit()
@@ -3147,13 +3151,13 @@ func test_cell_card_lines(runner) -> bool:
 			var lines: Array = card.find_child("Lines", true, false).get_children().filter(func(line: Control) -> bool: return line.visible).map(func(line: Control) -> String: return str(line.name))
 			var reason: Label = card.find_child("Reason", true, false)
 			var numbers: Label = card.find_child("Numbers", true, false)
-			runner.check(lines == (["Head", "Reason"] if not case[3].is_empty() else ["Head"]), "CC2 %s: the lines in order, got %s" % [label, lines])
+			runner.check(lines == (["Head", "Reason", "Ability"] if not case[3].is_empty() else ["Head", "Ability"]), "CC2 %s: the lines in order, got %s" % [label, lines])
 			runner.check((card.find_child("Name", true, false) as Label).text == case[1] and numbers.text == case[2] and _colour(numbers) == _token("muted"), "CC2 %s: line 1 '%s' then muted '%s', got '%s'" % [label, case[1], case[2], numbers.text])
 			if not case[3].is_empty(): runner.check(reason.text == case[3] and _colour(reason) == _token("warn"), "CC2 %s: line 2 '%s' in warn, got '%s'" % [label, case[3], reason.text])
 			var at: Rect2 = card.get_global_rect()
 			var slab: Rect2 = _rect(main, "HUD/Economy")
 			var left: float = clampf(cell.get_global_rect().position.x, 8.0, size.x - 8.0 - 248.0)
-			var high: float = 36.0 if case[3].is_empty() else 56.0
+			var high: float = 16.0 + 20.0 * (1 + int(not case[3].is_empty()) + case[4])
 			var checklist: Rect2 = _rect(main, "HUD/Playtest/Checklist")
 			if Rect2(left, slab.position.y - 8.0 - high, 248.0, high).intersects(checklist): left = checklist.position.x - 8.0 - 248.0
 			runner.check(at.size == Vector2(248, high) and is_equal_approx(at.position.x, left) and is_equal_approx(at.end.y, slab.position.y - 8.0), "CC2 %s: 248 x %.0f, x %.0f (its cell's, else 8 left of the checklist), 8 above the slab, got %s" % [label, high, left, at])
@@ -3591,7 +3595,6 @@ func test_panel_states_layout(runner) -> bool:
 		var port: SubViewport = BaseScene.sized_port(runner, pair[0], size)
 		var main = await overlays._scene(runner, Skirmish, port)
 		var ids: Dictionary = _panel_world(main)
-		var refusal := Rect2((408.0 + size.x - 432.0) / 2.0 - 208.0, size.y - 36.0, 416.0, 28.0)
 		for case: Array in _panel_cases(ids):
 			_panel_select(main, case)
 			await _frames(runner)
@@ -3600,8 +3603,8 @@ func test_panel_states_layout(runner) -> bool:
 			runner.check(panel_node != null and panel_node.is_visible_in_tree(), "SP1 %s: the panel shows" % at)
 			if panel_node == null: break
 			var panel: Rect2 = panel_node.get_global_rect()
-			runner.check(absf(panel.position.x) <= 0.5 and is_equal_approx(panel.size.x, 408.0) and absf(panel.end.y - size.y) <= 0.5 and absf(panel.size.y - case[4]) <= 1.0 and view.encloses(panel), "SP1 %s: x 0, 408 wide, bottom on H, %d high, inside the view, got %s" % [at, case[4], panel])
-			var others: Dictionary = {"the strip": _rect(main, "HUD/Hud/TopStrip"), "the refusal line": refusal}
+			runner.check(absf(panel.position.x - 176.0) <= 0.5 and is_equal_approx(panel.size.x, 408.0) and absf(panel.end.y - size.y) <= 0.5 and absf(panel.size.y - case[4]) <= 1.0 and view.encloses(panel), "SP1 %s: x 176, 408 wide, bottom on H, %d high, inside the view, got %s" % [at, case[4], panel])
+			var others: Dictionary = {"the strip": _rect(main, "HUD/Hud/TopStrip"), "the minimap": _rect(main, "HUD/Hud/Minimap")}
 			if main.get_node("HUD/Economy").is_visible_in_tree(): others["the slab"] = _rect(main, "HUD/Economy")
 			for other: String in others: runner.check(not panel.intersects(others[other]), "SP1 %s: clear of %s" % [at, other])
 			_panel_contained(runner, main, panel, at)
@@ -3930,7 +3933,6 @@ func test_roster_fits(runner) -> bool:
 		var view := Rect2(Vector2.ZERO, Vector2(size))
 		var port: SubViewport = BaseScene.sized_port(runner, pair[0], size)
 		var main = await overlays._scene(runner, Skirmish, port)
-		var refusal := Rect2((408.0 + size.x - 432.0) / 2.0 - 208.0, size.y - 36.0, 416.0, 28.0)
 		for faction: String in ROSTERS:
 			var roster: Array = ROSTERS[faction]
 			var groups: Array = roster.map(func(kind: String) -> Array: return [kind, 120 if kind.ends_with("rifle_infantry") else (2 if not Registry.collects(kind).is_empty() else 1)])
@@ -3942,7 +3944,7 @@ func test_roster_fits(runner) -> bool:
 			runner.check(header != null and header.text.ends_with(" · 2 idle collectors"), "KR2 %s: the header counts two idle collectors, got '%s'" % [at, header.text if header != null else "none"])
 			if header == null: break
 			runner.check(absf(panel.size.y - _rows_height(roster.size())) <= 1.0 and view.encloses(panel) and _many(main, "Footer").is_visible_in_tree(), "KR2 %s: %d kinds make %.0f high with the footer, inside the view, got %s" % [at, roster.size(), _rows_height(roster.size()), panel])
-			runner.check(not panel.intersects(refusal) and not panel.intersects(_rect(main, "HUD/Economy")), "KR2 %s: clear of the refusal line and the slab" % at)
+			runner.check(not panel.intersects(_rect(main, "HUD/Hud/Minimap")) and not panel.intersects(_rect(main, "HUD/Economy")), "KR2 %s: clear of the minimap and the slab" % at)
 			_rows_contained(runner, main, at)
 		port.free()
 	overlays._end(saved)
@@ -4430,6 +4432,16 @@ static func _line_text(main) -> String:
 	var line: Control = _refusal_line(main)
 	return (line.find_child("Text", true, false) as Label).text if line != null and _line_shown(main) else ""
 
+# hud-v5-layout "Refusal line": H - 8, or 8 above the highest bottom panel the line overlaps sideways.
+static func _line_floor(main, rect: Rect2) -> float:
+	var floor_y: float = main.get_viewport().get_visible_rect().end.y - 8.0
+	for path: String in ["HUD/Hud/SelectionPanel", "HUD/Hud/AfterNext", "HUD/Economy", "HUD/Hud/CellCard", "HUD/Hud/PingChip", "HUD/Hud/Minimap"]:
+		var panel: Control = main.get_node_or_null(path)
+		if panel == null or not panel.is_visible_in_tree(): continue
+		var at: Rect2 = panel.get_global_rect()
+		if at.position.x < rect.end.x and at.end.x > rect.position.x: floor_y = minf(floor_y, at.position.y - 8.0)
+	return floor_y
+
 func test_refusal_line_place(runner) -> bool:
 	var overlays = OverlayTests.new()
 	var skirmish = SkirmishTests.new()
@@ -4449,8 +4461,8 @@ func test_refusal_line_place(runner) -> bool:
 			port.free()
 			break
 		var rect: Rect2 = line.get_global_rect()
-		var centre: float = (408.0 + size.x - 432.0) / 2.0
-		runner.check(absf(rect.get_center().x - centre) <= 1.0 and absf(rect.end.y - (size.y - 8.0)) <= 0.5 and absf(rect.size.y - 28.0) <= 0.5, "RN1 spot B (gate B, user 2026-11-20): centred between the panel and the slab at %.0f, bottom H-8, 28 high%s, got %s" % [centre, at, rect])
+		var centre: float = size.x / 2.0 - 12.0
+		runner.check(absf(rect.get_center().x - centre) <= 1.0 and absf(rect.end.y - _line_floor(main, rect)) <= 0.5 and absf(rect.size.y - 28.0) <= 0.5, "RN1 spot B (gate B, user 2026-11-20): centred at W/2 - 12 = %.0f, bottom H-8 or 8 above a panel it overlaps, 28 high%s, got %s" % [centre, at, rect])
 		var square: ColorRect = line.find_child("Square", true, false)
 		var text: Label = line.find_child("Text", true, false)
 		runner.check(square != null and text != null and square.color == _token("warn") and square.size == Vector2(8, 8) and _colour(text) == _token("warn") and text.get_theme_font_size("font_size") == 13, "RN1 an 8x8 warn square and 13 px warn text%s" % at)
@@ -4470,11 +4482,17 @@ func test_refusal_line_place(runner) -> bool:
 		main.refuse("Footprint covers ground unit or destination", "")
 		await _frames(runner)
 		rect = line.get_global_rect()
-		var tallest := Rect2(0, size.y - 158.0, 408.0, 158.0)
-		runner.check(_line_text(main) == "Footprint covers ground unit or destination" and rect.size.x <= 416.0 and view.encloses(rect) and not rect.intersects(tallest), "RN1 the longest command text fits 416, inside the view and clear of the tallest panel%s, got %s" % [at, rect])
+		runner.check(_line_text(main) == "Footprint covers ground unit or destination" and rect.size.x <= 416.0 and view.encloses(rect), "RN1 the longest command text fits 416, inside the view%s, got %s" % [at, rect])
 		var slab: Control = main.get_node("HUD/Economy")
 		runner.check(slab.is_visible_in_tree() and not rect.intersects(slab.get_global_rect()), "RN1 the longest line clears the slab%s, slab %s" % [at, slab.get_global_rect()])
-		runner.check(Rect2(408.0, 0.0, size.x - 432.0 - 408.0, size.y).encloses(rect) and absf(rect.get_center().x - centre) <= 1.0, "RN1 the longest line stays between the panel's 408 and the slab's W-432%s, got %s" % [at, rect])
+		runner.check(Rect2(168.0, 0.0, size.x - 432.0 - 168.0, size.y).encloses(rect) and absf(rect.get_center().x - centre) <= 1.0, "RN1 the longest line stays between the minimap's 168 and the slab's W-432%s, got %s" % [at, rect])
+		BaseScene.select_own_unit(main)
+		main._refresh()
+		await _frames(runner)
+		var panel: Rect2 = _rect(main, "HUD/Hud/SelectionPanel")
+		rect = line.get_global_rect()
+		var over: bool = rect.position.x < panel.end.x
+		runner.check(main.get_node("HUD/Hud/SelectionPanel").is_visible_in_tree() and absf(rect.end.y - (panel.position.y - 8.0 if over else size.y - 8.0)) <= 0.5 and absf(rect.get_center().x - centre) <= 1.0, "RN1 hud-v5-layout: a line over the selection panel lifts 8 above it, else stays grounded%s, got %s beside %s" % [at, rect, panel])
 		port.free()
 	overlays._end(saved)
 	return true
@@ -4485,6 +4503,7 @@ func test_refusal_timer_and_replace(runner) -> bool:
 	hud.now_msec = func() -> int: return clock[0]
 	var line: Control = hud.get_node("RefusalLine")
 	var text: Label = line.find_child("Text", true, false)
+	runner.check(_colour(text).to_html(false) == "f47b6c", "RN2 the refusal words keep the HUD's warn #f47b6c, placement's lighter coral is not the HUD's, got #%s" % _colour(text).to_html(false))
 	hud.refuse("A")
 	for step: Array in [[12999, true], [13000, false]]:
 		clock[0] = step[0]
@@ -4512,6 +4531,29 @@ func test_refusal_timer_and_replace(runner) -> bool:
 	clock[0] = 33000
 	await _frames(runner)
 	runner.check(not _line_shown(main) and main.driver.current().tick == tick and main.hud.refusal == "Target outside map", "RN2 the line expires on the clock while ticks stall, tick %d after %d" % [main.driver.current().tick, tick])
+	main.free()
+	overlays._end(saved)
+	return true
+
+# The timer only hides the refusal line and keeps its width, so a hidden wide line must not lift the lines above it.
+func test_hidden_line_lifts_nothing(runner) -> bool:
+	var overlays = OverlayTests.new()
+	var saved: String = overlays._begin()
+	var main = await overlays._scene(runner, Skirmish)
+	var clock: Array[int] = [10000]
+	main.hud.now_msec = func() -> int: return clock[0]
+	BaseScene.select_own_unit(main)
+	main._refresh()
+	main.refuse("Footprint covers ground unit or destination · Footprint covers ground unit or destination", "")
+	await _frames(runner)
+	var line: Control = main.get_node("HUD/Hud/RefusalLine")
+	var floor_y: float = main.get_viewport().get_visible_rect().end.y - 8.0
+	runner.check(line.get_global_rect().end.y < floor_y - 0.5, "RN10 fixture: the wide line lifts over a bottom panel, got %s" % line.get_global_rect())
+	clock[0] = 13000
+	main.hud.show_note("Group 1 · 1 unit")
+	await _frames(runner)
+	var group: Rect2 = _rect(main, "HUD/Hud/GroupLine")
+	runner.check(not line.visible and absf(group.end.y - minf(floor_y - Hud.LINE_HEIGHT - 4.0, _line_floor(main, group))) <= 0.5, "RN10 after the wide line hides, the group line keeps its own slot, got %s" % group)
 	main.free()
 	overlays._end(saved)
 	return true
@@ -4551,11 +4593,99 @@ func test_placement_refusal_after_the_click_only(runner) -> bool:
 	helper.hover(main, cell)
 	BaseScene.tick(main)
 	BaseScene.tick(main)
+	main._ensure_sound()
 	helper.hover(main, cell)
-	runner.check(main.orders._known_refused() and not _line_shown(main) and main.hud.refusal == "", "RN5 hovering a refused spot shows no line, got '%s'" % main.hud.refusal)
+	runner.check(main.orders._known_refused() and _line_text(main) == "Your unit is in the way" and main.hud.refusal == "" and _refusal_cues(main).is_empty(), "RN5 hovering a refused spot shows its reason on the line, silent and never as the refusal, got '%s' '%s' %s" % [_line_text(main), main.hud.refusal, _refusal_cues(main)])
 	helper.pointer(main, cell, MOUSE_BUTTON_LEFT, false)
 	runner.check(_line_shown(main) and not main.hud.refusal.is_empty() and _line_text(main) == main.hud.refusal and main.orders._placement_kind == "usa_power_plant", "RN5 the click shows the line and keeps the placement, got '%s'" % _line_text(main))
 	main.free()
+	return true
+
+static func _refusal_cues(main) -> Array:
+	return _cues(main).filter(func(cue: String) -> bool: return cue in ["error", "disabled"])
+
+func test_placement_reason_on_hover(runner) -> bool:
+	var helper = BaseScene.new()
+	var main = await helper._placing(runner)
+	main._ensure_sound()
+	var clock: Array[int] = [10000]
+	main.hud.now_msec = func() -> int: return clock[0]
+	var refused: Vector2 = Iso.world_to_plane(Vector2(4.25, 4.25))
+	var free_spot: Vector2 = Iso.world_to_plane(Vector2(8.25, 4.25))
+	helper.hover(main, free_spot)
+	BaseScene.tick(main)
+	runner.check(not _line_shown(main), "RH1 a fine spot shows no reason, got '%s'" % _line_text(main))
+	helper.hover(main, refused)
+	BaseScene.tick(main)
+	runner.check(_line_text(main) == "Your unit is in the way" and main.hud.refusal == "" and _refusal_cues(main).is_empty(), "RH1 a refused spot names its reason before any click, silently, got '%s' %s" % [_line_text(main), _refusal_cues(main)])
+	helper.hover(main, Iso.world_to_plane(Vector2(3.25, 4.25)))
+	runner.check(_line_text(main) == "Your unit is in the way", "RH1 while the next answer is pending the reason stays, got '%s'" % _line_text(main))
+	helper.hover(main, refused)
+	BaseScene.tick(main)
+	BaseScene.tick(main)
+	helper.hover(main, refused)
+	helper.pointer(main, refused, MOUSE_BUTTON_LEFT, false)
+	var raw: String = main.hud.refusal
+	runner.check(raw == "Your unit is in the way" and _line_text(main) == raw and _refusal_cues(main) == ["error"], "RH2 a click refuses with the hover's words and its sound, got '%s' %s" % [_line_text(main), _refusal_cues(main)])
+	clock[0] = 12999
+	main.hud._process(0.0)
+	runner.check(_line_text(main) == raw, "RH2 the click refusal holds the line for 3 s, got '%s'" % _line_text(main))
+	clock[0] = 13000
+	main.hud._process(0.0)
+	runner.check(_line_text(main) == "Your unit is in the way" and main.hud.refusal == raw, "RH2 after 3 s the hover reason returns and the refusal keeps its words, got '%s' '%s'" % [_line_text(main), main.hud.refusal])
+	helper.hover(main, free_spot)
+	BaseScene.tick(main)
+	runner.check(not _line_shown(main), "RH3 a fine spot clears the reason, got '%s'" % _line_text(main))
+	helper.hover(main, refused)
+	BaseScene.tick(main)
+	runner.check(_line_text(main) == "Your unit is in the way", "RH3 fixture: the reason is back, got '%s'" % _line_text(main))
+	helper.right_click(main, refused)
+	BaseScene.tick(main)
+	runner.check(main.orders._placement_kind.is_empty() and not _line_shown(main), "RH3 ending placement clears the reason, got '%s'" % _line_text(main))
+	var words: Dictionary = {"ground": "Blocked by a building or terrain", "edge": "Too close to the map edge", "supply": "Too close to a Supply Pile", "own_unit": "Your unit is in the way", "unit": "A unit is in the way", "heading": "A unit is heading there", "hidden": "Can't build there right now", "Build site in fog: move a unit closer": "Build site in fog: move a unit closer", "No reachable builder approach": "Your builder can't reach that spot", "Missing completed prerequisite": "Missing completed prerequisite", "": ""}
+	for cause: String in words:
+		runner.check(HudModel.placement_reason(cause) == words[cause], "RH4 '%s' reads '%s', got '%s'" % [cause, words[cause], HudModel.placement_reason(cause)])
+	main.orders._enter_placement("usa_power_plant")
+	helper.hover(main, refused)
+	BaseScene.tick(main)
+	runner.check(_line_text(main) == "Your unit is in the way", "RH6 fixture: placing again on the refused spot, got '%s'" % _line_text(main))
+	main.orders._enter_placement("usa_barracks")
+	runner.check(main.orders._placement_kind == "usa_barracks" and not _line_shown(main), "RH6 entering another kind drops the last kind's reason before its first answer, got '%s'" % _line_text(main))
+	main.orders._enter_placement("usa_power_plant")
+	helper.hover(main, refused)
+	BaseScene.tick(main)
+	runner.check(_line_text(main) == "Your unit is in the way", "RH7 fixture: the reason shows before the restart, got '%s'" % _line_text(main))
+	main._restart()
+	runner.check(not _line_shown(main), "RH7 a restart while placing drops the reason, got '%s'" % _line_text(main))
+	main.free()
+	return true
+
+func test_placement_reason_fits(runner) -> bool:
+	var overlays = OverlayTests.new()
+	var saved: String = overlays._begin()
+	var causes: Array = HudModel.PLACEMENT_REASONS.keys() + ["Build site in fog: move a unit closer", "Missing completed prerequisite"]
+	for pair: Array in BaseScene.HUD_SIZES.slice(0, 2):
+		var size: Vector2i = pair[1]
+		var view := Rect2(Vector2.ZERO, Vector2(size))
+		var port: SubViewport = BaseScene.sized_port(runner, pair[0], size)
+		var main = await overlays._scene(runner, Skirmish, port)
+		var at: String = " at %s" % size
+		var builder: int = main.driver.pump.live().spawn(1, Vector2(12.5, 12.5), "usa_builder")
+		BaseScene.publish(main)
+		_select(main, [builder])
+		BaseScene.new().build_key(main, "usa_power_plant")
+		main._ensure_sound()
+		runner.check(main.orders._placement_kind == "usa_power_plant", "RH5 fixture: placing%s" % at)
+		for cause: String in causes:
+			main.orders.show_preview({"kind": "usa_power_plant", "origin": main.orders._preview_origin, "ok": false, "error": cause, "blocked": [], "site_error": cause, "tick": main.shown_state.tick})
+			await _frames(runner)
+			var rect: Rect2 = _refusal_line(main).get_global_rect()
+			var panels: Dictionary = BaseScene.hud_panels(main)
+			var hits: Array = panels.keys().filter(func(other: String) -> bool: return other != "HUD/Hud/RefusalLine" and panels.has("HUD/Hud/RefusalLine") and panels["HUD/Hud/RefusalLine"].intersects(panels[other]))
+			runner.check(_line_text(main) == HudModel.placement_reason(cause) and rect.size.x <= 416.0 and view.encloses(rect) and Rect2(168.0, 0.0, size.x - 432.0 - 168.0, size.y).encloses(rect) and hits.is_empty(), "RH5 '%s' fits 416 between the minimap's 168 and the slab's W-432, clear of every panel%s, got '%s' %s %s" % [cause, at, _line_text(main), rect, hits])
+		runner.check(_refusal_cues(main).is_empty() and main.hud.refusal == "", "RH5 the hover line plays no sound and is no refusal%s, got %s '%s'" % [at, _refusal_cues(main), main.hud.refusal])
+		port.free()
+	overlays._end(saved)
 	return true
 
 func test_local_hints_on_the_line(runner) -> bool:
@@ -5307,6 +5437,74 @@ func test_ability_line_on_the_cell_card(runner) -> bool:
 		var wide: Array = [line, counter].filter(func(label: Label) -> bool: return label.visible and Array(label.text.split("\n")).any(func(part: String) -> bool: return Hud._text_width(label, part) > Hud.CELL_CARD_WIDTH - 16.0))
 		runner.check(at.size.x == Hud.CELL_CARD_WIDTH and outside.is_empty() and wide.is_empty() and Rect2(Vector2.ZERO, made[0].size).encloses(at), "TC1 %s: 248 wide, every line inside the card and the view, none wider than the card's text room, got %s outside, %s too wide" % [case[1], outside.map(func(control: Control) -> String: return str(control.name)), wide.map(func(label: Label) -> String: return label.text)])
 		cell.mouse_exited.emit()
+	made[0].free()
+	return true
+
+static func _buildable_kinds() -> Array[String]:
+	var kinds: Array[String] = []
+	for faction: String in GuideModel.FACTIONS: kinds.append_array(Registry.kind(Registry.faction(faction).start_unit).builds)
+	return kinds
+
+# What each building produces as its line was worded; every other buildable kind produces nothing.
+const PRODUCER_ROSTERS := {
+	"usa_supply_center": ["usa_collector"], "china_supply_center": ["china_collector"], "frc_supply_center": ["frc_builder"],
+	"usa_barracks": ["usa_rifle_infantry", "usa_rocket_infantry"], "usa_factory": ["usa_light_vehicle", "usa_tank"], "usa_heavy_factory": ["usa_heavy_tank"],
+	"china_barracks": ["china_rifle_infantry", "china_rocket_infantry"], "china_factory": ["china_tank", "china_light_vehicle"], "china_heavy_factory": ["china_heavy_tank"],
+	"frc_barracks": ["frc_rifle_infantry", "frc_rocket_infantry", "frc_suicide_infantry"], "frc_factory": ["frc_light_vehicle", "frc_tank"], "frc_heavy_factory": ["frc_heavy_tank"],
+}
+
+# F75: every buildable kind's card line says what the finished building gives you, true to its definition.
+func test_building_lines(runner) -> bool:
+	var kinds: Array[String] = _buildable_kinds()
+	runner.check(kinds.size() == 17, "BW1 six USA, six China and five FRC buildable kinds, got %d" % kinds.size())
+	for kind: String in kinds:
+		var line: String = HudModel.ABILITY_LINES.get(kind, "")
+		var row: Dictionary = Registry.kind(kind)
+		runner.check(not line.is_empty() and not line.contains("Needs"), "BW1 %s has a line that never repeats the Needs reason, got '%s'" % [kind, line])
+		if row.power > 0: runner.check(line.begins_with("Gives %d power · Low power slows production" % row.power), "BW1 %s gives its %d power and says what low power costs, got '%s'" % [kind, row.power, line])
+		for spawn: String in row.get("spawns_on_complete", []): runner.check(line.contains("Comes with") and line.contains(Registry.kind(spawn).display_name), "BW1 %s names the %s it comes with, got '%s'" % [kind, spawn, line])
+		runner.check(line.contains("Stops on low power") == row.get("powered", false), "BW1 %s says it stops on low power exactly when it is powered, got '%s'" % [kind, line])
+		if not row.get("weapon", "").is_empty(): runner.check(line.contains("enemies") or line.contains("Good against"), "BW1 armed %s says that it shoots, got '%s'" % [kind, line])
+		var roster: Array = PRODUCER_ROSTERS.get(kind, [])
+		runner.check(row.produces == roster, "BW1 %s produces %s but its line was worded for %s; reword '%s'" % [kind, row.produces, roster, line])
+	var tower: Dictionary = Shared.WEAPONS[Registry.kind("china_defence").weapon]
+	var claim: String = HudModel.ABILITY_LINES.get("china_defence", "").get_slice(" · ", 0)
+	var unit_armour: Array = ["human", "light_vehicle", "tank"]
+	var best: String = unit_armour.reduce(func(top: String, armour: String) -> String: return armour if Shared.ARMOR[armour][tower.damage_type] > Shared.ARMOR[top][tower.damage_type] else top)
+	runner.check(claim == "Good against infantry at full spin" and HudModel.COUNTER_LINES.china_tank.begins_with(claim) and tower.has("ramp") and best == "human", "BW1 the Rotary Gun Tower's claim is the Rotary Gun Tank's, its ramping gun hits infantry hardest, got '%s', best against %s" % [claim, best])
+	return true
+
+# F75 layout: every buildable kind's card shows its line in text under the reason, each row inside the card's text room.
+func test_building_line_on_the_cell_card(runner) -> bool:
+	var made: Array = _slab_hud(runner)
+	var hud = made[1]
+	var card: Control = hud.get_node("CellCard")
+	var room: float = Hud.CELL_CARD_WIDTH - 16.0
+	for faction: String in GuideModel.FACTIONS:
+		var sim = Fixture.make_world()
+		var builder_kind: String = Registry.faction(faction).start_unit
+		var selection: Dictionary = _bare_selection([sim.spawn(1, Vector2(8.5, 8.5), builder_kind)])
+		selection.sub_grid = true
+		hud.update_hud(sim.view_state(), selection, 1, 1)
+		for kind: String in Registry.kind(builder_kind).builds:
+			var cell: Button = made[2].get_node("Card").get_children().filter(func(button: Button) -> bool: return button.get_meta("action") == kind)[0]
+			hud.now_msec = func() -> int: return 0
+			cell.mouse_entered.emit()
+			hud.now_msec = func() -> int: return 1000
+			hud._process(0.0)
+			await _frames(runner)
+			var line: Label = card.find_child("Ability", true, false)
+			var reason: Label = card.find_child("Reason", true, false)
+			var rows: Array = Array(line.text.split("\n"))
+			var wide: Array = rows.filter(func(part: String) -> bool: return Hud._text_width(line, part) > room)
+			runner.check(line.is_visible_in_tree() and line.text.replace("\n", " · ") == HudModel.ABILITY_LINES.get(kind, "") and _colour(line) == _token("text") and wide.is_empty(), "BW2 %s: its line in text, every row within %.0f px, got '%s', too wide %s" % [kind, room, line.text, wide])
+			if reason.visible: runner.check(reason.get_global_rect().end.y <= line.get_global_rect().position.y, "BW2 %s: the line sits under the reason" % kind)
+			var at: Rect2 = card.get_global_rect()
+			var shown: Array = card.find_child("Lines", true, false).get_children().filter(func(control: Control) -> bool: return control.visible)
+			var outside: Array = shown.filter(func(control: Control) -> bool: return not at.encloses(control.get_global_rect()))
+			var high: float = 16.0 + 20.0 * (1 + int(reason.visible) + rows.size())
+			runner.check(at.size == Vector2(Hud.CELL_CARD_WIDTH, high) and outside.is_empty() and Rect2(Vector2.ZERO, made[0].size).encloses(at), "BW2 %s: 248 x %.0f, every line inside the card and the view, got %s, %s outside" % [kind, high, at, outside.map(func(control: Control) -> String: return str(control.name))])
+			cell.mouse_exited.emit()
 	made[0].free()
 	return true
 

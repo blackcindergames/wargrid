@@ -62,6 +62,9 @@ class Note:
 	var bot_lines: PackedStringArray = PackedStringArray()
 	var preview: Dictionary = {}
 	var starts: Dictionary = {}
+	var water: Array = []
+	# The map file's rows, job zero only: the minimap's ground.
+	var cells: Array = []
 	var stats: Array[Dictionary] = []
 
 class Slot:
@@ -134,6 +137,8 @@ var _last_drain: Dictionary = {"rows": [], "unpublished": 0}
 
 # A failed pump turns every later pump inline for the rest of the process.
 static var _latched: bool = false
+# Whether the first failure that latched was a worker that never started; the Settings row words the two apart.
+static var _latched_at_start: bool = false
 static var _forced: String = ""
 # Mode assignments per way of getting them (a fallen-back pump counts again as fallback), for the suite's SIM PUMPS line.
 static var _counts: Dictionary = {"worker": 0, "forced": 0, "fallback": 0, "inline": 0}
@@ -168,12 +173,40 @@ func start(with_digest: bool = false) -> Note:
 	var map: Dictionary = _sim.map_data()
 	if not map.is_empty():
 		for player: Dictionary in _current.view.players: note.starts[player.id] = MapData.start_cell(map, player.id)
+		note.water = water_cells(map)
+		note.cells = map.cells.duplicate()
 	if _mode == "worker": _spawn()
 	return note
+
+# The converter writes "~" for wet cells; the view map only says blocked.
+static func water_cells(map: Dictionary) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	var rows: Array = map.get("cells", [])
+	for y: int in rows.size():
+		var row: String = rows[y]
+		for x in row.length():
+			if row[x] == "~" or (row[x] == "#" and _off_shore(rows, x, y)): cells.append(Vector2i(x, y))
+	return cells
+
+# Drawn as sea, a cliff that shares no edge with land stops standing as a slab in flat water; both are impassable.
+# shortcut: a solid cliff island three or more cells thick keeps its core as a slab; none on the shipped maps.
+static func _off_shore(rows: Array, x: int, y: int) -> bool:
+	var wet: bool = false
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var cell: String = _cell_at(rows, x + dx, y + dy)
+			if cell == "." and (dx == 0 or dy == 0): return false
+			wet = wet or cell == "~"
+	return wet
+
+static func _cell_at(rows: Array, x: int, y: int) -> String:
+	if y < 0 or y >= rows.size() or x < 0 or x >= (rows[y] as String).length(): return ""
+	return (rows[y] as String)[x]
 
 func _failed_start() -> Note:
 	_current.tick = _sim.tick()
 	_current.view = _sim.view_state(view_team)
+	if not _latched: _latched_at_start = true
 	_fail("start")
 	var note := Note.new()
 	note.tick = _current.tick
@@ -279,6 +312,12 @@ func mode() -> String:
 static func _switch_on() -> bool:
 	return OS.get_environment("WARGRID_SIM_THREAD") == "1" and OS.has_feature("threads")
 
+static func latched() -> bool:
+	return _latched
+
+static func latched_at_start() -> bool:
+	return _latched_at_start
+
 static func worker_wanted() -> bool:
 	return _switch_on() and not _latched
 
@@ -299,6 +338,7 @@ static func force_mode_for_test(forced: String) -> void:
 
 static func reset_process_latch_for_test() -> void:
 	_latched = false
+	_latched_at_start = false
 
 func _fail(kind: String) -> void:
 	match kind:
@@ -463,6 +503,7 @@ func _poll_start() -> void:
 
 # Main still owns the simulation, so the match goes on inline and later matches start inline.
 func _fall_back() -> void:
+	if not _latched: _latched_at_start = true
 	_latched = true
 	_mode = _counted("fallback", "inline-fallback")
 
@@ -774,7 +815,7 @@ static func run_job(sim: Simulation, command_recorder: CommandRecorder, job: Job
 	if not job.preview.is_empty():
 		var request: Dictionary = job.preview
 		var preview: Dictionary = sim.preview_build(request.player, request.builder_id, request.kind, request.origin, true)
-		note.preview = {"kind": request.kind, "origin": request.origin, "ok": preview.ok, "error": preview.error, "tick": sim.tick()}
+		note.preview = {"kind": request.kind, "origin": request.origin, "ok": preview.ok, "error": preview.error, "blocked": preview.blocked, "site_error": preview.site_error, "tick": sim.tick()}
 	if job.want_digest:
 		note.snapshot = sim.snapshot()
 		note.digest = StateHash.digest(note.snapshot)

@@ -51,6 +51,10 @@ FRAME = Budget(16.7, 3.04, "p95")
 DECK_P95 = Budget(16.7, 16.7, "p95")
 DECK_P99 = Budget(33.3, 33.3, "p99")
 LOCKSTEP = Budget(3.3, 0.6, "p99")
+# Ashfall work guards on the worker arm (user, 2026-12-09); the limits are the dev-machine gates themselves.
+ASHFALL_TICK_WORK = Budget(2.2, 2.2, "p95")
+ASHFALL_JOB = Budget(1.85, 1.85, "p95")
+ASHFALL_FRAME_CPU = Budget(2.25, 2.25, "p99")
 GATED = ("contact", "skirmish3v3", "transports", "defences", "docks", "ramp", "frc")
 
 RENDERED_METRICS = ("tick_frame", "frame_interval")
@@ -86,7 +90,27 @@ LINES = (
         "Background upkeep, huge crowds",
     ),
     Line("rendered tick-frame p95", RENDERED_METRICS, FRAME, ("open", "dense"), "Drawing the screen"),
-    Line("Ashfall tick-frame p95", RENDERED_METRICS, FRAME, ("ashfall",), "Drawing the screen, big map (Ashfall)"),
+    Line(
+        "Ashfall tick work p95",
+        ("tick_work",),
+        ASHFALL_TICK_WORK,
+        ("ashfall:worker",),
+        "Drawing the screen, big map (Ashfall): main-thread work per simulation tick",
+    ),
+    Line(
+        "Ashfall worker job p95",
+        ("worker_job",),
+        ASHFALL_JOB,
+        ("ashfall:worker",),
+        "Drawing the screen, big map (Ashfall): simulation job on the worker",
+    ),
+    Line(
+        "Ashfall frame CPU p99",
+        ("main_cpu",),
+        ASHFALL_FRAME_CPU,
+        ("ashfall:worker",),
+        "Drawing the screen, big map (Ashfall): main-thread CPU per frame, slowest moments",
+    ),
     Line("lockstep p99", ("lockstep_overhead",), LOCKSTEP, ("contact",), "Online play overhead"),
     # shortcut: only the two CPU limits of the Deck frame goal are charted; frames per second and long frames per second live in the ledger, upgrade when a line can hold a non-millisecond limit.
     Line(
@@ -318,6 +342,13 @@ DECK_RATES = {
     "Deck frame goal P27": DeckRates(57.61, 0.52, 250),
     "Deck frame goal P28": DeckRates(56.83, 0.46, 250),
     "Deck frame goal P26": DeckRates(54.81, 0.43, 250),
+    "Deck frame goal day-2026-12-05": DeckRates(52.05, 1.25, 250),
+    "Deck frame goal P25": DeckRates(58.38, 0.45, 250),
+    "Deck frame goal P31": DeckRates(52.34, 1.27, 250),
+    "Deck frame goal P32": DeckRates(50.74, 1.39, 250),
+    "Deck frame goal P33": DeckRates(51.34, 1.36, 250),
+    "Deck frame goal P37": DeckRates(60.16, 0.44, 250),
+    "Deck frame goal P40": DeckRates(61.60, 0.44, 250),
 }
 
 

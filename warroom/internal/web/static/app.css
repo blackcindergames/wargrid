@@ -221,9 +221,11 @@
   }
   .moreof {
     height: var(--more); padding-top: 12px; overflow: hidden;
-    .extras { display: flex; gap: 12px; margin: 0; overflow-x: auto; }
+    /* Extras wrap and scroll down, so a plain mouse wheel reaches them all. */
+    .extras { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; min-height: 0; overflow-y: auto; }
     display: flex; gap: 16px; align-items: flex-start;
     > [data-opt] { min-width: 0; }
+    > [data-opt]:not([hidden]) { display: flex; flex-direction: column; align-self: stretch; }
     /* Up to 20 rows: a long table scrolls inside the band, never the page. */
     .measures { flex: none; align-self: stretch; overflow-y: auto; }
     figure { flex: 0 0 220px; min-width: 0; }
@@ -500,6 +502,7 @@
 
   [data-cvd=deut] :is(.pic > .sc, .pic img, .pic video) { filter: url(#dp-deut); }
   [data-cvd=prot] :is(.pic > .sc, .pic img, .pic video) { filter: url(#dp-prot); }
+  [data-cvd=grey] :is(.pic > .sc, .pic img, .pic video) { filter: url(#dp-grey); }
   .true100 {
     .k-gallery .gmain { overflow: auto; justify-content: flex-start; max-height: calc(100vh - 220px); }
     :is(.v-flip .stage, .k-gallery .gmain) .pic[data-cw] { width: calc(var(--cw) * 1px / var(--dpr, 1)); flex: none; }

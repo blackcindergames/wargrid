@@ -1,0 +1,98 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Keep the flat water's colour and its thin shore line?
+look: A lit inlet on Breakwater at 3x, your aircraft over the water, the shore line along the sand.
+why: >-
+  Water now lies flat in the ground instead of standing up as cliffs, on Breakwater, Dry Wells and Broken
+  Crown (Flashpoint has no water). Where water meets land, a 1 px line in a lighter water tone marks the
+  shore. On Breakwater's west coast, a single cliff cell that touches land stays a cliff slab, so the coast is
+  lined with slabs; a cliff cell surrounded by water turns to water. The minimap and the lobby's map preview
+  draw every cliff cell as cliff, so a few cells read as cliff there and as water in the match. The numbers
+  panel compares the water, lit and fogged, with sand, the off-map black, your blue and red, and the dark
+  sides of every unit. If the slab-lined coast or the minimap's cliff cells should change, say so in the note.
+rec: A
+recWhy: >-
+  A keeps a unit's dark sides and an aircraft's shadow readable over water (B nearly swallows both; see the
+  4x aircraft crop), and the line is cheap. B is the pick if coloured tops and minimap dots over water
+  matter more than bodies.
+neutral: None of these
+pairs:
+- [water A, '#2b5d6f', sand, '#a88e5c']
+- [water B, '#1d3f5c', sand, '#a88e5c']
+- [fogged water A, '#17333d', off-map black, '#08090a', vs]
+- [fogged water B, '#102233', off-map black, '#08090a', vs]
+- [your blue, '#628ffa', water A, '#2b5d6f']
+- [your blue, '#628ffa', water B, '#1d3f5c']
+- [enemy red, '#d6120c', water A, '#2b5d6f']
+- [enemy red, '#d6120c', water B, '#1d3f5c']
+- [unit sides, '#1c2e39', water A, '#2b5d6f']
+- [unit sides, '#1c2e39', water B, '#1d3f5c']
+options:
+  A:
+    name: Teal-blue with a shore line (as built)
+    img: docs/images/day-2026-12-05-advisory-round/water-shore-x3-A.webp
+    notes: Water 2b5d6f; the shore line is the same tone 35 % lighter.
+    sees: Breakwater 2v2, a lit inlet at 3x; the extras add the fogged coast, every side's aircraft and the other maps.
+    extra:
+    - label: Every side's aircraft over the inlet, 4x
+      img: docs/images/day-2026-12-05-advisory-round/water-aircraft-x4-A.webp
+    - label: The sea west of your ally's (green) base, fogged; minimap bottom left
+      img: docs/images/day-2026-12-05-advisory-round/water-breakwater-shore-A.webp
+    - label: Every side's aircraft over the inlet, full frame
+      img: docs/images/day-2026-12-05-advisory-round/team-breakwater-water-A.webp
+    - label: West-coast cliff cells as slabs, 3x
+      img: docs/images/day-2026-12-05-advisory-round/water-breakwater-walls-x3-A.webp
+    - label: Minimap, 4x
+      img: docs/images/day-2026-12-05-advisory-round/water-breakwater-minimap-x4-A.webp
+    - label: Breakwater start view
+      img: docs/images/day-2026-12-05-advisory-round/water-breakwater-start-A.webp
+    - label: Dry Wells lake, your aircraft over it
+      img: docs/images/day-2026-12-05-advisory-round/water-dry-wells-A.webp
+    - label: Broken Crown pond
+      img: docs/images/day-2026-12-05-advisory-round/water-broken-crown-A.webp
+    - label: Lobby map preview (a different line-up from the match frames)
+      img: docs/images/day-2026-12-05-advisory-round/water-lobby-breakwater-A.webp
+  B:
+    name: Deeper blue
+    img: docs/images/day-2026-12-05-advisory-round/water-shore-x3-B.webp
+    notes: Water 1d3f5c, line as in A. Colours on water read better; dark unit sides less.
+    sees: The same frames with only the water colour changed.
+    extra:
+    - label: Every side's aircraft over the inlet, 4x
+      img: docs/images/day-2026-12-05-advisory-round/water-aircraft-x4-B.webp
+    - label: The sea west of your ally's (green) base, fogged; minimap bottom left
+      img: docs/images/day-2026-12-05-advisory-round/water-breakwater-shore-B.webp
+    - label: Every side's aircraft over the inlet, full frame
+      img: docs/images/day-2026-12-05-advisory-round/water-aircraft-B.webp
+    - label: West-coast cliff cells as slabs, 3x
+      img: docs/images/day-2026-12-05-advisory-round/water-breakwater-walls-x3-B.webp
+    - label: Minimap, 4x
+      img: docs/images/day-2026-12-05-advisory-round/water-breakwater-minimap-x4-B.webp
+    - label: Breakwater start view
+      img: docs/images/day-2026-12-05-advisory-round/water-breakwater-start-B.webp
+    - label: Dry Wells lake, your aircraft over it
+      img: docs/images/day-2026-12-05-advisory-round/water-dry-wells-B.webp
+    - label: Broken Crown pond
+      img: docs/images/day-2026-12-05-advisory-round/water-broken-crown-B.webp
+    - label: Lobby map preview (a different line-up from the match frames)
+      img: docs/images/day-2026-12-05-advisory-round/water-lobby-breakwater-B.webp
+  C:
+    name: No shore line
+    img: docs/images/day-2026-12-05-advisory-round/water-shore-x3-C.webp
+    notes: A's colour; water meets land with no line.
+    sees: The same frames without the line. Dry Wells' lake has a cliff rim, so it looks the same as A.
+    extra:
+    - label: Every side's aircraft over the inlet, 4x
+      img: docs/images/day-2026-12-05-advisory-round/water-aircraft-x4-C.webp
+    - label: The sea west of your ally's (green) base, fogged; minimap bottom left
+      img: docs/images/day-2026-12-05-advisory-round/water-breakwater-shore-C.webp
+    - label: Every side's aircraft over the inlet, full frame
+      img: docs/images/day-2026-12-05-advisory-round/water-aircraft-C.webp
+    - label: West-coast cliff cells as slabs, 3x
+      img: docs/images/day-2026-12-05-advisory-round/water-breakwater-walls-x3-C.webp
+    - label: Minimap, 4x
+      img: docs/images/day-2026-12-05-advisory-round/water-breakwater-minimap-x4-C.webp
+    - label: Breakwater start view
+      img: docs/images/day-2026-12-05-advisory-round/water-breakwater-start-C.webp
+    - label: Broken Crown pond
+      img: docs/images/day-2026-12-05-advisory-round/water-broken-crown-C.webp

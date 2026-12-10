@@ -8,11 +8,11 @@ concurrency:
   group: release
   cancel-in-progress: false
 env:
-  GODOT_VERSION: 4.7.2-stable
-  GODOT_ZIP: Godot_v4.7.2-stable_linux.x86_64.zip
-  GODOT_SHA256: cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4
-  GODOT_EXECUTABLE: Godot_v4.7.2-stable_linux.x86_64
-  TEMPLATES_SHA256: f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011
+  GODOT_VERSION: 4.8-rc2
+  GODOT_ZIP: Godot_v4.8-rc2_linux.x86_64.zip
+  GODOT_SHA256: 5789eb2899e6b3a2e12a84ce4c7b7d176e5bdff079c2f20df028cb32c6ed4cbd
+  GODOT_EXECUTABLE: Godot_v4.8-rc2_linux.x86_64
+  TEMPLATES_SHA256: e89b0137a6d37098e748b5f1ced729af067c8e54f23ec4e0423d6496f4d163ba
   FLYCTL_VERSION: 0.5.5
   FLYCTL_SHA256: 2c64e1c7f320fafed0452fbce9adff57fcaf733619f0faa315ae883ec03d7ef6
 jobs:
@@ -57,7 +57,7 @@ jobs:
         run: python3 tools/install_godot.py
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: ~/.local/share/godot/export_templates/4.7.2.stable
+          path: ~/.local/share/godot/export_templates/4.8.rc2
           key: export-templates-desktop-web-${{ runner.os }}-${{ env.TEMPLATES_SHA256 }}
       - name: Install pinned export templates
         run: python3 tools/install_export_templates.py "$TEMPLATES_SHA256" "$GODOT_VERSION"
@@ -67,7 +67,7 @@ jobs:
           sh tools/export_build.sh Linux build/release/linux/Wargrid.x86_64
           sh tools/export_build.sh "Windows Desktop" build/release/windows/Wargrid.exe
           sh tools/export_build.sh macOS build/release/macos/Wargrid.zip
-          sh tools/export_build.sh Web web/site/index.html
+          sh tools/export_build.sh "Web Threads" web/site/index.html
           "$GODOT_BIN" --headless --script "$PWD/tools/godot_licenses.gd" -- "$PWD/build/release/GODOT_LICENSES.txt"
           test -s build/release/GODOT_LICENSES.txt
       - name: Package desktop zips
@@ -137,6 +137,10 @@ jobs:
           flyctl deploy "$PWD/web" -c "$PWD/web/fly.toml" -a wargrid-web --dockerfile "$PWD/web/Dockerfile" --ha=false
           curl -fsS --retry 10 --retry-delay 6 --retry-all-errors https://wargrid.blackcindergames.com/health
           curl -fsSI https://wargrid.blackcindergames.com/og.png > /dev/null
+          # The threaded build does not start without cross-origin isolation, so a page without both headers fails the release.
+          headers=$(curl -fsSI https://wargrid.blackcindergames.com/ | tr -d '\r')
+          printf '%s' "$headers" | grep -qi '^cross-origin-opener-policy: same-origin$' || { echo "::error::production page lacks COOP same-origin"; exit 1; }
+          printf '%s' "$headers" | grep -qi '^cross-origin-embedder-policy: require-corp$' || { echo "::error::production page lacks COEP require-corp"; exit 1; }
           test "$(curl -s -o /dev/null -w '%{http_code}' https://wargrid.pdstuber.dev/)" = 301
       - name: Publish GitHub release
         env:

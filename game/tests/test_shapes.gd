@@ -171,7 +171,10 @@ func test_unit_heights(runner) -> bool:
 			runner.check(is_equal_approx(_max_lift(role, detail), 4.5 * Z), "SH12 %s detail %d is 15.75 px tall, got %f" % [role, detail, _max_lift(role, detail)])
 	runner.check(is_equal_approx(_max_lift(&"war_factory", 1), 14.0 * Z), "SH12 factory roof 49 px")
 	runner.check(is_equal_approx(_max_lift(&"barracks", 0), 6.0 * Z), "SH12 barracks 21 px")
-	runner.check(_max_lift(&"tank_china_heavy", 1) > 3.0 * Z + 1.0, "SH12 the Twin-Gun is visibly taller than the line tanks, got %f" % _max_lift(&"tank_china_heavy", 1))
+	for detail in 3:
+		runner.check(is_equal_approx(_max_lift(&"tank_china_heavy", detail), 4.3 * Z), "SH12 the Twin-Gun detail %d is 4.3 units (15.05 px) tall, got %f" % [detail, _max_lift(&"tank_china_heavy", detail)])
+		var body: float = Array(Bake.mesh(&"tank_china_heavy", 0, 0, detail).lifts).max()
+		runner.check(is_equal_approx(body, 1.6 * 4.3 / 3.35 * Z), "SH12 the Twin-Gun body detail %d is stretched with it, got %f" % [detail, body])
 	runner.check(_max_lift(&"heavy_factory", 1) > _max_lift(&"war_factory", 1) + 7.0, "SH12 the heavy building towers over the factory, got %f" % _max_lift(&"heavy_factory", 1))
 	return true
 

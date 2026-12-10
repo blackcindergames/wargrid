@@ -28,6 +28,7 @@ const PlaytestOverlay = preload("res://scripts/playtest/playtest_overlay.gd")
 const PlaytestSettings = preload("res://scripts/playtest/playtest_settings.gd")
 const MatchSettings = preload("res://scripts/match_settings.gd")
 const SimPump = preload("res://scripts/match/sim_pump.gd")
+const SimSettings = preload("res://scripts/presentation/sim_settings.gd")
 const ViewCaps = preload("res://scripts/presentation/view_caps.gd")
 const PingMarks = preload("res://scripts/presentation/ping_marks.gd")
 const FogLayer = preload("res://scripts/presentation/fog_layer.gd")
@@ -50,6 +51,8 @@ const FOG_NOTE_MSEC: int = 6000
 static var factions: Dictionary = Registry.Factions.DEFAULT_SKIRMISH
 static var map_path: String = Skirmish.MAP_PATH
 static var starts: Array[int] = []
+# One team per seat for an offline match; empty keeps every bot against you.
+static var teams: Array[int] = []
 # The chosen starts of players and bots the match began with, so a rematch keeps them.
 static var placement: Dictionary = {}
 static var match_seed: int = 0
@@ -84,6 +87,9 @@ var _ease_swapped: bool = false
 @onready var _view: Node2D = $WorldView
 @onready var _camera: Camera2D = $Camera2D
 var _perf: Label
+# The last pump-mode line printed; a new match or a fallback prints again.
+var sim_line: String = ""
+var _logged_mode: String = ""
 var _failure_cleared: bool = false
 var _clock := PresentationClock.new()
 var _pause: Control
@@ -119,7 +125,7 @@ func _ready() -> void:
 	# The launcher may have seen the focus-out during the scene load; headless has no window focus to read.
 	_focused = DisplayServer.get_name() == "headless" or DisplayServer.window_is_focused()
 	get_viewport().size_changed.connect(_resized)
-	if driver == null: driver = OfflineDriver.new(local_player)
+	if driver == null: driver = OfflineDriver.new(local_player, teams)
 	_result_panel = ResultPanel.new()
 	_result_panel.play_again_pressed.connect(_play_again)
 	_result_panel.change_setup_pressed.connect(_leave)
@@ -138,6 +144,7 @@ func _ready() -> void:
 	hud.row_clicked.connect(_select_kind)
 	hud.producer_pressed.connect(orders.select_producer)
 	hud.ping_pressed.connect(orders.arm_ping)
+	hud.minimap.camera_requested.connect(_minimap_camera)
 	# Made here, not at declaration: a scene freed before it enters the tree would orphan the node.
 	_pings = PingMarks.new()
 	_pings.hud = hud
@@ -191,6 +198,7 @@ func _ready() -> void:
 
 func _enter_tree() -> void:
 	ViewCaps.apply(get_tree().root)
+	RenderingServer.set_default_clear_color(Palette.CANVAS)
 
 func _exit_tree() -> void:
 	mouse_pan.drop()
@@ -199,6 +207,7 @@ func _exit_tree() -> void:
 	driver.stop()
 	driver.detach()
 	ViewCaps.release(get_tree().root)
+	RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color"))
 
 func _add_playtest() -> void:
 	_playtest = PlaytestOverlay.new()
@@ -238,11 +247,14 @@ func _reset_camera() -> void:
 	zoom_changes = []
 	snap_zoom(default_stop)
 	_camera.position = clamp_camera(Iso.world_to_plane(focus))
+	hud.minimap.set_map(Vector2i(size[0], size[1]), driver.first_note.cells)
 
 func _create_world() -> void:
 	driver.create(map_path, starts, factions, match_seed)
-	if driver.teammate() == 0: Palette.clear_team_colours()
-	else: Palette.set_team_colours(driver.bot_players())
+	_log_sim_mode()
+	if driver.teammate() != 0: Palette.set_team_colours(driver.bot_players())
+	elif driver.teams().size() > 2: Palette.set_relation_colours(local_player, driver.teams())
+	else: Palette.clear_team_colours()
 
 func playtest_context() -> Dictionary:
 	var camera: Vector2 = Iso.plane_to_world(_camera.position)
@@ -258,6 +270,11 @@ func playtest_header() -> Dictionary:
 
 func _header(played: Dictionary) -> Dictionary:
 	return {"mode": played.mode, "map": _map_id(), "seed": match_seed, "starts": starts, "factions": played.factions, "teams": played.teams, "bots": played.bots, "seat": local_player, "controller": "human", "sim": driver.sim_mode(), "build": PlaytestSettings.build_id()}
+
+func _log_sim_mode() -> void:
+	_logged_mode = driver.sim_mode()
+	sim_line = SimSettings.mode_line(_logged_mode, SimSettings.request())
+	print(sim_line)
 
 func _map_id() -> String:
 	return map_path.get_file().get_basename()
@@ -295,7 +312,7 @@ func _take_pings() -> void:
 		# The pinger knows where it clicked, and its tone's cooldown would mute the teammate's answer.
 		if ping.player == local_player: continue
 		_ensure_sound()
-		_sound.director.announcer.request("ping", ping.tick)
+		_sound.director.ping(ping.target, ping.tick)
 
 # Pings go to a human teammate, so the chip and the input exist only with one (Q7).
 func can_ping() -> bool:
@@ -342,6 +359,7 @@ func _notification(what: int) -> void:
 		NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT:
 			_focused = false
 			mouse_pan.drop()
+			hud.minimap.drop()
 		NOTIFICATION_WM_WINDOW_FOCUS_IN, NOTIFICATION_APPLICATION_FOCUS_IN: _focused = true
 
 func _quit() -> void:
@@ -445,7 +463,9 @@ func _present_if_due() -> bool:
 
 func _process(delta: float) -> void:
 	_show_esc_chip()
-	if menu_open() or input_over(): mouse_pan.drop()
+	if menu_open() or input_over():
+		mouse_pan.drop()
+		hud.minimap.drop()
 	_drop_stale_attack_move()
 	var drained_at: int = Time.get_ticks_usec()
 	if _drain_notes() and _auto_pending: _auto_tick_usec += Time.get_ticks_usec() - drained_at
@@ -459,7 +479,9 @@ func _process(delta: float) -> void:
 	glide_camera(delta)
 	var view: Rect2 = get_viewport().get_visible_rect()
 	_pings.advance(view, _view.get_global_transform_with_canvas(), minf(view.end.y - DOCK_HEIGHT, hud.dock_top()))
+	hud.minimap.show_camera(visible_plane())
 	_view.advance_frame()
+	orders.refresh_drag()
 	if not _auto_pending: return
 	_auto_sample((_auto_tick_usec + _view.draw_usec) / 1000.0)
 	_auto_tick_usec = 0
@@ -483,8 +505,9 @@ func _auto_sample(frame_ms: float) -> void:
 	GraphicsSettings.save_quality(quality)
 	_view.set_quality(quality)
 
+# Keys pan under a drag box too, whose start stays on the ground (P3 rider, user 2026-11-16).
 func pan_camera(direction: Vector2, delta: float) -> void:
-	if orders.is_selecting() or direction == Vector2.ZERO:
+	if direction == Vector2.ZERO:
 		return
 	_pan_by(direction.normalized() * 400.0 * delta)
 
@@ -504,7 +527,7 @@ func edge_scroll(delta: float) -> void:
 
 # A pointer in a stretch-cap bar is off the picture and never pans; HUD panels are no exception (3-26).
 func edge_direction() -> Vector2:
-	if not _focused or _typing() or menu_open() or input_over(): return Vector2.ZERO
+	if not _focused or _typing() or menu_open() or input_over() or hud.minimap.dragging() or orders.is_selecting(): return Vector2.ZERO
 	if not _pointer_in: return Vector2.ZERO if _playtest.web else outside_probe.call()
 	var view: Rect2 = get_viewport().get_visible_rect()
 	return Vector2(_edge_sign(_pointer.x, view.position.x, view.end.x), _edge_sign(_pointer.y, view.position.y, view.end.y))
@@ -541,6 +564,22 @@ func centre_camera(world: Vector2) -> void:
 	_glide_seconds = lerpf(GLIDE_MIN_SECONDS, GLIDE_MAX_SECONDS, minf(screen_px / GLIDE_FAR_PX, 1.0))
 	_glide_left = _glide_seconds
 	if screen_px <= GLIDE_SNAP_PX: glide_camera(_glide_seconds)
+
+# A minimap click glides; a drag follows the pointer at once, since every centre_camera call restarts the glide.
+func _minimap_camera(world: Vector2, glide: bool) -> void:
+	if menu_open() or input_over(): return
+	if glide:
+		centre_camera(world)
+		return
+	_glide_left = 0.0
+	_jump_back = null
+	_move_camera(_landing(world))
+
+# The picture above the dock in the world view's plane, the area _landing centres on.
+func visible_plane() -> Rect2:
+	var to_plane: Transform2D = _view.get_global_transform_with_canvas().affine_inverse()
+	var view: Rect2 = get_viewport().get_visible_rect()
+	return Rect2(to_plane * view.position, Vector2.ZERO).expand(to_plane * Vector2(view.end.x, view.end.y - DOCK_HEIGHT))
 
 func _below() -> Vector2:
 	return Vector2(0.0, DOCK_HEIGHT / 2.0) / _camera.zoom.x
@@ -677,11 +716,12 @@ func _show(state: Dictionary, fresh: bool = true) -> void:
 		if not orders._placement_kind.is_empty(): orders._clear_placement()
 		hud.end_hover()
 		orders._selecting = false
-		_selection_box.hide()
+		orders.end_drag_box()
 	# A repaint leaves the note unshown, so a refusal's sound gets its fresh refresh next frame even while lockstep waits.
 	if fresh: _shown_note = _note()
 	_perf.set_counts(state.units.size(), state.get("buildings", []).size(), state.tick)
 	_perf.mode = driver.sim_mode()
+	if _perf.mode != _logged_mode: _log_sim_mode()
 	_perf.split_share = _clock.split_share()
 	var zone: int = Profiler.begin()
 	orders.prune(state)
@@ -690,6 +730,7 @@ func _show(state: Dictionary, fresh: bool = true) -> void:
 	orders.show_preview(driver.preview_answer())
 	Profiler.end(&"refresh.selection", zone)
 	_view.view_player = view_player
+	_view.water = driver.first_note.water
 	_view.set_view(state, orders.view_selection())
 	zone = Profiler.begin()
 	_ensure_sound()
@@ -702,7 +743,7 @@ func _show(state: Dictionary, fresh: bool = true) -> void:
 	else: _show_result(state)
 	if fresh:
 		_sound.update(state)
-		var alert: String = _sound.director.take_alert()
+		var alert: Dictionary = _sound.director.take_alert()
 		if not alert.is_empty(): hud.alert(alert)
 	Profiler.end(&"refresh.hud", zone)
 	if fresh: stepped_results.clear()
@@ -735,32 +776,51 @@ func _show_result(state: Dictionary) -> void:
 	var result: String = _result(state)
 	var rows: Array[Dictionary] = []
 	if not result.is_empty(): rows = _result_rows(state)
-	var length: String = ResultPanel.length_text(state.tick, Engine.physics_ticks_per_second) if not result.is_empty() else ""
+	var length: String = ResultPanel.length_text(state.tick, Engine.physics_ticks_per_second) + ResultPanel.lost_text(_enemy_units_lost()) if not result.is_empty() else ""
 	_result_panel.show_result(result, driver.rematch_line(), driver.can_play_again(), rows, length, driver.rematch_pending(), driver.friend_wants_rematch())
 
 func _show_freeze() -> void:
 	var build: String = PlaytestSettings.build_id()
 	_result_panel.show_freeze(ResultPanel.report_text(driver.failure(), build, _map_id(), driver.current().tick), ResultPanel.footer_text(build, _map_id()))
 
+# Grouped only when you have a teammate or an ally bot, so the 1v1 and you-against-bots tables keep their shape (7-19).
 func _result_rows(state: Dictionary) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	var ours: Array[Dictionary] = [{"group": "Your team"}]
 	var stats: Array[Dictionary] = driver.match_stats()
-	var mate: int = driver.teammate()
+	var own: int = _local_team()
+	var grouped: bool = state.players.any(func(player: Dictionary) -> bool: return player.id != local_player and player.team == own)
 	for player: Dictionary in state.players:
 		var row: Dictionary = stats.filter(func(entry: Dictionary) -> bool: return entry.player == player.id)[0]
 		var you: bool = player.id == local_player
-		var mark: String = " (you)" if you else " (teammate)" if player.id == mate else " (bot)" if driver.bot_players().has(player.id) else ""
-		var shown: Dictionary = {"name": ResultPanel.player_name(player.id, player.get("faction", "")) + mark, "you": you, "built": row.units_built, "units_lost": row.units_lost, "buildings_lost": row.buildings_lost}
-		if mate != 0: shown.colour = Palette.owner_colors(player.id, _view.bright_owners())[0]
-		if mate == 0 or not (you or player.id == mate): rows.append(shown)
+		var shown: Dictionary = {"name": _row_name(player) + _mark(player, own), "you": you, "built": row.units_built, "units_lost": row.units_lost, "buildings_lost": row.buildings_lost}
+		if Palette.team_coloured(): shown.colour = Palette.owner_colors(player.id, _view.bright_owners())[0]
+		if not grouped or player.team != own: rows.append(shown)
 		elif you: ours.insert(1, shown)
 		else: ours.append(shown)
-	# Grouped only with a human teammate, so the offline and 1v1 tables keep their shape (7-19).
-	if mate == 0: return rows
+	if not grouped: return rows
 	ours.append({"group": "Enemy bots"})
 	ours.append_array(rows)
 	return ours
+
+func _row_name(player: Dictionary) -> String:
+	var bot: int = driver.bot_players().find(player.id)
+	if bot < 0: return ResultPanel.player_name(player.id, player.get("faction", ""))
+	return ResultPanel.bot_name(bot + 1, player.get("faction", ""))
+
+# An ally bot only exists in a grouped table, whose Your team heading already names its side.
+func _mark(player: Dictionary, own: int) -> String:
+	if player.id == local_player: return " (you)"
+	if driver.bot_players().has(player.id): return ""
+	return " (teammate)" if player.team == own else ""
+
+# F61: kills per player do not exist in the simulation, so the opposing team's own losses stand in (exact in 1v1).
+func _enemy_units_lost() -> int:
+	var own: int = _local_team()
+	var lost: int = 0
+	for row: Dictionary in driver.match_stats():
+		if _team_of(row.player) != own: lost += row.units_lost
+	return lost
 
 func _result_text(match_state: Variant) -> String:
 	return ResultPanel.result_text(match_state, _local_team())
@@ -787,17 +847,19 @@ func fog_key(code: Key) -> bool:
 			hud.show_note("Fog edge " + ("soft" if fog.soft else "hard"))
 		KEY_F7:
 			# A map hack, so release exports (tools/export_build.sh) leave it out.
-			if not OS.is_debug_build() or driver.bot_players().is_empty(): return true
 			var own: int = _local_team()
-			driver.set_view_team(_team_of(driver.bot_players()[0]) if driver.view_team() == own else own)
+			var enemies: Array = driver.bot_players().filter(func(bot: int) -> bool: return _team_of(bot) != own)
+			if not OS.is_debug_build() or enemies.is_empty(): return true
+			driver.set_view_team(_team_of(enemies[0]) if driver.view_team() == own else own)
 			# The other team's buildings appearing at once must not read as a burst of placements.
 			_sound.director.reset()
+			hud.minimap.reset()
 			hud.show_note("Fog view: " + ("your team" if driver.view_team() == own else "bot team"))
 	return true
 
 func _show_hint(payload: Dictionary) -> void:
 	var point: Variant = orders._hint_point(payload)
-	if point != null: _view.add_hint(point, shown_state.tick)
+	if point != null: _view.add_hint(point)
 
 # A batch passes `reshow` false and repaints once after it.
 func _submit(payload: Dictionary, reshow: bool = true) -> Dictionary:
@@ -829,6 +891,7 @@ func _collect_note(note: SimPump.Note) -> void:
 	_ensure_sound()
 	_sound.collect_step(note.tick, note.events, note.results)
 	_visuals.collect_step(note.tick, note.events, note.results)
+	hud.minimap.collect(note.events, driver.current().view, view_player)
 	hud.salvaged(note.events)
 
 func _play_again() -> void:
@@ -863,7 +926,7 @@ func _restart_world() -> void:
 	_last_result_tick = -1
 	_last_result_sequence = -1
 	stepped_results.clear()
-	_selection_box.hide()
+	orders.end_drag_box()
 	_reset_camera()
 	var empty: Array[Vector2i] = []
 	_view.set_build_preview(empty, false)

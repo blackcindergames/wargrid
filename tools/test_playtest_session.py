@@ -47,6 +47,7 @@ def session():
                 "end_tick": 60,
                 "end_digest": "aa",
                 "result": "win",
+                "sim": "worker",
                 "markers": [marker(30, "good", "nice", JPG), marker(60, "bad", "no pic", "")],
                 "commands": ["line one", "line two"],
             },
@@ -82,10 +83,10 @@ class PlaytestSessionTest(unittest.TestCase):
             "CHECK a yes",
             "CHECK b no",
             'ANSWER q1 4 fine "quoted"',
-            "MATCH 1 offline skirmish seed=7 seat=1 end_tick=60 build=0.11.0-dev+abc1234 result=win",
+            "MATCH 1 offline skirmish seed=7 seat=1 end_tick=60 build=0.11.0-dev+abc1234 result=win sim=worker",
             f'MARKER 1.1 tick=30 good text="nice" comment="" camera=4.5,14.5 selected=1,2 jpg={jpgs[0]}',
             'MARKER 1.2 tick=60 bad text="no pic" comment="" camera=4.5,14.5 selected=1,2 jpg=-',
-            "MATCH 2 online dry_wells seed=3 seat=0 end_tick=90 build=0.11.0-dev+def5678 result=",
+            "MATCH 2 online dry_wells seed=3 seat=0 end_tick=90 build=0.11.0-dev+def5678 result= sim=-",
         ]
         self.assertEqual(ps.summary_lines(s, jpgs), expected)
 
@@ -111,6 +112,7 @@ class PlaytestSessionTest(unittest.TestCase):
                 "30,60",
                 "-",
                 "0.11.0-dev+abc1234",
+                "-",
                 "-",
                 "-",
             ],
@@ -145,6 +147,16 @@ class PlaytestSessionTest(unittest.TestCase):
         rows = [r.split("\t") for r in ps.replay_rows(ps.load_session(path), path)]
         self.assertEqual(rows[0][12], "2,4,1", "a record's starts replay as played, picks included")
         self.assertEqual(rows[1][12], "-", "a record from before start pick follows the rule")
+
+    def test_replay_rows_carry_offline_teams(self):
+        data = session()
+        data["matches"][0]["factions"] = ["usa", "china", "frc", "usa"]
+        data["matches"][0]["teams"] = [1.0, 1.0, 2.0, 2.0]
+        data["matches"][1]["teams"] = [1, 1, 2, 2]
+        path = self._write(data)
+        rows = [r.split("\t") for r in ps.replay_rows(ps.load_session(path), path)]
+        self.assertEqual(rows[0][13], "1,1,2,2", "an offline record replays its ally bots on your team")
+        self.assertEqual(rows[1][13], "-", "online teams follow the seats and bots")
 
     def test_replay_rows_bots_from_a_resumed_sitting(self):
         data = session()
@@ -217,11 +229,15 @@ class PlaytestSessionTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("unsupported session format", err.getvalue())
 
-    def _replay(self, client_exit, extra="", rows=None, final="aa", count=1, python=sys.executable, controller=None):
+    def _replay(
+        self, client_exit, extra="", rows=None, final="aa", count=1, python=sys.executable, controller=None, teams=None
+    ):
         one = session()
         one["matches"] = one["matches"][:1] * count
         if controller is not None:
             one["matches"][0]["controller"] = controller
+        if teams is not None:
+            one["matches"][0]["teams"] = teams
         if rows is not None:
             one["matches"][0]["tick_hashes"] = rows
         self.path.write_text(json.dumps(one))
@@ -248,6 +264,14 @@ class PlaytestSessionTest(unittest.TestCase):
         self.assertIn(" --controller human ", args.read_text() + " ")
         self._replay(0, record)
         self.assertNotIn("--controller", args.read_text())
+
+    def test_replay_wrapper_passes_teams(self):
+        args = Path(self._tmp.name) / "args"
+        record = f'echo " $*" > "{args}"\n'
+        self._replay(0, record, teams=[1, 1, 2])
+        self.assertIn(" --teams 1,1,2 ", args.read_text() + " ")
+        self._replay(0, record)
+        self.assertNotIn("--teams", args.read_text())
 
     def _hash_files(self, recorded, ring):
         rec, rng = Path(self._tmp.name) / "rec.hashes", Path(self._tmp.name) / "ring.tsv"

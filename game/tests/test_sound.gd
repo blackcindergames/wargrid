@@ -14,7 +14,7 @@ const Fixture = preload("res://tests/combat_fixture.gd")
 const OnlineTests = preload("res://tests/test_online_scene.gd")
 
 func cases() -> Array[Callable]:
-	return [test_catch_up_collects_every_step, test_collect_step_copies, test_stalled_tick_is_collected_once, test_event_accessors_are_live, test_every_weapon_and_kind_has_a_cue, test_cue_by_weapon_then_damage_type, test_tier_picks_weapon, test_shared_weapons_split_by_faction, test_missing_licensed_plays_today, test_licensed_resolves, test_burst_file_holds, test_rifle_burst_plays_once_per_burst, test_splash_weapons_add_impact, test_base_alert_waits_for_the_impact, test_laser_intercept_cue, test_salvage_pickup_cue, test_death_cues, test_death_uses_previous_snapshot, test_unknown_dead_object_is_skipped, test_limits_and_cap, test_far_shot_takes_no_voice, test_mass_death_batch, test_container_burst, test_placement_and_errors, test_hole_and_site_are_not_placements, test_setup_phase_is_silent, test_stalled_tick_is_silent, test_first_shot_after_restart_is_heard, test_scenes_boot_with_sound, test_bus_layout, test_update_drains_pending, test_click_after_leaving_tree_is_silent, test_silent_player_starts_no_voice]
+	return [test_catch_up_collects_every_step, test_collect_step_copies, test_stalled_tick_is_collected_once, test_event_accessors_are_live, test_every_weapon_and_kind_has_a_cue, test_cue_by_weapon_then_damage_type, test_tier_picks_weapon, test_shared_weapons_split_by_faction, test_missing_licensed_plays_today, test_licensed_resolves, test_burst_file_holds, test_rifle_burst_plays_once_per_burst, test_splash_weapons_add_impact, test_base_alert_waits_for_the_impact, test_laser_intercept_cue, test_salvage_pickup_cue, test_death_cues, test_death_uses_previous_snapshot, test_unknown_dead_object_is_skipped, test_limits_and_cap, test_far_shot_takes_no_voice, test_mass_death_batch, test_container_burst, test_placement_and_errors, test_hole_and_site_are_not_placements, test_setup_phase_is_silent, test_stalled_tick_is_silent, test_first_shot_after_restart_is_heard, test_scenes_boot_with_sound, test_bus_layout, test_update_drains_pending, test_click_after_leaving_tree_is_silent, test_silent_player_starts_no_voice, test_error_cue_plays_louder, test_announcer_sits_lower]
 
 func test_catch_up_collects_every_step(runner) -> bool:
 	var suite = OnlineTests.new()
@@ -224,31 +224,31 @@ func test_base_alert_waits_for_the_impact(runner) -> bool:
 	var director = _director(state)
 	_feed(director, 1, [_shot(1, 1, 7)])
 	director.update(state)
-	runner.check(director.take_alert() == "" and director.last_attack() == null, "SD22 a shell in the air raises no alert and gives Space nothing yet")
+	runner.check(director.take_alert().get("text", "") == "" and director.last_attack() == null, "SD22 a shell in the air raises no alert and gives Space nothing yet")
 	_feed(director, 9, [_impact(9, 1, 7, Vector2(11.5, 11.5), false)])
 	director.update(state)
-	runner.check(director.take_alert() == "", "SD22 a shell that missed the building raises no alert")
+	runner.check(director.take_alert().get("text", "") == "", "SD22 a shell that missed the building raises no alert")
 	_feed(director, 10, [_impact(10, 1, 7, Vector2(11.5, 11.5))])
 	director.update(state)
-	runner.check(director.take_alert() == "Base under attack" and director.last_attack() == Vector2(11.5, 11.5), "SD22 the alert and the Space jump come with the hit, got %s" % [director.last_attack()])
+	runner.check(director.take_alert().get("text", "") == "Base under attack" and director.last_attack() == Vector2(11.5, 11.5), "SD22 the alert and the Space jump come with the hit, got %s" % [director.last_attack()])
 	var splash = _director(state)
 	var beside := _impact(12, 1, 3, Vector2(10.2, 10.2))
 	beside.victims.append({"id": 7, "damage": 1})
 	_feed(splash, 12, [beside])
 	splash.update(state)
-	runner.check(splash.take_alert() == "Base under attack" and splash.last_attack() == Vector2(11.5, 11.5), "SD22 a blast aimed at a unit that also hits the building raises the alert, got %s" % [splash.last_attack()])
+	runner.check(splash.take_alert().get("text", "") == "Base under attack" and splash.last_attack() == Vector2(11.5, 11.5), "SD22 a blast aimed at a unit that also hits the building raises the alert, got %s" % [splash.last_attack()])
 	var friendly := _state([_unit(3, "china_rifle_infantry", 2, Vector2(10, 10)), _unit(5, "usa_tank", 1, Vector2(8, 8))], [factory])
 	var own = _director(friendly)
 	var own_blast := _impact(12, 5, 3, Vector2(10.2, 10.2))
 	own_blast.victims.append({"id": 7, "damage": 1})
 	_feed(own, 12, [own_blast])
 	own.update(friendly)
-	var own_alert: String = own.take_alert()
+	var own_alert: String = own.take_alert().get("text", "")
 	runner.check(own_alert == "" and own.last_attack() == null, "SD22 the player's own blast on its own building raises no alert, as Zero Hour's, got %s %s" % [own_alert, own.last_attack()])
 	var rifle = _director(state)
 	_feed(rifle, 1, [_shot(1, 2, 7)])
 	rifle.update(state)
-	runner.check(rifle.take_alert() == "Base under attack", "SD22 an instant rifle still raises the alert on its shot")
+	runner.check(rifle.take_alert().get("text", "") == "Base under attack", "SD22 an instant rifle still raises the alert on its shot")
 	return true
 
 func _death_request(kind: String, building: bool, extra: Dictionary = {}) -> Dictionary:
@@ -486,4 +486,27 @@ func test_silent_player_starts_no_voice(runner) -> bool:
 		counts.append(player._world.filter(func(voice: AudioStreamPlayer2D) -> bool: return voice.playing).size())
 		player.free()
 	runner.check(counts[0] == 0 and counts[1] == 1, "SD25 a silent player starts no voice and a normal one starts one, got %s" % [counts])
+	return true
+
+# F30: the refusal beep was lost beside the music.
+func test_error_cue_plays_louder(runner) -> bool:
+	var player := Player.new(1)
+	player.silent = true
+	runner.root.add_child(player)
+	var requests: Array[Dictionary] = [_request("error", null)]
+	player.play(requests)
+	var slot: int = player._ui_cues.find("error")
+	runner.check(Cues.gain_db("error") == 10.0 and slot != -1 and player._ui[slot].volume_db == 10.0, "SD26 the error cue plays at +10 dB on its UI voice, got %s" % (player._ui[slot].volume_db if slot != -1 else "no voice"))
+	player.free()
+	return true
+
+# F59: the announcer is lowered on its own player, so the Voice bus and the unit voices keep their level.
+func test_announcer_sits_lower(runner) -> bool:
+	AudioSettings.apply(AudioSettings.DEFAULTS)
+	var player := Player.new(1)
+	runner.root.add_child(player)
+	var unit_voice: AudioStreamPlayer = player.get_node("UnitVoice")
+	runner.check(player._voice.volume_db == -3.0 and player._voice.bus == &"Voice", "SD27 the announcer plays 3 dB lower on the Voice bus, got %s dB on %s" % [player._voice.volume_db, player._voice.bus])
+	runner.check(unit_voice.volume_db == 0.0 and unit_voice.bus == &"Voice" and is_zero_approx(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Voice"))), "SD27 unit voices and the Voice bus stay at 0 dB")
+	player.free()
 	return true

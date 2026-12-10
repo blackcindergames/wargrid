@@ -105,3 +105,12 @@ Next exact action: none for R1; later releases follow [development notes > Relea
 - Live: web and relay `/health` 200. Hand-written player notes set with `gh release edit v0.19.0 --notes-file`, after a player-experience review.
 - After: `main` set to `0.20.0-dev`, full suite CASES 1942 CHECKS 166533 FAILURES 0, TESTS PASSED.
 - Unverified: the live site opened by a player after the deploy, the desktop zips on any machine, an online match on the live build.
+
+## 0.20.0 release (2026-12-06, tag `v0.20.0` on `c6db5895`)
+
+- P24 camera, P15 first new units, P27 shots you can see fly, P28 units leave through the door, P26 tanks that leave the cliff, P25 bots that fight back, and the day 2026-12-05 run (P13 more maps, offline bot allies, P3 minimap, P2.3a3 map marks, F75, F30, F59, F83, P29).
+- Branch `release-0.20.0`: CI run 47660056181 green on `c6db5895`; `main` fast-forwarded to it.
+- Release run 47661416633 on `c6db5895`: all jobs green; production Environment approved by the owner; the release has the Linux, macOS and Windows zips.
+- Live: web and relay `/health` 200. Hand-written player notes set with `gh release edit v0.20.0 --notes-file`, after a player-experience review.
+- After: `main` set to `0.21.0-dev`, full suite CASES 2319 CHECKS 172946 FAILURES 0, TESTS PASSED.
+- Unverified: the live site opened by a player after the deploy, the desktop zips on any machine, an online match on the live build.

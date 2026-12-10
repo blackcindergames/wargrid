@@ -1,6 +1,6 @@
 """Convert an EA Zero Hour .map (GPL, CnC_Modding_Support) into a Wargrid map JSON.
 
-Format evidence: docs/reference/m6-map-and-feel.md. Usage: convert.py <map> <out.json> <name>
+Format evidence: docs/reference/m6-map-and-feel.md. Usage: convert.py <map> <out.json> <name> [conversion date]
 """
 
 import collections
@@ -529,10 +529,14 @@ def report(raw, out):
         print(w)
 
 
+def dated_notice(date):
+    return NOTICE.replace("Modified; not the original.", f"Modified; not the original. Converted {date}.")
+
+
 def main(argv):
     raw = load(argv[1])
     try:
-        out = convert(raw, argv[3], NOTICE)
+        out = convert(raw, argv[3], dated_notice(argv[4]) if len(argv) > 4 else NOTICE)
     except ConvertError as e:
         print(f"convert failed: {e}", file=sys.stderr)
         return 1

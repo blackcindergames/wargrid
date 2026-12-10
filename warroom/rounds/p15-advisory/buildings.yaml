@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Keep one stand-in heavy building shape for all three factions?
+look: 'Vehicle Factory left, Tank Arsenal right; left tank: Rotary Gun Tank, front: Twin-Gun Tank. Zoom 1.'
+why: >-
+  Armor Works (USA), Tank Arsenal (China) and Scrap Yard (FRC) share one shape: a low 3 x 3 slab with a
+  tall dark hall set back on it and a door on the front. The vehicle factory beside it is a single
+  tall block. Every faction's buildings share their shapes today and only your colour tells them apart, so
+  the three heavy buildings look the same. P15's one page called this shape a stand-in and promised a
+  War Room look at it after the match; this is that look. The heavy building is the one the enemy scouts
+  and raids to stop your heavies, so it has to read as a different building from the factory at a glance.
+  The extras show the other two factions, the Retina window, zoom 0.63 (as far out as the game goes),
+  a whole enemy base in red so you can compare it with the Headquarters and the Supply Depot (also a
+  slab with a block on it), and the whole screen.
+rec: A
+recWhy: >-
+  The hall on a slab tells it apart from the factory at zoom 1 and at 0.63, which is the job a stand-in
+  has. P2.6 (Three kinds of base) gives each faction its own Barracks, Vehicle Factory, Headquarters,
+  Supply Depot and Power Plant; the heavy building is not on its list, so a plain yes leaves it shared
+  by all three factions. Write "into P2.6" in a change note to add it there.
+options:
+  A:
+    name: As built, one shape for every faction
+    img: docs/images/p15-advisory/building-china-z1.webp
+    notes: A low slab with a tall dark hall on it; only your colour differs between factions.
+    sees: The middle 720 x 450 of a 1280 x 800 China screen at zoom 1.
+    extra:
+    - label: 'USA Vehicle Factory and Armor Works; left tank: Battle Tank, front: Heavy Tank; zoom 1'
+      img: docs/images/p15-advisory/building-usa-z1.webp
+    - label: 'FRC Vehicle Yard, Scrap Yard, two Barracks; left: Light Tank, front: Scrap Tank; zoom 1'
+      img: docs/images/p15-advisory/building-frc-z1.webp
+    - label: China at zoom 1, Retina window (2x)
+      img: docs/images/p15-advisory/building-china-z1-2x.webp
+    - label: China at zoom 0.63
+      img: docs/images/p15-advisory/building-china-z063.webp
+    - label: China at zoom 0.63, Retina window (2x)
+      img: docs/images/p15-advisory/building-china-z063-2x.webp
+    - label: 'Enemy China base in red, zoom 0.63: Headquarters, Supply Depot, Vehicle Factory, Tank Arsenal, Barracks'
+      img: docs/images/p15-advisory/building-china-enemy-base-z063.webp
+    - label: The whole screen, China at zoom 1, with the production strip
+      img: docs/images/p15-advisory/screen-china-z1.webp
