@@ -394,7 +394,6 @@ func add_hint(point: Vector2, now_usec: int = -1) -> void:
 # The unreachable-move line takes the chevrons back; its blocked units have no destination mark left.
 func clear_hint() -> void:
 	_hints = []
-	_replaced = {}
 	_arrival_layer.queue_redraw()
 
 func hints() -> Array:

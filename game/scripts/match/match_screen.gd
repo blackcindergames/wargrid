@@ -783,7 +783,8 @@ func _record_refusal(tick: int, sequence: int, raw: String) -> void:
 	if _refusals.size() > 50: _refusals.pop_front()
 
 func _accepted(command: Dictionary) -> void:
-	if command.type == "move": _unreachable = {"ids": command.entity_ids, "tick": command.tick}
+	# Runs before this answer is counted, so more than one unanswered means a newer order is in flight.
+	if command.type == "move": _unreachable = {"ids": command.entity_ids, "tick": command.tick} if _unanswered <= 1 else {}
 	# A move has no due result to free its entry.
 	elif command.type != "ping": _in_flight[command.get("sequence", -1)] = command
 
@@ -794,16 +795,18 @@ func _check_unreachable(view: Dictionary) -> void:
 	var ground: int = 0
 	for id: int in _unreachable.ids:
 		var i: int = rows.index_of(id)
-		if i == -1 or Registry.air_kinds.has(rows.kinds[rows.kind[i]]): continue
+		if i == -1: continue
 		var status: int = rows.status[i]
 		if status == ViewRows.STATUSES.find("path_pending"): return
-		if status != ViewRows.STATUSES.find("blocked") or (rows.flags[i] & ViewRows.ORDERED) != 0:
+		# A flying unit reaches the point, so the group is partly reachable (owner, 2026-12-10).
+		if Registry.air_kinds.has(rows.kinds[rows.kind[i]]) or status != ViewRows.STATUSES.find("blocked") or (rows.flags[i] & ViewRows.ORDERED) != 0:
 			_unreachable = {}
 			return
 		ground += 1
 	_unreachable = {}
 	if ground == 0: return
 	_view.clear_hint()
+	_record_refusal(view.tick, -1, RefusalWords.UNREACHABLE)
 	refuse(RefusalWords.UNREACHABLE)
 
 # A kind row narrows the selection to its kind; with Shift it drops that kind.
@@ -925,7 +928,8 @@ func _submit(payload: Dictionary, reshow: bool = true) -> Dictionary:
 
 # The result and freeze cards already say why nothing is taken, as with the notice.
 func refuse(text: String, sound: String = "error") -> void:
-	_say(text, {"line": RefusalWords.line(text), "neutral": false}, sound)
+	# Through the table's columns, so a local overtaken text (a refused preview) is worded too; local texts carry no order to look for.
+	_say(text, RefusalWords.answer(text, {}, shown_state) if RefusalWords.covers(text) else {"line": text, "neutral": false}, sound)
 
 func _say(raw: String, said: Dictionary, sound: String) -> void:
 	if shown_over() or frozen(): return

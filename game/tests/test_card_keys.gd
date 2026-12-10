@@ -334,7 +334,7 @@ func test_card_keys_in_one_frame(runner) -> bool:
 	_key(main, KEY_F)
 	sim.remove_object(ids.hub)
 	BaseScene.tick(main)
-	runner.check(main.playtest_match().refusals.back().raw == "Cannot unload this container" and _errors(main) == 0, "CK9 F the step the hub dies: the sim refuses, silent as overtaken, got '%s' %d" % [main.hud.refusal, _errors(main)])
+	runner.check(main.playtest_match().refusals.back().raw == "Cannot unload this container" and _errors(main) == 0 and not main.get_node("HUD/Hud/RefusalLine").visible, "CK9 F the step the hub dies: the sim refuses, silent as overtaken, got '%s' %d" % [main.hud.refusal, _errors(main)])
 	for i in 8: Fixture.send(sim, {"type": "produce", "building_id": ids.barracks, "unit_kind": "usa_rifle_infantry"})
 	BaseScene.tick(main)
 	HudTests._select(main, [], ids.barracks)

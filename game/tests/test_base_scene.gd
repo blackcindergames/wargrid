@@ -300,7 +300,7 @@ func test_execution_feedback(runner) -> bool:
 	Fixture.steps(main.driver.pump.live(),3)
 	publish(main)
 	runner.check(hud_text(main).contains("Not enough credits") and main.hud.refusal == "Insufficient credits","Bs5 due rejection visible")
-	main._submit({"type":"stop","entity_ids":[999]})
+	main._submit({"type":"stop","entity_ids":[]})
 	tick(main)
 	var error: String = main.hud.refusal
 	main._refresh()

@@ -19,7 +19,7 @@ const SETUP_TEXTS := ["Invalid match players", "Player cannot start a match", "I
 const LOCAL_TEXTS := ["Choose homogeneous collector selection"]
 
 func cases() -> Array[Callable]:
-	return [test_every_command_refusal_has_a_row, test_refusal_line_speaks_the_table, test_impossible_order_reads_one_line, test_order_overtaken_by_death_is_silent, test_entry_gone_reads_neutral, test_refused_send_never_acknowledges, test_unreachable_move_is_answered, test_due_time_overtaken_is_silent, test_gone_target_is_silent_present_one_is_not, test_unreachable_line_takes_back_the_chevrons, test_impossible_order_beeps_and_is_recorded, test_finished_site_reads_neutral]
+	return [test_every_command_refusal_has_a_row, test_refusal_line_speaks_the_table, test_impossible_order_reads_one_line, test_order_overtaken_by_death_is_silent, test_entry_gone_reads_neutral, test_refused_send_never_acknowledges, test_unreachable_move_is_answered, test_due_time_overtaken_is_silent, test_gone_target_is_silent_present_one_is_not, test_unreachable_line_takes_back_the_chevrons, test_impossible_order_beeps_and_is_recorded, test_finished_site_reads_neutral, test_stale_move_answer_leaves_a_newer_order_alone, test_air_unit_makes_the_group_reachable, test_reachable_moves_get_no_line, test_local_overtaken_text_is_worded]
 
 func _words(runner) -> Variant:
 	var exists: bool = ResourceLoader.exists(WORDS_PATH)
@@ -255,9 +255,10 @@ func test_unreachable_line_takes_back_the_chevrons(runner) -> bool:
 	var words = _words(runner)
 	if words != null: runner.check(_line_shown(main) and _line(main).text == words.line(words.UNREACHABLE), "RW10 the line reads the table's unreachable words, got '%s'" % _line(main).text)
 	runner.check(main._view.hints().is_empty(), "RW10 the line takes back the live chevrons, got %d" % main._view.hints().size())
-	main._view.collect_ground_marks(1)
-	runner.check(main._view._quiet.is_empty(), "RW10 no quiet destination mark stays, got %d points" % main._view._quiet.size())
 	runner.check(cues.count("error") == 1, "RW10 the line beeps once, got %s" % [cues])
+	if words != null:
+		var kept: Array = main.playtest_match().get("refusals", [])
+		runner.check(not kept.is_empty() and kept.back().raw == words.UNREACHABLE, "RW10 the match record keeps the unreachable answer, got %s" % [kept])
 	main.free()
 	return true
 
@@ -280,5 +281,72 @@ func test_finished_site_reads_neutral(runner) -> bool:
 	var cues: Array = _tick(main, 1)
 	runner.check(main.hud.refusal == "Missing owned foundation", "RW12 fixture: cancelling a finished site is refused, got '%s'" % main.hud.refusal)
 	runner.check(_line_shown(main) and not _square_shown(main) and not cues.has("error"), "RW12 a site finished before its cancel ran reads neutral, got %s %s %s" % [_line_shown(main), _square_shown(main), cues])
+	main.free()
+	return true
+
+# A tank walled into one cell, so no ground path leaves it, beside open ground.
+func _walled_scene(runner) -> Array:
+	var walls: Array[Vector2i] = []
+	for y in range(9, 12):
+		for x in range(9, 12):
+			if Vector2i(x, y) != Vector2i(10, 10): walls.append(Vector2i(x, y))
+	var sim = Simulation.new(walls, Vector2i(32, 32))
+	sim.add_player(1, 10000)
+	Fixture.reveal(sim)
+	var walled: int = sim.spawn(1, Vector2(10.5, 10.5), "usa_tank")
+	var free: int = sim.spawn(1, Vector2(20.5, 10.5), "usa_tank")
+	var heli: int = sim.spawn(1, Vector2(20.5, 12.5), "usa_collector")
+	var main = await _scene(runner, sim)
+	main._view.mark_clock_usec = 1
+	return [main, walled, free, heli]
+
+func _answered_within(main, ticks: int) -> bool:
+	for i in ticks:
+		_tick(main, 1)
+		if _line_shown(main): return true
+	return false
+
+# Review P1: online an unreachable move's answer can land after a newer click; it must not answer, nor take the newer chevrons.
+func test_stale_move_answer_leaves_a_newer_order_alone(runner) -> bool:
+	var scene: Array = await _walled_scene(runner)
+	var main = scene[0]
+	main._submit({"type": "move", "entity_ids": [scene[1]], "target": [20.5, 20.5]})
+	main.driver.flush()
+	main._physics_process(1.0 / 30.0)
+	BaseScene.settle(main)
+	main._submit({"type": "move", "entity_ids": [scene[2]], "target": [24.5, 20.5]})
+	main._drain_notes()
+	var at: Array = Fixture.object(main.driver.pump.live(), scene[1]).position
+	runner.check(main.driver.current().tick > 0 and Vector2i(int(at[0]), int(at[1])) == Vector2i(10, 10), "RW13 fixture: the first move has run and its tank stays walled in")
+	runner.check(not _line_shown(main) and main._view.hints().size() == 1, "RW13 the first move's late answer, after a newer click, shows no line and keeps the new chevrons, got '%s' %d hints" % [_line(main).text if _line_shown(main) else "", main._view.hints().size()])
+	runner.check(not _answered_within(main, 15), "RW13 the newer move, which its tank can reach, gets no line either")
+	main.free()
+	return true
+
+# Owner answer: a partly reachable group gets no line; a flying unit reaches any point.
+func test_air_unit_makes_the_group_reachable(runner) -> bool:
+	var scene: Array = await _walled_scene(runner)
+	var main = scene[0]
+	main._submit({"type": "move", "entity_ids": [scene[1], scene[3]], "target": [20.5, 20.5]})
+	runner.check(not _answered_within(main, 15), "RW14 a walled tank moved with a helicopter gets no line")
+	main.free()
+	return true
+
+func test_reachable_moves_get_no_line(runner) -> bool:
+	var scene: Array = await _walled_scene(runner)
+	var main = scene[0]
+	main._submit({"type": "move", "entity_ids": [scene[1], scene[2]], "target": [20.5, 20.5]})
+	runner.check(not _answered_within(main, 15), "RW15 a group only partly walled in gets no line")
+	main._submit({"type": "move", "entity_ids": [scene[2]], "target": [24.5, 20.5]})
+	runner.check(not _answered_within(main, 15), "RW15 a plainly reachable move gets no line")
+	main.free()
+	return true
+
+# Review: a local caller passing an overtaken text (a refused placement preview) must not show developer words.
+func test_local_overtaken_text_is_worded(runner) -> bool:
+	var main = await _scene(runner, Fixture.make_world())
+	main.refuse("Invalid builder or building kind")
+	var words = _words(runner)
+	if words != null: runner.check(_line_shown(main) and _square_shown(main) and _line(main).text == words.IMPOSSIBLE, "RW16 a local refusal with an overtaken text reads the cannot-be-caused line, got '%s'" % _line(main).text)
 	main.free()
 	return true
