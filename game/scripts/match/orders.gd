@@ -9,6 +9,7 @@ const ViewRows = preload("res://scripts/simulation/view_rows.gd")
 const HudModel = preload("res://scripts/match/hud_model.gd")
 const SoundDirector = preload("res://scripts/presentation/sound_director.gd")
 const ControlGroups = preload("res://scripts/match/control_groups.gd")
+const Cursors = preload("res://scripts/presentation/cursors.gd")
 const BUILDER_LOST: String = "Builder lost"
 const GROUPS_UNITS_ONLY: String = "Groups hold units only"
 # A Space spot has no footprint; the ring starts from a 2 x 2 cell diamond around it.
@@ -57,13 +58,23 @@ var _producing: Array[Dictionary] = []
 var _awaiting_from: Array = []
 var _answer: Dictionary = {}
 var _start_pending: bool = true
-# Headless reads of the cursor shape stay at the arrow, so tests swap this for a recorder.
-static var set_cursor: Callable = Input.set_default_cursor_shape
+# Headless reads of the cursor stay at the arrow, so tests swap this for a recorder of (name, pan direction).
+static var set_cursor: Callable = Cursors.apply
+# What a click under the pointer sends (P39): the click itself and the cursor read this one resolver.
+var click: Dictionary = {"command": {}, "reason": ""}
+var _hover_at: Vector2
+var _hover_hud: bool = false
+var _over_own: bool = false
+var _cursor: Array = []
 
 func _init(screen: Node) -> void:
 	_screen = screen
 
 func handle(event: InputEvent) -> void:
+	_take(event)
+	refresh_cursor()
+
+func _take(event: InputEvent) -> void:
 	if not takes_orders(): return
 	if event.is_action_pressed("deselect"):
 		# An armed ping is the outer layer, so this Esc only disarms it.
@@ -105,8 +116,7 @@ func takes_orders() -> bool:
 func _set_attack_move(on: bool) -> void:
 	if on: gestures += 1
 	_attack_move_mode = on
-	# The pan's move cursor stays; its release restores the right one.
-	if not _screen.mouse_pan.anchoring(): set_cursor.call(Input.CURSOR_CROSS if on or ping_armed else Input.CURSOR_ARROW)
+	refresh_cursor()
 
 func arm_attack_move() -> void:
 	if not takes_orders() or busy() or selected_ids.is_empty(): return
@@ -351,19 +361,100 @@ func _combat_input(event: InputEvent) -> bool:
 		return true
 	if _attack_move_mode and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if not event.pressed:
+			var command: Dictionary = resolve(_screen._view.make_canvas_position_local(event.position)).command
 			_set_attack_move(false)
-			var target: Vector2 = _ground(event)
-			var armed: Array = selected_ids.filter(func(id: int) -> bool: return HudModel.is_armed_unit(_screen.shown_state, id, _screen.local_player))
-			if not armed.is_empty(): _screen._submit({"type":"attack_move","entity_ids":armed,"target":[target.x,target.y]})
+			if not command.is_empty(): _screen._submit(command)
 		return true
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed and not is_selecting() and _order_defence(event):
-		return true
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed and not is_selecting() and not selected_ids.is_empty():
-		var enemy: int = _screen._view.pick_target(_screen._view.make_canvas_position_local(event.position), _screen.local_player)
-		if enemy != -1:
-			_screen._submit({"type":"attack","entity_ids":selected_ids.duplicate(),"target_id":enemy})
-			return true
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed and not is_selecting():
+		return _right_click(_screen._view.make_canvas_position_local(event.position))
 	return false
+
+func _right_click(plane: Vector2) -> bool:
+	var order: Dictionary = resolve(plane)
+	if not order.reason.is_empty():
+		_screen.refuse(order.reason, "")
+		_screen._reshow()
+		return true
+	if order.command.is_empty(): return false
+	_screen._submit(order.command)
+	return true
+
+# {command, reason}: what a click at this ground point sends now (the left click while attack-move is armed, else the
+# right click), or the refusal said instead; read-only, so the cursor can ask it on every motion and refresh.
+func resolve(plane: Vector2) -> Dictionary:
+	if _attack_move_mode:
+		var target: Vector2 = Iso.plane_to_world(plane)
+		var armed: Array = selected_ids.filter(func(id: int) -> bool: return HudModel.is_armed_unit(_screen.shown_state, id, _screen.local_player))
+		return _click({"type":"attack_move","entity_ids":armed,"target":[target.x,target.y]} if not armed.is_empty() else {})
+	# Every right-click order needs a selection, so the picks below are skipped without one.
+	if selected_ids.is_empty() and selected_building_id == -1: return _click({})
+	var enemy: int = _screen._view.pick_target(plane, _screen.local_player)
+	var defence: Dictionary = HudModel.building(_screen.shown_state, selected_building_id)
+	if enemy != -1 and not defence.is_empty() and defence.owner == _screen.local_player and defence.completed and defence.get("combat") != null:
+		return _click({"type":"defence_attack","building_id":defence.id,"target_id":enemy})
+	if enemy != -1 and not selected_ids.is_empty(): return _click({"type":"attack","entity_ids":selected_ids.duplicate(),"target_id":enemy})
+	var source: int = _screen._view.pick_source(plane)
+	var context: Dictionary = _context_order(source if source != -1 else _screen._view.pick_object(plane))
+	if not context.is_empty(): return context
+	var rally: Dictionary = _rally(plane)
+	if not rally.is_empty() or selected_ids.is_empty(): return _click(rally)
+	var target: Vector2 = Iso.plane_to_world(plane)
+	return _click({"type":"move","entity_ids":selected_ids.duplicate(),"target":[target.x,target.y]})
+
+static func _click(command: Dictionary, reason: String = "") -> Dictionary:
+	return {"command": command, "reason": reason}
+
+func refresh_cursor() -> void:
+	if _screen.shown_state.is_empty(): return
+	# Children leave the tree before the screen's own _exit_tree disarms attack move.
+	if not _screen._view.is_inside_tree():
+		_put(["pointer", Vector2.ZERO])
+		return
+	var plane: Vector2 = _screen._view.make_canvas_position_local(_hover_at)
+	click = _click({}) if _hover_hud or not takes_orders() or busy() else resolve(plane)
+	var command: Dictionary = click.command
+	_over_own = command.get("type") == "move" and _owner(_screen._view.resolve_pick(plane)) == _screen.local_player
+	_screen.driver.request_check(command.merged({"player": _screen.local_player}) if not command.is_empty() and _checked(command) else {})
+	show_cursor()
+
+# Only a change reaches the system cursor.
+func show_cursor() -> void:
+	_put(cursor())
+
+func _put(shown: Array) -> void:
+	if shown == _cursor: return
+	_cursor = shown
+	set_cursor.call(shown[0], shown[1])
+
+# [name, pan direction]: a pan wins, then the armed ping's system cross, then what the click under the pointer does.
+func cursor() -> Array:
+	var pan: Vector2 = _screen.mouse_pan.anchor_offset() if _screen.mouse_pan.anchoring() else _screen.edge_direction()
+	if pan != Vector2.ZERO: return ["pan", Cursors.eight_way(pan)]
+	if ping_armed: return ["cross", Vector2.ZERO]
+	var type: String = click.command.get("type", "")
+	if _hover_hud or _screen.menu_open(): return ["pointer", Vector2.ZERO]
+	if not click.reason.is_empty(): return ["cannot", Vector2.ZERO]
+	# A left click there selects the own unit or building, so the pointer stays (p39-cursors select step).
+	if type.is_empty() or (type == "move" and _over_own): return ["pointer", Vector2.ZERO]
+	if _refused(): return ["cannot", Vector2.ZERO]
+	match type:
+		"attack", "defence_attack": return ["attack", Vector2.ZERO]
+		"attack_move", "move": return [type, Vector2.ZERO]
+	return ["pointer", Vector2.ZERO]
+
+# The last answer for the same order and units stands until this point's own answer arrives, a tick later.
+func _refused() -> bool:
+	var answer: Dictionary = _screen.driver.check_answer()
+	if answer.is_empty() or answer.error.is_empty() or not _checked(click.command): return false
+	return answer.command.type == click.command.type and answer.command.get("entity_ids") == click.command.get("entity_ids")
+
+# A cell the team does not light now is never checked, so the cursor tells nothing the fog hides (P22's placement rule).
+func _checked(command: Dictionary) -> bool:
+	var fog: Variant = _screen.shown_state.get("fog")
+	if not command.has("target") or not fog is PackedByteArray or fog.is_empty(): return true
+	var size: Vector2i = Vector2i(_screen.shown_state.map.size[0], _screen.shown_state.map.size[1])
+	var cell := Vector2i(Vector2(command.target[0], command.target[1]).floor())
+	return not Rect2i(Vector2i.ZERO, size).has_point(cell) or fog[cell.y * size.x + cell.x] == 1
 
 func arm_ping() -> void:
 	if not takes_orders() or busy() or not _screen.can_ping(): return
@@ -375,7 +466,7 @@ func _set_ping(on: bool) -> void:
 	if not on and not ping_armed: return
 	if on: _set_attack_move(false)
 	ping_armed = on
-	if not _screen.mouse_pan.anchoring(): set_cursor.call(Input.CURSOR_CROSS if on or _attack_move_mode else Input.CURSOR_ARROW)
+	refresh_cursor()
 
 func _ping_key(event: InputEvent) -> bool:
 	var key := event as InputEventKey
@@ -385,15 +476,15 @@ func _ping_key(event: InputEvent) -> bool:
 
 func _ping_input(event: InputEvent) -> bool:
 	if not ping_armed: return false
-	var click := event as InputEventMouseButton
-	if event.is_action_pressed("deselect") or (click != null and click.button_index == MOUSE_BUTTON_RIGHT and click.pressed):
+	var button := event as InputEventMouseButton
+	if event.is_action_pressed("deselect") or (button != null and button.button_index == MOUSE_BUTTON_RIGHT and button.pressed):
 		_set_ping(false)
 		_screen._reshow()
 		return true
-	if click == null or click.button_index != MOUSE_BUTTON_LEFT: return false
-	if not click.pressed:
+	if button == null or button.button_index != MOUSE_BUTTON_LEFT: return false
+	if not button.pressed:
 		_set_ping(false)
-		_ping_at(_screen._view.make_canvas_position_local(click.position))
+		_ping_at(_screen._view.make_canvas_position_local(button.position))
 	return true
 
 func _ping_at(plane: Vector2) -> void:
@@ -401,6 +492,9 @@ func _ping_at(plane: Vector2) -> void:
 	_screen._submit({"type": "ping", "target": [target.x, target.y]})
 
 func _hover(event: InputEvent, on_hud: bool) -> void:
+	if event is InputEventMouse:
+		_hover_at = event.position
+		_hover_hud = on_hud
 	if event is InputEventMouseMotion:
 		var hovered: int = -1 if on_hud else _screen._view.resolve_pick(_screen._view.make_canvas_position_local(event.position)).id
 		if hovered != _screen._view.hovered_id():
@@ -460,11 +554,6 @@ func _placement_words(site_error: String) -> String:
 func _building_input(event: InputEvent) -> bool:
 	if event.is_action_pressed("deselect"):
 		selected_building_id = -1
-	if event is InputEventMouseButton:
-		var plane: Vector2 = _screen._view.make_canvas_position_local(event.position)
-		if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed and not is_selecting():
-			var source: int = _screen._view.pick_source(plane)
-			if _context_order(source if source != -1 else _screen._view.pick_object(plane)) or _set_rally(plane): return true
 	return false
 
 func _selection_input(event: InputEvent, on_hud: bool) -> void:
@@ -490,11 +579,6 @@ func _selection_input(event: InputEvent, on_hud: bool) -> void:
 				_alt = event.alt_pressed
 			elif _selecting:
 				_finish_selection(event.position, on_hud)
-		elif event.pressed and not _selecting:
-			match event.button_index:
-				MOUSE_BUTTON_RIGHT:
-					if not selected_ids.is_empty():
-						_move(Iso.plane_to_world(_screen._view.make_canvas_position_local(event.position)))
 
 func _update_drag(point: Vector2) -> void:
 	_pointer = point
@@ -692,8 +776,9 @@ func show_preview(answer: Dictionary) -> void:
 func _known_refused() -> bool:
 	return not _answer.is_empty() and not _answer.ok and _answer.origin == _preview_origin and _answer.tick == _screen.shown_state.tick
 
-func _context_order(id: int) -> bool:
-	if selected_ids.is_empty(): return false
+# The click on a pile, a container or an own foundation; empty when the object takes no context order.
+func _context_order(id: int) -> Dictionary:
+	if selected_ids.is_empty(): return {}
 	var state: Dictionary = _screen.shown_state
 	for source: Dictionary in state.sources:
 		if source.id != id: continue
@@ -701,22 +786,15 @@ func _context_order(id: int) -> bool:
 		for unit_id: int in selected_ids:
 			var unit: Dictionary = _unit(unit_id)
 			if not unit.is_empty() and Registry.collects(unit.kind).is_empty(): collectors = false
-		if collectors: _screen._submit({"type":"gather","entity_ids":selected_ids.duplicate(),"source_id":id})
-		else:
-			_screen.refuse("Choose homogeneous collector selection", "")
-			_screen._reshow()
-		return true
+		if collectors: return _click({"type":"gather","entity_ids":selected_ids.duplicate(),"source_id":id})
+		return _click({}, "Choose homogeneous collector selection")
 	var building: Dictionary = HudModel.building(state,id)
 	if selected_ids != [id] and HudModel.is_container(state, id, _screen.local_player):
-		_screen._submit({"type":"enter","entity_ids":selected_ids.filter(func(unit_id: int) -> bool: return unit_id != id),"target_id":id})
-		return true
+		return _click({"type":"enter","entity_ids":selected_ids.filter(func(unit_id: int) -> bool: return unit_id != id),"target_id":id})
 	if not building.is_empty() and building.owner == _screen.local_player and not building.completed:
-		if _builder() != -1: _screen._submit({"type":"resume_build","builder_id":_builder(),"building_id":id})
-		else:
-			_screen.refuse(HudModel.SELECT_ONE_BUILDER, "")
-			_screen._reshow()
-		return true
-	return false
+		if _builder() != -1: return _click({"type":"resume_build","builder_id":_builder(),"building_id":id})
+		return _click({}, HudModel.SELECT_ONE_BUILDER)
+	return {}
 
 func _unload_selected() -> void:
 	if busy(): return
@@ -725,12 +803,11 @@ func _unload_selected() -> void:
 	var id: int = HudModel.unload_target(_screen.shown_state, _screen._hud_selection(), _screen.local_player)
 	if id != -1: _screen._submit({"type":"unload","target_id":id})
 
-func _set_rally(plane: Vector2) -> bool:
+func _rally(plane: Vector2) -> Dictionary:
 	var building: Dictionary = HudModel.building(_screen.shown_state,selected_building_id)
-	if building.is_empty() or building.owner != _screen.local_player or not Registry.can_rally(building.kind): return false
+	if building.is_empty() or building.owner != _screen.local_player or not Registry.can_rally(building.kind): return {}
 	var cell: Vector2 = Iso.plane_to_world(plane).floor() + Vector2(.5,.5)
-	_screen._submit({"type":"set_rally","building_id":building.id,"target":[cell.x,cell.y]})
-	return true
+	return {"type":"set_rally","building_id":building.id,"target":[cell.x,cell.y]}
 
 # Online, a full outbox refuses at once: nothing is pending then, nothing flashes and no accident can follow.
 func _cancel_entry(id: int) -> void:
@@ -744,14 +821,3 @@ func _cancel_entry(id: int) -> void:
 func _cancel_build() -> void:
 	if not takes_orders(): return
 	_screen._submit({"type":"cancel_build","building_id":selected_building_id})
-
-func _ground(event: InputEventMouseButton) -> Vector2:
-	return Iso.plane_to_world(_screen._view.make_canvas_position_local(event.position))
-
-func _order_defence(event: InputEventMouseButton) -> bool:
-	var building: Dictionary = HudModel.building(_screen.shown_state, selected_building_id)
-	if building.is_empty() or building.owner != _screen.local_player or not building.completed or building.get("combat") == null: return false
-	var enemy: int = _screen._view.pick_target(_screen._view.make_canvas_position_local(event.position), _screen.local_player)
-	if enemy == -1: return false
-	_screen._submit({"type":"defence_attack","building_id":building.id,"target_id":enemy})
-	return true

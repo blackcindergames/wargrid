@@ -42,6 +42,8 @@ var _answers: Array[Dictionary] = []
 var _pings: Array[Dictionary] = []
 var _preview_request: Dictionary = {}
 var _preview_answer: Dictionary = {}
+var _check_request: Dictionary = {}
+var _check_answer: Dictionary = {}
 var _seat: int
 var _phase: String = "playing"
 var _friend_again: bool = false
@@ -103,6 +105,8 @@ func adopt(value: Simulation) -> void:
 	_pings = []
 	_preview_request = {}
 	_preview_answer = {}
+	_check_request = {}
+	_check_answer = {}
 
 func start() -> void:
 	_lockstep.send = _transport.send_text
@@ -171,6 +175,7 @@ func _tick_job(commands: Array[Dictionary]) -> SimPump.Job:
 	job.bots.assign(_lockstep.allowed(_seat).filter(func(player: int) -> bool: return player != _seat))
 	job.plan_bots = true
 	job.preview = _preview_request
+	job.check = _check_request
 	job.want_digest = _lockstep.wants_snapshot(_next_tick + 1)
 	return job
 
@@ -179,6 +184,7 @@ func drain() -> Array[SimPump.Note]:
 	var notes: Array[SimPump.Note] = pump.drain()
 	for note: SimPump.Note in notes:
 		if not note.preview.is_empty(): _preview_answer = note.preview
+		if not note.check.is_empty(): _check_answer = note.check
 		_finish_job(note)
 		_last = note
 	_end_on_failure()
@@ -244,6 +250,13 @@ func request_preview(request: Dictionary) -> void:
 
 func preview_answer() -> Dictionary:
 	return _preview_answer
+
+# The cursor's order, checked with every tick job; the answer keeps the last checked one.
+func request_check(command: Dictionary) -> void:
+	_check_request = command
+
+func check_answer() -> Dictionary:
+	return _check_answer
 
 func _new_answers() -> Array[Dictionary]:
 	var errors: Dictionary = {}

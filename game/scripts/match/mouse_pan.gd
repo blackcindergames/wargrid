@@ -1,6 +1,5 @@
 extends RefCounted
 
-const Orders = preload("res://scripts/match/orders.gd")
 # OpenRA's dead zone: a right press that stays this close is a click, past it a pan.
 const SLOP: float = 8.0
 # 100 px from the anchor pans at the arrow keys' 400 px/s.
@@ -112,4 +111,4 @@ func drop() -> void:
 
 func _set_anchoring(on: bool) -> void:
 	_anchoring = on
-	Orders.set_cursor.call(Input.CURSOR_MOVE if on else (Input.CURSOR_CROSS if _screen.orders._attack_move_mode or _screen.orders.ping_armed else Input.CURSOR_ARROW))
+	_screen.orders.show_cursor()

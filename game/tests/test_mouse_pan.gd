@@ -6,6 +6,7 @@ const SkirmishTests = preload("res://tests/test_skirmish_scene.gd")
 const OverlayTests = preload("res://tests/test_playtest_overlay.gd")
 const EdgeTests = preload("res://tests/test_edge_scroll.gd")
 const Orders = preload("res://scripts/match/orders.gd")
+const Cursors = preload("res://scripts/presentation/cursors.gd")
 const MousePan = preload("res://scripts/match/mouse_pan.gd")
 const MatchScreen = preload("res://scripts/match/match_screen.gd")
 const Iso = preload("res://scripts/presentation/isometric.gd")
@@ -75,16 +76,16 @@ func test_right_drag_keeps_attack_move(runner) -> bool:
 	var scene: Array = await EdgeTests.new()._scene(runner, overlays, BaseScene.HUD_SIZES[0])
 	var port: SubViewport = scene[0]
 	var main = scene[1]
-	var shapes: Array[int] = []
-	Orders.set_cursor = func(shape: int) -> void: shapes.append(shape)
+	var shapes: Array[String] = []
+	Orders.set_cursor = func(shape: String, _direction: Vector2) -> void: shapes.append(shape)
 	main.orders.selected_ids.assign(scene[2].tanks)
 	main.orders.arm_attack_move()
 	_drag(port, MOUSE_BUTTON_RIGHT, AT + Vector2(-40, 0))
 	runner.check(main.orders._attack_move_mode, "MP4 a right-drag keeps attack-move")
-	runner.check(shapes == [Input.CURSOR_CROSS, Input.CURSOR_MOVE, Input.CURSOR_CROSS], "MP4 the scroll cursor shows while panning and the crosshair comes back, got %s" % [shapes])
+	runner.check(shapes == ["attack_move", "pan", "attack_move"], "MP4 the pan cursor shows while panning and the attack-move cursor comes back, got %s" % [shapes])
 	_drag(port, MOUSE_BUTTON_RIGHT, AT)
 	runner.check(not main.orders._attack_move_mode, "MP4 a still right-click leaves attack-move")
-	Orders.set_cursor = Input.set_default_cursor_shape
+	Orders.set_cursor = Cursors.apply
 	port.free()
 	overlays._end(saved)
 	return true
@@ -204,12 +205,12 @@ func test_menu_and_left_click_end_a_pan(runner) -> bool:
 	var scene: Array = await EdgeTests.new()._scene(runner, overlays, BaseScene.HUD_SIZES[0])
 	var port: SubViewport = scene[0]
 	var main = scene[1]
-	var shapes: Array[int] = []
-	Orders.set_cursor = func(shape: int) -> void: shapes.append(shape)
+	var shapes: Array[String] = []
+	Orders.set_cursor = func(shape: String, _direction: Vector2) -> void: shapes.append(shape)
 	_drag(port, MOUSE_BUTTON_RIGHT, AT + Vector2(50, 0), false)
 	main._pause.open()
 	main._process(0.016)
-	runner.check(not main.mouse_pan.anchoring() and shapes.back() == Input.CURSOR_ARROW, "MP13 the open menu ends the pan and its cursor, got %s" % [shapes])
+	runner.check(not main.mouse_pan.anchoring() and shapes.back() == "pointer", "MP13 the open menu ends the pan and its cursor, got %s" % [shapes])
 	main._pause.close()
 	_drag(port, MOUSE_BUTTON_RIGHT, AT + Vector2(50, 0), false)
 	SkirmishTests._push_button(port, AT + Vector2(50, 0), MOUSE_BUTTON_LEFT, true)
@@ -220,10 +221,10 @@ func test_menu_and_left_click_end_a_pan(runner) -> bool:
 	shapes.clear()
 	_drag(port, MOUSE_BUTTON_RIGHT, AT + Vector2(50, 0), false)
 	main.orders._set_attack_move(false)
-	runner.check(shapes == [Input.CURSOR_MOVE], "MP13 disarming mid-pan keeps the move cursor, got %s" % [shapes])
+	runner.check(shapes == ["pan"], "MP13 disarming mid-pan keeps the pan cursor, got %s" % [shapes])
 	SkirmishTests._push_button(port, AT + Vector2(50, 0), MOUSE_BUTTON_RIGHT, false)
-	runner.check(shapes.back() == Input.CURSOR_ARROW, "MP13 the release then shows the arrow, got %s" % [shapes])
-	Orders.set_cursor = Input.set_default_cursor_shape
+	runner.check(shapes.back() == "move", "MP13 the release then shows the move cursor over the ground, got %s" % [shapes])
+	Orders.set_cursor = Cursors.apply
 	port.free()
 	overlays._end(saved)
 	return true

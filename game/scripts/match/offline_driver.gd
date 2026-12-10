@@ -32,6 +32,8 @@ var _answers: Array[Dictionary] = []
 var _last: SimPump.Note
 var _preview_request: Dictionary = {}
 var _preview_answer: Dictionary = {}
+var _check_request: Dictionary = {}
+var _check_answer: Dictionary = {}
 var _failure: String = ""
 var _next_tick: int = 0
 var _tick_hashes := PackedStringArray()
@@ -75,6 +77,8 @@ func adopt(value: Simulation) -> void:
 	_answers = []
 	_preview_request = {}
 	_preview_answer = {}
+	_check_request = {}
+	_check_answer = {}
 	_failure = ""
 
 func start() -> void:
@@ -89,6 +93,7 @@ func step() -> void:
 	job.commands = _queue
 	job.bots = bots
 	job.preview = _preview_request
+	job.check = _check_request
 	job.stamp_sequence = true
 	job.want_tick_hash = (_next_tick + 1) % HASH_EVERY == 0
 	job.want_digest = digest_every > 0 and (_next_tick + 1) % digest_every == 0
@@ -111,6 +116,7 @@ func drain() -> Array[SimPump.Note]:
 	for note: SimPump.Note in notes:
 		_answers.append_array(note.issued)
 		if not note.preview.is_empty(): _preview_answer = note.preview
+		if not note.check.is_empty(): _check_answer = note.check
 		if show_bots and not note.bot_lines.is_empty(): _bot_lines = note.bot_lines
 		_file_row(note)
 		_keep(note)
@@ -205,6 +211,13 @@ func request_preview(request: Dictionary) -> void:
 
 func preview_answer() -> Dictionary:
 	return _preview_answer
+
+# The cursor's order, checked with every tick job; the answer keeps the last checked one.
+func request_check(command: Dictionary) -> void:
+	_check_request = command
+
+func check_answer() -> Dictionary:
+	return _check_answer
 
 func submit(payload: Dictionary) -> Dictionary:
 	var command: Dictionary = payload.duplicate(true)

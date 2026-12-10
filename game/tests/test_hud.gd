@@ -16,6 +16,7 @@ const View = preload("res://scripts/presentation/world_view.gd")
 const SkirmishTests = preload("res://tests/test_skirmish_scene.gd")
 const OnlineTests = preload("res://tests/test_online_scene.gd")
 const Iso = preload("res://scripts/presentation/isometric.gd")
+const Cursors = preload("res://scripts/presentation/cursors.gd")
 const Orders = preload("res://scripts/match/orders.gd")
 const HudModel = preload("res://scripts/match/hud_model.gd")
 const GuideModel = preload("res://scripts/match/faction_guide_model.gd")
@@ -1572,9 +1573,9 @@ func _crosshair(runner) -> void:
 	overlays._camera(main)
 	var ids: Dictionary = _slab_world(runner, main, true)
 	var ground: Vector2 = Iso.world_to_plane(Vector2(12.5, 20.5))
-	var shapes: Array[int] = []
+	var shapes: Array[String] = []
 	var seen: Array = []
-	Orders.set_cursor = func(shape: int) -> void: shapes.append(shape)
+	Orders.set_cursor = func(shape: String, _direction: Vector2) -> void: shapes.append(shape)
 	var steps: Array = [
 		["left-click submit", ids.tanks, func() -> void:
 			helper.pointer(main, ground, MOUSE_BUTTON_LEFT, true)
@@ -1604,7 +1605,7 @@ func _crosshair(runner) -> void:
 		main._playtest.cancel_marker()
 		_select(main, step[1])
 		helper.key(main, KEY_A)
-		seen.append([step[0], shapes.back() if not shapes.is_empty() else -1, main.orders._attack_move_mode, true])
+		seen.append([step[0], shapes.back() if not shapes.is_empty() else "", main.orders._attack_move_mode, true])
 		(step[2] as Callable).call()
 		seen.append([step[0], shapes.back(), main.orders._attack_move_mode, false])
 	_select(main, [ids.infantry])
@@ -1626,11 +1627,10 @@ func _crosshair(runner) -> void:
 	BaseScene.tick(frozen)
 	seen.append(["the freeze card", shapes.back(), frozen.orders._attack_move_mode, false])
 	frozen.free()
-	Orders.set_cursor = Input.set_default_cursor_shape
+	Orders.set_cursor = Cursors.apply
 	overlays._end(saved)
 	for entry: Array in seen:
-		var expected: int = Input.CURSOR_CROSS if entry[3] else Input.CURSOR_ARROW
-		runner.check(entry[1] == expected and entry[2] == entry[3], "SL4 %s %s: cursor %d, armed %s, got %s" % ["armed before" if entry[3] else "after", entry[0], expected, entry[3], entry])
+		runner.check((entry[1] == "attack_move") == entry[3] and entry[2] == entry[3], "SL4 %s %s: the attack-move cursor exactly while armed (%s), got %s" % ["armed before" if entry[3] else "after", entry[0], entry[3], entry])
 
 static func _queue_of(main, factory: int, count: int, first_work: int = 126000) -> void:
 	var entries: Array = []

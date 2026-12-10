@@ -1,16 +1,19 @@
 extends SceneTree
 
 # P39 cursor round: each candidate cursor drawn into a match frame beside a unit, on sand and grey ground, at 1x, 2x and 1920x1080.
-# Kenney's Cursor Pack (CC0) is read from /kenney, mounted read-only; no Kenney file enters game/.
+# Kenney's Cursor Pack (CC0) is read from /kenney, mounted read-only; no Kenney file enters game/. Set C is the game's own
+# cursor images (`cursors.gd`), so its shots are the P39 pair look; `attack-move` exists only for C.
 const Skirmish = preload("res://scenes/skirmish.tscn")
 const BaseScene = preload("res://tests/test_base_scene.gd")
 const OverlayTests = preload("res://tests/test_playtest_overlay.gd")
 const LabCapture = preload("res://scripts/lab/lab_capture.gd")
 const ProductionStrip = preload("res://scripts/match/production_strip.gd")
 const Simulation = preload("res://scripts/simulation/simulation.gd")
+const SimPump = preload("res://scripts/match/sim_pump.gd")
 const Fixture = preload("res://tests/economy_fixture.gd")
 const Iso = preload("res://scripts/presentation/isometric.gd")
 const Palette = preload("res://scripts/presentation/palette.gd")
+const Cursors = preload("res://scripts/presentation/cursors.gd")
 # window: [window size, logical size, cursor file scale (1: the 32 px files, 2: the 64 px ones)]
 # A system cursor keeps its pixel size, so at 1920x1080 it stays 32 px while the map grows 1.5x.
 const WINDOWS := {
@@ -50,76 +53,17 @@ const STEPS := {
 	"cannot-move": ["disabled", Vector2(0.5, 0.5)],
 	"select": ["pointer_c", Vector2(0.0, 0.0)],
 	"pan": ["navigation_%s", Vector2(0.5, 0.5)],
+	"attack-move": ["", Vector2(0.5, 0.5)],
 }
+# The round's step names for the game's cursor names.
+const GAME_NAMES := {"attack": "attack", "move": "move", "cannot-move": "cannot", "select": "pointer", "pan": "pan", "attack-move": "attack_move"}
 
-# Draws the cursors on top of the match in logical pixels; `size` maps the C shapes to the cursor's pixel size.
+# Draws the cursor images on top of the match in logical pixels.
 class CursorLayer extends Node2D:
-	const MapMarks = preload("res://scripts/presentation/map_marks.gd")
-	# The Wargrid-drawn option's starting values, listed in the round as nobody-picked.
-	const WHITE := Color(1, 1, 1)
-	const EDGE := Color(14.0 / 255.0, 18.0 / 255.0, 22.0 / 255.0)
-	const LINE: float = 2.5
-	const EDGE_LINE: float = 4.5
-	const FILL_EDGE: float = 3.0
-	# The map's attack reticle at 1.5 times its size.
-	const RETICLE_SCALE: float = 1.5
-	const RING: float = 9.0
-	const DOT: float = 2.0
-	const POINTER: Array[Vector2] = [Vector2(0, 0), Vector2(0, 20), Vector2(5.5, 14.5), Vector2(14, 14)]
-	const POINTER_MIDDLE := Vector2(7, 10)
-	const CHEVRON_TIP: float = 9.0
-	const CHEVRON_BACK: float = 6.0
-	const CHEVRON_HALF: float = 6.5
-	const CHEVRON_NOTCH: float = 3.0
-
 	var textures: Array[Dictionary] = []
-	var shapes: Array[Dictionary] = []
-	var size: float = 1.0
 
 	func _draw() -> void:
 		for item: Dictionary in textures: draw_texture_rect(item.texture, item.rect, false)
-		for item: Dictionary in shapes:
-			draw_set_transform(item.at, 0.0, Vector2.ONE * size)
-			var at: Vector2 = -POINTER_MIDDLE if item.centred and item.shape == "select" else Vector2.ZERO
-			call("_draw_" + item.shape.replace("-", "_"), at, item.direction)
-		draw_set_transform(Vector2.ZERO)
-
-	func _draw_attack(at: Vector2, _direction: Vector2) -> void:
-		var radius: float = MapMarks.RETICLE_RADIUS * RETICLE_SCALE
-		var tick: float = MapMarks.RETICLE_TICK * RETICLE_SCALE
-		for width_colour: Array in [[EDGE_LINE, EDGE], [LINE, WHITE]]:
-			draw_arc(at, radius, 0, TAU, 48, width_colour[1], width_colour[0], true)
-			for direction: Vector2 in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
-				draw_line(at + direction * radius, at + direction * (radius - tick), width_colour[1], width_colour[0], true)
-
-	func _draw_move(at: Vector2, _direction: Vector2) -> void:
-		draw_arc(at, RING, 0, TAU, 48, EDGE, EDGE_LINE, true)
-		draw_arc(at, RING, 0, TAU, 48, WHITE, LINE, true)
-		draw_circle(at, DOT + (EDGE_LINE - LINE) / 2.0, EDGE)
-		draw_circle(at, DOT, WHITE)
-
-	func _draw_cannot_move(at: Vector2, _direction: Vector2) -> void:
-		var slash: Vector2 = Vector2(1, 1).normalized() * RING
-		for width_colour: Array in [[EDGE_LINE, EDGE], [LINE, WHITE]]:
-			draw_arc(at, RING, 0, TAU, 48, width_colour[1], width_colour[0], true)
-			draw_line(at - slash, at + slash, width_colour[1], width_colour[0], true)
-
-	func _draw_select(at: Vector2, _direction: Vector2) -> void:
-		var points := PackedVector2Array()
-		for point: Vector2 in POINTER: points.append(at + point)
-		_filled(points)
-
-	func _draw_pan(at: Vector2, direction: Vector2) -> void:
-		var ahead: Vector2 = direction.normalized()
-		var side: Vector2 = ahead.orthogonal()
-		_filled(PackedVector2Array([at + ahead * CHEVRON_TIP, at - ahead * CHEVRON_BACK + side * CHEVRON_HALF,
-			at - ahead * (CHEVRON_BACK - CHEVRON_NOTCH), at - ahead * CHEVRON_BACK - side * CHEVRON_HALF]))
-
-	func _filled(points: PackedVector2Array) -> void:
-		var closed: PackedVector2Array = points.duplicate()
-		closed.append(points[0])
-		draw_polyline(closed, EDGE, FILL_EDGE, true)
-		draw_colored_polygon(points, WHITE)
 
 var _frames: int = 0
 var _failed: bool = false
@@ -134,6 +78,8 @@ var _own: int = -1
 var _only: PackedStringArray = []
 
 func _initialize() -> void:
+	# The windowed run would start the worker; captures stay deterministic inline.
+	SimPump.force_mode_for_test("inline")
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	if args.size() not in [1, 2]:
 		printerr("usage: godot --path game --script res://scripts/lab/cursor_capture.gd -- OUTPUT_DIR [SHOT_NAME,SHOT_NAME...]")
@@ -181,7 +127,8 @@ func _shots() -> Array[Dictionary]:
 	for option: String in ["a", "b", "c"]:
 		for window: String in ["1x", "2x"]:
 			for ground: String in ["sand", "grey"]:
-				for step: String in STEPS: all.append(_shot("%s-%s-%s" % [step, option, ground], step, option, ground, window, "main"))
+				for step: String in STEPS:
+					if step != "attack-move" or option == "c": all.append(_shot("%s-%s-%s" % [step, option, ground], step, option, ground, window, "main"))
 				all.append(_shot("set-%s-%s" % [option, ground], "set", option, ground, window, "main"))
 			all.append(_shot("cannot-attack-%s-sand" % option, "cannot-attack", option, "sand", window, "worker"))
 			all.append(_shot("pile-%s-sand" % option, "pile", option, "sand", window, "pile"))
@@ -231,21 +178,17 @@ func _shoot(shot: Dictionary, path: String) -> bool:
 	var spots: Dictionary = _spots(shot.step, centre)
 	_helper.hover(_main, Iso.world_to_plane(spots.hover))
 	_layer.textures.clear()
-	_layer.shapes.clear()
-	_layer.size = files / ratio
 	for spot: Array in spots.points:
 		var step: String = spot[0]
 		var direction: String = spot[1]
 		var at: Vector2 = spot[2]
 		var centred: bool = spot[3]
-		if shot.option == "c":
-			_layer.shapes.append({"shape": step, "at": at, "direction": PAN_DIRECTIONS.get(direction, Vector2.ZERO), "centred": centred})
-			continue
-		var image: Image = _kenney(shot.option, (STEPS[step][0] as String).replace("%s", direction), files)
+		var image: Image = Cursors.image(GAME_NAMES[step], PAN_DIRECTIONS.get(direction, Vector2.ZERO), files) if shot.option == "c" else _kenney(shot.option, (STEPS[step][0] as String).replace("%s", direction), files)
 		if image == null: return false
 		var box: Rect2i = image.get_used_rect()
 		var anchor: Vector2 = Vector2(0.5, 0.5) if centred else (STEPS[step][1] as Vector2)
 		var hotspot: Vector2 = Vector2(box.position) + Vector2(box.size) * anchor
+		if shot.option == "c" and not centred: hotspot = Cursors.hotspot(GAME_NAMES[step], files)
 		# Placed on whole window pixels, so each cursor pixel lands on one screen pixel.
 		var corner: Vector2 = (at * ratio - hotspot).round() / ratio
 		_layer.textures.append({"texture": ImageTexture.create_from_image(image), "rect": Rect2(corner, Vector2(image.get_size()) / ratio)})
@@ -272,7 +215,7 @@ func _shoot(shot: Dictionary, path: String) -> bool:
 func _spots(step: String, centre: Vector2) -> Dictionary:
 	match step:
 		"attack": return {"hover": ENEMY, "points": [["attack", "", _screen(ENEMY) + BODY_LIFT, false]]}
-		"move": return {"hover": GROUND, "points": [["move", "", _screen(GROUND), false]]}
+		"move", "attack-move": return {"hover": GROUND, "points": [[step, "", _screen(GROUND), false]]}
 		"cannot-move": return {"hover": ROCK, "points": [["cannot-move", "", _screen(ROCK), false]]}
 		"cannot-attack": return {"hover": ENEMY, "points": [["cannot-move", "", _screen(ENEMY) + BODY_LIFT, false]]}
 		"select": return {"hover": OTHER_OWN, "points": [["select", "", _screen(OTHER_OWN) + BODY_LIFT, false]]}
