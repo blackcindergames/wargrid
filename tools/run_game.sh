@@ -13,4 +13,7 @@ if [ ! -s "$repo_root/game/audio/licensed/sfx/impact.wav" ] && [ -d "$licensed_s
 fi
 [ -s "$repo_root/game/audio/licensed/sfx/impact.wav" ] || echo "run_game: no licensed audio; placeholder sounds will play" >&2
 [ "$#" -eq 0 ] && set -- res://scenes/launcher.tscn
-exec "${GODOT_BIN:-godot}" --path "$repo_root/game" "$@"
+engine=$(command -v "${GODOT_BIN:-godot}") || { echo "run_game: no ${GODOT_BIN:-godot}"; exit 1; }
+sh "$repo_root/tools/check_godot.sh" "$engine" || exit 1
+# Started through a symlink outside its .app, macOS Godot draws about a third of the frames (2026-12-12).
+exec "$(realpath "$engine")" --path "$repo_root/game" "$@"

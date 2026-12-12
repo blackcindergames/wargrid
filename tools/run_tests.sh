@@ -13,9 +13,10 @@ engine=${GODOT_BIN:-godot}
 sh "$repo_root/tools/check_godot.sh" "$engine" || exit 1
 exe=${WARGRID_TEST_EXE:-} # an exported tests build runs the suite itself and needs no import
 stamp="$repo_root/game/.godot/wargrid-imported"
-stale() { [ ! -f "$stamp" ] || [ -n "$(find "$repo_root/game" -path "$repo_root/game/.godot" -prune -o -newer "$stamp" -print -quit)" ]; }
+imported_by=$("$engine" --version) || exit 1 # another engine's import cache is stale too
+stale() { [ ! -f "$stamp" ] || [ "$(cat "$stamp")" != "$imported_by" ] || [ -n "$(find "$repo_root/game" -path "$repo_root/game/.godot" -prune -o -newer "$stamp" -print -quit)" ]; }
 if [ -z "$exe" ] && stale; then
-	mkdir -p "$repo_root/game/.godot" && touch "$stamp" # before the import, so an edit made during it still counts as newer
+	mkdir -p "$repo_root/game/.godot" && echo "$imported_by" >"$stamp" # before the import, so an edit made during it still counts as newer
 	"$engine" --headless --path "$repo_root/game" --import >"$log_dir/import.log" 2>&1
 	code=$?
 	cat "$log_dir/import.log"

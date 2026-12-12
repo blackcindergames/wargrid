@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent / "export_build.sh"
-FAKE_GODOT = '#!/bin/sh\n[ "$1" = --version ] && { echo 1.0.stable; exit 0; }\necho "godot $*" >> "$STUB_LOG"; for last; do :; done; touch "$last"\n'
+FAKE_GODOT = '#!/bin/sh\n[ "$1" = --version ] && { echo 1.0.official.0; exit 0; }\necho "godot $*" >> "$STUB_LOG"; for last; do :; done; touch "$last"\n'
 
 
 class ExportBuildTest(unittest.TestCase):

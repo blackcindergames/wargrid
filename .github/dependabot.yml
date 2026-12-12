@@ -22,7 +22,7 @@ updates:
       python:
         patterns: ["*"]
   - package-ecosystem: docker
-    directories: [/relay, /web]
+    directories: [/relay, /web, /tools/capture]
     schedule:
       interval: weekly
     groups:

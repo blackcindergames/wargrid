@@ -6,6 +6,7 @@ log_dir=$(mktemp -d) || exit 1
 # shortcut: an interrupt removes the logs but leaves the running godot until its own 270 s limit (as run_pump_faults.sh); add a kill to the trap when either script is next touched.
 trap 'rm -rf "$log_dir"' EXIT HUP INT TERM
 engine=${GODOT_BIN:-godot}
+sh "$repo_root/tools/check_godot.sh" "$engine" || exit 1
 bound=${WORKER_DIGESTS_BOUND:-300}
 layouts="skirmish3v3 hordes300 late_game_3v3 team"
 inject=""

@@ -6,6 +6,7 @@ unset WARGRID_SIM_THREAD
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd) || exit 1
 out=${NETPLAY_OUT:-$(mktemp -d)}
 mkdir -p "$out" || exit 1
+[ -n "${WARGRID_CLIENT:-}" ] || sh "$repo_root/tools/check_godot.sh" godot || exit 1
 client=${WARGRID_CLIENT:-"godot --headless --path $repo_root/game"}
 relay_bin=$WARGRID_RELAY_BIN
 free_port() { ${PYTHON:-python3} -c 'import socket;s=socket.socket();s.bind(("",0));print(s.getsockname()[1])'; }

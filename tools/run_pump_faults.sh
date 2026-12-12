@@ -7,6 +7,7 @@ trap 'rm -rf "$log_dir"' EXIT HUP INT TERM
 engine=${GODOT_BIN:-godot}
 bound=${2:-300}
 exe=${WARGRID_FAULTS_EXE:-}
+[ -n "$exe" ] || sh "$repo_root/tools/check_godot.sh" "$engine" || exit 1
 # OS.kill ends the process by SIGKILL on macOS and Linux, by TerminateProcess(0) on Windows.
 kill_code=137
 case $(uname -s) in MINGW* | MSYS* | CYGWIN*) kill_code=0 ;; esac

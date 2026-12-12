@@ -8,6 +8,7 @@ tick=""
 file=$(CDPATH= cd -- "$(dirname -- "$file")" && pwd)/$(basename -- "$file")
 stem=${file%.json}
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd) || exit 1
+[ -n "${WARGRID_CLIENT:-}" ] || sh "$repo_root/tools/check_godot.sh" godot || exit 1
 # A repository path with spaces breaks word splitting, so the default command is spelled out; WARGRID_CLIENT is split on spaces.
 run_client() {
 	if [ -n "${WARGRID_CLIENT:-}" ]; then
