@@ -121,7 +121,7 @@ Historical M0-M3 suite counts, CI links and visible-check notes: [development hi
 
 ### Cloud lab
 
-A cloud VM (user, 2026-12-05) takes heavy headless work off the Mac: bot lab matrices, profiles, the suite, and rendered captures under a virtual display (`xvfb-run -a -s '-screen 0 1280x800x24'`, `--audio-driver Dummy`, software rendering). It is shared between sessions and has no repository checkout and no GitHub login: ship a tree with `git archive <sha>` and copy results back. Rules, kept in every handoff that uses it:
+A cloud VM (user, 2026-12-05) takes heavy headless work off the Mac: bot lab matrices, profiles, the suite, and rendered captures under a virtual display (`xvfb-run -a -s '-screen 0 1280x800x24'`, `--audio-driver Dummy`, software rendering). It is shared between sessions and has no repository checkout and no GitHub login: ship a tree with `git archive <sha>` and copy results back. VM names, zones, start commands and the credit state are in `machines-and-accounts.md` (private). Rules, kept in every handoff that uses it:
 
 - Only the coordinating agent describes, starts and stops the VM; subagents never do. Start only when it reports stopped; any other state means another session uses it, so skip the cloud work.
 - The first remote command arms a dead-man shutdown (`sudo shutdown -h +<minutes>`), re-armed at every start. Jobs longer than a few minutes run detached with a done-marker file, polled at most every 5 minutes and bounded by the job's cap.
