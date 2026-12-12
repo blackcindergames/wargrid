@@ -317,6 +317,88 @@ func TestHashesClearedAtRematch(t *testing.T) {
 	}
 }
 
+// desyncAcrossRematch plays two matches in one room, hashing tick 30 and then tick 60 with seat values
+// first and second, and returns the room's log lines and its MATCH END line.
+func desyncAcrossRematch(t *testing.T, first, second [2]string) (string, string) {
+	logs := captureLogs(t)
+	g := newRegistry(testConfig())
+	fa, fb := &frames{}, &frames{}
+	a, b, _, _ := pair(t, g, fa.write, fb.write)
+	r := a.room
+	post := func(c *conn, tick int, h hashMsg) {
+		r.post(tickMsg{s: c.seat, seat: c.seat.n, tick: tick, data: hashData(c.seat.n, tick, h), hash: h})
+	}
+	match := func(hashTick int, values [2]string) {
+		last := hashTick + inputDelay
+		for tick := inputDelay; tick < last; tick++ {
+			post(a, tick, hashMsg{})
+			post(b, tick, hashMsg{})
+		}
+		post(a, last, honest(last, values[0]))
+		post(b, last, honest(last, values[1]))
+	}
+	match(30, first)
+	r.post(overMsg{a.seat})
+	r.post(overMsg{b.seat})
+	r.post(againMsg{a.seat})
+	r.post(againMsg{b.seat})
+	eventually(t, "no second start", func() bool { return fa.count(`"type":"start"`) == 2 && fb.count(`"type":"start"`) == 2 })
+	match(60, second)
+	eventually(t, "frames 64 of match 2 not forwarded", func() bool {
+		return fa.count(`"seat":2,"tick":64`) == 1 && fb.count(`"seat":1,"tick":64`) == 1
+	})
+	a.close()
+	b.close()
+	ended(t, r)
+	return unquoted(logs, r), matchEnd(t, logs, r)
+}
+
+// Pins today's per-room latch (relay guards #73); P14 owner question 3 decides per-match attribution.
+func TestDesyncLatchedPerRoomAcrossRematch(t *testing.T) {
+	t.Run("second desync unlogged", func(t *testing.T) {
+		out, end := desyncAcrossRematch(t, [2]string{hashA, hashB}, [2]string{hashA, hashB})
+		if got := strings.Count(out, "msg=DESYNC"); got != 1 || !strings.Contains(out, "tick=30 groups=1|2") {
+			t.Fatalf("want one DESYNC, match 1's at tick 30, got %d:\n%s", got, out)
+		}
+		if !strings.Contains(end, "desync=30 desync_groups=1|2") {
+			t.Fatalf("MATCH END does not name match 1's desync: %s", end)
+		}
+	})
+	t.Run("control: a rematch still compares", func(t *testing.T) {
+		out, end := desyncAcrossRematch(t, [2]string{hashA, hashA}, [2]string{hashA, hashB})
+		if got := strings.Count(out, "msg=DESYNC"); got != 1 || !strings.Contains(out, "tick=60 groups=1|2") {
+			t.Fatalf("want one DESYNC at match 2's tick 60, got %d:\n%s", got, out)
+		}
+		if !strings.Contains(end, "desync=60 desync_groups=1|2") {
+			t.Fatalf("MATCH END does not name match 2's desync: %s", end)
+		}
+	})
+}
+
+// Pin of today (relay guards #73, P14 owner question 3; the same function as on the P9 branch): a mid-match
+// leave clears the pending comparison, so a mismatch the staying seats already sent for it is never logged.
+func TestThreeSeatHashAcrossMidMatchLeave(t *testing.T) {
+	logs := captureLogs(t)
+	r := hashRoom(t, 3)
+	play(r, 3, 4, 33, noHash)
+	sendHash(r, 1, 34, honest(34, hashA))
+	sendHash(r, 2, 34, honest(34, hashB))
+	r.leave(r.seats[3])
+	if len(r.hashes) != 0 {
+		t.Fatalf("%d entries left after the leave", len(r.hashes))
+	}
+	play(r, 2, 35, 64, func(n, tick int) hashMsg {
+		if tick == 64 {
+			return honest(tick, map[int]string{1: hashA, 2: hashB}[n])
+		}
+		return hashMsg{}
+	})
+	out := unquoted(logs, r)
+	if got := strings.Count(out, "msg=DESYNC"); got != 1 || !strings.Contains(out, "tick=60 groups=1|2") {
+		t.Fatalf("want one DESYNC at tick 60 only (tick 30 was cleared by the leave), got %d:\n%s", got, logs.String())
+	}
+}
+
 func TestByteFieldsAcrossRematch(t *testing.T) {
 	logs := captureLogs(t)
 	g := newRegistry(testConfig())

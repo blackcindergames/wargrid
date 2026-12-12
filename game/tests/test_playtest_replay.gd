@@ -21,7 +21,7 @@ class OracleClient extends Client:
 		pass
 
 func cases() -> Array[Callable]:
-	return [test_recorder_logs_accepted_commands, test_bot_through_recorder_keeps_memory, test_log_lines_format, test_offline_scene_replays_to_same_digest, test_replay_names_first_differing_row, test_offline_record_tick_hashes, test_restart_starts_new_record, test_oracle_factions_arg, test_old_record_replays_as_ai, test_oracle_controller_arg, test_oracle_bots_arg, test_offline_record_names_teams, test_oracle_state_rows, test_oracle_ring_log, test_ally_match_replays, test_oracle_teams_arg]
+	return [test_recorder_logs_accepted_commands, test_bot_through_recorder_keeps_memory, test_log_lines_format, test_offline_scene_replays_to_same_digest, test_replay_names_first_differing_row, test_offline_record_tick_hashes, test_restart_starts_new_record, test_oracle_factions_arg, test_old_record_replays_as_ai, test_oracle_controller_arg, test_oracle_bots_arg, test_offline_record_names_teams, test_oracle_state_rows, test_oracle_ring_log, test_ally_match_replays, test_oracle_teams_arg, test_missing_replay_log_exits_nonzero]
 
 func _stop(sim, sequence: int, tick: int = 0) -> Dictionary:
 	var builder: int = sim.snapshot().entities.filter(func(unit: Dictionary) -> bool: return unit.owner == 1)[0].id
@@ -359,4 +359,28 @@ func test_oracle_teams_arg(runner) -> bool:
 		client._args = bad
 		runner.check(client._teams_error() != "", "RP14 --teams is refused for %s" % [bad])
 	client.free()
+	return true
+
+# Judged by the exit code and the ring file, not stdout, which a Windows GUI binary may not pipe.
+func _oracle_process(log_path: String, ring_path: String) -> Array:
+	var args: Array[String] = ["--headless"]
+	# An exported build is its own project; the editor binary needs the path.
+	if not OS.has_feature("template"): args.append_array(["--path", ProjectSettings.globalize_path("res://")])
+	args.append_array(["--", "--netclient", "--replay-log", log_path, "--oracle-ticks", "1", "--ring-log", ring_path])
+	var output: Array = []
+	var code := OS.execute(OS.get_executable_path(), args, output, true)
+	var rows: PackedStringArray = FileAccess.get_file_as_string(ring_path).split("\n", false) if FileAccess.file_exists(ring_path) else PackedStringArray()
+	DirAccess.remove_absolute(ring_path)
+	return [code, rows, "".join(output).right(300)]
+
+func test_missing_replay_log_exits_nonzero(runner) -> bool:
+	var log_path := ProjectSettings.globalize_path("user://rl-empty-%d.log" % OS.get_process_id())
+	var ring_path := ProjectSettings.globalize_path("user://rl-ring-%d.tsv" % OS.get_process_id())
+	FileAccess.open(log_path, FileAccess.WRITE).close()
+	var control: Array = _oracle_process(log_path, ring_path)
+	DirAccess.remove_absolute(log_path)
+	runner.check(control[0] == 0 and control[1].size() == 1, "RL1 control: an existing empty log exits 0 and replays one tick, got %d %s %s" % control)
+	var missing: Array = _oracle_process(log_path, ring_path)
+	runner.check(missing[0] != 0, "RL1 a missing --replay-log exits non-zero, got %d %s" % [missing[0], missing[2]])
+	runner.check(missing[1].is_empty(), "RL1 a missing --replay-log replays nothing, got %s" % [missing[1]])
 	return true

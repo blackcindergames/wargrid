@@ -264,5 +264,37 @@ class MainTests(BisectCase):
         self.assertIn("CLIENTS MATCH 64 TICKS\n", text)
 
 
+class NoVerdictTests(BisectCase):
+    def test_rings_sharing_one_tick_agree(self):
+        a = self.write("a.json", report(1, LOCAL[:31]))
+        b = self.write("b.json", report(2, LOCAL[30:], start=31))
+        _, text = self.run_main([a, b], FakeOracle(LOCAL))
+        self.assertIn("RINGS AGREE\n", text)
+
+    @unittest.expectedFailure  # P14: _bisect reads "no shared tick" as agreement
+    def test_disjoint_rings_give_no_verdict(self):
+        a = self.write("a.json", report(1, LOCAL[:30]))
+        b = self.write("b.json", report(2, LOCAL[30:], start=31))
+        code, text = self.run_main([a, b], FakeOracle(LOCAL))
+        self.assertNotEqual(code, 2, text)
+        self.assertNotIn("BISECT FAILED", text)
+        self.assertNotIn("RINGS DIVERGE", text, "rings with no shared tick cannot diverge either")
+        self.assertNotIn("RINGS AGREE", text, "rings with no shared tick cannot agree")
+
+    def test_ring_beside_local_replay_matches(self):
+        a = self.write("a.json", report(1, LOCAL[30:], start=31))
+        _, text = self.run_main([a], FakeOracle(LOCAL))
+        self.assertIn("SEAT 1 MATCHES LOCAL REPLAY\n", text)
+
+    @unittest.expectedFailure  # P14: seat_verdict reads "no shared tick" as a match
+    def test_ring_past_local_replay_gives_no_verdict(self):
+        a = self.write("a.json", report(1, LOCAL[30:], start=31))
+        code, text = self.run_main([a], FakeOracle(LOCAL[:20]))
+        self.assertNotEqual(code, 2, text)
+        self.assertNotIn("BISECT FAILED", text)
+        self.assertNotIn("DIVERGES FROM LOCAL REPLAY", text, "a ring with no tick in the replay cannot diverge either")
+        self.assertNotIn("MATCHES LOCAL REPLAY", text, "a ring with no tick in the replay cannot match it")
+
+
 if __name__ == "__main__":
     unittest.main()
