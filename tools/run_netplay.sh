@@ -1,5 +1,5 @@
 #!/bin/sh
-# usage: run_netplay.sh match|rematch|kill|left-mid|left-mid-pump|trio-play-on|trio-left-first|trio-result|team|team-guest-defeated|team-guest-quits|team-host-leaves|team-defeated-host-leaves|stall|silent|spike|perturb|version|maps|map-mismatch|relay-down|relay-term|proxy-clean|proxy-burst|proxy-reset|proxy-blackhole|lobby|lobby-left|lobby-host-leaves|lobby-pick
+# usage: run_netplay.sh match|rematch|kill|left-mid|left-mid-pump|trio-play-on|trio-left-first|trio-result|trio-bots|team|team-guest-defeated|team-guest-quits|team-host-leaves|team-defeated-host-leaves|stall|silent|spike|perturb|version|maps|map-mismatch|relay-down|relay-term|proxy-clean|proxy-burst|proxy-reset|proxy-blackhole|lobby|lobby-left|lobby-host-leaves|lobby-pick
 scenario=$1
 # Headless clients and the oracle stay inline whatever the caller exports (SB5a Decided 9).
 unset WARGRID_SIM_THREAD
@@ -322,6 +322,25 @@ case $scenario in
     same_hashes "$out/s1.tsv" "$out/s3.tsv"
     grep -q '^NETPLAY LATENCY' "$out/s1.log" || fail "s1: no NETPLAY LATENCY line, so the pump did not run"
     trio_checks s1 s2 s3 ;;
+  trio-bots)
+    # P9: no WARGRID_SEATS, so the third human needs the room's own seat count.
+    start_relay
+    start_pair "--map ashfall --seed 7 --seats 3 --bots 4:china,5:frc,6:usa --pump --seat-script idle --stop-at-tick 900" "--map ashfall --seed 7 --seat-script idle --stop-at-tick 900"
+    wait_line s2 '^NETCLIENT WELCOME SEAT 2 '
+    start_client s3 --match "$(cat "$out/code")" --map ashfall --seed 7 --seat-script idle --stop-at-tick 900
+    pid3=$pid
+    wait_exit "$pid1" "$match_wait"; wait_exit "$pid2" "$match_wait"; wait_exit "$pid3" "$match_wait"
+    for name in s1 s2 s3; do
+      expect_end "$name" stopped
+      [ "$(end_tick "$name")" = 900 ] || fail "$name stopped at $(end_tick "$name"), expected 900"
+      grep -q '^NETCLIENT MAP ashfall SEED 7 STARTS [^,]*,[^,]*,[^,]*,[^,]*,[^,]*,[^,]*$' "$out/$name.log" || fail "$name: no six-start MAP line for seed 7"
+    done
+    for player in 4 5 6; do
+      grep -q "\"player\":$player" "$out/s2.cmd" || fail "s2 received no order of bot player $player from the host"
+    done
+    ! grep -q ' DESYNC ' "$out/relay.log" || fail "relay logged a DESYNC"
+    ! grep -q 'lead bound' "$out/relay.log" || fail "relay refused a frame as too far ahead"
+    same_hashes "$out/s1.tsv" "$out/s2.tsv" "$out/s3.tsv" ;;
   team)
     start_relay; start_team "--stop-at-tick 6000" "--stop-at-tick 6000"
     wait_exit "$pid1" "$match_wait"; wait_exit "$pid2" "$match_wait"

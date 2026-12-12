@@ -105,6 +105,22 @@ func TestRefusedSettingsNotStoredOrForwarded(t *testing.T) {
 	}
 }
 
+// Pin of today, kept by either protocol option (P9 one page, Compatibility): rooms without a seat count of their
+// own, protocol 2 and 3 side by side on one relay, each refuse a third human at the relay's count.
+func TestLegacyRoomsKeepTheRelaySeatCount(t *testing.T) {
+	g := newRegistry(testConfig())
+	lobby, _ := seatedLobby(t, g, "", nop, nil)
+	plain, _ := seated(t, g, "", nop)
+	seatedLobby(t, g, lobby.room.code, nop, nil)
+	seated(t, g, plain.room.code, nop)
+	for _, e := range []*envelope{{protocol: lobbyProtocol, build: "b", match: lobby.room.code}, {protocol: protocol, build: "b", match: plain.room.code}} {
+		c, _ := loopConn(nop)
+		if res := g.join(e, c); res.seat != nil || res.reason != "match full" {
+			t.Fatalf("third join to the protocol %d room: %+v, want match full", e.protocol, res)
+		}
+	}
+}
+
 func TestStartListsOnlyPresentSeats(t *testing.T) {
 	r, fs := testRoom(t, 3)
 	r.started, r.protocol, r.settings = false, lobbyProtocol, []byte(`{}`)

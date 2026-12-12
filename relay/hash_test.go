@@ -145,6 +145,64 @@ func TestHashGroupsNameOddSeat(t *testing.T) {
 	}
 }
 
+// Pin of today (rider #81): a dead seat still counts until its socket closes, so the live seats' mismatch stays
+// pending and unlogged, bounded at maxDelay+1 entries by the lead bound; after the close the next one completes.
+func TestThreeSeatHashWithDeadSeat(t *testing.T) {
+	logs := captureLogs(t)
+	r := hashRoom(t, 3)
+	play(r, 3, 4, 34, func(_, tick int) hashMsg {
+		if tick == 34 {
+			return honest(tick, hashA)
+		}
+		return hashMsg{}
+	})
+	sendHash(r, 3, 99, hashMsg{})
+	if !r.seats[3].dead {
+		t.Fatal("fixture: seat 3's out-of-order frame was not refused")
+	}
+	split := func(n, tick int) hashMsg { return honest(tick, map[int]string{1: hashA, 2: hashB, 3: hashB}[n]) }
+	play(r, 3, 35, 39, split)
+	if strings.Contains(unquoted(logs, r), "DESYNC") {
+		t.Fatalf("a comparison completed without the dead seat:\n%s", logs.String())
+	}
+	if len(r.hashes) != maxDelay+1 {
+		t.Fatalf("%d open entries while seat 3 is dead, want %d: %v", len(r.hashes), maxDelay+1, r.hashes)
+	}
+	r.leave(r.seats[3])
+	if len(r.hashes) != 0 {
+		t.Fatalf("%d entries left after the dead seat's socket closed", len(r.hashes))
+	}
+	play(r, 2, 40, 40, split)
+	out := unquoted(logs, r)
+	if got := strings.Count(out, "msg=DESYNC"); got != 1 || !strings.Contains(out, "tick=36 groups=1|2") {
+		t.Fatalf("want one DESYNC at tick 36 between the two staying seats, got %d:\n%s", got, logs.String())
+	}
+}
+
+// Pin of today (rider #81): a mid-match leave clears the pending comparison, so a mismatch the staying seats
+// already sent for it is never logged; the next comparison completes between the two and logs it.
+func TestThreeSeatHashAcrossMidMatchLeave(t *testing.T) {
+	logs := captureLogs(t)
+	r := hashRoom(t, 3)
+	play(r, 3, 4, 33, noHash)
+	sendHash(r, 1, 34, honest(34, hashA))
+	sendHash(r, 2, 34, honest(34, hashB))
+	r.leave(r.seats[3])
+	if len(r.hashes) != 0 {
+		t.Fatalf("%d entries left after the leave", len(r.hashes))
+	}
+	play(r, 2, 35, 64, func(n, tick int) hashMsg {
+		if tick == 64 {
+			return honest(tick, map[int]string{1: hashA, 2: hashB}[n])
+		}
+		return hashMsg{}
+	})
+	out := unquoted(logs, r)
+	if got := strings.Count(out, "msg=DESYNC"); got != 1 || !strings.Contains(out, "tick=60 groups=1|2") {
+		t.Fatalf("want one DESYNC at tick 60 only (tick 30 was cleared by the leave), got %d:\n%s", got, logs.String())
+	}
+}
+
 func TestHashCompletesAfterOver(t *testing.T) {
 	logs := captureLogs(t)
 	r := hashRoom(t, 2)
