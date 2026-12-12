@@ -4210,3 +4210,30 @@ date,commit,label,machine,metric,scenario,run,p95_ms,p99_ms,mean_ms,method,load,
 2026-12-12,e8f819fd+dirty,"Godot 4.8 stable, covers 1e4b73e2",dev,tick_work,ashfall:worker,1,1.779,,,work-guards,1.89,log sha256:51658b006768
 2026-12-12,e8f819fd+dirty,"Godot 4.8 stable, covers 1e4b73e2",dev,worker_job,ashfall:worker,1,1.44,,,work-guards,1.89,log sha256:51658b006768
 2026-12-12,e8f819fd+dirty,"Godot 4.8 stable, covers 1e4b73e2",dev,main_cpu,ashfall:worker,1,,1.84600000351667,,work-guards,1.89,log sha256:51658b006768
+2026-12-12,e20bea04,auto e20bea04,dev,movement_tick,open,1,0.798,0.966,,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,movement_tick,dense,1,0.801,1.926,,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,combat_tick,open,1,1.708,2.086,,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,combat_tick,dense,1,1.681,2.069,,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,combat_tick,contact,1,1.169,1.735,,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,combat_tick,skirmish3v3,1,1.296,1.464,,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,combat_tick,transports,1,1.212,1.354,,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,combat_tick,defences,1,0.806,1.057,,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,combat_tick,docks,1,0.561,0.592,,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,combat_tick,hordes300,1,2.901,3.511,,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,combat_tick,ramp,1,0.586,0.853,,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,combat_tick,frc,1,0.649,1.007,,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,lockstep_overhead,contact,1,0.016,0.086,,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,plumbing,movement_open:profile,1,,,1.2697,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,plumbing,movement_dense:profile,1,,,1.2921,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,plumbing,combat_contact:profile,1,,,0.3522,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,plumbing,combat_skirmish3v3:profile,1,,,0.5157,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,plumbing,combat_open:profile,1,,,0.5339,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,plumbing,skirmish_match:profile,1,,,0.232,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,plumbing,large_196:profile,1,,,1.6727,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,plumbing,combat_dense:profile,1,,,0.5148,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,plumbing,combat_hordes300:profile,1,,,1.8958,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,plumbing,team_match:profile,1,,,0.834,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,plumbing,team_match_pump:profile,1,,,0.8339,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,plumbing,team_match_fog:profile,1,,,0.6209,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,team_tick,team_match:profile,1,2.611,,1.1035,P1,1.28,log sha256:167134d4b037
+2026-12-12,e20bea04,auto e20bea04,dev,step,team_match:profile,1,2.095,,0.9946,P1,1.28,log sha256:167134d4b037

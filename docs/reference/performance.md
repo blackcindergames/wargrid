@@ -7,45 +7,45 @@ Current numbers and rules on one page. Old measurements and the dated History ro
 
 | Area | Status | Budget used | vs last run | As of |
 | --- | --- | --- | --- | --- |
-| **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 209% | 🔻 1% better | 2026-12-12 |
+| **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 208% | ➖ same | 2026-12-12 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 193% | 🔺 10% worse | 2026-12-10 |
-| **Combat, huge battles** | 🔴 Over | ██████████▶ 160% | ➖ same | 2026-12-12 |
-| **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 146% | 🔻 2% better | 2026-12-12 |
-| **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 143% | ➖ same | 2026-12-12 |
-| **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 117% | 🔻 3% better | 2026-12-12 |
+| **Combat, huge battles** | 🔴 Over | ██████████▶ 159% | ➖ same | 2026-12-12 |
+| **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 143% | 🔻 1% better | 2026-12-12 |
+| **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 142% | 🔻 1% better | 2026-12-12 |
+| **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 115% | 🔻 1% better | 2026-12-12 |
 | **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 108% | 🔺 8% worse | 2026-12-10 |
-| 3v3 match, background upkeep (real 3v3) | 🟡 Close | █████████░ 92% | 🔻 2% better | 2026-12-12 |
+| 3v3 match, background upkeep (real 3v3) | 🟡 Close | █████████░ 91% | 🔻 1% better | 2026-12-12 |
 | Drawing the screen, big map (Ashfall): main-thread CPU per frame, slowest moments | 🟢 OK | ████████░░ 82% | 🔻 7% better | 2026-12-12 |
 | Drawing the screen, big map (Ashfall): main-thread work per simulation tick | 🟢 OK | ████████░░ 80% | 🔻 16% better | 2026-12-12 |
 | Drawing the screen, big map (Ashfall): simulation job on the worker | 🟢 OK | ███████░░░ 77% | 🔻 15% better | 2026-12-12 |
 | Drawing the screen | 🟢 OK | ███████░░░ 77% | ➖ same | 2026-12-09 |
 | Combat, normal fights | 🟢 OK | ███████░░░ 71% | 🔻 1% better | 2026-12-12 |
-| Unit movement, slowest moments | 🟢 OK | █████░░░░░ 53% | ➖ same | 2026-12-12 |
-| Combat, normal fights, slowest moments | 🟢 OK | ████░░░░░░ 48% | ➖ same | 2026-12-12 |
-| Unit movement | 🟢 OK | ████░░░░░░ 46% | 🔺 6% worse | 2026-12-12 |
-| Online play overhead | 🟢 OK | █░░░░░░░░░ 13% | 🔻 20% better | 2026-12-12 |
+| Unit movement, slowest moments | 🟢 OK | █████░░░░░ 52% | 🔻 1% better | 2026-12-12 |
+| Combat, normal fights, slowest moments | 🟢 OK | ████░░░░░░ 47% | 🔻 1% better | 2026-12-12 |
+| Unit movement | 🟢 OK | ████░░░░░░ 44% | 🔻 6% better | 2026-12-12 |
+| Online play overhead | 🟢 OK | █░░░░░░░░░ 14% | 🔺 5% worse | 2026-12-12 |
 
 Percent of the limit for a low-end device, estimated from this Mac, except the Steam Deck rows, which are measured on the Deck (see the ledger for how). 🔺 = used more of the limit than last run. Small changes can be run-to-run noise. As of = when that area was last measured; areas drawn from rendered runs update only at milestone gates.
 
 Details:
 
-- movement p95: 46% of budget (Godot 4.8 stable, 2026-12-12), 6% slower than auto 1e4b73e2 (worst vs worst); run-to-run spread up to 50%
-- movement p99: 53% of budget (Godot 4.8 stable, 2026-12-12), unchanged vs auto 1e4b73e2 (worst vs worst); run-to-run spread up to 50%
-- combat gated p95: 71% of budget (Godot 4.8 stable, 2026-12-12), 1% faster than auto 1e4b73e2 (worst vs worst); run-to-run spread up to 58%
-- combat gated p99: 48% of budget (Godot 4.8 stable, 2026-12-12), unchanged vs auto 1e4b73e2 (worst vs worst); run-to-run spread up to 58%
-- combat stress p95: 160% of budget, exceeded (Godot 4.8 stable, 2026-12-12), unchanged vs auto 1e4b73e2 (worst vs worst); run-to-run spread up to 41%
-- plumbing, movement layouts: 143% of budget, exceeded (Godot 4.8 stable, 2026-12-12), unchanged vs auto 1e4b73e2 (worst vs worst); run-to-run spread not measured
-- plumbing, horde: 209% of budget, exceeded (Godot 4.8 stable, 2026-12-12), 1% faster than auto 1e4b73e2 (worst vs worst); run-to-run spread not measured
+- movement p95: 44% of budget (auto e20bea04, 2026-12-12), 6% faster than Godot 4.8 stable (worst vs worst); run-to-run spread up to 50%
+- movement p99: 52% of budget (auto e20bea04, 2026-12-12), 1% faster than Godot 4.8 stable (worst vs worst); run-to-run spread up to 50%
+- combat gated p95: 71% of budget (auto e20bea04, 2026-12-12), 1% faster than Godot 4.8 stable (worst vs worst); run-to-run spread up to 58%
+- combat gated p99: 47% of budget (auto e20bea04, 2026-12-12), 1% faster than Godot 4.8 stable (worst vs worst); run-to-run spread up to 58%
+- combat stress p95: 159% of budget, exceeded (auto e20bea04, 2026-12-12), unchanged vs Godot 4.8 stable (worst vs worst); run-to-run spread up to 41%
+- plumbing, movement layouts: 142% of budget, exceeded (auto e20bea04, 2026-12-12), 1% faster than Godot 4.8 stable (worst vs worst); run-to-run spread not measured
+- plumbing, horde: 208% of budget, exceeded (auto e20bea04, 2026-12-12), unchanged vs Godot 4.8 stable (worst vs worst); run-to-run spread not measured
 - rendered tick-frame p95: 77% of budget (Worker flip work guards, inline arm, 2026-12-09), unchanged vs Worker flip rendered after review fixes, inline arm (worst vs worst); run-to-run spread not measured
 - Ashfall tick work p95: 80% of budget (Godot 4.8 stable, covers 1e4b73e2, 2026-12-12), 16% faster than P39 merge, covers P2.3a2 (worst vs worst); run-to-run spread not measured
 - Ashfall worker job p95: 77% of budget (Godot 4.8 stable, covers 1e4b73e2, 2026-12-12), 15% faster than P39 merge, covers P2.3a2 (worst vs worst); run-to-run spread not measured
 - Ashfall frame CPU p99: 82% of budget (Godot 4.8 stable, covers 1e4b73e2, 2026-12-12), 7% faster than P39 merge, covers P2.3a2 (worst vs worst); run-to-run spread not measured
-- lockstep p99: 13% of budget (Godot 4.8 stable, 2026-12-12), 20% faster than auto 1e4b73e2 (worst vs worst); run-to-run spread not measured
+- lockstep p99: 14% of budget (auto e20bea04, 2026-12-12), 5% slower than Godot 4.8 stable (worst vs worst); run-to-run spread not measured
 - deck frame p95: 193% of budget, exceeded (Deck frame goal F96, 2026-12-10), 10% slower than Deck frame goal P35 (worst vs worst); run-to-run spread not measured
 - deck frame p99: 108% of budget, exceeded (Deck frame goal F96, 2026-12-10), 8% slower than Deck frame goal P35 (worst vs worst); run-to-run spread not measured
-- 3v3 upkeep: 92% of budget (Godot 4.8 stable, 2026-12-12), 2% faster than auto 1e4b73e2 (worst vs worst); run-to-run spread not measured
-- 3v3 sim p95: 117% of budget, exceeded (Godot 4.8 stable, 2026-12-12), 3% faster than auto 1e4b73e2 (worst vs worst); run-to-run spread not measured
-- 3v3 bots + sim p95: 146% of budget, exceeded (Godot 4.8 stable, 2026-12-12), 2% faster than auto 1e4b73e2 (worst vs worst); run-to-run spread not measured
+- 3v3 upkeep: 91% of budget (auto e20bea04, 2026-12-12), 1% faster than Godot 4.8 stable (worst vs worst); run-to-run spread not measured
+- 3v3 sim p95: 115% of budget, exceeded (auto e20bea04, 2026-12-12), 1% faster than Godot 4.8 stable (worst vs worst); run-to-run spread not measured
+- 3v3 bots + sim p95: 143% of budget, exceeded (auto e20bea04, 2026-12-12), 1% faster than Godot 4.8 stable (worst vs worst); run-to-run spread not measured
 <!-- perf-charts:end -->
 
 ## Target device (measured 2026-11-06)
