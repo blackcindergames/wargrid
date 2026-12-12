@@ -363,10 +363,7 @@ func test_oracle_teams_arg(runner) -> bool:
 
 # Judged by the exit code and the ring file, not stdout, which a Windows GUI binary may not pipe.
 func _oracle_process(log_path: String, ring_path: String) -> Array:
-	var args: Array[String] = ["--headless"]
-	# An exported build is its own project; the editor binary needs the path.
-	if not OS.has_feature("template"): args.append_array(["--path", ProjectSettings.globalize_path("res://")])
-	args.append_array(["--", "--netclient", "--replay-log", log_path, "--oracle-ticks", "1", "--ring-log", ring_path])
+	var args: Array[String] = ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--", "--netclient", "--replay-log", log_path, "--oracle-ticks", "1", "--ring-log", ring_path]
 	var output: Array = []
 	var code := OS.execute(OS.get_executable_path(), args, output, true)
 	var rows: PackedStringArray = FileAccess.get_file_as_string(ring_path).split("\n", false) if FileAccess.file_exists(ring_path) else PackedStringArray()
@@ -374,6 +371,12 @@ func _oracle_process(log_path: String, ring_path: String) -> Array:
 	return [code, rows, "".join(output).right(300)]
 
 func test_missing_replay_log_exits_nonzero(runner) -> bool:
+	if OS.has_feature("wargrid_tests"):
+		# The exported tests binary runs the suite as its main loop, so a spawned copy is no client; the game export's oracle runs in the exported netplay scenarios.
+		var client = _replay(PackedStringArray(), {"oracle-ticks": "1"})
+		runner.check(client._sim.tick() == 1, "RL1 exported: the in-process oracle replays one tick, got %d" % client._sim.tick())
+		client.free()
+		return true
 	var log_path := ProjectSettings.globalize_path("user://rl-empty-%d.log" % OS.get_process_id())
 	var ring_path := ProjectSettings.globalize_path("user://rl-ring-%d.tsv" % OS.get_process_id())
 	FileAccess.open(log_path, FileAccess.WRITE).close()
