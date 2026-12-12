@@ -10,6 +10,7 @@ const HudModel = preload("res://scripts/match/hud_model.gd")
 const SoundDirector = preload("res://scripts/presentation/sound_director.gd")
 const ControlGroups = preload("res://scripts/match/control_groups.gd")
 const WorldBatch = preload("res://scripts/presentation/world_batch.gd")
+const Visual = preload("res://scripts/presentation/visual_director.gd")
 const Cursors = preload("res://scripts/presentation/cursors.gd")
 const BUILDER_LOST: String = "Builder lost"
 const GROUPS_UNITS_ONLY: String = "Groups hold units only"
@@ -75,7 +76,6 @@ func _init(screen: Node) -> void:
 	_screen = screen
 
 func handle(event: InputEvent) -> void:
-	_motion_pick = {}
 	_take(event)
 	refresh_cursor()
 	_motion_pick = {}
@@ -477,13 +477,9 @@ static func _cell(command: Dictionary) -> Dictionary:
 
 # A cell the team does not light now is never checked, so the cursor tells nothing the fog hides (P22's placement rule).
 func _checked(command: Dictionary) -> bool:
-	var fog: Variant = _screen.shown_state.get("fog")
-	if not fog is PackedByteArray or fog.is_empty(): return true
 	if command.has("source_id"): return not _pile_in_fog(command.source_id)
 	if not command.has("target"): return true
-	var size: Vector2i = Vector2i(_screen.shown_state.map.size[0], _screen.shown_state.map.size[1])
-	var cell := Vector2i(Vector2(command.target[0], command.target[1]).floor())
-	return not Rect2i(Vector2i.ZERO, size).has_point(cell) or fog[cell.y * size.x + cell.x] == 1
+	return _off_map(command.target) or Visual.lit(_screen.shown_state, Vector2(command.target[0], command.target[1]))
 
 func _pile_in_fog(id: int) -> bool:
 	for source: Dictionary in _screen.shown_state.sources:

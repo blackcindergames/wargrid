@@ -930,8 +930,7 @@ func pick_object(plane_point: Vector2) -> int:
 				var definition: Dictionary = Definitions.building(object.kind)
 				if definition.is_empty(): continue
 				size = definition.footprint
-			var origin := Vector2(object.origin[0],object.origin[1])
-			if point.x >= origin.x and point.y >= origin.y and point.x <= origin.x + size.x and point.y <= origin.y + size.y: found = object.id
+			if _covers(object.origin, size, point): found = object.id
 	return found
 
 func set_build_preview(cells: Array[Vector2i], valid: bool, crossed: Array[Vector2i] = [], kind: String = "", site_error: String = "") -> void:

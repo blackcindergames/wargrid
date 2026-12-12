@@ -822,7 +822,7 @@ static func run_job(sim: Simulation, command_recorder: CommandRecorder, job: Job
 		note.preview = {"kind": request.kind, "origin": request.origin, "ok": preview.ok, "error": preview.error, "blocked": preview.blocked, "site_error": preview.site_error, "tick": sim.tick()}
 	if not job.check.is_empty():
 		var stamped: Dictionary = job.check.merged({"tick": sim.tick(), "sequence": sim.last_sequence(job.check.player) + 1}, true)
-		note.check = {"command": job.check, "error": sim.check_command(stamped), "tick": sim.tick()}
+		note.check = {"command": job.check, "error": sim.check_command(stamped)}
 	if job.want_digest:
 		note.snapshot = sim.snapshot()
 		note.digest = StateHash.digest(note.snapshot)
