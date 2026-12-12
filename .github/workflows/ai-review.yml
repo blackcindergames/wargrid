@@ -103,7 +103,7 @@ jobs:
       - name: Review
         id: claude
         if: steps.route.outputs.model != 'skip'
-        uses: anthropics/claude-code-action@8691f69327002595490e21392d8cf8d0308763df # v1.0.294
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           # The job token, so the action needs neither the Claude GitHub App nor id-token: write.
