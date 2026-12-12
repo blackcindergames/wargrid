@@ -2,6 +2,8 @@
 
 Row P39 in [packages](../../packages.md); picks in the [design answers](../../reference/design-answers-2026-11-08.md#p39-cursors-user-2026-12-10) (round `p39-cursors`, user, 2026-12-10); design input: the click resolver of Order controls ("one pure read-only function returning {command, pointer, reason}, with a test that the pointer's command equals the submit", user, 2026-11-16) and Zero Hour's invalid-order hint (`MSG_DO_INVALID_HINT`). Presentation plus one read-only pump field; no simulation rule and no pin moves. Branch `p39-cursor-round` from `main` `a8ab408c`.
 
+**Amended 2026-12-12** ([P39 cursor re-pick](../../reference/design-answers-2026-11-08.md#p39-cursor-re-pick-user-2026-12-12)): picked in play, move and attack-move are four outward chevrons with an open centre and a + only for attack-move, in a 24 px look (a 26 px image, 52 at 2x); every cursor has one thin edge; the pointer is 15 to 20 % smaller. This replaces the closed chevrons and the reticle inside them below, the move, attack-move, edge, feather and pointer numbers under Visual numbers and Decided for you, and CU9's 40 and 80 px and move +; CU13 pins the new look. Current numbers: `game/scripts/presentation/cursors.gd`. The attack reticle, the cannot ring and the pan arrow stand.
+
 ## What the player will notice
 
 The pointer says what a click will do before the click, in the map marks' white-over-dark language (set C everywhere):
@@ -18,7 +20,7 @@ Fog leaks nothing: over a cell your team does not light now the cursor never ask
 ## Observations that would refute it
 
 - The cursor and the click disagree: a cursor says move and the click attacks, or says cannot and the click is taken. The resolver is the click's own code, so this would be a bug, not a design flaw; CU7 pins it.
-- The cursor flickers while the pointer sweeps across rock or a crowd. The check answers one tick later; until then the last answer for the same order and units stands.
+- The cursor flickers while the pointer sweeps across rock or a crowd. The check answers one tick later; until then an answer stands for the same order on the same cell, and a refusal also stands over further rock or off-map cells (CU15).
 - Players cannot tell move from attack-move while alternating them in a fight (the row's card check, user, 2026-12-09).
 - The cursor looks soft or the wrong size on the owner's Mac (see "Differs" below).
 
@@ -43,7 +45,9 @@ Existing data first: today's three system shapes (arrow, cross while attack-move
 - CU8 pan, as the system cursor gets it: a right-drag down-left shows the down-left arrow; the right edge band shows the right arrow; losing focus takes it away on the next frame without a new view.
 - CU9 the images: 32 px at 1x and 64 px at 2x (attack-move 40 and 80), hotspot inside, the move + white on the hotspot, the pan tip ahead; eight-way snapping.
 - CU10 the armed ping's cross leaves HUD panels the pointer image, not the last map cursor.
-- CU11 an answer stands only for its own order and cell: open ground right after a refused rock shows move.
+- CU11 an answer stands only for its own order and cell: open ground right after a refused rock shows move; an empty request drops the last answer.
+- CU15 a sweep across refused rock keeps cannot on each new cell before its own answer (review fix, 2026-12-12).
+- CU16 the bars past a stretch cap show the pointer; CU5 also covers a remembered pile, which is never checked (review fixes, 2026-12-12).
 - CU12 F55 ([design answers](../../reference/design-answers-2026-11-08.md#f55-rebuild-site-click-user-2026-12-10)), reproduced first: while the laborer rebuilds, the click and the hover both take the site, never the hole under it; an own builder there shows cannot and the click answers the simulation's "Foundation is being rebuilt" (shown as "Already being rebuilt" once P2.3a2's words land); an own tank gets an own unfinished building's rule (select one builder). CU4 adds that the hover marks an enemy site too.
 - Existing cursor pins re-pinned to the named cursors: MP4 and MP13 (`test_mouse_pan.gd`), SL4 (`test_hud.gd`).
 
@@ -64,7 +68,7 @@ Nobody picked these (recommended values, built so; the pair look shows them):
 ## Decided for you
 
 - The check rides every tick job as a standing request (like the placement preview), never a blocking query: the worker owns the simulation, and a query per mouse motion would stall the main thread.
-- An answer stands only for the same order on the same cell until the next arrives (one tick); anything else shows its plain cursor meanwhile.
+- An answer stands for the same order on the same cell until the next arrives (one tick), and a refusal also over further rock or off-map cells; open ground shows its plain cursor meanwhile.
 - The arrowheads copy how the round's pictures drew them (Godot's antialiased polyline under an unsmoothed fill: mitred corners, 1.25 px feather), as the owner's pair look asked (2026-12-10).
 - "Unexplored" is "not lit now" (no explored state exists, P22); a target outside the map is still checked (it hides nothing).
 - One image swaps under the system arrow shape rather than spare cursor shapes; the ping's system cross and the HUD's pointing hand and help cursors stay.

@@ -413,7 +413,10 @@ func _input(event: InputEvent) -> void:
 # Dropped after the GUI, so a control that took the press still gets its release in a bar.
 func _drop_off_picture(event: InputEventMouse) -> void:
 	_off_picture = null
-	if not orders.is_selecting(): return
+	if not orders.is_selecting():
+		orders._hover(event, true)
+		orders.refresh_cursor()
+		return
 	var view: Rect2 = get_viewport().get_visible_rect()
 	var clamped := event.duplicate() as InputEventMouse
 	clamped.position = event.position.clamp(view.position, view.end)

@@ -9,6 +9,7 @@ const ViewRows = preload("res://scripts/simulation/view_rows.gd")
 const HudModel = preload("res://scripts/match/hud_model.gd")
 const SoundDirector = preload("res://scripts/presentation/sound_director.gd")
 const ControlGroups = preload("res://scripts/match/control_groups.gd")
+const WorldBatch = preload("res://scripts/presentation/world_batch.gd")
 const Cursors = preload("res://scripts/presentation/cursors.gd")
 const BUILDER_LOST: String = "Builder lost"
 const GROUPS_UNITS_ONLY: String = "Groups hold units only"
@@ -65,14 +66,19 @@ var click: Dictionary = {"command": {}, "reason": ""}
 var _hover_at: Vector2
 var _hover_hud: bool = false
 var _over_own: bool = false
+var _motion_pick: Dictionary = {}
+var _closed_map: Dictionary = {}
+var _closed_cells: Dictionary = {}
 var _cursor: Array = []
 
 func _init(screen: Node) -> void:
 	_screen = screen
 
 func handle(event: InputEvent) -> void:
+	_motion_pick = {}
 	_take(event)
 	refresh_cursor()
+	_motion_pick = {}
 
 func _take(event: InputEvent) -> void:
 	if not takes_orders(): return
@@ -112,7 +118,7 @@ func _wheel_zoom(event: InputEvent) -> bool:
 func takes_orders() -> bool:
 	return not _screen.shown_over() and not _screen.frozen() and not _screen._playtest.holds_match()
 
-# Every arm and disarm goes through here, so the crosshair never outlives the mode.
+# Every arm and disarm goes through here, so the attack-move cursor never outlives the mode.
 func _set_attack_move(on: bool) -> void:
 	if on: gestures += 1
 	_attack_move_mode = on
@@ -413,8 +419,8 @@ func refresh_cursor() -> void:
 	var plane: Vector2 = _screen._view.make_canvas_position_local(_hover_at)
 	click = _click({}) if _hover_hud or not takes_orders() or busy() else resolve(plane)
 	var command: Dictionary = click.command
-	_over_own = command.get("type") == "move" and _owner(_screen._view.resolve_pick(plane)) == _screen.local_player
-	_screen.driver.request_check(command.merged({"player": _screen.local_player}) if not command.is_empty() and _checked(command) else {})
+	_over_own = command.get("type") == "move" and _owner(_motion_pick if not _motion_pick.is_empty() else _screen._view.resolve_pick(plane)) == _screen.local_player
+	_screen.driver.request_check(command.merged({"player": _screen.local_player}) if not command.is_empty() and not _over_own and _checked(command) else {})
 	show_cursor()
 
 # Only a change reaches the system cursor.
@@ -432,7 +438,7 @@ func cursor() -> Array:
 	if pan != Vector2.ZERO: return ["pan", Cursors.eight_way(pan)]
 	if ping_armed: return ["cross", Vector2.ZERO]
 	var type: String = click.command.get("type", "")
-	if _hover_hud or _screen.menu_open(): return ["pointer", Vector2.ZERO]
+	if _screen.menu_open() or _screen.input_over(): return ["pointer", Vector2.ZERO]
 	if not click.reason.is_empty(): return ["cannot", Vector2.ZERO]
 	# A left click there selects the own unit or building, so the pointer stays (p39-cursors select step).
 	if type.is_empty() or (type == "move" and _over_own): return ["pointer", Vector2.ZERO]
@@ -442,11 +448,23 @@ func cursor() -> Array:
 		"attack_move", "move": return [type, Vector2.ZERO]
 	return ["pointer", Vector2.ZERO]
 
-# An answer arrives a tick after its request and stands only for the same order on the same cell.
+# An answer arrives a tick after its request and stands for the same order on the same cell; a refusal also stands over
+# further rock or off-map cells until their own answer, so a sweep across rock does not flash move.
 func _refused() -> bool:
 	var answer: Dictionary = _screen.driver.check_answer()
 	if answer.is_empty() or answer.error.is_empty() or not _checked(click.command): return false
-	return _cell(answer.command) == _cell(click.command.merged({"player": _screen.local_player}))
+	var asked: Dictionary = click.command.merged({"player": _screen.local_player})
+	if _cell(answer.command) == _cell(asked): return true
+	return asked.has("target") and _closed(asked.target) and answer.command.merged({"target": asked.target}, true) == asked
+
+func _closed(target: Array) -> bool:
+	var map: Dictionary = _screen.shown_state.map
+	if not is_same(map, _closed_map):
+		_closed_map = map
+		_closed_cells = {}
+		for pair: Array in map.blocked_cells: _closed_cells[Vector2i(pair[0], pair[1])] = true
+	var cell := Vector2i(Vector2(target[0], target[1]).floor())
+	return _closed_cells.has(cell) or not Rect2i(0, 0, map.size[0], map.size[1]).has_point(cell)
 
 static func _cell(command: Dictionary) -> Dictionary:
 	if not command.has("target"): return command
@@ -455,10 +473,17 @@ static func _cell(command: Dictionary) -> Dictionary:
 # A cell the team does not light now is never checked, so the cursor tells nothing the fog hides (P22's placement rule).
 func _checked(command: Dictionary) -> bool:
 	var fog: Variant = _screen.shown_state.get("fog")
-	if not command.has("target") or not fog is PackedByteArray or fog.is_empty(): return true
+	if not fog is PackedByteArray or fog.is_empty(): return true
+	if command.has("source_id"): return not _pile_in_fog(command.source_id)
+	if not command.has("target"): return true
 	var size: Vector2i = Vector2i(_screen.shown_state.map.size[0], _screen.shown_state.map.size[1])
 	var cell := Vector2i(Vector2(command.target[0], command.target[1]).floor())
 	return not Rect2i(Vector2i.ZERO, size).has_point(cell) or fog[cell.y * size.x + cell.x] == 1
+
+func _pile_in_fog(id: int) -> bool:
+	for source: Dictionary in _screen.shown_state.sources:
+		if source.id == id: return WorldBatch.pile_in_fog(_screen.shown_state, source)
+	return false
 
 func arm_ping() -> void:
 	if not takes_orders() or busy() or not _screen.can_ping(): return
@@ -500,7 +525,8 @@ func _hover(event: InputEvent, on_hud: bool) -> void:
 		_hover_at = event.position
 		_hover_hud = on_hud
 	if event is InputEventMouseMotion:
-		var hovered: int = -1 if on_hud else _screen._view.resolve_pick(_screen._view.make_canvas_position_local(event.position)).id
+		if not on_hud: _motion_pick = _screen._view.resolve_pick(_screen._view.make_canvas_position_local(event.position))
+		var hovered: int = _motion_pick.get("id", -1)
 		if hovered != _screen._view.hovered_id():
 			_screen._view.set_hovered(hovered)
 			_screen._reshow()
@@ -665,9 +691,6 @@ func _unit(id: int) -> Dictionary:
 	var record: Dictionary = HudModel.unit_record(rows, i)
 	record["inside"] = (rows.flags[i] & ViewRows.CONTAINED) != 0
 	return record
-
-func _move(target: Vector2) -> void:
-	_screen._submit({"type":"move","entity_ids":selected_ids.duplicate(),"target":[target.x,target.y]})
 
 func _hint_point(payload: Dictionary) -> Variant:
 	if payload.type != "resume_build":

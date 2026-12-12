@@ -2459,7 +2459,7 @@ func test_view_player_changes_display_reads_only(runner) -> bool:
 	var front: Callable = func(i: int) -> Variant: return WorldBatch.sort_key(WorldBatch.kind_info(view._kind_of(i))[1], view._drawn_position(i), view._rows.id[i])
 	runner.check(view._pick_bounds(one).has_point(at) and view._pick_bounds(rival).has_point(at) and front.call(rival) > front.call(one), "VP2 fixture: the click lies in both units and the rival is drawn in front")
 	runner.check(view.resolve_pick(at) == {"tier": "unit", "id": ids.stacked}, "VP2 a pick still puts player 1's unit first, got " + str(view.resolve_pick(at)))
-	main.orders._move(Vector2(20.5, 10.5))
+	main._submit({"type": "move", "entity_ids": main.orders.selected_ids.duplicate(), "target": [20.5, 10.5]})
 	var moves: Array = (sim.snapshot().pending_commands + main.driver.queued()).filter(func(command: Dictionary) -> bool: return command.type == "move")
 	runner.check(moves.size() == 1 and moves[0].has("player") and moves[0].player == 1, "VP2 an order still carries player 1, got " + str(moves))
 	main.orders.selected_ids.clear()

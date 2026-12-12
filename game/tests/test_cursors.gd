@@ -22,7 +22,7 @@ const POCKET := Vector2i(8, 34)
 const HOLE_ORIGIN := Vector2i(30, 8)
 
 func cases() -> Array[Callable]:
-	return [test_attack_move_and_pointer, test_cannot_from_the_simulation, test_silent_fallbacks, test_masked_rebuild_site, test_fog_hides_the_answer, test_armed_attack_move, test_click_sends_the_pointers_order, test_pan_cursor, test_cursor_images, test_ping_leaves_the_hud_the_pointer, test_answer_fits_its_own_order, test_own_rebuild_site]
+	return [test_attack_move_and_pointer, test_cannot_from_the_simulation, test_silent_fallbacks, test_masked_rebuild_site, test_fog_hides_the_answer, test_armed_attack_move, test_click_sends_the_pointers_order, test_pan_cursor, test_cursor_images, test_ping_leaves_the_hud_the_pointer, test_answer_fits_its_own_order, test_own_rebuild_site, test_sweep_across_rock, test_fogged_pile, test_pointer_in_a_bar]
 
 # Revealed, so every enemy reads visible; the view's fog still follows own sight, which the watcher spreads over the test cells.
 func _world(watcher: bool = true) -> Dictionary:
@@ -86,7 +86,20 @@ func test_attack_move_and_pointer(runner) -> bool:
 	runner.check(_cursor(main, Vector2(23.5, 19.5)) == "attack", "CU1 an enemy tank under the pointer: attack, got %s" % [main.orders.click])
 	runner.check(_cursor(main, Vector2(21.5, 24.5)) == "move", "CU1 open ground: move, got %s" % [main.orders.click])
 	runner.check(_cursor(main, Vector2(18.5, 21.5)) == "pointer", "CU1 an own tank under the pointer: the pointer, a left click selects it")
+	main._submit({"type": "move", "entity_ids": [ids.other], "target": [18.5, 29.5]})
+	for i in 90:
+		BaseScene.tick(main)
+		if main.orders.cursor()[0] == "move": break
+	runner.check(main.orders.cursor()[0] == "move", "CU1 the own tank drives off from under a still pointer: move after its tick, got %s" % [main.orders.click])
+	main.orders._hover(InputEventMouseMotion.new(), true)
+	main.orders.refresh_cursor()
+	runner.check(main.orders.cursor()[0] == "pointer", "CU1 over the HUD: the pointer, got %s" % [main.orders.cursor()])
+	BaseScene.new().hover(main, Iso.world_to_plane(Vector2(21.5, 26.5)))
+	main.orders._placement_kind = "usa_power_plant"
+	main.orders.refresh_cursor()
+	runner.check(main.orders.cursor()[0] == "pointer", "CU1 while placing a building: the pointer, got %s" % [main.orders.cursor()])
 	main.free()
+	runner.check(Cursors.arrow == "", "CU1 leaving the match gives the launcher back the system arrow, got '%s'" % Cursors.arrow)
 	return true
 
 func test_cannot_from_the_simulation(runner) -> bool:
@@ -284,7 +297,61 @@ func test_answer_fits_its_own_order(runner) -> bool:
 	runner.check(main.orders.cursor()[0] == "cannot", "CU11 the same cell keeps its refusal before the next answer, got %s" % [main.orders.cursor()])
 	BaseScene.new().hover(main, Iso.world_to_plane(Vector2(21.5, 24.5)))
 	runner.check(main.orders.cursor()[0] == "move", "CU11 open ground before its own answer: move, never the rock's refusal, got %s" % [main.orders.cursor()])
+	main.driver.request_check({})
+	runner.check(main.driver.check_answer().is_empty(), "CU11 an empty request drops the last answer, so it never stands for a later order, got %s" % [main.driver.check_answer()])
 	main.free()
+	return true
+
+# The one page's refuting observation: a sweep across refused rock must not flash move on each new cell.
+func test_sweep_across_rock(runner) -> bool:
+	var world: Dictionary = _world()
+	var main = await _scene(runner, world)
+	_select(main, [world.ids.tank])
+	runner.check(_cursor(main, BLOCK_CENTRE) == "cannot", "CU15 fixture: the rock is refused")
+	for step in range(1, 5):
+		BaseScene.new().hover(main, Iso.world_to_plane(BLOCK_CENTRE + Vector2(step, 0)))
+		var before: String = main.orders.cursor()[0]
+		BaseScene.tick(main)
+		runner.check(before == "cannot" and main.orders.cursor()[0] == "cannot", "CU15 rock cell %d of the sweep: cannot before and after its own answer, got %s then %s" % [step, before, main.orders.cursor()[0]])
+	main.free()
+	return true
+
+# A pile out of sight shows what the team last saw, so the cursor asks the simulation nothing about it.
+func test_fogged_pile(runner) -> bool:
+	var sim := Simulation.new([], Vector2i(48, 48))
+	sim.add_player(ME, 20000)
+	sim.add_player(ENEMY, 20000)
+	var collector: int = sim.spawn(ME, Vector2(16.5, 18.5), "china_collector")
+	sim.add_supply_source(Vector2i(40, 40), 200)
+	Fixture.add_completed(sim, ME, "usa_command_center", Vector2i(2, 2))
+	Fixture.add_completed(sim, ENEMY, "usa_command_center", Vector2i(42, 2))
+	var main = await _scene(runner, {"sim": sim})
+	_select(main, [collector])
+	runner.check(_cursor(main, Vector2(40.5, 40.5)) == "pointer" and main.orders.click.command.get("type") == "gather", "CU5 fixture: a gather on the remembered pile, got %s" % [main.orders.click])
+	runner.check(main.driver.check_answer().is_empty(), "CU5 a remembered pile: no check asked, so its live amount never shows, got %s" % [main.driver.check_answer()])
+	main.free()
+	return true
+
+# Past a stretch cap the bars show no map and a click there sends nothing, so the cursor promises nothing either.
+func test_pointer_in_a_bar(runner) -> bool:
+	var overlays = OverlayTests.new()
+	var saved: String = overlays._begin()
+	var scene: Array = await EdgeTests.new()._scene(runner, overlays, BaseScene.HUD_SIZES[3])
+	var port: SubViewport = scene[0]
+	var main = scene[1]
+	var view: Rect2 = main.get_viewport().get_visible_rect()
+	for start: Array in [["mid-map", Vector2(860, 300)], ["the edge band", Vector2(view.end.x - 1.0, 300)]]:
+		SkirmishTests._push_move(port, start[1])
+		BaseScene.tick(main)
+		var motion := InputEventMouseMotion.new()
+		motion.position = Vector2(view.end.x + 40.0, 300)
+		main._input(motion)
+		main._unhandled_input(motion)
+		main._process(0.016)
+		BaseScene.tick(main)
+		runner.check(main.orders.cursor()[0] == "pointer", "CU16 from %s into a bar: the pointer, got %s" % [start[0], main.orders.cursor()])
+	port.free()
+	overlays._end(saved)
 	return true
 
 # F55 (user, 2026-12-10): while the laborer rebuilds, the site masks its hole for every click, as Zero Hour.

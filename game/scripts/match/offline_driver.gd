@@ -215,6 +215,7 @@ func preview_answer() -> Dictionary:
 # The cursor's order, checked with every tick job; the answer keeps the last checked one.
 func request_check(command: Dictionary) -> void:
 	_check_request = command
+	if command.is_empty(): _check_answer = {}
 
 func check_answer() -> Dictionary:
 	return _check_answer

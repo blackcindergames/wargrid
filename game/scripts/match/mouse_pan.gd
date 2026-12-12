@@ -81,7 +81,7 @@ func follow(event: InputEvent) -> void:
 	var motion := event as InputEventMouseMotion
 	if motion != null:
 		_pointer = motion.position
-		if _press != null and not _anchoring and _pointer.distance_to(_press.position) > SLOP: _set_anchoring(true)
+		if _press != null and not _anchoring and _pointer.distance_to(_press.position) > SLOP: _anchoring = true
 		# Relative steps, so a zoom mid-grab does not jump; the second call per event moves zero.
 		if _grabbing and _pointer.distance_to(_middle_press.position) > CLICK_PX: _middle_far = true
 		if _grabbing: _screen.grab_camera((_grab_last - _pointer) / _screen.get_node("Camera2D").zoom.x)
@@ -93,7 +93,7 @@ func follow(event: InputEvent) -> void:
 	if button.button_index != MOUSE_BUTTON_RIGHT or _press == null: return
 	var press: InputEventMouseButton = _press
 	_press = null
-	if _anchoring: _set_anchoring(false)
+	if _anchoring: _anchoring = false
 	# A release far from the press with no motion between is a drag too.
 	elif button.position.distance_to(press.position) <= SLOP and not _screen.menu_open() and not _screen.input_over(): _screen.orders.handle(press)
 
@@ -107,8 +107,4 @@ func drop() -> void:
 	_press = null
 	_grabbing = false
 	_pinch = 1.0
-	if _anchoring: _set_anchoring(false)
-
-func _set_anchoring(on: bool) -> void:
-	_anchoring = on
-	_screen.orders.show_cursor()
+	_anchoring = false
