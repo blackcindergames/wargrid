@@ -36,7 +36,7 @@ Read the release workflow [plan](superpowers/plans/2026-11-06-release-workflow.m
 
 ## Relay and protocol (`relay/`, `protocol/`)
 
-Read the [relay stack spike](reference/relay-stack-spike.md) and [relay scaling](reference/relay-scaling.md). `protocol/vectors` and the black-box suite in `protocol/conformance` fix the wire protocol. A relay change passes `go test -race ./...` and `golangci-lint run` in `relay/`, `sh tools/run_conformance.sh`, and the affected `tools/run_netplay.sh` scenarios.
+Read the [relay stack spike](reference/relay-stack-spike.md) and [relay scaling](reference/relay-scaling.md); how the wire protocol, the relay and the lobby work today is [guide chapter 11](guide/11-multiplayer.md). `protocol/vectors` and the black-box suite in `protocol/conformance` fix the wire protocol. A relay change passes `go test -race ./...` and `golangci-lint run` in `relay/`, `sh tools/run_conformance.sh`, and the affected `tools/run_netplay.sh` scenarios.
 
 ## War Room (`warroom/`)
 

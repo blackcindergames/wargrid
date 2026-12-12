@@ -40,7 +40,7 @@ Granted by the user on 2026-11-03 for milestone runs:
 - dispatching the gate review subagent at each stop gate;
 - closing any window or background process the run started.
 
-Still the owner's: design changes, relaxing any budget or assertion, visible game windows. Git follows the [working agreement](../AGENTS.md#working-agreement).
+Still the owner's: design changes, relaxing any budget or assertion, visible game windows on the Mac (the Steam Deck's need no question, [performance ledger](reference/performance.md#target-factor-measurement-2026-11-06)). Git follows the [working agreement](../AGENTS.md#working-agreement).
 
 ## Engineering lessons
 

@@ -1,6 +1,6 @@
 # Consolidation plan
 
-A proposal. Nothing in it has been carried out: no existing document, memory note or configuration was changed by this audit. It becomes work only after the owner's approval. Revised on 2026-12-10 after an [independent review](README.md#independent-review). Part of the [knowledge portability audit](README.md); findings are in [gaps](knowledge-gaps.md) (KG) and [stale and conflicting](stale-and-conflicting-knowledge.md) (SC).
+Written as a proposal: the audit itself changed no existing document, memory note or configuration. The owner approved it on 2026-12-10 and its documentation actions and the memory notes' disposition were carried out by 2026-12-12 ([what was carried out](README.md#carried-out)); the tooling actions are parked. Revised on 2026-12-10 after an [independent review](README.md#independent-review). Part of the [knowledge portability audit](README.md); findings are in [gaps](knowledge-gaps.md) (KG) and [stale and conflicting](stale-and-conflicting-knowledge.md) (SC).
 
 ## Target architecture
 

@@ -55,6 +55,18 @@ The owner answered Q1 to Q13 on 2026-12-10 ([table](consolidation-plan.md#owner-
 - **Moving rules can lose them.** The plan's order is move first, delete second, with a review between.
 - **Licence statements here are an agent's reading**, not legal advice.
 
+## Carried out
+
+Added 2026-12-12; the sections above and the other four files describe the state on 2026-12-10 and are kept as written.
+
+- **Documentation, first step** (`8f9c234f`, 2026-12-10): the working agreement in `AGENTS.md`, pointers by name to the private recipes, the one-line corrections.
+- **Cold-start check** (2026-12-10, on `8f9c234f`): an agent of another product with the repository and the private notes, no memory, ten questions: ten right; the Steam Deck rerun took eight files.
+- **Documentation, second step** (`67dc7e5f`, 2026-12-10): the Steam Deck runbook, the experiments ledger, the restored avoidance note, guide traps, the design answers' topic index.
+- **Memory notes** (`e6fce802`, 2026-12-12): all 51 retired after their substance had a home; seven notes' rules went into tracked files, device and account facts into one private page, three working preferences into the owner's personal instructions ([design answers](../../reference/design-answers-2026-11-08.md#knowledge-audit-decisions-user-2026-12-10)).
+- **Cold-start check repeated** (2026-12-12, on `e6fce802`, memory empty): ten right; the Steam Deck rerun took two files.
+- **Reviews:** one fresh review per step, and a second reviewer of another model family over the second step and the memory step (2026-12-12, twelve findings, checked against the source and applied).
+- **Not done:** the tooling actions (CP-08, CP-10) and the unverified replay defect of CP-19 are parked (user, 2026-12-12); the parity-harness bundle of CP-19 was checked and is current. The clone-only case stays uncovered by the owner's decision.
+
 ## Next steps
 
 1. Optional: a second review of the corrected files (the first found a 25 % correction rate among re-checked findings).

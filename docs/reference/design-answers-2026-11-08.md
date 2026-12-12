@@ -44,6 +44,7 @@ This file is in the order its sections were added, roughly by date of the answer
 - [General's powers light](#generals-powers-light-user-2026-11-15), 2026-11-15
 - [Zero Hour mechanics rounds](#zero-hour-mechanics-rounds-user-2026-11-29), 2026-11-29
 - [P27 answers](#p27-answers-user-2026-12-01), 2026-12-01
+- [P15](#p15), inside Fun-first prep
 - [P15 advisory round](#p15-advisory-round-user-2026-12-08), 2026-12-08
 
 **Bots**
@@ -53,6 +54,7 @@ This file is in the order its sections were added, roughly by date of the answer
 - [Bot vision](#bot-vision-user-2026-11-17), 2026-11-17
 - [Bot difficulty design](#bot-difficulty-design-user-2026-11-18), 2026-11-18
 - [Bot plan round](#bot-plan-round-user-2026-11-18), 2026-11-18, partly superseded
+- [P7 part 1](#p7-part-1) and [part 2](#p7-part-2), inside Fun-first prep
 - [P25 bot answers](#p25-bot-answers-user-2026-12-01), 2026-12-01
 - [Bot hosting for P9](#bot-hosting-for-p9-user-2026-12-06), 2026-12-06
 
@@ -65,10 +67,10 @@ This file is in the order its sections were added, roughly by date of the answer
 - [Player-experience review](#player-experience-review-user-2026-11-16), 2026-11-16
 - [P2.3a groundwork questionnaire](#p23a-groundwork-questionnaire-user-2026-11-17), 2026-11-17, partly superseded
 - [P2.3a A/B lab picks](#p23a-ab-lab-picks-user-2026-11-18), 2026-11-18
-- [P2.3a design round](#p23a-design-round-user-2026-11-19), 2026-11-19
+- [P2.3a design round](#p23a-design-round-user-2026-11-19), 2026-11-19, partly superseded
 - [P2.3b War Room round](#p23b-war-room-round-user-2026-11-21), 2026-11-21, partly superseded
 - [Queue follow-up round](#queue-follow-up-round-user-2026-11-23), 2026-11-23
-- [Production strip round](#production-strip-round-user-2026-11-23), 2026-11-23
+- [Production strip round](#production-strip-round-user-2026-11-23), 2026-11-23, partly superseded
 - [P2.3b top strip round](#p23b-top-strip-round-user-2026-11-22), 2026-11-22, partly superseded
 - [Esc menu round](#esc-menu-round-user-2026-11-24), 2026-11-24
 - [Faction guide round](#faction-guide-round-user-2026-11-27), 2026-11-27
@@ -78,9 +80,9 @@ This file is in the order its sections were added, roughly by date of the answer
 
 **Art, marks and looks**
 
-- [Map art: faction shapes](#map-art-faction-shapes-m75-user-2026-11-13), 2026-11-13
+- [Map art: faction shapes](#map-art-faction-shapes-m75-user-2026-11-13), 2026-11-13, partly superseded
 - [Visual and UX proposal review](#visual-and-ux-proposal-review-user-2026-11-15), 2026-11-15
-- [Visual and UX proposal, second pass](#visual-and-ux-proposal-second-pass-user-2026-11-15), 2026-11-15
+- [Visual and UX proposal, second pass](#visual-and-ux-proposal-second-pass-user-2026-11-15), 2026-11-15, partly superseded
 - [Battlefield art round](#battlefield-art-round-user-2026-11-26), 2026-11-26
 - [P22 fog looks round](#p22-fog-looks-round-user-2026-12-01), 2026-12-01
 - [Visual polish workshop](#visual-polish-workshop-user-2026-12-05), 2026-12-05, partly superseded
@@ -116,8 +118,8 @@ This file is in the order its sections were added, roughly by date of the answer
 - [Relay availability questionnaire](#relay-availability-questionnaire-user-2026-11-16), 2026-11-16
 - [P12 Notes that never block questionnaire](#p12-notes-that-never-block-questionnaire-user-2026-11-17), 2026-11-17
 - [Lobby prototype answers](#lobby-prototype-answers-user-2026-11-24), 2026-11-24
-- [Lobby round](#lobby-round-user-2026-11-26), 2026-11-26
-- [Lobby build answers](#lobby-build-answers-user-2026-11-26), 2026-11-26
+- [Lobby round](#lobby-round-user-2026-11-26), 2026-11-26, partly superseded
+- [Lobby build answers](#lobby-build-answers-user-2026-11-26), 2026-11-26, partly superseded
 - [Lobby look after the first bot match](#lobby-look-after-the-first-bot-match-user-2026-11-26), 2026-11-26
 - [Lobby look round](#lobby-look-round-user-2026-11-26), 2026-11-26
 - [Live room in P20](#live-room-in-p20-user-2026-11-26), 2026-11-26
@@ -131,7 +133,10 @@ This file is in the order its sections were added, roughly by date of the answer
 - [Performance next](#performance-next-user-2026-11-11), 2026-11-11
 - [After performance next](#after-performance-next-user-2026-11-11-evening), 2026-11-11
 - [Worker-thread experiment preparation](#worker-thread-experiment-preparation-user-2026-11-14), 2026-11-14
-- [Worker thread A/B and the sim boundary](#worker-thread-ab-and-the-sim-boundary-user-2026-11-15), 2026-11-15
+- [Worker thread A/B and the sim boundary](#worker-thread-ab-and-the-sim-boundary-user-2026-11-15), 2026-11-15, partly superseded
+- [Low-end research decisions](#low-end-research-decisions-user-2026-11-19), 2026-11-19, inside the P2.3a design round
+- [Low-end report loose ends](#low-end-report-loose-ends-user-2026-11-20), 2026-11-20, inside the P2.3a design round
+- [Night 14 prep](#night-14-prep-user-2026-11-21), 2026-11-21, inside the P2.3a design round (the Steam Deck frame goal)
 - [Cheaper step](#cheaper-step-user-2026-11-15), 2026-11-15
 - [Sim boundary critique review](#sim-boundary-critique-review-user-2026-11-18), 2026-11-18
 - [SB5 planning answers](#sb5-planning-answers-user-2026-11-24), 2026-11-24
@@ -147,6 +152,7 @@ This file is in the order its sections were added, roughly by date of the answer
 
 **Tooling and War Room**
 
+- [Decision app](#decision-app-user-2026-11-19), 2026-11-19, inside the P2.3a design round (War Room's design)
 - [Tooling night](#tooling-night-user-2026-11-20), 2026-11-20
 
 ## Overnight run
@@ -2275,4 +2281,4 @@ Answers to the [knowledge portability audit](../audits/knowledge-portability/con
 - **Readability bar:** very good on a 24 to 27 inch desktop, good on a 16 inch laptop, best effort on the Steam Deck, for every small mark, not only the minimap.
 - **Keyed randomness:** the keyed generator is an input to the Cheaper step package only.
 - **Follow-up round (same day):** Heavy Tank hit points stay unchanged and the item is closed (the bot lab found no reliable difference between 550 and 587, [packages](../packages.md)). The War Room picks sync stays a tooling note without a package row. `tools/session_usage.py --lanes` stays as an on-demand option. F47 is measured first and closes if running infantry escapes the USA defence at a rate near Zero Hour's. Measured the same day and closed: [STATUS](../STATUS.md) F47.
-- **Memory notes round (user, 2026-12-12):** of the 51 agent memory notes, 34 were covered by tracked files or the private notes, or wrong today, and are retired. Seven rules that existed only there are now tracked: reference departures as owner questions, player-facing numbers from the reference standard, and private notes before a gap claim ([AGENTS.md](../../AGENTS.md#read-before-changing)); a review for documentation with code claims ([AGENTS.md](../../AGENTS.md#verification-and-desktop-use)); an outside brief's goals survive refinement ([night run](../night-run.md)); red branch runs ([kickoff](../kickoff.md)); pages in Firefox, asked first ([agent map](../agent-map.md#war-room-warroom)). Three working preferences moved to the owner's personal instructions; device, cloud and account facts moved to `machines-and-accounts.md` (private). Runs and windows on the Steam Deck need no question ([performance ledger](performance.md#target-factor-measurement-2026-11-06)).
+- **Memory notes round (user, 2026-12-12):** of the 51 agent memory notes, 34 were covered by tracked files or the private notes, or wrong today, and are retired. Seven notes' rules that existed only there are now tracked: reference departures as owner questions, player-facing numbers from the reference standard, and private notes before a gap claim ([AGENTS.md](../../AGENTS.md#read-before-changing)); a branch's handoff is read before pushing it ([AGENTS.md](../../AGENTS.md#working-agreement), from the red-runs note); a review for documentation with code claims ([AGENTS.md](../../AGENTS.md#verification-and-desktop-use)); an outside brief's goals survive refinement ([night run](../night-run.md)); red branch runs ([kickoff](../kickoff.md)); pages in Firefox, asked first ([agent map](../agent-map.md#war-room-warroom)). Three working preferences moved to the owner's personal instructions; device, cloud and account facts moved to `machines-and-accounts.md` (private). Runs and windows on the Steam Deck need no question ([performance ledger](performance.md#target-factor-measurement-2026-11-06)).
