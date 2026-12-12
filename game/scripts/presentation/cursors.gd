@@ -6,29 +6,26 @@ const MapMarks = preload("res://scripts/presentation/map_marks.gd")
 const WHITE := Color(1, 1, 1)
 const EDGE := Color(14.0 / 255.0, 18.0 / 255.0, 22.0 / 255.0)
 const LINE: float = 2.5
-const EDGE_LINE: float = 4.5
-const FILL_EDGE: float = 3.0
-const FEATHER: float = 1.25
+# One thin, crisp edge for the whole set, as the move pair's (user, 2026-12-12).
+const EDGE_LINE: float = 3.7
+const FILL_EDGE: float = 1.8
+const FEATHER: float = 0.6
 const MARK_SCALE: float = 1.5
 const RING: float = 9.0
-# The picked set's arrow at 0.8, for the 15 to 20 % smaller pointer the owner asked for (user, 2026-12-12).
-const POINTER: Array[Vector2] = [Vector2(0, 0), Vector2(0, 16), Vector2(4.4, 11.6), Vector2(11.2, 11.2)]
+# The picked set's arrow at 0.82, for the 15 to 20 % smaller pointer the owner asked for (user, 2026-12-12).
+const POINTER: Array[Vector2] = [Vector2(0, 0), Vector2(0, 16.4), Vector2(4.51, 11.89), Vector2(11.48, 11.48)]
 const PAN_TIP: float = 9.0
 const PAN_BACK: float = 6.0
 const PAN_HALF: float = 6.5
 const PAN_NOTCH: float = 3.0
-# The owner's picture (user, 2026-12-12): four chevrons pointing out, filled as the pointer; a dot for move, a + for attack-move.
-const CHEVRON_APEX: float = 15.0
-const CHEVRON_ARM: float = 5.25
-const CHEVRON_LINE: float = 2.7
-const DOT: float = 1.9
-const PLUS_ARM: float = 4.8
-const PLUS_LINE: float = 2.2
 const SIZE: int = 32
-const MOVE_SIZE: int = 40
+# The owner's picture (user, 2026-12-12), four chevrons pointing out with a dot for move and a + for attack-move, in two looks
+# for the pick in play, flipped with F8: [image px, chevron apex, arm, line, dot radius (0: none), + arm, + line].
+const MOVE_LOOKS: Array[Array] = [[28, 10.5, 3.68, 1.89, 1.33, 3.36, 1.54], [24, 9.0, 2.6, 2.0, 0.0, 2.8, 1.2]]
 const POINTER_HOTSPOT := Vector2(2, 2)
 
 static var _images: Dictionary = {}
+static var move_look: int = 0
 # The image the arrow cursor carries, which HUD panels show too.
 static var arrow: String = ""
 
@@ -44,8 +41,10 @@ static func shape(name: String, direction: Vector2) -> Array:
 			for ahead: Vector2 in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
 				lines.append_array([ahead * radius, ahead * (radius - MapMarks.RETICLE_TICK * MARK_SCALE)])
 		"move", "attack_move":
-			for ahead: Vector2 in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]: fills.append(_chevron(ahead))
-			fills.append(_plus() if name == "attack_move" else _dot())
+			var look: Array = MOVE_LOOKS[move_look]
+			for ahead: Vector2 in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]: fills.append(_chevron(ahead, look[1], look[2], look[3]))
+			if name == "attack_move": fills.append(_plus(look[5], look[6]))
+			elif look[4] > 0.0: fills.append(_dot(look[4]))
 		"cannot":
 			var slash: Vector2 = Vector2(1, 1).normalized() * RING
 			rings.append(Vector3(0, 0, RING))
@@ -58,28 +57,28 @@ static func shape(name: String, direction: Vector2) -> Array:
 			var ahead: Vector2 = direction.normalized()
 			var side: Vector2 = ahead.orthogonal()
 			fills.append(PackedVector2Array([ahead * PAN_TIP, -ahead * PAN_BACK + side * PAN_HALF, -ahead * (PAN_BACK - PAN_NOTCH), -ahead * PAN_BACK - side * PAN_HALF]))
-	var size: int = MOVE_SIZE if name in ["move", "attack_move"] else SIZE
+	var size: int = MOVE_LOOKS[move_look][0] if name in ["move", "attack_move"] else SIZE
 	return [lines, rings, fills, size, POINTER_HOTSPOT if name == "pointer" else Vector2.ONE * size / 2.0]
 
-# A right-angled chevron of width CHEVRON_LINE, apex out along `ahead`, flat ends square to its arms.
-static func _chevron(ahead: Vector2) -> PackedVector2Array:
+# A right-angled chevron, apex out along `ahead`, flat ends square to its arms.
+static func _chevron(ahead: Vector2, reach: float, arm: float, line: float) -> PackedVector2Array:
 	var side: Vector2 = ahead.orthogonal()
-	var apex: Vector2 = ahead * CHEVRON_APEX
-	var ends: Array[Vector2] = [apex + (side - ahead) * CHEVRON_ARM, apex - (side + ahead) * CHEVRON_ARM]
+	var apex: Vector2 = ahead * reach
+	var ends: Array[Vector2] = [apex + (side - ahead) * arm, apex - (side + ahead) * arm]
 	var normals: Array[Vector2] = [(ahead + side) / sqrt(2.0), (ahead - side) / sqrt(2.0)]
-	var half: float = CHEVRON_LINE / 2.0
+	var half: float = line / 2.0
 	return PackedVector2Array([ends[0] + normals[0] * half, apex + ahead * half * sqrt(2.0), ends[1] + normals[1] * half, ends[1] - normals[1] * half, apex - ahead * half * sqrt(2.0), ends[0] - normals[0] * half])
 
-static func _dot() -> PackedVector2Array:
+static func _dot(radius: float) -> PackedVector2Array:
 	var points := PackedVector2Array()
-	for step in 16: points.append(Vector2.from_angle(step * TAU / 16.0) * DOT)
+	for step in 16: points.append(Vector2.from_angle(step * TAU / 16.0) * radius)
 	return points
 
-static func _plus() -> PackedVector2Array:
+static func _plus(arm: float, line: float) -> PackedVector2Array:
 	var points := PackedVector2Array()
-	var half: float = PLUS_LINE / 2.0
+	var half: float = line / 2.0
 	for turn in 4:
-		for corner: Vector2 in [Vector2(-half, -PLUS_ARM), Vector2(half, -PLUS_ARM), Vector2(half, -half)]: points.append(corner.rotated(turn * PI / 2.0))
+		for corner: Vector2 in [Vector2(-half, -arm), Vector2(half, -arm), Vector2(half, -half)]: points.append(corner.rotated(turn * PI / 2.0))
 	return points
 
 static func eight_way(direction: Vector2) -> Vector2:
@@ -96,7 +95,7 @@ static func hotspot(name: String, scale: float) -> Vector2:
 	return ((shape(name, Vector2.RIGHT)[4] as Vector2) * scale).round()
 
 static func image(name: String, direction: Vector2, scale: float) -> Image:
-	var key: Array = [name, direction, scale]
+	var key: Array = [name, direction, scale, move_look]
 	if not _images.has(key): _images[key] = draw(shape(name, direction), scale)
 	return _images[key]
 

@@ -77,16 +77,18 @@ var _saved: String = ""
 var _begun: bool = false
 var _own: int = -1
 var _only: PackedStringArray = []
+var _zoom: int = 0
 
 func _initialize() -> void:
 	# The windowed run would start the worker; captures stay deterministic inline.
 	SimPump.force_mode_for_test("inline")
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	if args.size() not in [1, 2]:
-		printerr("usage: godot --path game --script res://scripts/lab/cursor_capture.gd -- OUTPUT_DIR [SHOT_NAME,SHOT_NAME...]")
+	if args.size() not in [1, 2, 3]:
+		printerr("usage: godot --path game --script res://scripts/lab/cursor_capture.gd -- OUTPUT_DIR [SHOT_NAME,SHOT_NAME...] [ZOOM_STOP]")
 		quit(1)
 		return
-	if args.size() == 2: _only = args[1].split(",")
+	if args.size() >= 2: _only = args[1].split(",", false)
+	if args.size() == 3: _zoom = int(args[2])
 	process_frame.connect(_watch)
 	_run(args[0])
 
@@ -151,7 +153,7 @@ func _open(world: String, ground: String, window: String) -> bool:
 	_main._reset_camera()
 	_main._refresh()
 	_main._view.set_biome(0 if ground == "grey" else Palette.DEFAULT_BIOME)
-	_main.snap_zoom(0)
+	_main.snap_zoom(_zoom)
 	_main._camera.position = _main.clamp_camera(Iso.world_to_plane(PILE_CENTRE if world == "pile" else CENTRE))
 	_main._camera.force_update_scroll()
 	_main.orders.selected_ids.assign([_own])
@@ -204,6 +206,8 @@ func _shoot(shot: Dictionary, path: String) -> bool:
 	if not Rect2i(Vector2i.ZERO, frame.get_size()).encloses(crop):
 		_fail("%s: crop %s leaves the frame" % [shot.name, crop])
 		return false
+	# Where each pointer lands in the saved crop, for collages that cut around it.
+	for spot: Array in spots.points: print("spot %s %s %d %d" % [shot.name, spot[1], roundi((spot[2] as Vector2).x * ratio) - crop.position.x, roundi((spot[2] as Vector2).y * ratio) - crop.position.y])
 	var image: Image = frame.get_region(crop)
 	if LabCapture._blank(image):
 		_fail("%s is blank" % path)

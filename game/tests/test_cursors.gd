@@ -22,7 +22,7 @@ const POCKET := Vector2i(8, 34)
 const HOLE_ORIGIN := Vector2i(30, 8)
 
 func cases() -> Array[Callable]:
-	return [test_attack_move_and_pointer, test_cannot_from_the_simulation, test_silent_fallbacks, test_masked_rebuild_site, test_fog_hides_the_answer, test_armed_attack_move, test_click_sends_the_pointers_order, test_pan_cursor, test_cursor_images, test_ping_leaves_the_hud_the_pointer, test_answer_fits_its_own_order, test_own_rebuild_site]
+	return [test_attack_move_and_pointer, test_cannot_from_the_simulation, test_silent_fallbacks, test_masked_rebuild_site, test_fog_hides_the_answer, test_armed_attack_move, test_click_sends_the_pointers_order, test_pan_cursor, test_cursor_images, test_ping_leaves_the_hud_the_pointer, test_answer_fits_its_own_order, test_own_rebuild_site, test_f8_flips_the_move_look]
 
 # Revealed, so every enemy reads visible; the view's fog still follows own sight, which the watcher spreads over the test cells.
 func _world(watcher: bool = true) -> Dictionary:
@@ -219,12 +219,13 @@ func test_cursor_images(runner) -> bool:
 	for scale: float in [1.0, 2.0]:
 		for name: String in ["attack", "attack_move", "move", "cannot", "pointer"]:
 			var image: Image = Cursors.image(name, Vector2.ZERO, scale)
-			var size: int = int((Cursors.MOVE_SIZE if name in ["move", "attack_move"] else 32) * scale)
+			var size: int = int((Cursors.MOVE_LOOKS[0][0] if name in ["move", "attack_move"] else 32) * scale)
 			var spot: Vector2 = Cursors.hotspot(name, scale)
 			runner.check(image.get_size() == Vector2i(size, size) and image.get_used_rect().has_area() and Rect2(Vector2.ZERO, Vector2(size, size)).has_point(spot), "CU9 %s at %sx: %d px with the hotspot inside, got %s %s" % [name, scale, size, image.get_size(), spot])
 		_check_move_pair(runner, scale)
-		# The picked set's pointer stood 26 px at 1x and 53 px at 2x (user, 2026-12-12: 15 to 20 % smaller).
-		var tall: float = Cursors.image("pointer", Vector2.ZERO, scale).get_used_rect().size.y / (26.0 if scale == 1.0 else 53.0)
+		# Against the picked set's arrow drawn the same way (user, 2026-12-12: 15 to 20 % smaller).
+		var picked: Image = Cursors.draw([PackedVector2Array(), [], [PackedVector2Array([Vector2(0, 0), Vector2(0, 20), Vector2(5.5, 14.5), Vector2(14, 14)])], 32, Vector2(2, 2)], scale)
+		var tall: float = float(_white_rows(Cursors.image("pointer", Vector2.ZERO, scale))) / _white_rows(picked)
 		runner.check(tall >= 0.8 and tall <= 0.85, "CU13 the pointer is 15 to 20 %% smaller than the picked set's at %sx, got %.3f of it" % [scale, tall])
 	var right: Image = Cursors.image("pan", Vector2(1, 0), 1.0)
 	runner.check(right.get_pixel(16 + 7, 16).a > 0.9 and right.get_pixel(16 - 7, 16).a < 0.1, "CU9 the right pan arrow's tip is right of the hotspot, its notch left")
@@ -237,7 +238,7 @@ func _check_move_pair(runner, scale: float) -> void:
 	var attack_move: Image = Cursors.image("attack_move", Vector2.ZERO, scale)
 	var centre := Vector2i(Cursors.hotspot("move", scale))
 	runner.check(move.get_pixelv(centre).is_equal_approx(Color.WHITE) and attack_move.get_pixelv(centre).is_equal_approx(Color.WHITE), "CU13 move's dot and attack-move's + are white on the hotspot at %sx" % scale)
-	var arm := centre + Vector2i(roundi(3 * scale), 0)
+	var arm := centre + Vector2i(roundi(2 * scale), 0)
 	runner.check(attack_move.get_pixelv(arm).is_equal_approx(Color.WHITE) and not move.get_pixelv(arm).is_equal_approx(Color.WHITE), "CU13 attack-move's + reaches past move's dot at %sx" % scale)
 	var differ: int = 0
 	for y in move.get_height():
@@ -252,10 +253,38 @@ func _check_move_pair(runner, scale: float) -> void:
 			for at: Vector2i in [Vector2i(i, 0), Vector2i(i, image.get_height() - 1), Vector2i(0, i), Vector2i(image.get_width() - 1, i)]: border = maxf(border, image.get_pixelv(at).a)
 		runner.check(border < 0.05, "CU13 nothing of the chevrons' edge is cut at the image border at %sx, got alpha %.2f" % [scale, border])
 
+static func _white_rows(image: Image) -> int:
+	var rows: int = 0
+	for y in image.get_height():
+		for x in image.get_width():
+			if image.get_pixel(x, y).is_equal_approx(Color.WHITE):
+				rows += 1
+				break
+	return rows
+
 static func _first_white(image: Image, x: int) -> int:
 	for y in image.get_height():
 		if image.get_pixel(x, y).is_equal_approx(Color.WHITE): return y
 	return -1
+
+# The owner picks the move pair's size in play (user, 2026-12-12).
+func test_f8_flips_the_move_look(runner) -> bool:
+	var world: Dictionary = _world()
+	var main = await _scene(runner, world)
+	_select(main, [world.ids.tank])
+	var shown: Array = []
+	Orders.set_cursor = func(name: String, _direction: Vector2) -> void: shown.append(name)
+	runner.check(_cursor(main, Vector2(21.5, 24.5)) == "move", "CU14 fixture: the move cursor over ground")
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_F8
+	key.pressed = true
+	runner.check(main.orders._debug_key(key) and Cursors.move_look == 1 and Cursors.image("move", Vector2.ZERO, 1.0).get_size() == Vector2i(24, 24), "CU14 F8 draws the move pair in the 24 px look, got look %d" % Cursors.move_look)
+	runner.check(shown.back() == "move", "CU14 the cursor under the pointer is put again in the new look, got %s" % [shown])
+	main.orders._debug_key(key)
+	runner.check(Cursors.move_look == 0 and Cursors.image("move", Vector2.ZERO, 1.0).get_size() == Vector2i(28, 28), "CU14 a second F8 brings back the 28 px look")
+	Orders.set_cursor = Cursors.apply
+	main.free()
+	return true
 
 func test_ping_leaves_the_hud_the_pointer(runner) -> bool:
 	Cursors.apply("attack", Vector2.ZERO)
