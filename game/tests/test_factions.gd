@@ -12,7 +12,7 @@ const MapData = preload("res://scripts/simulation/map_data.gd")
 const LockstepTests = preload("res://tests/test_lockstep.gd")
 
 func cases() -> Array[Callable]:
-	return [test_foundation_keeps_seat_alive, test_cancel_last_foundation_defeats, test_choose_faction_online_same_hash, test_match_waits_for_all_factions, test_setup_rejects_commands_until_all_chose, test_choose_faction_same_tick_cases, test_capability_rules, test_start_has_command_center_and_builder, test_survival_counts_buildings_only, test_bot_trains_builder_without_one, test_bot_without_command_center, test_china_start, test_china_power_and_prerequisites, test_choose_faction_online_china_same_hash, test_choose_faction_online_frc_same_hash, test_frc_start, test_frc_needs_no_power, test_short_names]
+	return [test_foundation_keeps_seat_alive, test_cancel_last_foundation_defeats, test_team_seat_rebuilds_and_returns, test_team_seat_with_only_a_site_stays_alive, test_choose_faction_online_same_hash, test_match_waits_for_all_factions, test_setup_rejects_commands_until_all_chose, test_choose_faction_same_tick_cases, test_capability_rules, test_start_has_command_center_and_builder, test_survival_counts_buildings_only, test_bot_trains_builder_without_one, test_bot_without_command_center, test_china_start, test_china_power_and_prerequisites, test_choose_faction_online_china_same_hash, test_choose_faction_online_frc_same_hash, test_frc_start, test_frc_needs_no_power, test_short_names]
 
 func test_capability_rules(runner) -> bool:
 	Registry.add_test_kind("x_maker", {"class": "vehicle", "cost": 1, "ticks": 1, "speed": 1.0, "locomotor": "wheels", "max_hp": 1000, "armor": "builder_vehicle", "weapon": "", "builds": ["usa_barracks"]})
@@ -57,6 +57,36 @@ func test_cancel_last_foundation_defeats(runner) -> bool:
 	EconomyFixture.steps(sim, 2)
 	var state: Dictionary = sim.snapshot()
 	runner.check(state.match.status == "won" and state.match.winner == 2, "F2 cancelling the last foundation defeats the seat even with a living builder")
+	return true
+
+func _team_world() -> RefCounted:
+	var sim = EconomyFixture.reveal(Simulation.new([], Vector2i(32, 32)))
+	for seat in [1, 2, 3]: sim.add_player(seat, 10000, "human", 1 if seat < 3 else 2)
+	for seat in [1, 2, 3]:
+		sim.spawn(seat, Vector2(4.5 + seat * 8, 4.5), "usa_builder")
+		EconomyFixture.add_completed(sim, seat, "usa_barracks", Vector2i(seat * 8, 12))
+	sim.start_match([1, 2, 3] as Array[int])
+	return sim
+
+func test_team_seat_rebuilds_and_returns(runner) -> bool:
+	var sim = _team_world()
+	sim.remove_object(2)
+	EconomyFixture.steps(sim, 2)
+	runner.check(Array(sim.survivors()) == [2, 3] and sim.snapshot().match.status == "ongoing", "F3 a seat without a victory building is out while its team and the match go on")
+	var rebuilt: int = EconomyFixture.build(runner, sim, "usa_barracks", Vector2i(8, 20))
+	runner.check(rebuilt != -1 and Array(sim.survivors()) == [1, 2, 3] and sim.snapshot().match.status == "ongoing", "F3 the builder's new barracks brings the seat back")
+	return true
+
+func test_team_seat_with_only_a_site_stays_alive(runner) -> bool:
+	var sim = _team_world()
+	sim.remove_object(2)
+	var placed: Dictionary = EconomyFixture.send(sim, {"type": "build", "builder_id": 1, "building_kind": "usa_barracks", "origin": [8, 20]})
+	EconomyFixture.steps(sim, 2)
+	var sites: Array = sim.snapshot().buildings.filter(func(b: Dictionary) -> bool: return b.owner == 1 and not b.completed)
+	runner.check(placed.ok and sites.size() == 1 and Array(sim.survivors()) == [1, 2, 3], "F4 an unfinished site is the seat's only entry and keeps it alive")
+	sim.remove_object(1)
+	EconomyFixture.steps(sim, 5)
+	runner.check(Array(sim.survivors()) == [1, 2, 3] and sim.snapshot().match.status == "ongoing", "F4 the site keeps the seat alive after its builder dies")
 	return true
 
 func _online_pair(runner) -> Object:
