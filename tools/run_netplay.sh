@@ -340,6 +340,7 @@ case $scenario in
     done
     ! grep -q ' DESYNC ' "$out/relay.log" || fail "relay logged a DESYNC"
     ! grep -q 'lead bound' "$out/relay.log" || fail "relay refused a frame as too far ahead"
+    grep -q '^NETPLAY LATENCY' "$out/s1.log" || fail "s1: no NETPLAY LATENCY line, so the pump did not run"
     same_hashes "$out/s1.tsv" "$out/s2.tsv" "$out/s3.tsv" ;;
   team)
     start_relay; start_team "--stop-at-tick 6000" "--stop-at-tick 6000"

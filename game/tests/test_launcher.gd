@@ -3491,11 +3491,13 @@ func _footer_on_screen(runner, launcher, label: String) -> void:
 	var footer: Rect2 = launcher.get_node("Pages/Play/Footer").get_global_rect()
 	runner.check(footer.end.y <= launcher.size.y + 0.5, "LF1 the footer stays on screen, %s: ends at %.1f of %.1f" % [label, footer.end.y, launcher.size.y])
 
-# P9: bots come after the humans, so a third human's room sends bots 4-6; human rows and the start rule wait for the owner.
+# P9: bots come after the humans, so a third human's room sends bots 4-6; row looks and the start rule wait for the owner.
 func test_lobby_third_human_seat_fits(runner) -> bool:
 	var saved: String = AudioSettings.path
 	AudioSettings.path = scratch_for("third-human")
 	var settings: Dictionary = MatchSettings.for_map("ashfall", [{"player": 4, "faction": "china"}, {"player": 5, "faction": "frc"}, {"player": 6, "faction": "usa"}])
+	# Host-shaped like _snapshot, so relaxing only the bot numbers still refuses player 3's row.
+	settings["players"] = [{"player": 1, "faction": "usa"}, {"player": 2, "faction": "china"}, {"player": 3, "faction": "frc"}]
 	var layouts: Array[Array] = []
 	for size in SIZES: layouts.append([size, size])
 	layouts.append_array(STRETCHED)
@@ -3510,7 +3512,7 @@ func test_lobby_third_human_seat_fits(runner) -> bool:
 		var stayed: bool = launcher._transport == transport and transport.close_calls == 0
 		runner.check(stayed, "P9L1 seat 3 welcomed into a room with bots 4-6 on Ashfall stays in the lobby, %s, got '%s'" % [label, _message(launcher).text])
 		if stayed:
-			runner.check(_rows(launcher, 1).has("You") and _rows(launcher, 2) == ["Bot1", "Bot2", "Bot3"], "P9L1 the guest lists itself and the three bots, %s, got %s %s" % [label, _rows(launcher, 1), _rows(launcher, 2)])
+			runner.check(_rows(launcher, 1).has("You") and _rows(launcher, 1).size() == 3 and _rows(launcher, 2) == ["Bot1", "Bot2", "Bot3"], "P9L1 the guest lists three humans and the three bots, %s, got %s %s" % [label, _rows(launcher, 1), _rows(launcher, 2)])
 			_layout_ok(runner, launcher, launcher.get_node("Pages/Play"), label)
 			_footer_on_screen(runner, launcher, label)
 		launcher._transport = null

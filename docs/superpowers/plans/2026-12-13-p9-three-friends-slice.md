@@ -1,21 +1,21 @@
 # P9 You and two friends vs three bots: slice plan (2026-12-13)
 
-Build plan for the first playable slice in the [one page](../specs/2026-12-13-p9-three-friends-one-page.md). Branch `p9-three-friends`; citations are at `32107ad5`. Builders run on Sonnet; launcher and lobby work on Opus ([AGENTS.md](../../../AGENTS.md) "How a package runs" step 4). Relay, protocol, input and HUD diffs get an Opus (high) review per task (step 3). Test output goes to a file and is judged by its exit code. Every suite, netplay, conformance and lint call takes `timeout: 600000`.
+Build plan for the first playable slice in the [one page](../specs/2026-12-13-p9-three-friends-one-page.md). Branch `p9-three-friends`; citations are at `32107ad5`. Builders run on Sonnet; launcher and lobby work on Opus ([AGENTS.md](../../../AGENTS.md) "How a package runs" step 4). Relay, protocol, netplay (task 6's online driver and headless client), input and HUD diffs get an Opus (high) review per task (step 3). Test output goes to a file and is judged by its exit code. Every suite, netplay, conformance and lint call takes `timeout: 600000`.
 
 ## Before the build: owner answers
 
-The morning selector round asks the [one page's owner questions](../specs/2026-12-13-p9-three-friends-one-page.md#owner-questions) 1-12. Each answer goes into the [design answers](../../reference/design-answers-2026-11-08.md) and the P9 row ([packages](../../packages.md):59) at once, in player words. That includes the protocol number: under question 1 b, the row's "protocol 3" becomes 4, and P8's row (:60) follows. While there, the row's `relay/room.go:213` becomes `:241`.
+The morning selector round asks the [one page's owner questions](../specs/2026-12-13-p9-three-friends-one-page.md#owner-questions) 1-16. Questions 13 and 15 are answered by the blocking War Room round for the two new controls, which runs before task 5's slot control and task 7. Each answer goes into the [design answers](../../reference/design-answers-2026-11-08.md) and the P9 row ([packages](../../packages.md):59) at once, in player words. That includes the protocol number: under question 1 b, the row's "protocol 3" becomes 4, and P8's row (:60) follows. While there, the row's `relay/room.go:213` becomes `:241`.
 
 | Task | Waits for |
 |---|---|
-| 1 Per-room seat count in the relay | nothing |
+| 1 Per-room seat count in the relay | the room's own count: nothing; its red test and the hello field: question 1 |
 | 2 Protocol number and handshake | question 1 |
 | 3 Start rule and live capacity | question 2 |
 | 4 G6 pins | nothing (written tonight) |
-| 5 Three-human lobby | questions 2, 11; row looks re-picked at task 8 |
+| 5 Three-human lobby | questions 2, 11, 13 (War Room), 14, 16; row looks re-picked at task 8 |
 | 6 In-match texts, rematch line, 3-client scenario | question 10 for the rematch line |
 | — cut line — | |
-| 7 Empty slot to a bot | questions 2, 6 |
+| 7 Empty slot to a bot | questions 2, 6a, 6b, 15 (War Room) |
 | 8 Pair look | tasks 5-6 (and 7 if built) |
 | 9 Owner match | question 12; tasks 1-6 |
 
@@ -23,34 +23,41 @@ The morning selector round asks the [one page's owner questions](../specs/2026-1
 
 ### 1. Per-room seat count (relay)
 
-- `relay/room.go`: give the room its own `capacity`. A protocol 2 or 3 room keeps `cfg.seats` from `create` (`:663-674`). Admission (`:247`), the start (`:369`) and `everySeat` (`:501-512`) read the room's `capacity`, not `r.cfg.seats`.
-- `relay/envelope.go`: parse the creating hello's `capacity` (`:99-109`). A join that carries one is refused, and so is a create outside 2..3; both reuse "invalid message".
-- Red first, written with this task (none was written tonight, since every way to ask for a 3-human room needs the protocol number or the capacity field): in `relay/lobby_test.go`, one relay serves a 2-human and a 3-human room at once; the third join to the 2-human room gets "match full", and the 3-human room admits it and starts with `[1,2,3]`. The hello shape follows task 2.
+- `relay/room.go`: give the room its own `capacity`. A room created without `capacity` keeps `cfg.seats` from `create` (`:663-674`). Admission (`:247`), the start (`:369`) and `everySeat` (`:501-512`) read the room's `capacity`, not `r.cfg.seats`. The hash comparison keeps `len(r.seats)` (`:437`); T5's `TestThreeSeatHashAcrossMidMatchLeave` fails if it reads `capacity`.
+- `relay/envelope.go`: record the creating hello's `capacity` on the envelope (`:99-109`) without refusing at parse time, as `badSettings` is recorded (`:29-30`), so the registry still answers "protocol mismatch" first (`TestJoinProtocolBeatsSettings`; conformance `protocol_beats_bad_settings`, `protocol/conformance/conform.go:369-376`). The registry (`:631-632` onward) then refuses a join that carries one, a create outside 2..3, and a create without one where the protocol requires it (under question 1 a, a protocol 3 create without `capacity` stays valid for 0.19 and 0.20); all reuse "invalid message".
+- Red first, written with this task once question 1 fixes the hello (none was written tonight, since every way to ask for a 3-human room needs the protocol number or the capacity field): in `relay/lobby_test.go`, one relay serves a 2-human and a 3-human room at once; the third join to the 2-human room gets "match full", and the 3-human room admits it and starts with `[1,2,3]`.
 - Stays green: T5's pin `TestLegacyRoomsKeepTheRelaySeatCount` (`relay/lobby_test.go`), `TestProtocol2WelcomeBytesUnchanged` (`relay/lobby_test.go:42`), `TestStartListsOnlyPresentSeats` (:108), every `relay/rematch_test.go` case.
 
 ### 2. Protocol number and handshake (question 1)
 
 - Under b (protocol 4):
   - `relay/room.go:21`: add the new number beside `lobbyProtocol`; the registry gate (`:631-632`) admits 2, 3 and 4.
+  - Every lobby check compares `r.protocol` with `lobbyProtocol` exactly: `admit` (`:261`), `onSettings` (`:300`), `onPick` (`:333`), `onStartRequest` (`:365`) and `leave`'s "host left" (`:560`). Replace them with one room helper that is true for 3 and 4; left alone, a 4 room auto-starts like protocol 2 and refuses `settings`, `pick` and `start_request`.
   - `game/scripts/net/wire.gd:3`: `PROTOCOL` becomes 4.
-  - The unsupported probe moves from 4 to 99 (`protocol/conformance/conform.go:241-245`, `relay/envelope_test.go:96-97`).
+  - Both unsupported probes move from 4 to 99: `protocol/conformance/conform.go:241-245` and `protocol_beats_bad_settings` (`:369-376`), plus `relay/envelope_test.go:96-97`.
 - Under a (extend 3): the creator's `welcome` must carry `capacity`. When it is missing, `launcher.gd` `_welcome` (`:1380`) closes and shows `OLD_RELAY` (`:111`).
-- Either way, `welcome` adds `capacity` and `seats` (`relay/room.go:261-262`), and `wire.gd` validates both, ints in range (`MAX_SEATS`, `:6-7`).
-- `protocol/vectors/`: new `hello_capacity.json` and `welcome_capacity.json`, plus `invalid_capacity_*.json` for a missing, zero, fractional, string or oversized value. The existing vectors keep their bytes.
+- `admit` keeps three `welcome` shapes: protocol 2 unchanged, protocol 3 without `capacity` byte-exact P20 (`TestWelcomeCarriesLatestSettingsAndHostHearsJoined`, `relay/lobby_test.go:57`; conformance `protocol/conformance/lobby.go:24-43`), and a capacity-aware room (4, or 3 with `capacity` under a) adding `capacity` and `seats`, sorted ascending with the joiner, like `start.seats` (`relay/room.go:284`).
+- `wire.gd` validates `capacity` and `seats` when present, ints in range (`MAX_SEATS`, `:6-7`); they are not added to `_REQUIRED`, so legacy vectors and fixtures still decode (`game/tests/test_online_scene.gd:1106`, `:1118`; `_lobby_guest` in `game/tests/test_launcher.gd`). `_welcome` requires them for a capacity-aware room.
+- `protocol/vectors/`: new `hello_capacity.json` and `welcome_capacity.json`, plus `invalid_capacity_*.json` only for shape errors both decoders refuse (zero, fractional, string, oversized). Protocol-dependent rules (a join with `capacity`, a create without it) are relay tests in `relay/envelope_test.go` and `relay/lobby_test.go`, like `badSettings` (`envelope_test.go:56-64`), because `TestVectors` (`envelope_test.go:11-33`) and `test_wire.gd` (`:104-113`) run every vector file through the parsers. `test_wire.gd:99`'s file count (32) goes up by the new files. The existing vectors keep their bytes.
 - `protocol/conformance/lobby.go`: a 3-human case beside the 2-seat one (`:53`).
-- `tools/run_conformance.sh`: unchanged profiles; the new case runs in `LOBBY`.
+- `tools/run_conformance.sh`: unchanged profiles; the new case joins `lobbyCases()` (`protocol/conformance/lobby.go:61`), which runs under the `default` profile (`conform.go:905`).
 - Tests: `relay/envelope_test.go` hostile cases for `capacity` and `seats`, and `game/tests/test_wire.gd` decode cases. These are written with the task, since the wire shape waits for question 1.
 
 ### 3. Start rule and live capacity (question 2)
 
 - Under b (live room):
-  - `relay/room.go` `onSettings` (`:296-315`) reads the message's top-level `capacity`. It refuses a value below the present count or outside 2..3. Otherwise it stores the value and forwards the settings bytes as today.
+  - The `settings` message carries a top-level `capacity`: `relay/envelope.go:119-122` parses it, `settingsMsg` gains it (`relay/room.go:73-76`), and `relay/main.go:210` passes it.
+  - `relay/room.go` `onSettings` (`:296-315`) reads it. A value outside 2..3 refuses the host as today's bad settings do. A value below the present count is ignored (no store, no forward, no refusal), like an early `start_request` (`:369`): a refusal closes the host's socket (`:482-485`) and with it the room, so a friend arriving as the host converts the slot would end the lobby. Otherwise it stores the value.
+  - In a capacity-aware room the forwarded frame carries it: `{"type":"settings","capacity":N,"settings":…}` (today `:308` forwards only the object). A protocol 3 room without `capacity` keeps P20's bytes and refuses a `capacity` on `settings`.
   - `onStartRequest` (`:361-372`) starts when present equals `capacity`.
+  - Client: `wire.gd` validates `capacity` on `settings`; `launcher.gd`'s settings handler (`:1369`) stores it before `_take_settings`, which then checks against it; `_send_setup` (`:1297`) also sends when only the capacity changed (today `snapshot == _settings` returns early, and a slot change with no bots leaves the snapshot equal).
 - Under a (start on fill): `capacity` is fixed at create, and the room starts on admission of the last seat, like protocol 2 (`:272-278`). In that case `launcher.gd` must wait for the last guest's pick inside the start; that is a design note for the day if a is picked.
 - Tests, owner-dependent and written with the task, in `relay/lobby_test.go`:
   - `TestStartWaitsForRoomCapacity`: a 3-capacity room ignores `start_request` with two seats and starts with three.
-  - `TestCapacityChangeRefusedBelowPresent`.
-  - `TestCapacityChangeLetsAThirdJoin`.
+  - `TestCapacityBelowPresentIsIgnored`: a join and a lowering `settings` in one read; the room survives with three seats and the guests get no lowered capacity.
+  - `TestCapacityChangeLetsAThirdJoin`, and the guests receive the new `capacity` with the settings.
+  - `TestProtocol3SettingsKeepP20Bytes`.
+  - In `game/tests/test_launcher.gd`: a capacity-only change is sent.
 
 ### 4. G6 pins (rider #81)
 
@@ -65,55 +72,66 @@ Nothing is built for them.
 
 `game/scripts/launcher.gd`:
 
-- **Friend state:** the `_friend` bool (`:154`) becomes the set of present guest seats. `_friend_in`, `_used` and `_kept` (`:322-329`) and `_set_friend` (`:1395-1403`) change with it, as do the `joined`/`left` handlers (`:1361-1367`).
-- **Rows:** a friend row per slot (`:536-540`). Bots are numbered after the humans (`:541-542`, `:716`, `:1499`). `HOST_BOTS` becomes 3 (`:96-97`), so `_cap_for` becomes `mini(HOST_BOTS, starts - humans)` (`:317`).
-- **Guest side:** guest rows come from the settings' humans and bot teams (`:546-554`), and `_take_settings` passes the human count (`:1416`).
-- **Start gate:** Start match is enabled when present equals capacity (`:468`).
-- **Texts:** `DID_NOT_JOIN`, `FRIEND_WAIT`, `INVITE_TIP` and the friend cues (`:54-56`, `:80`, `:99-100`, `:108`) become plural-safe, starting from the one page's wording.
+- **Friend state:** the `_friend` bool (`:154`) becomes the set of present guest seats. `_friend_in`, `_used` and `_kept` (`:322-329`) and `_set_friend` (`:1395-1403`) change with it, as do the `joined`/`left` handlers (`:1361-1367`). `_hand_start` (`:1403`) takes the focus only when the room is full, not on every join.
+- **Picks:** `_take_pick` drops every pick not from seat 2 (`:1325`); it takes every guest seat. `_reset_room` erases only seat 2's start (`:1237`); it erases every guest's.
+- **Slot control** (question 13, look from the War Room round): the host adds or removes a friend slot; the change goes out as `settings` with the top-level `capacity` (task 3's send path, `_send_setup` `:1292-1301`). A filled slot cannot be removed.
+- **Rows:** a friend row per slot (`:536-540`), titled per question 14. Bots are numbered after the humans (`:541-542`, `:716`, `:1499`). `HOST_BOTS` becomes 3 (`:96-97`), so `_cap_for` becomes `mini(HOST_BOTS, starts - humans)` (`:317`). `_refresh_count`'s "1 kept for your friend" (`:362`) and `_full_reason`'s `starts - 2` (`:377`) count the friend slots.
+- **No free-for-all:** with two friend slots and no bot, `MatchSettings.teams(3, 0)` gives each human its own team (`match_settings.gd:40-41`) and `_build_rows` would look up a `Team3` that does not exist (`:509`). Start stays off with `NO_BOT` ("Add a bot to play against.", `:70`) until one bot is in the room, and the row builders (`:533-556`) never emit team 3.
+- **Guest side:** the guest tracks present seats from `welcome.seats`, then `joined` and `left` (today `_set_friend` returns for guests, `:1396`). Guest rows come from those seats, the settings' `players` and bot teams (`_guest_entries`, `:545-556`; `_host_pick` reads only player 1, `:1340-1343`): host, the other friend (filled or open) and You. `_take_settings` passes the human count (`:1416`). The guest footer follows question 16 (today `WAITING_FOR_HOST` for any guest, `:478`), and `_start_tip` labels the other guest's start as that friend's, not the host's (`:409`, `TIP_FRIENDS` `:123`).
+- **Start gate:** Start match is enabled when present equals capacity and a bot is in the room (`:468`), per question 2.
+- **Texts:** `DID_NOT_JOIN`, `STOP_TEXT`, `FRIEND_WAIT`, `INVITE_TIP`, the friend cues and `TEAM_JOINED`/`TEAM_SPLIT` (`:54-56`, `:60`, `:80`, `:99-100`, `:108`, `:115-116`, used at `:1456`) become plural-safe, starting from the one page's wording and questions 14 and 16. `_show_ticking` expires only the two fixed cues (`:1349`), so a per-friend cue needs its own expiry.
 - **Colours:** `game/scripts/presentation/palette.gd` colours the third human and the third bot (`:40`, `:50-53`), using the one page's starting values.
-- **Settings:** `game/scripts/match_settings.gd` gains an explicit human count wherever the default 2 is assumed (`:46`).
+- **Settings:** `game/scripts/match_settings.gd` gains an explicit human count wherever the default 2 is assumed (`:46`, the bot check `:66` and the players check `:74`).
 
 Tests:
 
-- Turns green: T5's `test_lobby_third_human_seat_fits` in `game/tests/test_launcher.gd` (guest side). At main's `SIZES` (`:42`), a guest welcomed at seat 3 with bots 4-6 on Ashfall is accepted and its page passes the layout checks. Today `_take_settings` assumes two humans (`:1416`) and refuses it with `BAD_BOTS`. It does not count human rows. If task 2 makes `welcome` require `capacity` or `seats`, only its fixture `_lobby_guest` gains those fields.
-- Owner-dependent, written with the task: Host game offers a second friend slot (question 2).
+- Turns green: T5's `test_lobby_third_human_seat_fits` in `game/tests/test_launcher.gd` (guest side). At main's `SIZES` (`:42`), a guest welcomed at seat 3 with host-shaped settings (`players` rows for 1-3, bots 4-6) on Ashfall is accepted, lists three humans in Team 1 and the three bots, and its page passes the layout checks. Today `_take_settings` assumes two humans (`:1416`) and refuses it with `BAD_BOTS`; relaxing only the bot numbers still refuses player 3's row with `BAD_PLAYERS` (`match_settings.gd:74`), so passing the human count is the fix. If task 2 makes `welcome` require `capacity` or `seats`, only its fixture `_lobby_guest` gains those fields.
+- Written with the task: seat 2 sees seat 3 arrive and leave (guest side); with two friend slots and no bot, Start stays off; a pick from seat 3 reaches the host's snapshot; 1- and 2-slot host pages pass the layout checks at `SIZES`.
+- Owner-dependent, written with the task: Host game offers a second friend slot (questions 2 and 13); each row's title agrees with `ResultPanel.player_name` for its seat (question 14).
 - Owner-dependent, written with the task: row geometry (each friend row's height, label and action column against the bot rows), and the start gate per question 2.
 - Re-pins expected: every test reading the single "Friend" row or `_friend` (find them with `rg -n '_friend|"Friend"' game/tests/test_launcher.gd`).
 
 ### 6. In-match texts, rematch line, 3-client scenario
 
 - `game/scripts/match/online_driver.gd`:
-  - `teammate()` (`:357-361`) becomes a list.
-  - The waiting and out lines (`:464`, `:472-474`) name the seat.
-  - `rematch_line` (`:341-347`) keeps a set of seats that pressed Play again, read from `again {seat}` (`:67-69`), and names them per question 10.
-- `game/scripts/net/headless_client.gd`: `--seats` goes into the creating hello as `capacity` (`:102`, `:194`). Bots may start after the human count (`:510-511`), and the oracle takes the human count (`:258`).
+  - `teammate()` (`:357-361`) becomes `teammates() -> Array[int]`, on `OfflineDriver` too (`offline_driver.gd:295`), and `match_screen.gd:267` uses it.
+  - Every caller of `teammate()` uses the list: `:192` (start tick), `:289` (pings: today a ping from seat 3 never reaches the others), `:295` (`can_ping`), `:322` (leave heading), `:330-335` (leave confirmations, "Your friend already left", "ends the match for your friend"), `:342-347` (rematch line), `:470-475` (out lines) and `:481` (`_start_line`, "You and %s vs …", names one teammate).
+  - "Left" checks compare all teammates, not `Lockstep.left_seat()`'s first (`lockstep.gd:253-257`), so seat 2 leaving after its defeat does not read as "your friend left" while seat 3 plays.
+  - `:465` "Opponent left before the start" is said about a teammate too; the wording names the seat.
+  - `rematch_line` (`:342-347`) keeps a set of seats that pressed Play again, read from `again {seat}` (`:67-69`), and names them per question 10; `create` clears it (today `_friend_again = false`, `:81`).
+- `game/scripts/net/headless_client.gd`: `--seats` (default 2, `:194`, `:517`) is the one human count: it goes into the creating hello as `capacity` (`:102`); bots may start after it (`:510-511`); `_lobby_error`'s `--starts` count uses it (`:523`, today `2 + bots`); and the oracle takes it (`:258`).
 - Turns green: T5's `trio-bots` scenario in `tools/run_netplay.sh`. Three clients on Ashfall with three host-run bots, stopping at tick 900. It checks for equal hashes across s1, s2 and s3, bot orders 4-6 in s2's command log, no relay `DESYNC` and no `lead bound`. Today it fails in about 22 s with "no match code": the host refuses `--bots` player 4 (`headless_client.gd:511`).
-- This task adds three things: the human-count flag for the headless client and its oracle (`:258`); the oracle step in `trio-bots`, so it also compares against a replay; and the scenario in the CI loop (`.github/workflows/ci.yml:283`).
+- This task adds three things: the oracle's use of `--seats` (`:258`); the oracle step in `trio-bots`, so it also compares against a replay; and the scenario in the CI loop (`.github/workflows/ci.yml:283`).
+- Written with the task: a ping from seat 3 reaches seats 1 and 2 (`game/tests/test_online_scene.gd`).
 - Re-pins expected: `game/tests/test_online_scene.gd` cases reading "Your friend" or "your teammate".
 
 **Cut line.** Tasks 1-6 make a match of three humans and three bots, with Start on a full room.
 
-### 7. Empty slot to a bot (G2; questions 2, 6)
+### 7. Empty slot to a bot (G2; questions 2, 6a, 6b, 15)
 
-- `launcher.gd`: an empty friend row gets "Make it a bot". It sends `settings` with `capacity` one lower and a bot row holding the empty slot's player number, with the team question 6 sets.
-- `match_settings.gd:60-67`: bot players are "every player that is not a seat", not `seat_count + 1 + i`.
-- Teams travel in the settings and are read in `launcher.gd:1529`, `online_driver.gd:366-367` and `headless_client.gd:216`, `:240` through `MatchSettings.teams(..., bot_teams)` (`match_settings.gd:39-44`).
+Written for question 6b a (the bot keeps the empty slot's number, seats `[1,3]` with bot player 2). Under 6b b (compaction) the relay renumbers instead and most of the client list below falls away; the relay and wire work is then re-planned.
+
+- `launcher.gd`: an empty friend row gets "Make it a bot" (look from the War Room round, question 15). It sends `settings` with `capacity` one lower and a bot row holding the empty slot's player number, with the team question 6a sets. Under 6a a the bot cap counts enemy bots only, so the converted bot does not take one of the three (`_cap_for`, `:317`).
+- `match_settings.gd`: `refusal` takes the start's seat list, not a count (`:46`). Bot players are "every player that is not a seat", not `seat_count + 1 + i` (`:60-67`), and `players` rows are checked against the seat list, not `range(1, seat_count + 1)` (`:74`). Today a `players` row for human 3 with seats `[1,3]` and `seats.size()` = 2 (`launcher.gd:1508`) is refused as `BAD_PLAYERS`.
+- A per-player team list replaces `MatchSettings.teams(seats, bot_count, bot_teams)`'s "seats first, then bots" order (`match_settings.gd:39-44`), because `Skirmish.create` reads `teams[seat - 1]` by player number (`skirmish.gd:104-106`). With seats `[1,3]` and bots `[2,4,5,6]` today's order puts bot 2 on the humans' team and human 3 on the bots'.
+- The list reaches every match start: `launcher.gd:1529`, `OnlineDriver.create` (`online_driver.gd:76`, which takes no teams today; `:91`, `:366-367`), `match_screen.gd:265` and its rematch (`:990-993`), and `headless_client.gd:214-216`, `:221` (`--pump`), `:240`. Counts derived from `seats.size()` (`online_driver.gd:91`, `headless_client.gd:214`) become counts of players.
+- `palette.gd:50-53`: `team_colours` gives bots enemy slots by index; a bot on the humans' team keeps the cool hue of the slot it fills (one page, Visual numbers).
 - `Lockstep.for_start` needs no change (`lockstep.gd:58-64` already hands non-seat players to seat 1).
 - Tests, written with the task:
-  - `test_lobby_empty_slot_to_bot` in `game/tests/test_launcher.gd`;
+  - `test_lobby_empty_slot_to_bot` in `game/tests/test_launcher.gd`, asserting the bot's team and its colour family;
   - `test_bots_fill_the_missing_seat` in `game/tests/test_match_settings.gd`;
   - relay `TestCapacityLowerStartsWithPresentSeats` (seats `[1,3]`, capacity 2);
   - netplay `trio-bot-swap` (seat 2 leaves before the start, the host converts, and seats 1 and 3 play with bot player 2 to a fixed tick with equal hashes).
 
 ### 8. Pair look (step 2)
 
-Offscreen captures at play zoom, in one batch with no visible window:
+The blocking War Room round for the two new controls (questions 13 and 15) is picked before tasks 5 and 7 build them; the pair look compares the build with those picks. Offscreen captures of the lobby and result panel at their window sizes (the match world at play zoom is not touched), in one batch with no visible window:
 
 - the host lobby with two friends present, one friend missing, and (if task 7 was built) the converted bot;
 - the guest lobby;
 - the result panel's rematch line.
 
-Each is captured at 1280x720 and 1920x1080 beside today's lobby at the same scale and framing, anchored on the Players heading, with the 2026-11-26 lobby-look round pictures as the reference. Each visual number from the one page gets one image with its starting value. A difference from a picked picture is reported as "differs". The player-experience reviewer runs once over the whole branch after the owner's match, not here (step 2, package branch).
+Each is captured at 1280x720 and 1920x1080 beside today's lobby at the same scale and framing, anchored on the Players heading, with the 2026-11-26 lobby-look round pictures as the reference. The whole build is shown beside the whole picked picture first, then at most about four steps, one per real fork, with coupled numbers moving together: the friend rows (row look, titles, empty row), the footers, the colours (third human, third bot, converted bot), and the rematch line. A difference from a picked picture is reported as "differs". The player-experience reviewer runs once over the whole branch after the owner's match, not here (step 2, package branch).
 
 ### 9. Owner match
 
@@ -122,23 +140,24 @@ Each is captured at 1280x720 and 1920x1080 beside today's lobby at the same scal
   - the build sha;
   - the relay (question 12);
   - the decisions in the P9 row, and whether the build has each;
-  - the raw picks of any round this package ran (`sh tools/warroom_open.sh <round>`).
+  - the raw picks of any round this package ran (`sh tools/warroom_open.sh <round>`);
+  - a request to count the matches that ended by a drop or a hidden tab, as data for the P9-before-P8 order.
 - Three humans and three bots on Ashfall, desktop, Mac host, for ten minutes.
 - Work on the package stops until the match. Measuring and polishing come after it and aim at what it showed.
 
 ## Verify (each task, then the whole branch)
 
 ```sh
-cd relay && go test -race ./... > ../build/p9-relay.log 2>&1; echo "exit=$?"
-cd relay && golangci-lint run > ../build/p9-lint.log 2>&1; echo "exit=$?"
+(cd relay && go test -race ./... > ../build/p9-relay.log 2>&1); echo "exit=$?"
+(cd relay && golangci-lint run > ../build/p9-lint.log 2>&1); echo "exit=$?"
 sh tools/run_conformance.sh > build/p9-conformance.log 2>&1; echo "exit=$?"
-for s in trio-bots trio-play-on trio-left-first trio-result lobby lobby-left lobby-pick lobby-host-leaves team rematch version; do sh tools/run_netplay.sh "$s" > "build/p9-netplay-$s.log" 2>&1; echo "$s exit=$?"; done
+for s in match kill left-mid trio-bots trio-play-on trio-left-first trio-result lobby lobby-left lobby-pick lobby-host-leaves team team-guest-defeated team-guest-quits team-host-leaves team-defeated-host-leaves rematch version; do sh tools/run_netplay.sh "$s" > "build/p9-netplay-$s.log" 2>&1; echo "$s exit=$?"; done
 WARGRID_TEST_ONLY=test_launcher sh tools/run_tests.sh > build/p9-launcher.log 2>&1; echo "exit=$?"
 sh tools/run_tests.sh > build/p9-suite.log 2>&1; echo "exit=$?"
 sh tools/run_checks.sh > build/p9-checks.log 2>&1; echo "exit=$?"
 ```
 
-Add `trio-bot-swap` to the netplay loop once task 7 is built. Run the netplay loop after every relay or launcher task, not only at the end.
+Add `trio-bot-swap` to the netplay loop once task 7 is built. Run the netplay loop after every relay or launcher task, not only at the end. The 2-human scenarios (`match`, `kill`, `left-mid`, `lobby*`) are the ones that catch a relay default of 3 seats (`relay/main.go:222`), which would also turn `trio-bots` green.
 
 ## Harden once, at the end (step 3)
 
