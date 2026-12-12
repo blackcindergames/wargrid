@@ -4049,3 +4049,30 @@ date,commit,label,machine,metric,scenario,run,p95_ms,p99_ms,mean_ms,method,load,
 2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,plumbing,team_match_fog:profile,1,,,0.6673,P1,2.34,log sha256:088651a9b74f
 2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,team_tick,team_match:profile,1,2.674,,1.1227,P1,2.34,log sha256:088651a9b74f
 2026-12-10,152b03cc,P2.3a2 Know why an order failed,dev,step,team_match:profile,1,2.118,,1.0099,P1,2.34,log sha256:088651a9b74f
+2026-12-12,0229af98,auto a07e5512,dev,movement_tick,open,1,0.777,0.936,,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,movement_tick,dense,1,0.772,1.911,,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,combat_tick,open,1,1.712,2.079,,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,combat_tick,dense,1,1.689,2.075,,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,combat_tick,contact,1,1.172,1.733,,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,combat_tick,skirmish3v3,1,1.289,1.461,,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,combat_tick,transports,1,1.217,1.361,,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,combat_tick,defences,1,0.81,1.074,,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,combat_tick,docks,1,0.562,0.591,,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,combat_tick,hordes300,1,2.905,3.504,,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,combat_tick,ramp,1,0.588,0.86,,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,combat_tick,frc,1,0.654,0.999,,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,lockstep_overhead,contact,1,0.016,0.087,,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,plumbing,movement_open:profile,1,,,1.2714,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,plumbing,movement_dense:profile,1,,,1.29,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,plumbing,combat_contact:profile,1,,,0.3526,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,plumbing,combat_skirmish3v3:profile,1,,,0.517,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,plumbing,combat_open:profile,1,,,0.5349,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,plumbing,skirmish_match:profile,1,,,0.2325,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,plumbing,large_196:profile,1,,,1.6835,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,plumbing,combat_dense:profile,1,,,0.5161,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,plumbing,combat_hordes300:profile,1,,,1.8936,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,plumbing,team_match:profile,1,,,0.8498,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,plumbing,team_match_pump:profile,1,,,0.8405,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,plumbing,team_match_fog:profile,1,,,0.6345,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,team_tick,team_match:profile,1,2.652,,1.1176,P1,2.19,log sha256:909c7b1a2b7e
+2026-12-12,0229af98,auto a07e5512,dev,step,team_match:profile,1,2.102,,1.0048,P1,2.19,log sha256:909c7b1a2b7e
