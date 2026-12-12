@@ -186,15 +186,17 @@ func _slab_armed(credits: int, kind: String, faction: String = "") -> void:
 
 # The pointer resting on a build cell, as ts-card-short and ts-card-frcshort draw it.
 func _hover_build(credits: int, kind: String, faction: String = "") -> void:
-	var cell: Button = await _build_cell(credits, kind, faction)
+	var cell: Button = await _build_cell(credits, kind, faction, true)
 	if cell == null: return
 	await _settle()
 	HudTests._move(_port, cell.get_global_rect().get_center())
 	await _settle()
 	check(cell.is_hovered() and HudTests._forecasting(_main.hud), "the pointer on %s forecasts it" % kind)
 
-func _build_cell(credits: int, kind: String, faction: String) -> Button:
+func _build_cell(credits: int, kind: String, faction: String, prerequisites: bool = false) -> Button:
 	var ids: Dictionary = await _slab_world(credits)
+	# A missing prerequisite forecasts nothing (hud.gd `_hovered_kind`); the factories need their faction's supply building.
+	if prerequisites: HudTests._prerequisites(_main)
 	_economy(credits, 0 if faction == "frc" else 8, 0 if faction == "frc" else 10, faction)
 	var builder: int = {"china": ids.builder, "usa": ids.usa_builder, "frc": ids.frc_builder}[kind.get_slice("_", 0)]
 	HudTests._sub_grid(_main, builder)
@@ -210,6 +212,7 @@ func _slab_build(credits: int) -> void:
 
 func _hover_unit() -> void:
 	var ids: Dictionary = await _slab_world(50000)
+	HudTests._prerequisites(_main)
 	HudTests._select(_main, [], ids.factory)
 	await _settle()
 	var button: Button = _main.get_node("HUD/Economy/Card/Q")
