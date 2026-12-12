@@ -1,6 +1,5 @@
 extends RefCounted
 
-const Orders = preload("res://scripts/match/orders.gd")
 # OpenRA's dead zone: a right press that stays this close is a click, past it a pan.
 const SLOP: float = 8.0
 # 100 px from the anchor pans at the arrow keys' 400 px/s.
@@ -82,7 +81,7 @@ func follow(event: InputEvent) -> void:
 	var motion := event as InputEventMouseMotion
 	if motion != null:
 		_pointer = motion.position
-		if _press != null and not _anchoring and _pointer.distance_to(_press.position) > SLOP: _set_anchoring(true)
+		if _press != null and not _anchoring and _pointer.distance_to(_press.position) > SLOP: _anchoring = true
 		# Relative steps, so a zoom mid-grab does not jump; the second call per event moves zero.
 		if _grabbing and _pointer.distance_to(_middle_press.position) > CLICK_PX: _middle_far = true
 		if _grabbing: _screen.grab_camera((_grab_last - _pointer) / _screen.get_node("Camera2D").zoom.x)
@@ -94,7 +93,7 @@ func follow(event: InputEvent) -> void:
 	if button.button_index != MOUSE_BUTTON_RIGHT or _press == null: return
 	var press: InputEventMouseButton = _press
 	_press = null
-	if _anchoring: _set_anchoring(false)
+	if _anchoring: _anchoring = false
 	# A release far from the press with no motion between is a drag too.
 	elif button.position.distance_to(press.position) <= SLOP and not _screen.menu_open() and not _screen.input_over(): _screen.orders.handle(press)
 
@@ -108,8 +107,4 @@ func drop() -> void:
 	_press = null
 	_grabbing = false
 	_pinch = 1.0
-	if _anchoring: _set_anchoring(false)
-
-func _set_anchoring(on: bool) -> void:
-	_anchoring = on
-	Orders.set_cursor.call(Input.CURSOR_MOVE if on else (Input.CURSOR_CROSS if _screen.orders._attack_move_mode or _screen.orders.ping_armed else Input.CURSOR_ARROW))
+	_anchoring = false

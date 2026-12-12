@@ -899,7 +899,7 @@ func resolve_pick(plane_point: Vector2) -> Dictionary:
 	var building: int = -1
 	for object: Dictionary in _state.get("buildings", []):
 		var definition: Dictionary = Definitions.building(object.kind)
-		if definition.is_empty() or not _covers(object.origin, definition.footprint, point): continue
+		if definition.is_empty() or Combat.masked(object) or not _covers(object.origin, definition.footprint, point): continue
 		if building == -1 or object.owner == local_player: building = object.id
 	if building != -1: return {"tier": "building", "id": building}
 	for source: Dictionary in _state.get("sources", []):
@@ -920,18 +920,19 @@ func pick_object(plane_point: Vector2) -> int:
 	var mobile: int = pick_entity(plane_point)
 	if mobile != -1: return mobile
 	var point: Vector2 = Iso.plane_to_world(plane_point)
-	var objects: Array = _state.get("buildings",[]).duplicate()
-	objects.append_array(_state.get("sources",[]))
-	objects.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return a.id < b.id)
-	for object: Variant in objects:
-		var size: Vector2i = Registry.source_footprint(object)
-		if object.has("kind"):
-			var definition: Dictionary = Definitions.building(object.kind)
-			if definition.is_empty(): continue
-			size = definition.footprint
-		var origin := Vector2(object.origin[0],object.origin[1])
-		if point.x >= origin.x and point.y >= origin.y and point.x <= origin.x + size.x and point.y <= origin.y + size.y: return object.id
-	return -1
+	var found: int = -1
+	for list: String in ["buildings", "sources"]:
+		for object: Dictionary in _state.get(list, []):
+			# A hole its laborer rebuilds is masked, so the site over it answers (F55, user, 2026-12-10, as Zero Hour).
+			if (found != -1 and object.id >= found) or Combat.masked(object): continue
+			var size: Vector2i = Registry.source_footprint(object)
+			if object.has("kind"):
+				var definition: Dictionary = Definitions.building(object.kind)
+				if definition.is_empty(): continue
+				size = definition.footprint
+			var origin := Vector2(object.origin[0],object.origin[1])
+			if point.x >= origin.x and point.y >= origin.y and point.x <= origin.x + size.x and point.y <= origin.y + size.y: found = object.id
+	return found
 
 func set_build_preview(cells: Array[Vector2i], valid: bool, crossed: Array[Vector2i] = [], kind: String = "", site_error: String = "") -> void:
 	var bands: Array[Rect2i] = _supply_bands(cells, kind, site_error)

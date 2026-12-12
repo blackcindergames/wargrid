@@ -407,7 +407,7 @@ func _move_own_unit(main) -> void:
 	main.orders.selected_ids.assign([_own_unit(main)])
 	for unit: Dictionary in main.driver.pump.live().snapshot().entities:
 		if unit.id == main.orders.selected_ids[0]:
-			main.orders._move(Vector2(unit.position[0] + 4.0, unit.position[1]))
+			main._submit({"type": "move", "entity_ids": main.orders.selected_ids.duplicate(), "target": [unit.position[0] + 4.0, unit.position[1]]})
 			return
 
 func _mark(overlay, kind: String, text: String) -> void:

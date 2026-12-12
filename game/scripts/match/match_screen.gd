@@ -34,6 +34,7 @@ const SimSettings = preload("res://scripts/presentation/sim_settings.gd")
 const ViewCaps = preload("res://scripts/presentation/view_caps.gd")
 const PingMarks = preload("res://scripts/presentation/ping_marks.gd")
 const FogLayer = preload("res://scripts/presentation/fog_layer.gd")
+const Cursors = preload("res://scripts/presentation/cursors.gd")
 const AUTO_FRAMES: int = 120
 const AUTO_SKIP_FRAMES: int = 60
 const EDGE_BAND: float = 3.0
@@ -135,6 +136,7 @@ func _ready() -> void:
 	_focused = DisplayServer.get_name() == "headless" or DisplayServer.window_is_focused()
 	get_viewport().size_changed.connect(_resized)
 	if driver == null: driver = OfflineDriver.new(local_player, teams)
+	Cursors.prepare()
 	_result_panel = ResultPanel.new()
 	_result_panel.play_again_pressed.connect(_play_again)
 	_result_panel.change_setup_pressed.connect(_leave)
@@ -213,6 +215,7 @@ func _exit_tree() -> void:
 	mouse_pan.drop()
 	orders._set_attack_move(false)
 	orders._set_ping(false)
+	Cursors.reset()
 	driver.stop()
 	driver.detach()
 	ViewCaps.release(get_tree().root)
@@ -410,7 +413,10 @@ func _input(event: InputEvent) -> void:
 # Dropped after the GUI, so a control that took the press still gets its release in a bar.
 func _drop_off_picture(event: InputEventMouse) -> void:
 	_off_picture = null
-	if not orders.is_selecting(): return
+	if not orders.is_selecting():
+		orders._hover(event, true)
+		orders.refresh_cursor()
+		return
 	var view: Rect2 = get_viewport().get_visible_rect()
 	var clamped := event.duplicate() as InputEventMouse
 	clamped.position = event.position.clamp(view.position, view.end)
@@ -500,6 +506,7 @@ func _process(delta: float) -> void:
 	hud.minimap.show_camera(visible_plane())
 	_view.advance_frame()
 	orders.refresh_drag()
+	orders.show_cursor()
 	if not _auto_pending: return
 	_auto_sample((_auto_tick_usec + _view.draw_usec) / 1000.0)
 	_auto_tick_usec = 0
@@ -767,7 +774,10 @@ func _show(state: Dictionary, fresh: bool = true) -> void:
 		var alert: Dictionary = _sound.director.take_alert()
 		if not alert.is_empty(): hud.alert(alert)
 	Profiler.end(&"refresh.hud", zone)
-	if fresh: stepped_results.clear()
+	if fresh:
+		stepped_results.clear()
+		# Units move under a still pointer; an input's repaint has already refreshed it.
+		orders.refresh_cursor()
 
 func _take_results(state: Dictionary) -> void:
 	for result: Dictionary in stepped_results + state.command_results:

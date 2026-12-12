@@ -33,6 +33,8 @@ class Job:
 	var want_log: bool = false
 	var want_bot_lines: bool = false
 	var preview: Dictionary = {}
+	# An order the cursor shows, checked after the step as `check_command` would judge it; never issued.
+	var check: Dictionary = {}
 	var posted: int = 0
 	var stamp_sequence: bool = false
 	# 0 shows every object; a team id shows that team's fogged view.
@@ -61,6 +63,7 @@ class Note:
 	var log: Array[Dictionary] = []
 	var bot_lines: PackedStringArray = PackedStringArray()
 	var preview: Dictionary = {}
+	var check: Dictionary = {}
 	var starts: Dictionary = {}
 	var water: Array = []
 	# The map file's rows, job zero only: the minimap's ground.
@@ -218,6 +221,7 @@ func post(job: Job) -> bool:
 	# The driver keeps editing its own bots and preview request while the job waits for the worker.
 	job.bots = job.bots.duplicate()
 	job.preview = job.preview.duplicate(true)
+	job.check = job.check.duplicate(true)
 	if _mode == "worker": return _post_queued(job)
 	var slot := Slot.new()
 	var note: Note = _run_owned(job, slot)
@@ -816,6 +820,9 @@ static func run_job(sim: Simulation, command_recorder: CommandRecorder, job: Job
 		var request: Dictionary = job.preview
 		var preview: Dictionary = sim.preview_build(request.player, request.builder_id, request.kind, request.origin, true)
 		note.preview = {"kind": request.kind, "origin": request.origin, "ok": preview.ok, "error": preview.error, "blocked": preview.blocked, "site_error": preview.site_error, "tick": sim.tick()}
+	if not job.check.is_empty():
+		var stamped: Dictionary = job.check.merged({"tick": sim.tick(), "sequence": sim.last_sequence(job.check.player) + 1}, true)
+		note.check = {"command": job.check, "error": sim.check_command(stamped), "tick": sim.tick()}
 	if job.want_digest:
 		note.snapshot = sim.snapshot()
 		note.digest = StateHash.digest(note.snapshot)

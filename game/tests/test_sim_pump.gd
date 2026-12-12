@@ -675,6 +675,7 @@ func _inputs_online(runner) -> void:
 	_frames_to(driver, 8)
 	var request := {"player": 2, "builder_id": _first_mobile(driver.pump.live(), 2), "kind": "usa_power_plant", "origin": Vector2i(14, 14)}
 	driver.request_preview(request)
+	driver.request_check(_move(request.builder_id).merged({"player": 2, "target": [-1.0, -1.0]}, true))
 	var hold: Semaphore = _held_job(driver)
 	_take_one(driver)
 	_await_entered(runner, driver.pump, "online preview")
@@ -683,6 +684,15 @@ func _inputs_online(runner) -> void:
 	_idle(driver.pump)
 	driver.drain()
 	runner.check(driver.preview_answer().get("kind", "") == "usa_power_plant", "SB6 online: the preview answers the request the job was posted with, got %s" % [driver.preview_answer()])
+	runner.check(driver.check_answer().get("error", "") == "Target outside map", "SB6 online: the order check rides the tick job and its refusal comes back, got %s" % [driver.check_answer()])
+	var again: Semaphore = _held_job(driver)
+	_take_one(driver)
+	_await_entered(runner, driver.pump, "online check")
+	driver.request_check({})
+	again.post()
+	_idle(driver.pump)
+	driver.drain()
+	runner.check(driver.check_answer().is_empty(), "SB6 online: a note posted before an empty request does not bring its answer back, got %s" % [driver.check_answer()])
 	driver.stop()
 	_stop_built()
 

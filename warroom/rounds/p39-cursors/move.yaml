@@ -1,0 +1,59 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: 'Move: which cursor over ground your selection can drive to?'
+look: The cursor on open ground above the selected tank. Whether it reads as "go here" and where its point is.
+why: >-
+  Shown when a right-click would move your selection to the spot under the pointer. Today the pointer stays
+  the system arrow there. A and B are Kenney's `arrow_s` (agent's pick), a short arrow pointing down at the spot (14 x 20
+  px at 1x, 18 x 24 px with B's edge); the click lands at its tip. Kenney's pack has no "arrows closing on a
+  point" move cursor, so the down arrow is the nearest. C is a ring with a dot in the middle, echoing the
+  map's move mark, a ring closing onto the point; the click lands on the dot. It is about 22 px across.
+rec: C
+recWhy: >-
+  Same family as the other marks. Note: C's move ring differs from attack only by ticks vs a dot; I'd ask in a note for the move cursor to be P35's closed chevrons, so it matches the move mark the click draws.
+folds:
+- label: "C's starting values (nobody picked)"
+  text: >-
+    White #FFFFFF lines 2.5 px over a #0E1216 edge 4.5 px. Move: a ring of radius 9 px and a dot of
+    radius 2 px with a 1 px dot edge. Sizes are 1x pixels; 2x doubles them.
+- label: Other Kenney cursors for move
+  text: >-
+    The down arrow may read as "download". From the same pack: `resize_d_cross_diagonal` (four corner
+    brackets framing the spot) and `steps` (footprints). Name one in a note to see it instead.
+options:
+  A:
+    name: Kenney, white fill
+    img: docs/images/p39-cursors/move-a-sand-2x.webp
+    notes: Kenney `arrow_s` (agent's pick), white fill, no edge; hotspot at the arrow's tip.
+    sees: Open ground under the pointer, your tank selected, sand, 2x.
+    extra:
+    - label: Grey ground, 2x
+      img: docs/images/p39-cursors/move-a-grey-2x.webp
+    - label: Sand, 1x
+      img: docs/images/p39-cursors/move-a-sand.webp
+    - label: Grey ground, 1x
+      img: docs/images/p39-cursors/move-a-grey.webp
+  B:
+    name: Kenney, outlined
+    img: docs/images/p39-cursors/move-b-sand-2x.webp
+    notes: Kenney `arrow_s` (agent's pick), white with a black edge; hotspot at the arrow's tip.
+    sees: Open ground under the pointer, your tank selected, sand, 2x.
+    extra:
+    - label: Grey ground, 2x
+      img: docs/images/p39-cursors/move-b-grey-2x.webp
+    - label: Sand, 1x
+      img: docs/images/p39-cursors/move-b-sand.webp
+    - label: Grey ground, 1x
+      img: docs/images/p39-cursors/move-b-grey.webp
+  C:
+    name: Wargrid-drawn ring and dot
+    img: docs/images/p39-cursors/move-c-sand-2x.webp
+    notes: A ring with a centre dot, white over a dark edge; hotspot on the dot.
+    sees: Open ground under the pointer, your tank selected, sand, 2x.
+    extra:
+    - label: Grey ground, 2x
+      img: docs/images/p39-cursors/move-c-grey-2x.webp
+    - label: Sand, 1x
+      img: docs/images/p39-cursors/move-c-sand.webp
+    - label: Grey ground, 1x
+      img: docs/images/p39-cursors/move-c-grey.webp
