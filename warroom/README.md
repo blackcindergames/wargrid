@@ -208,7 +208,7 @@ Own classes, no utility classes: `.btn` with `.sm` `.lg` `.xs` sizes and the sta
 
 | What | Version |
 |---|---|
-| Go | 1.27.4 |
+| Go | 1.27.5 |
 | invopop/jsonschema | v0.14.0 (2026-04-23) |
 | templ | v0.3.1100 (CLI as a `go.mod` tool: `go tool templ`) |
 | YAML | goccy/go-yaml v1.19.2 |

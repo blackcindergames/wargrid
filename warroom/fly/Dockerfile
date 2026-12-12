@@ -1,5 +1,5 @@
 # Build context is fly/ after sh sync.sh: site/src is the Go module, the rest of site/ is served from /app.
-FROM --platform=$BUILDPLATFORM golang:1.27.4@sha256:5e8afd493a7124a8586e134d9b532731161d4b9becf9dee5a5956b107426f93d AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb AS build
 ARG TARGETOS TARGETARCH
 WORKDIR /src
 COPY site/src/go.mod site/src/go.sum ./
