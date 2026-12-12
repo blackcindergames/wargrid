@@ -94,6 +94,7 @@ This file is in the order its sections were added, roughly by date of the answer
 - [Attack-move mark](#attack-move-mark-user-2026-12-09), 2026-12-09
 - [P39 cursors](#p39-cursors-user-2026-12-10), 2026-12-10
 - [P39 pair look](#p39-pair-look-user-2026-12-10), 2026-12-10
+- [P39 cursor re-pick](#p39-cursor-re-pick-user-2026-12-12), 2026-12-12
 - [P37 shadow looks](#p37-shadow-looks-user-2026-12-08), 2026-12-08
 - [P37 pair look](#p37-pair-look-user-2026-12-08), 2026-12-08
 - [Day 2026-12-05 advisory round](#day-2026-12-05-advisory-round-user-2026-12-08), 2026-12-08
@@ -2228,6 +2229,10 @@ Round `p39-cursors`, every step C, the Wargrid-drawn set in the map marks' langu
 ## P39 pair look (user, 2026-12-10)
 
 Offscreen captures of the slice beside the round's C pictures: attack and cannot move as picked; the pointer and pan arrows came out smaller with a thinner edge and are rebuilt at the round's size and edge. On macOS and the web a cursor image's pixels count as points, so those platforms use the 32 px image (the picked size, a little softer on a Retina screen); Windows and Linux use 64 px at 2x. The move cursor keeps the built numbers (chevrons on a 13 px circle, 6 px arms, a 4 px +), and armed attack-move the 9 px reticle inside the chevrons on a 17 px circle in a 40 px image.
+
+## P39 cursor re-pick (user, 2026-12-12)
+
+After a collage of the built cursors in match frames, the owner supplied a picture for move and attack-move: four right-angled chevrons pointing out on a diamond, a dot in the middle for move and a + for attack-move, white over a thin dark outline; it replaces P35's closed chevrons and the reticle inside them. The pointer is to be 15 to 20 % smaller. Size and stroke were left to the agent's judgement; three independent judges (fidelity to the picture, legibility on a Mac's 1x image, fit with the set) chose a 40 px image, with 2.7 px chevron strokes and 5.25 px arms, a 1.9 px dot and a 9.6 px + of 2.2 px bars, in the pointer's filled style with its shared dark rim; the pointer is drawn at 0.8 of the picked arrow. Differs from the picture: about 0.8 of its size beside the tanks, a softer outline with mitred corners, stair-stepped diagonals at 1x, and the attack reticle stays as picked (the picture's has outward ticks and a +, and matches move's size).
 
 ## F55 rebuild site click (user, 2026-12-10)
 
