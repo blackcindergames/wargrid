@@ -505,16 +505,10 @@ func _hover(event: InputEvent, on_hud: bool) -> void:
 			_screen._view.set_hovered(hovered)
 			_screen._reshow()
 
-# F3 the performance numbers, F5 to F7 the offline fog keys, F8 the move cursor's look; it never reaches here while a text field has the focus.
+# F3 the performance numbers, F5 to F7 the offline fog keys; it never reaches here while a text field has the focus.
 func _debug_key(event: InputEvent) -> bool:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo: return false
-	if key.physical_keycode == KEY_F8:
-		Cursors.move_look = (Cursors.move_look + 1) % Cursors.MOVE_LOOKS.size()
-		_screen.hud.show_note("Move cursor: %d px" % Cursors.MOVE_LOOKS[Cursors.move_look][0])
-		_cursor = []
-		show_cursor()
-		return true
 	if key.physical_keycode != KEY_F3: return _screen.fog_key(key.physical_keycode)
 	_screen._perf.toggle()
 	return true
