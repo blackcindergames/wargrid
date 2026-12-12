@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'P9 lobby: a second friend slot, a no-show turned bot, three humans'
+intro: >-
+  This round blocks P9's lobby build and is the one place that answers the one page's owner questions
+  13 to 16 (docs/superpowers/specs/2026-12-13-p9-three-friends-one-page.md): step 2 is question 13, step
+  3 question 15, step 4 question 14, step 5 question 16; step 1 shows the whole look first. It runs after
+  the selector answers to questions 2, 6 and 11, since every picture assumes their recommendations: the
+  host adds or removes a friend slot live and Start match unlocks when every friend slot is filled (2 b),
+  a slot turned into a bot joins your team and keeps the missing friend's number (6a a, 6b a), and the
+  lobby is main's, without P38's roster (11 a). Another answer to any of them reopens steps 1 to 4. One
+  owner decision cuts across steps 2 and 3: for P38 the owner replaced the bot row's grey X with a row
+  menu ("Bot rows: a row menu with 'Move to other team' and 'Remove bot' (reverses the 2026-11-26
+  one-click X) (user, 2026-12-05)", design answers :2171); P38 is not merged, so main still draws the X,
+  and each of those steps offers P38's menu as an option. Rules every option follows: a remove control
+  sits on an Open friend row while the other friend is in, and only on the second row while both are
+  Open; "Make it a bot" sits on an Open row only while the other friend is in (question 6a: one slot),
+  so after the first friend leaves it is P2's row (step 3, state "left"). Not asked here, drawn as the
+  one page's starting values and re-picked at the pair look: rows repeat today's Friend row, the third
+  human is ally green 4ad49b beside blue and teal, the third bot is yellow, and the clock "room closes in
+  m:ss" shows from three minutes left as today. Fit, computed from the theme, not measured: with you, two
+  friends and three bots at 720 logical px the list needs 416 px (two 30 px headings, six 50 px rows,
+  8 px gaps) and gets about 423 px, so it fits by about 7 px with no scrollbar; with "+ Add a second
+  friend" showing there is one row less. These are HTML mock-ups, not captures: widths follow the
+  scene, heights the theme. S switches between 1280 x 720, 1920 x 1080 and 3440 x 1440; every size is
+  720 logical px tall with a fixed-width page, so wider windows only add empty space on the right. A
+  neutral answer records no winner, and the build waits for your note. Source:
+  docs/images/p9-lobby-round/.
+steps: [whole, slots, to-bot, names, waiting]
+earlier: [lobby-look, lobby]
+render:
+  page: docs/images/p9-lobby-round/p9-lobby.html
+  w: 1280
+  h: 720
+  hash: view={state}
+  pass:
+    size: size
+controls:
+  size: [1280x720, 1920x1080, 3440x1440]
+  fit: true

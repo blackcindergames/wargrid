@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Which whole lobby reads best for three friends?
+why: >-
+  The whole look first: each option is one coherent set of answers to steps 2 to 5, so you see how
+  they work together before the details. N flips five states: the host with two empty friend slots,
+  the host while P2 is in and P3 has not come (three minutes left), the same lobby after the host turned
+  P3's slot into a bot, and P2's view as a guest while P3 is missing; hover points at each option's way
+  to a bot, menus opened. A is the one page's earlier recommendations. B is Zero Hour's way, every slot carrying a menu with Open, Closed and the AI
+  levels (GeneralsMD/Code/GameEngine/Source/GameClient/GUI/GUICallbacks/Menus/LanGameOptionsMenu.cpp:734-737
+  @ GeneralsGameCode 7a8afad71), here Open, Bot and Closed in the faction column. C follows the
+  owner's P38 decision (user, 2026-12-05): one row menu (•••) per row in place of every X. D is Claude's
+  pick in each later step. A pick here sets the default of every later step; a later pick wins.
+look: Whether a host whose second friend did not come sees who is missing and how to start anyway, without reading twice.
+controls:
+  state: [two, waiting, hover, after, gwait]
+rec: D
+recWhy: >-
+  every control is a labelled button where its result will appear, the empty seat carries the same
+  name the footer and the match use, and the action column keeps its X. A's link hides the no-show way
+  out in the grey line and its footer counts rather than names. B is Zero Hour's and the most compact,
+  but each slot's choice hides behind a dropdown and a Closed row is always listed. C is where P38 takes
+  the bot rows, so it would leave one pattern on every row, but the way out at the no-show moment is a
+  second click into a menu.
+neutral: None of these
+ref:
+  label: 'Today: one friend slot, two bots, no way to start without the friend'
+  render: {state: waiting, params: {slots: today}}
+options:
+  A:
+    name: The one page's earlier recommendations
+    render: {params: {slots: add, tobot: link, names: pnum, line: both}}
+    sees: '"+ Add a second friend" and the X; "Play with a bot instead" as a link in the Open row''s grey line; "P3 · Open"; the footer "Start match unlocks when both friends join · 1 of 2 here".'
+    notes: Steps 2 A, 3 B, 4 B, 5 B.
+  B:
+    name: 'Zero Hour: a slot menu on every empty friend row'
+    render: {params: {slots: zh, tobot: zh, names: pnum, line: both}}
+    sees: An empty friend row that can change has an Open dropdown in the faction column (Open, Bot, Closed); no X on friend rows.
+    notes: Steps 2 D, 3 E, 4 B, 5 B.
+  C:
+    name: P38's row menu on every row
+    render: {params: {slots: menu, tobot: menu, names: pnum, line: named}}
+    sees: A ••• square in every row's action column; the Open row's menu holds "Make it a bot" and "Remove this friend's slot", a bot row's "Remove bot".
+    notes: Steps 2 E, 3 F, 4 B, 5 C.
+  D:
+    name: 'Claude''s: labelled buttons, seats named'
+    render: {params: {slots: add, tobot: faction, names: pnum, line: named}}
+    sees: '"+ Add a second friend" and the X; "Make it a bot" filling the Open row''s faction column; "P3 · Open"; the footer "Start match unlocks when P3 joins".'
+    notes: Steps 2 A, 3 D, 4 B, 5 C.

@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: What does the lobby call the two friends?
+why: >-
+  Owner question 14. N flips three states: the host with everyone in, the view of the friend who holds
+  P3, and the host while P3 has not come, which shows what an Open row is called. Today the one friend
+  is "Your friend" (launcher.gd _lobby_entries) and the match and result name humans P1, P2, P3
+  (result_panel.gd player_name). The owner ruled for bots that "Lobby Bot N stays Bot N in the match"
+  (user, 2026-12-06, result_panel.gd:302); bots keep their names in every option. Seats fill in join
+  order and the lobby has no player names, so P3 is whichever friend arrives second; the faction and
+  colour beside it are what tell the friends apart. B puts the number first on every row, your own
+  included, so a reader scanning for "P3" finds it in the same place. D keeps A's lobby and changes the
+  match instead. Step 5's footer names the missing friend with this step's names.
+look: Whether each friend can tell which row is theirs, and whether the names match what the match and result will say.
+controls:
+  state: [host, guest, wait]
+rec: B
+recWhy: >-
+  the lobby name is the match name, so the "P3 · Open" row, "P3" in the footer and P3 in the match
+  and result table are one seat, as the bots already are. A reads friendlier, but Friend 2 is P3 after
+  the start, and in voice chat the two numbers collide. C keeps today's title, but two rows both titled
+  "Your friend" tell the friends apart only by the small grey line. D needs every in-match and result
+  name changed, and P-numbers are already in the HUD and result table.
+neutral: None of these
+ref:
+  label: 'Today: one friend, "Your friend"'
+  render: {state: host, params: {slots: today}}
+options:
+  A:
+    name: '"Friend 1" and "Friend 2"'
+    render: {params: {names: friend}}
+    sees: 'Host: You, Friend 1, Friend 2 (an empty one "Friend 2 · Open"). Guest P3: Host, Friend 1, You.'
+    notes: The one page's first starting value; one apart from P2 and P3.
+  B:
+    name: The match name first, "P2 · Friend"
+    render: {params: {names: pnum}}
+    sees: 'Host: "P1 · You", "P2 · Friend", "P3 · Friend" or "P3 · Open". Guest P3: "P1 · Host", "P2 · Friend", "P3 · You".'
+    notes: The lobby name is the match name, number first.
+  C:
+    name: '"Your friend" titles, P2 and P3 in the grey line'
+    render: {params: {names: meta}}
+    sees: 'Host: two rows titled "Your friend" with "P2" and "P3" under them; an empty one "Open" with "P3 · Waiting…".'
+    notes: Today's words; the number sits in the small line.
+  D:
+    name: '"Friend 1" and "Friend 2", renamed in the match too'
+    render: {params: {names: rename}}
+    sees: The lobby as A; the match, its messages and the result table would say Friend 1 and Friend 2 for P2 and P3.
+    notes: Lobby as A; changes every in-match human name.

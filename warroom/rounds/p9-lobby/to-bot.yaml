@@ -1,0 +1,66 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: How does the host turn a friend slot nobody came to into a bot?
+why: >-
+  Owner question 15; the capability is decided ("the host can turn an empty friend slot into a bot",
+  design answers :1134), only its place is open. Drawn as the host while P2 is in and P3 has not come,
+  three minutes before the room closes. N flips four states: rest; hover (tooltip or open menu); "left",
+  where P2 left before the start and P3 is in, so the control sits on P2's row; and "after", the press
+  done. The press makes an ally bot on your team that keeps the slot's number and colour (questions 6a
+  a, 6b a; its name Bot 4 is not asked here) and unlocks Start match. Undo (proposed with this round,
+  not built): removing that bot turns its row back into the Open slot, and the code still works for the
+  late friend; "after" shows the X's tooltip "Remove bot: P3's slot opens again". The one page's
+  earlier starting value and recommendation was B, the link; A was its first draft. A's button needs
+  116 px at the launcher's 14 px button text (88 px of SemiBold text plus 14 px padding each side,
+  launcher_theme.tres "field") against the 72 px action column (launcher.gd ACTION_COLUMN), so it
+  pushes 44 px into the faction column on that row and leaves no room for the X. D uses the faction
+  column, which an Open row leaves empty today (launcher.gd _make_row), at the faction picker's size
+  (224 x 40 px), so the press swaps it for the bot's faction picker in place. E is Zero Hour's slot menu
+  (step 2 D); F is P38's row menu (user, 2026-12-05, design answers :2171), with the X it replaces.
+look: Whether a host whose friend did not come finds the way to start anyway, and whether the row still reads as "waiting".
+controls:
+  state: [waiting, hover, left, after]
+rec: D
+recWhy: >-
+  this departs from the one page's earlier recommendation (B, the link). A labelled button is findable
+  at the no-show moment, sits where the bot's faction picker appears after the press, and every row
+  keeps its 72 px action column. B keeps the row quietest, but a cyan link inside the grey meta line is
+  the launcher's only web-style link and easy to miss. A breaks the column on one row and drops the X.
+  C must be learned from its tooltip and widens every row's action column to 90 px. E and F hide the
+  way out behind a click; F is where P38 takes the bot rows, so D adds a second pattern that P38 would
+  have to absorb.
+neutral: None of these
+ref:
+  label: 'Today: one friend slot; the host can only wait or stop hosting'
+  render: {state: waiting, params: {slots: today}}
+options:
+  A:
+    name: '"Make it a bot" in the action column (first draft)'
+    render: {params: {tobot: action}}
+    sees: A 116 px text button at the row's right end, 44 px wider than the action column; no X on that row.
+    notes: The one page's first draft; breaks the 72 px column.
+  B:
+    name: A link in the row's grey line
+    render: {params: {tobot: link}}
+    sees: '"Waiting for your friend… · Play with a bot instead", the last part a cyan underlined link; the X stays.'
+    notes: The one page's earlier recommendation; quietest; easy to miss.
+  C:
+    name: A bot icon beside the X
+    render: {params: {tobot: icon}}
+    sees: A 40 px bot icon square left of the X, tooltip "Make it a bot"; every row's action column widens to 90 px.
+    notes: Icon only; widens the column on every row.
+  D:
+    name: '"Make it a bot" in the faction column'
+    render: {params: {tobot: faction}}
+    sees: A 224 x 40 px button where a faction picker would be, left-aligned label; the X stays in the action column.
+    notes: Fits; the press swaps it for the bot's faction picker.
+  E:
+    name: 'Zero Hour: a slot menu with Open and Bot'
+    render: {params: {tobot: zh}}
+    sees: An "Open" dropdown in the faction column; hover shows it open with Open and Bot; the X stays.
+    notes: Zero Hour's way; one more click to see the choice.
+  F:
+    name: P38's row menu
+    render: {params: {tobot: menu}}
+    sees: A ••• square in place of every X; the Open row's menu holds "Make it a bot" and "Remove this friend's slot".
+    notes: The owner's P38 direction; the way out is a second click.

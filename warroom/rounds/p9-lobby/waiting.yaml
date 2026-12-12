@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: What does the footer say while a friend is missing?
+why: >-
+  Owner question 16. Drawn while P2 is in and P3 has not come. N flips three states: the host with
+  nine minutes left (no clock), the host in the last three minutes (today's clock, launcher.gd CLOCK and
+  CLOCK_FROM_SEC), and P2's view as a guest. Today the host reads "Start match unlocks when your friend
+  joins" and a guest always reads "Waiting for the host to start" (launcher.gd FRIEND_WAIT,
+  WAITING_FOR_HOST), even while the room waits for the other friend. The one page's earlier
+  recommendation was B. C names the missing seat with step 4's names, and the Open row above carries the
+  same name ("P3 · Open"); with step 4 A it reads "Friend 2". With one friend slot every option keeps
+  today's line; with everyone in, today's "Everyone is here. Start when you are ready".
+look: Whether host and guest know which seat they are waiting for and what happens when it fills.
+controls:
+  state: [wait, late, gwait]
+rec: C
+recWhy: >-
+  this departs from the one page's earlier recommendation (B). The footer names the seat the eye just
+  saw as "P3 · Open", so host and guest read the same name in both places, and it stays short enough for
+  the clock. B says the same with a count and holds whatever step 4 picks, but "1 of 2 here" makes the
+  reader find which row is meant. A drops what unlocks Start, which today's line says, and leaves the
+  guest believing the host is the one to wait for. No option tells the host which friend to message:
+  seats fill in join order, so P3 is whoever arrives second.
+neutral: None of these
+ref:
+  label: 'Today: one friend slot, "Start match unlocks when your friend joins"'
+  render: {state: wait, params: {slots: today}}
+options:
+  A:
+    name: '"1 of 2 friends here"'
+    render: {params: {line: count}}
+    sees: 'Host: "1 of 2 friends here", then the clock. Guest: today''s "Waiting for the host to start".'
+    notes: The one page's first starting value; the guest line is unchanged.
+  B:
+    name: What unlocks Start, and a count
+    render: {params: {line: both}}
+    sees: 'Host: "Start match unlocks when both friends join · 1 of 2 here". Guest: "Waiting for 1 more friend · then the host starts".'
+    notes: The one page's earlier recommendation; holds whatever step 4 picks.
+  C:
+    name: Name the missing seat
+    render: {params: {line: named}}
+    sees: 'Host: "Start match unlocks when P3 joins", under a "P3 · Open" row. Guest: "Waiting for P3 to join · then the host starts".'
+    notes: The footer and the Open row say the same name.

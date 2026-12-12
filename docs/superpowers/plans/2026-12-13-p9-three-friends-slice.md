@@ -4,7 +4,7 @@ Build plan for the first playable slice in the [one page](../specs/2026-12-13-p9
 
 ## Before the build: owner answers
 
-The morning selector round asks the [one page's owner questions](../specs/2026-12-13-p9-three-friends-one-page.md#owner-questions) 1-16. Questions 13 and 15 are answered by the blocking War Room round for the two new controls, which runs before task 5's slot control and task 7. Each answer goes into the [design answers](../../reference/design-answers-2026-11-08.md) and the P9 row ([packages](../../packages.md):59) at once, in player words. That includes the protocol number: under question 1 b, the row's "protocol 3" becomes 4, and P8's row (:60) follows. While there, the row's `relay/room.go:213` becomes `:241`.
+The morning selector round asks the [one page's owner questions](../specs/2026-12-13-p9-three-friends-one-page.md#owner-questions) 1-12. Questions 13-16 are answered by the blocking War Room round `p9-lobby`, which runs after the selector answers to questions 2, 6 and 11 and before task 5's slot control and task 7. Each answer goes into the [design answers](../../reference/design-answers-2026-11-08.md) and the P9 row ([packages](../../packages.md):59) at once, in player words. That includes the protocol number: under question 1 b, the row's "protocol 3" becomes 4, and P8's row (:60) follows. While there, the row's `relay/room.go:213` becomes `:241`.
 
 | Task | Waits for |
 |---|---|
@@ -12,7 +12,7 @@ The morning selector round asks the [one page's owner questions](../specs/2026-1
 | 2 Protocol number and handshake | question 1 |
 | 3 Start rule and live capacity | question 2 |
 | 4 G6 pins | nothing (written tonight) |
-| 5 Three-human lobby | questions 2, 11, 13 (War Room), 14, 16; row looks re-picked at task 8 |
+| 5 Three-human lobby | questions 2 and 11, 13-16 (War Room `p9-lobby`); row looks re-picked at task 8 |
 | 6 In-match texts, rematch line, 3-client scenario | question 10 for the rematch line |
 | — cut line — | |
 | 7 Empty slot to a bot | questions 2, 6a, 6b, 15 (War Room) |
@@ -127,7 +127,7 @@ Written for question 6b a (the bot keeps the empty slot's number, seats `[1,3]` 
 
 ### 8. Pair look (step 2)
 
-The blocking War Room round for the two new controls (questions 13 and 15) is picked before tasks 5 and 7 build them; the pair look compares the build with those picks. Offscreen captures of the lobby and result panel at their window sizes (the match world at play zoom is not touched), in one batch with no visible window:
+The blocking War Room round `p9-lobby` (questions 13-16) is picked before tasks 5 and 7 build them; the pair look compares the build with those picks. Offscreen captures of the lobby and result panel at their window sizes (the match world at play zoom is not touched), in one batch with no visible window:
 
 - the host lobby with two friends present, one friend missing, and (if task 7 was built) the converted bot;
 - the guest lobby;

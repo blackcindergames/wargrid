@@ -1,0 +1,333 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Wargrid · P9 lobby study</title>
+<!-- P9 lobby round: main's Host game page (launcher.gd, launcher.tscn, launcher_theme.tres at 32107ad5) with three humans on Ashfall; states and variants as hash or query params, the defaults are the round's recommendations. -->
+<style>
+@font-face{font-family:Public;src:url(../../../game/fonts/PublicSans-Regular.ttf)}
+@font-face{font-family:Public;src:url(../../../game/fonts/PublicSans-SemiBold.ttf);font-weight:600}
+@font-face{font-family:Public;src:url(../../../game/fonts/PublicSans-Bold.ttf);font-weight:700}
+@font-face{font-family:Public;src:url(../../../game/fonts/PublicSans-ExtraBold.ttf);font-weight:800}
+/* launcher_theme.tres: content #121c24, sidebar and inputs #0c141a, rows #223241, line #2e3f4b, text #eef3f5, muted #93a5b0, cyan #60e5ed. */
+/* Heights from the theme: Public Sans is 1.175 em tall, buttons 9 px padding at 14 px (35 px), rows 40 px plus 5 px padding (50 px), FieldLabel 16 px top margin. */
+:root{--bg:#121c24;--side:#0c141a;--panel:#223241;--hov:#26384a;--input:#0c141a;--line:#2e3f4b;--text:#eef3f5;--muted:#93a5b0;--cyan:#60e5ed;--amber:#f7c871;--shadow:#dcae58;--ink:#1a1408;--fac:224px;--act:72px}
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:var(--text);font:400 14px/1.175 Public,sans-serif;overflow:hidden}
+main{position:relative;background:var(--bg);transform-origin:top left;overflow:hidden}
+.shell{position:absolute;inset:0;display:grid;grid-template-columns:216px minmax(0,1fr)}
+aside{background:var(--side);padding:28px 14px 20px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:12px;padding:0 10px;font-size:22px;font-weight:800;letter-spacing:1px;margin-bottom:28px}
+.brand svg{width:26px}
+nav{display:grid;gap:2px}
+nav span{padding:11px 14px;color:var(--muted);font-weight:700}
+nav span.on{color:var(--text);background:var(--panel);box-shadow:inset 3px 0 var(--cyan)}
+nav hr{width:90%;border:0;border-top:1px solid var(--line);margin:8px auto}
+.legal{margin-top:auto;border-top:1px solid var(--line);padding:14px 10px 0;display:grid;gap:6px;font-size:12px;color:var(--muted)}
+.page{position:relative;padding:32px 40px 10px;height:100%;min-width:0}
+.content{width:min(984px,100%);display:flex;flex-direction:column;gap:4px;height:100%;min-height:0}
+h1{margin:0;font-size:30px;font-weight:800;letter-spacing:-.5px;line-height:35px}
+.sub{margin:0 0 4px;color:var(--muted);font-size:14px;line-height:17px}
+.label{color:var(--muted);font-size:12px;letter-spacing:1.2px;font-weight:700;text-transform:uppercase;line-height:14px}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--panel);padding:0 14px;height:35px;border-radius:2px;font-weight:600;font-size:14px;white-space:nowrap;position:relative}
+.b.dis{color:#93a5b099;background:#1a2732}
+.b.on{background:var(--hov);border:2px solid var(--cyan);color:var(--text)}
+.b.tog{min-width:120px;color:var(--muted)}
+.b.tog.on{color:var(--text)}
+.b.primary{background:var(--amber);color:var(--ink);border:0;border-bottom:4px solid var(--shadow);min-width:170px;height:48px;font-size:16px;font-weight:700}
+.b.primary.off{background:#34434d;color:#8799a4;border-color:#34434d}
+.b.foot{min-width:140px;height:46px}
+.b.hover{background:var(--hov);border-color:#4a6274}
+.b.wide{width:100%;height:40px;justify-content:flex-start}
+.modebar{display:flex;align-items:center;gap:5px;height:44px}
+.modebar .label{width:54px}
+.fill{flex:1}
+.ibox{display:flex;align-items:stretch;border:1px solid var(--line);background:var(--input);height:42px}
+.ibox .ilab{align-self:center;padding:0 12px 0 14px;color:var(--muted);font-size:13px;white-space:nowrap}
+.ibox .code{align-self:center;padding:0 16px 0 2px;font-weight:800;font-size:16px;letter-spacing:3px}
+.iseg{display:flex;align-items:center;justify-content:center;gap:6px;width:124px;background:var(--panel);border-left:1px solid var(--line);color:var(--cyan);font-weight:700;font-size:13px}
+.iseg svg{width:15px;height:15px}
+.body{display:flex;gap:28px;flex:1;min-height:0}
+.players{flex:none;width:544px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.teams{overflow:hidden;position:relative;min-height:0;flex:0 1 auto;display:flex;flex-direction:column;gap:8px}
+.teams.scrolls{padding-right:12px}
+.bar{position:absolute;right:0;top:0;width:6px;background:#2e3f4b;border-radius:3px}
+.bar i{position:absolute;left:0;right:0;top:0;background:#4a6274;border-radius:3px}
+.team{display:flex;flex-direction:column;gap:8px}
+.thead{display:flex;align-items:flex-end;justify-content:space-between;padding-top:16px;min-height:30px}
+.slot{position:relative;display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--panel);padding:4px 5px 4px 10px;min-height:50px;flex:none}
+.slot.open{background:transparent;border-style:dashed}
+.sw{width:12px;height:12px;flex:none;background:var(--c)}
+.who{flex:1;min-width:0}
+.name{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta .lnk{color:var(--cyan);text-decoration:underline;text-underline-offset:2px}
+.fc{width:var(--fac);flex:none;display:flex;align-items:center}
+.dd{width:100%;display:flex;align-items:center;height:40px;padding:0 12px;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--input);white-space:nowrap}
+.dd .car{margin-left:auto;color:var(--muted);font-size:11px}
+.ft{font-size:13px;font-weight:600;padding-left:13px;white-space:nowrap}
+.wide-act{--act:90px}
+.act{width:var(--act);flex:none;display:flex;justify-content:flex-end;gap:4px}
+.x{position:relative;width:40px;height:40px;display:grid;place-items:center;color:var(--muted);border-radius:2px;flex:none}
+.x svg.i{width:16px;height:16px}
+.x.hover{background:#34495c;color:var(--text)}
+.guide{width:72px;height:40px;padding:0}
+.tip{position:absolute;top:calc(100% + 6px);right:0;background:var(--side);border:1px solid #405563;color:var(--text);padding:5px 9px;font-size:12px;font-weight:400;white-space:nowrap;z-index:4;box-shadow:0 6px 20px #0008}
+.cur{position:absolute;left:55%;top:55%;width:14px;height:20px;z-index:5;pointer-events:none}
+.menu{position:absolute;top:calc(100% + 2px);left:0;min-width:100%;background:var(--side);border:1px solid #405563;z-index:4;box-shadow:0 6px 20px #0008;font-size:13px;font-weight:600;white-space:nowrap}
+.menu.right{left:auto;right:0}
+.menu div{padding:8px 12px;color:var(--text)}
+.menu div.on{background:var(--hov)}
+.add{align-self:flex-start}
+.count{display:flex;align-items:center;gap:12px;min-height:35px}
+.count .line{flex:1;font-size:12px;color:var(--muted)}
+.segm{display:flex;align-items:center;gap:6px}
+.segm .b{width:32px;height:32px;padding:0;font-size:13px;color:var(--muted)}
+.segm .b.on{color:var(--text)}
+.mapcol{width:380px;flex:none;display:flex;flex-direction:column;gap:8px}
+.mapcol>.label{padding-top:16px}
+.mapbtn{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);background:var(--input);height:40px;padding:0 12px;font-weight:600}
+.mapname{height:40px;display:flex;align-items:center;font-weight:700;font-size:13px}
+svg.prev{display:block;width:380px;height:170px;background:var(--side)}
+.hint{font-size:12px;color:var(--muted);line-height:1.45}
+.divider{border-top:1px solid var(--line);margin-top:auto;height:4px}
+.footer{display:flex;align-items:center;gap:16px;height:88px;flex:none}
+.status{max-width:700px;color:var(--muted);font-size:14px}
+#mtab{position:fixed;left:0;top:0;z-index:99;background:#fff;color:#000;font:400 13px/17px Public;padding:6px 8px;white-space:pre}
+</style>
+<main></main>
+<script>
+const P=new URLSearchParams(location.hash.length>1?location.hash.slice(1):location.search);
+const opt=(k,d,allowed)=>{const v=P.get(k);return v!=null&&allowed.includes(v)?v:d};
+// States: one, two (slots); waiting, hover, left, after (to-bot); host, guest, wait (names); wait, late, gwait (waiting).
+const view=opt('view','waiting',['one','two','waiting','hover','left','after','host','guest','wait','late','gwait']);
+const size=opt('size','1280x720',['1280x720','1920x1080','3440x1440']);
+const slots=opt('slots','add',['today','add','countrow','toggle','zh','menu']);
+const tobot=opt('tobot','faction',['action','link','icon','faction','zh','menu']);
+const names=opt('names','pnum',['friend','pnum','meta','rename']);
+const line=opt('line','named',['count','both','named']);
+const VERSION='0.21.0-dev';
+// canvas_items stretch with aspect "expand": the UI scales by the smaller ratio to 1280x720.
+const [WW,WH]=size.split('x').map(Number),GK=Math.min(WW/1280,WH/720),LW=Math.round(WW/GK),LH=Math.round(WH/GK);
+const main=document.querySelector('main');
+main.style.width=LW+'px';main.style.height=LH+'px';
+
+// game/data/maps/ashfall.json: size, start cells, supply source origins.
+const M={name:'Ashfall',fill:'#6f6b5f',size:[194,187],starts:[[21,127],[69,168],[127,164],[174,125],[177,65],[123,21],[70,21],[18,67]],src:[[184,4],[4,4],[3,177],[187,182],[54,5],[188,138],[110,181],[51,179],[4,138],[186,46],[137,4],[1,48]]};
+// palette.gd: host blue and guest teal (team_colours), the third human ally green (one page's starting value), bots red, orange, yellow.
+const C={1:'#628ffa',2:'#0e92a7',3:'#4ad49b',b1:'#d6120c',b2:'#ec8600',b3:'#f8e425'};
+const TODAY=slots==='today';
+// Today: one friend slot and two bots (HOST_BOTS); P9: up to two friend slots and three bots.
+const SLOTS=TODAY||view==='one'?1:2,BOTS=TODAY?2:3;
+const GUEST=['guest','gwait'].includes(view);
+const SEAT=view==='gwait'||(view==='guest'&&TODAY)?2:view==='guest'?3:1;
+const FULL=['host','guest','after'];
+const IN={2:TODAY?FULL.includes(view):!['one','two','left'].includes(view),3:!TODAY&&['left','host','guest'].includes(view)};
+// "after": the empty P3 slot was turned into an ally bot that keeps player 3 (one page, question 6b a).
+const CONV=view==='after'&&!TODAY;
+const CLOCK=['waiting','hover','left','late','gwait'].includes(view)?' · room closes in 2:41':'';
+const HOVER=view==='hover';
+const MENU=slots==='menu'||tobot==='menu';
+
+const ICON={
+ x:'<svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3 13 13M13 3 3 13"/></svg>',
+ dots:'<svg class="i" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>',
+ bot:'<svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2.5" y="5" width="11" height="8.5" rx="1.5"/><path d="M8 5V2.5M5.5 9h.01M10.5 9h.01" stroke-linecap="round" stroke-width="2"/></svg>',
+ copy:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5" y="5" width="9" height="9"/><path d="M11 2H2v9"/></svg>',
+ cursor:'<svg class="cur" viewBox="0 0 14 20" aria-hidden="true"><path d="M1 1v15l4-4 3 7 3-1.4-3-6.6h5.5Z" fill="#fff" stroke="#000" stroke-width="1.2"/></svg>'};
+
+const filled=s=>IN[s]||(CONV&&s===3);
+const isOpen=s=>s<=SLOTS+1&&!filled(s);
+const missing=()=>[2,3].filter(isOpen);
+// Remove: the Open slot while the other friend is in, else only the second; a bot: only while the other friend is in (question 6a, one slot).
+const canRemove=s=>!GUEST&&SLOTS===2&&isOpen(s)&&(filled(5-s)||s===3);
+const canBot=s=>!GUEST&&SLOTS===2&&isOpen(s)&&filled(5-s);
+
+// Row titles per naming option (step 3); seat is the in-match player number.
+const NUM=names==='pnum'&&!TODAY;
+function ownTitle(){
+ if(TODAY)return {name:'You',meta:GUEST?'':'Host'};
+ const s=SEAT;
+ if(NUM)return {name:`P${s} · You`,meta:GUEST?'':'Host'};
+ if(names==='meta')return {name:'You',meta:GUEST?`P${s}`:'Host · P1'};
+ return {name:'You',meta:GUEST?'':'Host'};
+}
+function friendTitle(s){
+ if(TODAY)return {name:'Your friend',meta:'Player'};
+ if(NUM)return {name:`P${s} · Friend`,meta:'Player'};
+ if(names==='meta')return {name:'Your friend',meta:`P${s}`};
+ return {name:`Friend ${s-1}`,meta:'Player'};
+}
+function hostTitle(){
+ if(NUM)return {name:'P1 · Host',meta:'Sets up the match'};
+ if(names==='meta'&&!TODAY)return {name:'Host',meta:'P1 · sets up the match'};
+ return {name:'Host',meta:'Sets up the match'};
+}
+function openTitle(s){
+ const wait=GUEST?'Waiting to join…':'Waiting for your friend…';
+ if(TODAY)return {name:'Open',meta:wait};
+ if(NUM)return {name:`P${s} · Open`,meta:wait};
+ if(names==='meta')return {name:'Open',meta:`P${s} · ${wait}`};
+ return {name:`Friend ${s-1} · Open`,meta:wait};
+}
+const who=s=>NUM||names==='meta'?'P'+s:'Friend '+(s-1);
+
+function rows(){
+ const r=[GUEST?{kind:'text',...hostTitle(),c:C[1],text:'United States'}:{kind:'you',...ownTitle(),c:C[1],text:'United States'}];
+ for(let s=2;s<=3;s++){
+  if(s>SLOTS+1){if(slots==='zh'&&!GUEST)r.push({kind:'closed',seat:s});continue}
+  if(CONV&&s===3){r.push({kind:'bot',team:1,name:'Bot 4',c:C[3],text:'Random',undo:true});continue}
+  if(s===SEAT){r.push({kind:'you',...ownTitle(),c:C[s],text:'China'});continue}
+  if(IN[s]){r.push({kind:'text',...friendTitle(s),c:C[s],text:s===2?'China':'Free Resistance Coalition'});continue}
+  r.push({kind:'open',seat:s});
+ }
+ r.forEach(p=>p.team=1);
+ r.push({kind:'bot',team:2,name:'Bot 1 (China)',c:C.b1,text:'China'},{kind:'bot',team:2,name:'Bot 2',c:C.b2,text:'Random'});
+ if(BOTS>2)r.push({kind:'bot',team:2,name:'Bot 3 (FRC)',c:C.b3,text:'Free Resistance Coalition'});
+ return r;
+}
+
+const tip=(t,left)=>`<span class="tip"${left?' style="left:0;right:auto"':''}>${t}</span>${ICON.cursor}`;
+const xbtn=(t,show)=>`<span class="x${show?' hover':''}" title="${t}">${ICON.x}${show?tip(t):''}</span>`;
+// P38's row menu (user, 2026-12-05): a ••• square in the action column, its items act on that row.
+function dots(items,open){
+ const menu=open?`<span class="menu right">${items.map((i,n)=>`<div class="${n===0?'on':''}">${i}</div>`).join('')}</span>${ICON.cursor}`:'';
+ return `<span class="x${open?' hover':''}" title="Row menu">${ICON.dots}${menu}</span>`;
+}
+const BOT_TIP='An ally bot takes this slot';
+function openRow(p){
+ const s=p.seat,t=openTitle(s),bot=canBot(s),rm=canRemove(s),here=bot&&HOVER;
+ let meta=t.meta,fc='';
+ const act=[];
+ if(bot&&tobot==='link')meta=`${t.meta} · <span class="lnk" style="position:relative">Play with a bot instead${here?ICON.cursor:''}</span>`;
+ if(bot&&tobot==='faction')fc=`<span class="b wide${here?' hover':''}" title="${BOT_TIP}">Make it a bot${here?tip(BOT_TIP,true):''}</span>`;
+ const zhItems=['Open',...(bot&&tobot==='zh'?['Bot']:[]),...(rm&&slots==='zh'?['Closed']:[])];
+ if(!GUEST&&zhItems.length>1){
+  const open=here&&tobot==='zh';
+  fc=`<span class="dd" style="position:relative">Open<span class="car">▼</span>${open?`<span class="menu">${zhItems.map(i=>`<div class="${i==='Bot'?'on':''}">${i}</div>`).join('')}</span>${ICON.cursor}`:''}</span>`;
+ }
+ if(MENU){
+  const items=[...(bot?['Make it a bot']:[]),...(rm&&slots!=='toggle'&&slots!=='zh'?['Remove this friend’s slot']:[])];
+  if(items.length)act.push(dots(items,here));
+ }else{
+  if(bot&&tobot==='action')act.push(`<span class="b${here?' hover':''}" style="height:40px" title="${BOT_TIP}">Make it a bot${here?tip(BOT_TIP):''}</span>`);
+  if(bot&&tobot==='icon')act.push(`<span class="x${here?' hover':''}" title="Make it a bot">${ICON.bot}${here?tip('Make it a bot'):''}</span>`);
+  if(rm&&['add','countrow'].includes(slots)&&!(bot&&tobot==='action'))act.push(xbtn('Remove this friend’s slot',false));
+ }
+ // An open row has no faction cell today (launcher.gd _make_row), so its text runs across that column.
+ return `<div class="slot open" data-row><span class="sw" style="--c:transparent"></span><div class="who"><div class="name">${t.name}</div><div class="meta">${meta}</div></div>${fc?`<div class="fc">${fc}</div>`:''}<div class="act">${act.join('')}</div></div>`;
+}
+function row(p){
+ if(p.kind==='open')return openRow(p);
+ if(p.kind==='closed')return `<div class="slot open" data-row><span class="sw" style="--c:transparent"></span><div class="who"><div class="name">Closed</div><div class="meta">No second friend</div></div><div class="fc"><span class="dd">Closed<span class="car">▼</span></span></div><div class="act"></div></div>`;
+ const fc=p.kind==='you'||(p.kind==='bot'&&!GUEST)?`<span class="dd">${p.text}<span class="car">▼</span></span>`:`<span class="ft">${p.text}</span>`;
+ let act='';
+ if(p.kind==='you')act='<span class="b guide">Guide</span>';
+ else if(p.kind==='bot'&&!GUEST){
+  const undo='Remove bot: P3’s slot opens again';
+  act=MENU?dots([p.undo?undo:'Remove bot'],p.undo):xbtn(p.undo?undo:'Remove bot',!!p.undo);
+ }
+ const meta=p.kind==='bot'?'Computer player':p.meta;
+ return `<div class="slot" data-row><span class="sw" style="--c:${p.c}"></span><div class="who"><div class="name">${p.name}</div>${meta?`<div class="meta">${meta}</div>`:''}</div><div class="fc">${fc}</div><div class="act">${act}</div></div>`;
+}
+function teamHead(t){
+ const seg=t===1&&!GUEST&&slots==='toggle'?`<span class="segm"><span class="label">Friends</span>${[1,2].map(n=>`<span class="b ${n===SLOTS?'on':''}">${n}</span>`).join('')}</span>`:'';
+ return `<div class="thead"><span class="label">Team ${t}</span>${seg}</div>`;
+}
+const ADD='+ Add a second friend';
+function teams(){
+ const R=rows();
+ const add=!GUEST&&['add','menu'].includes(slots)&&SLOTS<2?`<span class="b add">${ADD}</span>`:'';
+ return [1,2].map(t=>`<div class="team">${teamHead(t)}${R.filter(p=>p.team===t).map(row).join('')}${t===1?add:''}</div>`).join('');
+}
+function countRow(){
+ if(GUEST)return '';
+ const kept=missing().length,used=1+BOTS+[2,3].filter(filled).length;
+ const text=`${used} of 8 starts used${kept?` · ${kept} kept for your friend${kept>1?'s':''}`:''} · online games take up to ${BOTS} bots`;
+ const add=slots==='countrow'&&SLOTS<2?`<span class="b">${ADD}</span>`:'';
+ return `<div class="count"><span class="line">${text}</span>${add}<span class="b dis" title="${text}">+ Add enemy bot</span></div>`;
+}
+function preview(){
+ const [w,d]=M.size,iso=([x,y])=>[x-y,(x+y)/2];
+ const minX=-d,maxX=w,maxY=(w+d)/2,pad=12,W=380,H=170,k=Math.min((W-2*pad)/(maxX-minX),(H-2*pad)/maxY);
+ const p=c=>{const [a,b]=iso(c);return [pad+(a-minX)*k+((W-2*pad)-(maxX-minX)*k)/2,pad+b*k+((H-2*pad)-maxY*k)/2]};
+ const poly=[[0,0],[w,0],[w,d],[0,d]].map(c=>p(c).join(',')).join(' ');
+ const src=M.src.map(c=>{const [x,y]=p(c);return `<path d="M${x} ${y-3}l4 3-4 3-4-3Z" fill="#f7c871" opacity=".75"/>`}).join('');
+ const mk=M.starts.map(c=>{const [x,y]=p(c);return `<circle cx="${x}" cy="${y}" r="8" fill="none" stroke="#eef3f5" stroke-width="1.5" stroke-dasharray="3 2"/>`}).join('');
+ return `<svg class="prev" viewBox="0 0 ${W} ${H}" role="img" aria-label="${M.name} preview"><polygon points="${poly}" fill="${M.fill}"/>${src}${mk}</svg>`;
+}
+function mapColumn(){
+ const field=GUEST?`<div class="mapname">${M.name}</div>`:`<div class="mapbtn">${M.name}<span style="color:var(--muted);font-size:11px">▼</span></div>`;
+ const hint=GUEST?'Click a free start to take it, or let the game place you.':'Click a free start to place yourself, then each bot. The game places the rest.';
+ return `<div class="mapcol"><div class="label">Map</div>${field}${preview()}<div class="hint">${hint}</div><div class="hint">8 start positions · 12 supply sources</div></div>`;
+}
+// Footer lines: today's constants (launcher.gd:80-84) and the step 4 options.
+function status(){
+ const miss=missing(),list=miss.map(who).join(' and ');
+ if(GUEST){
+  if(!miss.length||line==='count'||TODAY)return 'Waiting for the host to start'+CLOCK;
+  if(line==='both')return `Waiting for ${miss.length} more friend${miss.length>1?'s':''} · then the host starts`+CLOCK;
+  return `Waiting for ${list} to join · then the host starts`+CLOCK;
+ }
+ if(!miss.length)return 'Everyone is here. Start when you are ready'+CLOCK;
+ if(SLOTS===1)return 'Start match unlocks when your friend joins'+CLOCK;
+ const here=2-miss.length;
+ if(line==='count')return `${here} of 2 friends here`+CLOCK;
+ if(line==='both')return `Start match unlocks when both friends join · ${here} of 2 here`+CLOCK;
+ return `Start match unlocks when ${list} join${miss.length>1?'':'s'}`+CLOCK;
+}
+function footer(){
+ const acts=GUEST?'<span class="b foot">Leave</span>':`<span class="b foot">Stop hosting</span><span class="b primary${missing().length?' off':''}">Start match</span>`;
+ return `<div class="divider"></div><div class="footer"><div class="status">${status()}</div><div class="fill"></div>${acts}</div>`;
+}
+function sidebar(){
+ const nav=['Play','|','Settings','Credits','Quit'].map(n=>n==='|'?'<hr>':`<span class="${n==='Play'?'on':''}">${n}</span>`).join('');
+ return `<aside><div class="brand"><svg viewBox="0 0 30 27" aria-hidden="true"><path fill="#628ffa" d="M0 9 15 0 30 9 15 18Z"/><path fill="#31586c" d="M0 9v9l15 9v-9Z"/><path fill="#29434f" d="M30 9v9l-15 9v-9Z"/></svg><span>WARGRID</span></div><nav>${nav}</nav><div class="legal"><span>Impressum · Privacy</span><span>v${VERSION}</span></div></aside>`;
+}
+function page(){
+ const sub=GUEST?'Joined your friend’s game · the host sets up the match':'Invite a friend with a code; add bots to fill the teams.';
+ const modes=['Skirmish','Host game','Join game'].map(n=>`<span class="b tog${(GUEST?n==='Join game':n==='Host game')?' on':''}">${n}</span>`).join('');
+ const invite=`<div class="ibox"><span class="ilab">Invite code</span><span class="code">K7Q 2XD</span>${GUEST?'':`<span class="iseg">${ICON.copy}Copy code</span>`}</div>`;
+ return `<div class="content"><h1>Play</h1><p class="sub">${sub}</p><div class="modebar"><span class="label">Mode</span>${modes}<span class="fill"></span>${invite}</div>`+
+  `<div class="body"><div class="players"><div class="teams">${teams()}</div>${countRow()}</div>${mapColumn()}</div>${footer()}</div>`;
+}
+
+const scaleK=()=>Math.min(innerWidth/LW,innerHeight/LH);
+// The list takes the height the page leaves and scrolls past it, as _fit_teams does (launcher.gd).
+function fitTeams(){
+ const t=main.querySelector('.teams');
+ if(t.scrollHeight>t.clientHeight+1){
+  t.classList.add('scrolls');
+  const k=t.clientHeight/t.scrollHeight;
+  t.insertAdjacentHTML('beforeend',`<span class="bar" style="height:${t.clientHeight}px"><i style="height:${Math.round(t.clientHeight*k)}px"></i></span>`);
+ }
+}
+function measure(){
+ const k=scaleK(),t=main.querySelector('.teams'),hidden=Math.max(0,t.scrollHeight-t.clientHeight);
+ const lefts=[...main.querySelectorAll('[data-row] .fc')].map(e=>Math.round(e.getBoundingClientRect().left/k));
+ // A control wider than the action column pushes into the faction column on its row only.
+ const over=Math.max(0,...[...main.querySelectorAll('[data-row] .act')].map(a=>{const kids=[...a.children];return kids.length?Math.round((a.getBoundingClientRect().left-Math.min(...kids.map(c=>c.getBoundingClientRect().left)))/k):0}));
+ const pg=main.querySelector('.content'),spill=Math.round(pg.scrollHeight-pg.clientHeight);
+ const cut=[...main.querySelectorAll('.page .name,.page .meta,.page .status')].filter(e=>e.scrollWidth>e.clientWidth+1).length;
+ const actW=getComputedStyle(main.querySelector('.act')).width;
+ const out=[['window',WW+'×'+WH+(GK!==1?' (UI ×'+GK+', '+LW+'×'+LH+' logical)':'')],
+  ['player rows without scrolling (mock-up)',hidden?'no, '+hidden+' px scroll':'yes, '+Math.round(t.clientHeight)+' px list',hidden===0],
+  ['faction column',new Set(lefts).size===1?'aligned on '+lefts.length+' rows':'not aligned: '+[...new Set(lefts)].join(', '),new Set(lefts).size===1],
+  ['action column',over?over+' px wider than '+actW+' on one row':'every control fits '+actW,over===0],
+  ['page fits the window',spill>0?'no, '+spill+' px over':'yes',spill<=0],
+  ['text cut off',cut?cut+' elements':'none',cut===0]];
+ parent.postMessage({type:'wr:measure',rows:out},location.origin);
+ if(P.get('measure')==='1'){const m=document.getElementById('mtab')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'mtab'}));m.textContent=out.map(x=>x[0]+': '+x[1]).join('\n');m.style.background=out.some(x=>x[2]===false)?'#f88':'#fff'}
+}
+function render(){
+ main.style.transform='scale('+scaleK()+')';
+ // Option C's two icon squares widen every row's action column, so the faction column stays aligned.
+ const wide=tobot==='icon'&&[2,3].some(canBot);
+ main.innerHTML=`<div class="shell${wide?' wide-act':''}">${sidebar()}<div class="page">${page()}</div></div>`;
+ fitTeams();
+ measure();
+}
+render();
+Promise.all(['400','600','700','800'].map(w=>document.fonts.load(w+' 14px Public'))).then(render);
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.type==='wr:ask-measure')measure()});
+onresize=render;
+onhashchange=()=>location.reload();
+</script>

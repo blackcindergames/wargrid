@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: How does the host add and remove the second friend slot?
+why: >-
+  Owner question 13. Host game opens with one friend slot, as today (question 2 b); the host may open a
+  second one while the code is out, and close it again while nobody holds it. Today there is no such
+  control. N flips two states: one friend slot, then two after the add. A copies two looks: Skirmish's
+  "+ Add ally bot" button under the team's rows (launcher.gd _team_add_button) and the grey X of the bot
+  rows (lobby-look step 1 A, 2026-11-26), tooltip "Remove this friend's slot". But for P38 the owner
+  replaced that X with a row menu ("Bot rows: a row menu with 'Move to other team' and 'Remove bot'
+  (reverses the 2026-11-26 one-click X) (user, 2026-12-05)", design answers :2171); P38 is not merged,
+  so main still draws the X, and E draws P38's menu instead. D is Zero Hour's way, every slot carrying a
+  menu with Open, Closed and the AI levels (GeneralsMD/Code/GameEngine/Source/GameClient/GUI/GUICallbacks/Menus/LanGameOptionsMenu.cpp:734-737
+  @ GeneralsGameCode 7a8afad71). A filled row never gets a remove (no kick; P11). The button says "a
+  second friend" because the limit is two and "+ Add friend" could read as "invite someone".
+look: Whether a host who wants a second friend finds the control, and whether two Open rows read as two friends to wait for.
+controls:
+  state: [one, two]
+rec: A
+recWhy: >-
+  the add sits under the rows it adds to, as in Skirmish, and the remove is the same X as on a bot row
+  today, so nothing new is learned. If P38 lands first, its menu replaces this X as it replaces the bot
+  rows' (E), and the add button stays. B puts the add where Host game adds bots today, but the count line
+  wraps and the button sits far from the friend rows. C counts at a glance, but a 1 | 2 toggle is a new
+  control type and crowds the Team 1 heading. D is Zero Hour's, but a Closed row is always listed and a
+  dropdown hides what the slot can become.
+neutral: None of these
+ref:
+  label: 'Today: one friend slot, no way to add a second; Host game takes two bots'
+  render: {state: one, params: {slots: today}}
+options:
+  A:
+    name: '"+ Add a second friend" under Team 1, X on the empty slot'
+    render: {params: {slots: add}}
+    sees: Under the Open row a "+ Add a second friend" button in Skirmish's add-button style; after it, a second Open row with the grey X, and the button gone.
+    notes: Repeats two picked looks; the X is the one P38 replaces.
+  B:
+    name: '"+ Add a second friend" in the count line, X on the empty slot'
+    render: {params: {slots: countrow}}
+    sees: The add sits beside "+ Add enemy bot" under the lists; the count line wraps; after the add, the same X as A.
+    notes: Where Host game adds today; far from the friend rows.
+  C:
+    name: 'A "Friends 1 | 2" toggle on the Team 1 heading'
+    render: {params: {slots: toggle}}
+    sees: Two 32 px toggle buttons at the right end of the TEAM 1 heading, which grows by 18 px, so with two Open rows the real list would scroll by about 11 px; 2 adds the second Open row, 1 removes it. No X.
+    notes: Count at a glance; a new control type.
+  D:
+    name: 'Zero Hour: a slot menu on each empty friend row'
+    render: {params: {slots: zh}}
+    sees: 'The second slot is listed as a dashed "Closed" row with a Closed menu; after Open, its row has an Open menu (Open, Closed).'
+    notes: Zero Hour's way; the Closed row is always listed.
+  E:
+    name: '"+ Add a second friend", P38''s row menu instead of the X'
+    render: {params: {slots: menu}}
+    sees: The same add button as A; every row's X becomes a ••• square; the second Open row's menu holds "Remove this friend's slot".
+    notes: The owner's P38 direction; one pattern for every row.
