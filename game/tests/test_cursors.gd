@@ -219,15 +219,43 @@ func test_cursor_images(runner) -> bool:
 	for scale: float in [1.0, 2.0]:
 		for name: String in ["attack", "attack_move", "move", "cannot", "pointer"]:
 			var image: Image = Cursors.image(name, Vector2.ZERO, scale)
-			var size: int = int((40 if name == "attack_move" else 32) * scale)
+			var size: int = int((Cursors.MOVE_SIZE if name in ["move", "attack_move"] else 32) * scale)
 			var spot: Vector2 = Cursors.hotspot(name, scale)
 			runner.check(image.get_size() == Vector2i(size, size) and image.get_used_rect().has_area() and Rect2(Vector2.ZERO, Vector2(size, size)).has_point(spot), "CU9 %s at %sx: %d px with the hotspot inside, got %s %s" % [name, scale, size, image.get_size(), spot])
-		var plus: Color = Cursors.image("move", Vector2.ZERO, scale).get_pixelv(Vector2i(Cursors.hotspot("move", scale)))
-		runner.check(plus.is_equal_approx(Color.WHITE), "CU9 the move cursor's + is white on the hotspot at %sx, got %s" % [scale, plus])
+		_check_move_pair(runner, scale)
+		# The picked set's pointer stood 26 px at 1x and 53 px at 2x (user, 2026-12-12: 15 to 20 % smaller).
+		var tall: float = Cursors.image("pointer", Vector2.ZERO, scale).get_used_rect().size.y / (26.0 if scale == 1.0 else 53.0)
+		runner.check(tall >= 0.8 and tall <= 0.85, "CU13 the pointer is 15 to 20 %% smaller than the picked set's at %sx, got %.3f of it" % [scale, tall])
 	var right: Image = Cursors.image("pan", Vector2(1, 0), 1.0)
 	runner.check(right.get_pixel(16 + 7, 16).a > 0.9 and right.get_pixel(16 - 7, 16).a < 0.1, "CU9 the right pan arrow's tip is right of the hotspot, its notch left")
 	runner.check(Cursors.eight_way(Vector2(3, 1)) == Vector2(1, 0) and Cursors.eight_way(Vector2(1, 1.2)) == Vector2(1, 1) and Cursors.eight_way(Vector2(-0.1, -5)) == Vector2(0, -1), "CU9 a pan direction snaps to the nearest of eight")
 	return true
+
+# The owner's picture (user, 2026-12-12): four chevrons pointing out, a dot for move, a + for attack-move.
+func _check_move_pair(runner, scale: float) -> void:
+	var move: Image = Cursors.image("move", Vector2.ZERO, scale)
+	var attack_move: Image = Cursors.image("attack_move", Vector2.ZERO, scale)
+	var centre := Vector2i(Cursors.hotspot("move", scale))
+	runner.check(move.get_pixelv(centre).is_equal_approx(Color.WHITE) and attack_move.get_pixelv(centre).is_equal_approx(Color.WHITE), "CU13 move's dot and attack-move's + are white on the hotspot at %sx" % scale)
+	var arm := centre + Vector2i(roundi(3 * scale), 0)
+	runner.check(attack_move.get_pixelv(arm).is_equal_approx(Color.WHITE) and not move.get_pixelv(arm).is_equal_approx(Color.WHITE), "CU13 attack-move's + reaches past move's dot at %sx" % scale)
+	var differ: int = 0
+	for y in move.get_height():
+		for x in move.get_width():
+			if Vector2(x, y).distance_to(Vector2(centre)) > 8.0 * scale and not move.get_pixel(x, y).is_equal_approx(attack_move.get_pixel(x, y)): differ += 1
+	runner.check(differ == 0, "CU13 move and attack-move share their chevrons, so they differ only at the centre, got %d pixels apart at %sx" % [differ, scale])
+	var tip: int = _first_white(move, centre.x)
+	runner.check(tip >= 0 and tip < _first_white(move, centre.x + roundi(2 * scale)) and not move.get_pixelv(Vector2i(centre.x, tip + roundi(4 * scale))).is_equal_approx(Color.WHITE), "CU13 the top chevron points out, with its open side towards the centre, at %sx" % scale)
+	for image: Image in [move, attack_move]:
+		var border: float = 0.0
+		for i in image.get_width():
+			for at: Vector2i in [Vector2i(i, 0), Vector2i(i, image.get_height() - 1), Vector2i(0, i), Vector2i(image.get_width() - 1, i)]: border = maxf(border, image.get_pixelv(at).a)
+		runner.check(border < 0.05, "CU13 nothing of the chevrons' edge is cut at the image border at %sx, got alpha %.2f" % [scale, border])
+
+static func _first_white(image: Image, x: int) -> int:
+	for y in image.get_height():
+		if image.get_pixel(x, y).is_equal_approx(Color.WHITE): return y
+	return -1
 
 func test_ping_leaves_the_hud_the_pointer(runner) -> bool:
 	Cursors.apply("attack", Vector2.ZERO)

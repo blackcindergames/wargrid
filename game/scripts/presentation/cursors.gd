@@ -11,19 +11,21 @@ const FILL_EDGE: float = 3.0
 const FEATHER: float = 1.25
 const MARK_SCALE: float = 1.5
 const RING: float = 9.0
-const POINTER: Array[Vector2] = [Vector2(0, 0), Vector2(0, 20), Vector2(5.5, 14.5), Vector2(14, 14)]
+# The picked set's arrow at 0.8, for the 15 to 20 % smaller pointer the owner asked for (user, 2026-12-12).
+const POINTER: Array[Vector2] = [Vector2(0, 0), Vector2(0, 16), Vector2(4.4, 11.6), Vector2(11.2, 11.2)]
 const PAN_TIP: float = 9.0
 const PAN_BACK: float = 6.0
 const PAN_HALF: float = 6.5
 const PAN_NOTCH: float = 3.0
-# P35's closed chevrons with arms and + at twice the map's, on a circle: the map's 2:1 squash crowds the + at 32 px.
-# Proposals on the P39 one page, nobody picked them yet.
-const CHEVRON_SCALE: float = 2.0
-const CHEVRON_TALL: float = 1.0
-const MOVE_RADIUS: float = 13.0
-const ATTACK_MOVE_RADIUS: float = 17.0
+# The owner's picture (user, 2026-12-12): four chevrons pointing out, filled as the pointer; a dot for move, a + for attack-move.
+const CHEVRON_APEX: float = 15.0
+const CHEVRON_ARM: float = 5.25
+const CHEVRON_LINE: float = 2.7
+const DOT: float = 1.9
+const PLUS_ARM: float = 4.8
+const PLUS_LINE: float = 2.2
 const SIZE: int = 32
-const ATTACK_MOVE_SIZE: int = 40
+const MOVE_SIZE: int = 40
 const POINTER_HOTSPOT := Vector2(2, 2)
 
 static var _images: Dictionary = {}
@@ -36,14 +38,14 @@ static func shape(name: String, direction: Vector2) -> Array:
 	var rings: Array[Vector3] = []
 	var fills: Array[PackedVector2Array] = []
 	match name:
-		"attack", "attack_move":
+		"attack":
 			var radius: float = MapMarks.RETICLE_RADIUS * MARK_SCALE
 			rings.append(Vector3(0, 0, radius))
 			for ahead: Vector2 in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
 				lines.append_array([ahead * radius, ahead * (radius - MapMarks.RETICLE_TICK * MARK_SCALE)])
-			# The reticle marks the point, so the chevrons' centre + is left out.
-			if name == "attack_move": lines.append_array(_chevrons(ATTACK_MOVE_RADIUS).slice(0, -4))
-		"move": lines = _chevrons(MOVE_RADIUS)
+		"move", "attack_move":
+			for ahead: Vector2 in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]: fills.append(_chevron(ahead))
+			fills.append(_plus() if name == "attack_move" else _dot())
 		"cannot":
 			var slash: Vector2 = Vector2(1, 1).normalized() * RING
 			rings.append(Vector3(0, 0, RING))
@@ -56,11 +58,29 @@ static func shape(name: String, direction: Vector2) -> Array:
 			var ahead: Vector2 = direction.normalized()
 			var side: Vector2 = ahead.orthogonal()
 			fills.append(PackedVector2Array([ahead * PAN_TIP, -ahead * PAN_BACK + side * PAN_HALF, -ahead * (PAN_BACK - PAN_NOTCH), -ahead * PAN_BACK - side * PAN_HALF]))
-	var size: int = ATTACK_MOVE_SIZE if name == "attack_move" else SIZE
+	var size: int = MOVE_SIZE if name in ["move", "attack_move"] else SIZE
 	return [lines, rings, fills, size, POINTER_HOTSPOT if name == "pointer" else Vector2.ONE * size / 2.0]
 
-static func _chevrons(radius: float) -> PackedVector2Array:
-	return Transform2D(0.0, Vector2.ONE * CHEVRON_SCALE, 0.0, Vector2.ZERO) * MapMarks.chevrons(Vector2.ZERO, radius / CHEVRON_SCALE, CHEVRON_TALL)
+# A right-angled chevron of width CHEVRON_LINE, apex out along `ahead`, flat ends square to its arms.
+static func _chevron(ahead: Vector2) -> PackedVector2Array:
+	var side: Vector2 = ahead.orthogonal()
+	var apex: Vector2 = ahead * CHEVRON_APEX
+	var ends: Array[Vector2] = [apex + (side - ahead) * CHEVRON_ARM, apex - (side + ahead) * CHEVRON_ARM]
+	var normals: Array[Vector2] = [(ahead + side) / sqrt(2.0), (ahead - side) / sqrt(2.0)]
+	var half: float = CHEVRON_LINE / 2.0
+	return PackedVector2Array([ends[0] + normals[0] * half, apex + ahead * half * sqrt(2.0), ends[1] + normals[1] * half, ends[1] - normals[1] * half, apex - ahead * half * sqrt(2.0), ends[0] - normals[0] * half])
+
+static func _dot() -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for step in 16: points.append(Vector2.from_angle(step * TAU / 16.0) * DOT)
+	return points
+
+static func _plus() -> PackedVector2Array:
+	var points := PackedVector2Array()
+	var half: float = PLUS_LINE / 2.0
+	for turn in 4:
+		for corner: Vector2 in [Vector2(-half, -PLUS_ARM), Vector2(half, -PLUS_ARM), Vector2(half, -half)]: points.append(corner.rotated(turn * PI / 2.0))
+	return points
 
 static func eight_way(direction: Vector2) -> Vector2:
 	return Vector2.from_angle(snappedf(direction.angle(), PI / 4.0)).round()

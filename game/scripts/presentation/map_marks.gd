@@ -179,10 +179,9 @@ static func order_ring_radius(age_usec: int) -> float:
 	return lerpf(ORDER_RING_FROM, ORDER_RING_TO, float(age_usec) / ORDER_RING_USEC)
 
 # Four chevrons, apex outward at the tips of the 2:1 ellipse with arms along the ground grid, and a small centre +.
-# `tall` 1.0 puts them on a circle, which the attack-move cursor needs to clear its reticle.
-static func chevrons(centre: Vector2, radius: float, tall: float = 0.5) -> PackedVector2Array:
+static func chevrons(centre: Vector2, radius: float) -> PackedVector2Array:
 	var segments := PackedVector2Array()
-	for tip: Vector2 in [Vector2(-radius, 0), Vector2(radius, 0), Vector2(0, -radius * tall), Vector2(0, radius * tall)]:
+	for tip: Vector2 in [Vector2(-radius, 0), Vector2(radius, 0), Vector2(0, -radius / 2.0), Vector2(0, radius / 2.0)]:
 		for arm: Vector2 in ISO_ARMS:
 			if arm.dot(tip) < 0.0: segments.append_array([centre + tip, centre + tip + arm * CHEVRON_ARM])
 	segments.append_array([centre - Vector2(CHEVRON_PLUS, 0), centre + Vector2(CHEVRON_PLUS, 0), centre - Vector2(0, CHEVRON_PLUS), centre + Vector2(0, CHEVRON_PLUS)])
