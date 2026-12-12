@@ -4130,3 +4130,16 @@ date,commit,label,machine,metric,scenario,run,p95_ms,p99_ms,mean_ms,method,load,
 2026-12-12,06018314,auto 06018314,dev,plumbing,team_match_fog:profile,1,,,0.6415,P1,1.85,log sha256:0ece26de6cec
 2026-12-12,06018314,auto 06018314,dev,team_tick,team_match:profile,1,2.696,,1.1351,P1,1.85,log sha256:0ece26de6cec
 2026-12-12,06018314,auto 06018314,dev,step,team_match:profile,1,2.153,,1.0215,P1,1.85,log sha256:0ece26de6cec
+2026-12-12,b819a60e,"P39 merge, covers P2.3a2",dev,frame_interval,open:worker,1,0.448,1.836,,P1-pumped,2.8,log sha256:b56f6ee21444
+2026-12-12,b819a60e,"P39 merge, covers P2.3a2",dev,tick_frame,open:worker,1,1.528,1.578,,tick-frame-pumped,2.8,log sha256:b56f6ee21444
+2026-12-12,b819a60e,"P39 merge, covers P2.3a2",dev,frame_interval,dense:worker,1,0.508,1.973,,P1-pumped,2.8,log sha256:b56f6ee21444
+2026-12-12,b819a60e,"P39 merge, covers P2.3a2",dev,tick_frame,dense:worker,1,1.571,1.624,,tick-frame-pumped,2.8,log sha256:b56f6ee21444
+2026-12-12,b819a60e,"P39 merge, covers P2.3a2",dev,frame_interval,ashfall:worker,1,1.104,2.696,,P1-pumped,2.8,log sha256:b56f6ee21444
+2026-12-12,b819a60e,"P39 merge, covers P2.3a2",dev,tick_frame,ashfall:worker,1,1.796,1.981,,tick-frame-pumped,2.8,log sha256:b56f6ee21444
+2026-12-12,b819a60e,"P39 merge, covers P2.3a2",dev,frame_interval,horde:worker,1,0.568,3.207,,P1-pumped,2.8,log sha256:b56f6ee21444
+2026-12-12,b819a60e,"P39 merge, covers P2.3a2",dev,tick_frame,horde:worker,1,2.452,2.57,,tick-frame-pumped,2.8,log sha256:b56f6ee21444
+2026-12-12,b819a60e,"P39 merge, covers P2.3a2",dev,frame_interval,team2v2:worker,1,1.809,2.531,,P1-pumped,2.8,log sha256:b56f6ee21444
+2026-12-12,b819a60e,"P39 merge, covers P2.3a2",dev,tick_frame,team2v2:worker,1,1.237,1.366,,tick-frame-pumped,2.8,log sha256:b56f6ee21444
+2026-12-12,b819a60e,"P39 merge, covers P2.3a2",dev,tick_work,ashfall:worker,1,2.122,,,work-guards,2.8,log sha256:b56f6ee21444
+2026-12-12,b819a60e,"P39 merge, covers P2.3a2",dev,worker_job,ashfall:worker,1,1.7,,,work-guards,2.8,log sha256:b56f6ee21444
+2026-12-12,b819a60e,"P39 merge, covers P2.3a2",dev,main_cpu,ashfall:worker,1,,1.97699999815226,,work-guards,2.8,log sha256:b56f6ee21444
