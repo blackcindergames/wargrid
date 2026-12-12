@@ -3,6 +3,7 @@
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd) || exit 1
 engine=${GODOT_BIN:-godot}
 ref_engine=${PAIR_REF_GODOT:-$engine} # an engine upgrade times the same tree under the old engine
+[ -z "${PAIR_REF_GODOT:-}" ] || [ -n "${PERF_REF:-}" ] || { echo "PAIR GATE INCONCLUSIVE PAIR_REF_GODOT needs PERF_REF (HEAD times one tree)"; exit 1; }
 cd "$repo_root" || exit 1
 ref=${PERF_REF:-$(git merge-base HEAD main)} || { echo "PAIR GATE INCONCLUSIVE no merge base with main (set PERF_REF)"; exit 1; }
 name=$(git rev-parse --short "$ref") || { echo "PAIR GATE INCONCLUSIVE bad reference $ref"; exit 1; }

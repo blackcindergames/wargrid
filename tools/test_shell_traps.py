@@ -75,7 +75,8 @@ class TrapsKillGrandchildren(unittest.TestCase):
 
     def test_run_bench_pairs(self):
         engine = self.stub(
-            "fake_godot", '#!/bin/sh\n[ "$1" = --version ] && { echo 1.0.official.0; exit 0; }\n' + STUB[10:]
+            "fake_godot",
+            '#!/bin/sh\n[ "$1" = --version ] && { echo 1.0.official.0; exit 0; }\n' + STUB.removeprefix("#!/bin/sh\n"),
         )
         for rel in ("perf_pairs.py", "perf_record.py", "check_godot.sh"):
             shutil.copy(TOOLS / rel, self.root / "tools" / rel)
@@ -144,6 +145,37 @@ class RunTestsOutput(unittest.TestCase):
             self.assertNotRegex(out, r"(?m)^SIM PUMP (worker|inline)")
             self.assertIn("SIM PUMP FAILED boom", out)
             self.assertIn("SIM PUMPS worker=1", out)
+
+
+class ImportStamp(unittest.TestCase):
+    def test_another_engine_imports_again(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools").mkdir()
+            (root / "game").mkdir()
+            (root / ".github/workflows").mkdir(parents=True)
+            (root / ".github/workflows/ci.yml").write_text("  GODOT_VERSION: 1.0\n")
+            shutil.copy(TOOLS / "run_tests.sh", root / "tools" / "run_tests.sh")
+            shutil.copy(TOOLS / "check_godot.sh", root / "tools" / "check_godot.sh")
+            godot = root / "fake_godot"
+            godot.write_text(
+                '#!/bin/sh\ncase "$*" in\n--version) echo "$FAKE_VERSION" ;;\n*--import*) echo import >> "$IMPORTS" ;;\n'
+                "*) echo 'CASES 1 CHECKS 1 FAILURES 0' ;;\nesac\n"
+            )
+            godot.chmod(0o755)
+            imports = root / "imports"
+            env = {**os.environ, "GODOT_BIN": str(godot), "WARGRID_TEST_SHARDS": "1", "IMPORTS": str(imports)}
+            env.pop("WARGRID_TEST_EXE", None)
+            for version in ("1.0.official.a", "1.0.official.a", "1.0.official.b"):
+                result = subprocess.run(
+                    ["sh", "tools/run_tests.sh"],
+                    check=False,
+                    cwd=root,
+                    env={**env, "FAKE_VERSION": version},
+                    capture_output=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stdout)
+            self.assertEqual(imports.read_text().count("import"), 2, "one engine reuses its import, another does not")
 
 
 if __name__ == "__main__":

@@ -4170,3 +4170,43 @@ date,commit,label,machine,metric,scenario,run,p95_ms,p99_ms,mean_ms,method,load,
 2026-12-12,1e4b73e2,auto 1e4b73e2,dev,plumbing,team_match_fog:profile,1,,,0.6292,P1,1.98,log sha256:07a9eca40063
 2026-12-12,1e4b73e2,auto 1e4b73e2,dev,team_tick,team_match:profile,1,2.695,,1.1244,P1,1.98,log sha256:07a9eca40063
 2026-12-12,1e4b73e2,auto 1e4b73e2,dev,step,team_match:profile,1,2.178,,1.0106,P1,1.98,log sha256:07a9eca40063
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,movement_tick,open,1,0.838,0.977,,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,movement_tick,dense,1,0.853,1.942,,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,combat_tick,open,1,1.74,2.096,,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,combat_tick,dense,1,1.691,2.083,,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,combat_tick,contact,1,1.172,1.756,,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,combat_tick,skirmish3v3,1,1.305,1.487,,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,combat_tick,transports,1,1.218,1.371,,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,combat_tick,defences,1,0.813,1.09,,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,combat_tick,docks,1,0.571,0.613,,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,combat_tick,hordes300,1,2.914,3.528,,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,combat_tick,ramp,1,0.597,0.865,,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,combat_tick,frc,1,0.651,1.017,,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,lockstep_overhead,contact,1,0.016,0.082,,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,plumbing,movement_open:profile,1,,,1.2765,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,plumbing,movement_dense:profile,1,,,1.3003,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,plumbing,combat_contact:profile,1,,,0.3545,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,plumbing,combat_skirmish3v3:profile,1,,,0.5296,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,plumbing,combat_open:profile,1,,,0.5642,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,plumbing,skirmish_match:profile,1,,,0.2412,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,plumbing,large_196:profile,1,,,1.7009,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,plumbing,combat_dense:profile,1,,,0.5168,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,plumbing,combat_hordes300:profile,1,,,1.9011,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,plumbing,team_match:profile,1,,,0.8396,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,plumbing,team_match_pump:profile,1,,,0.8404,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,plumbing,team_match_fog:profile,1,,,0.6238,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,team_tick,team_match:profile,1,2.649,,1.1148,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,Godot 4.8 stable,dev,step,team_match:profile,1,2.121,,1.0036,P1,2.23,log sha256:f60dac3bb161
+2026-12-12,e8f819fd+dirty,"Godot 4.8 stable, covers 1e4b73e2",dev,frame_interval,open:worker,1,0.329,1.799,,P1-pumped,1.89,log sha256:51658b006768
+2026-12-12,e8f819fd+dirty,"Godot 4.8 stable, covers 1e4b73e2",dev,tick_frame,open:worker,1,1.468,1.497,,tick-frame-pumped,1.89,log sha256:51658b006768
+2026-12-12,e8f819fd+dirty,"Godot 4.8 stable, covers 1e4b73e2",dev,frame_interval,dense:worker,1,0.438,1.959,,P1-pumped,1.89,log sha256:51658b006768
+2026-12-12,e8f819fd+dirty,"Godot 4.8 stable, covers 1e4b73e2",dev,tick_frame,dense:worker,1,1.481,1.517,,tick-frame-pumped,1.89,log sha256:51658b006768
+2026-12-12,e8f819fd+dirty,"Godot 4.8 stable, covers 1e4b73e2",dev,frame_interval,ashfall:worker,1,0.867,3.888,,P1-pumped,1.89,log sha256:51658b006768
+2026-12-12,e8f819fd+dirty,"Godot 4.8 stable, covers 1e4b73e2",dev,tick_frame,ashfall:worker,1,1.56,1.579,,tick-frame-pumped,1.89,log sha256:51658b006768
+2026-12-12,e8f819fd+dirty,"Godot 4.8 stable, covers 1e4b73e2",dev,frame_interval,horde:worker,1,0.567,3.397,,P1-pumped,1.89,log sha256:51658b006768
+2026-12-12,e8f819fd+dirty,"Godot 4.8 stable, covers 1e4b73e2",dev,tick_frame,horde:worker,1,2.208,2.277,,tick-frame-pumped,1.89,log sha256:51658b006768
+2026-12-12,e8f819fd+dirty,"Godot 4.8 stable, covers 1e4b73e2",dev,frame_interval,team2v2:worker,1,0.524,1.943,,P1-pumped,1.89,log sha256:51658b006768
+2026-12-12,e8f819fd+dirty,"Godot 4.8 stable, covers 1e4b73e2",dev,tick_frame,team2v2:worker,1,1.07,1.139,,tick-frame-pumped,1.89,log sha256:51658b006768
+2026-12-12,e8f819fd+dirty,"Godot 4.8 stable, covers 1e4b73e2",dev,tick_work,ashfall:worker,1,1.779,,,work-guards,1.89,log sha256:51658b006768
+2026-12-12,e8f819fd+dirty,"Godot 4.8 stable, covers 1e4b73e2",dev,worker_job,ashfall:worker,1,1.44,,,work-guards,1.89,log sha256:51658b006768
+2026-12-12,e8f819fd+dirty,"Godot 4.8 stable, covers 1e4b73e2",dev,main_cpu,ashfall:worker,1,,1.84600000351667,,work-guards,1.89,log sha256:51658b006768

@@ -33,4 +33,4 @@ jobs:
           gh issue list --state open --search "is available in:title" --json number,title \
             --jq '.[] | select(.title | test("^Godot .* is available$")) | .number' |
             while read -r old; do gh issue close "$old" --comment "Superseded by Godot $latest."; done
-          gh issue create --title "$title" --body "Pinned: $pinned. A bump updates the version, archive checksums and export template checksum in \`.github/workflows/ci.yml\` and \`.github/workflows/release.yml\`, then needs a green CI replay comparison."
+          gh issue create --title "$title" --body "Pinned: $pinned. A bump follows \"Engine upgrade\" in \`docs/development.md\`."

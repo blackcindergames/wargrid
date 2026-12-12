@@ -1,6 +1,6 @@
 """Installs the release export templates CI needs, after checking the pinned SHA-256.
 
-usage: install_export_templates.py EXPECTED_SHA256 VERSION   (VERSION like 4.8-rc2)
+usage: install_export_templates.py EXPECTED_SHA256 VERSION   (VERSION like 4.8-stable)
 """
 
 import hashlib

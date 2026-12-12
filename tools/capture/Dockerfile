@@ -1,5 +1,5 @@
 # Offscreen captures on Apple Silicon (docs/guide/13-testing-and-tooling.md): Linux Godot under Xvfb with Mesa's software OpenGL.
-FROM debian:bookworm-slim
+FROM debian:bookworm-slim@sha256:99c0b25c46d0214d5a2091092e7908907dcaecd6a962cde0ac700acee222b6f3
 RUN apt-get update && apt-get install -y --no-install-recommends \
     xvfb xauth libgl1 libgl1-mesa-dri libglx-mesa0 libegl1 libxcursor1 libxinerama1 libxrandr2 libxi6 libxext6 libxrender1 \
     libfontconfig1 libdbus-1-3 libxkbcommon0 libxkbcommon-x11-0 ca-certificates curl unzip rsync && rm -rf /var/lib/apt/lists/*

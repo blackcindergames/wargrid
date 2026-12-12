@@ -1049,6 +1049,15 @@ class RunBenchmarkTest(unittest.TestCase):
         self.assertEqual(self.run_script(PERF_LABEL="M9 gate").returncode, 0)
         self.assertIn("M9 gate", {r["label"] for r in read_rows(self.csv)})
 
+    def test_override_engine_records_no_row(self) -> None:
+        before = self.csv.read_bytes()
+        result = self.run_script(PERF_LABEL="x", WARGRID_GODOT_OVERRIDE="1.0.official.0")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("no ledger row", result.stderr)
+        self.assertEqual(self.csv.read_bytes(), before)
+        self.assertEqual(self.run_script(PERF_LABEL="y", WARGRID_GODOT_OVERRIDE="9.9.official.0").returncode, 0)
+        self.assertIn("y", {r["label"] for r in read_rows(self.csv)}, "a stale override must not drop the pinned run")
+
     def test_disabled_record_leaves_csv_and_status(self) -> None:
         before = self.csv.read_bytes()
         self.assertEqual(self.run_script(PERF_RECORD="0", PERF_LABEL="x").returncode, 0)
