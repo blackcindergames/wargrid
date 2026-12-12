@@ -4,7 +4,7 @@ A deterministic simulation with no scenes can be tested the way a library is: bu
 
 ## What runs, in one picture
 
-Everything below is started by a POSIX `sh` wrapper in `tools/`, resolves the repository root from its own path and takes the engine from `GODOT_BIN`.
+Everything below is started by a POSIX `sh` wrapper in `tools/`, resolves the repository root from its own path and takes the engine from `GODOT_BIN`. Each wrapper first runs `tools/check_godot.sh`, which stops it unless that engine's `--version` is the official build of the release `GODOT_VERSION` in `.github/workflows/ci.yml` pins (an old binary left on a lab machine fails loudly instead of producing numbers); `WARGRID_GODOT_OVERRIDE`, set to one exact `--version` line, admits that engine for a comparison, and `tools/test_godot_pin.py` keeps every other copy of the pin in step ([development notes](../development.md#setup-and-commands)).
 
 ```mermaid
 flowchart TD
@@ -223,7 +223,7 @@ Two scripts in `game/scripts/lab/` render the A/B lab to files, a third renders 
 - **`minimap_capture.gd`** (P33) renders the minimap lab (`minimap_lab.tscn`, see [chapter 5](05-presentation.md)) with the match standing still (`live = false`): today's A and the four variants of the minimap round on Dry Wells, Breakwater and Ashfall, each at 1280 by 800 and at 2x (2560 by 1600 with the same logical size), named `<map>-<variant>-<scale>.png` (`dry_wells-b-dressed-2x.png`). The minimap's clock is fixed, so the four tip flashes are drawn at their widest ring. Settings are the scratch ones of the playtest overlay tests and the busy-buildings hint is marked seen; a map in its list that is not shipped ends it with exit 1. On the Mac it runs in the `wargrid-capture` container, since no window may open there:
 
   ```
-  container run --rm -v <tree>:/w -v <out>:/out wargrid-capture:4.8-rc2 bash -c 'Xvfb :99 -screen 0 2560x1600x24 >/dev/null 2>&1 & sleep 1; cd /w && DISPLAY=:99 timeout 900 godot --path game --audio-driver Dummy --rendering-driver opengl3 --script res://scripts/lab/minimap_capture.gd -- /out/<dir>' > build/minimap-capture.log 2>&1; echo "exit=$?"
+  container run --rm -v <tree>:/w -v <out>:/out wargrid-capture:4.8-stable bash -c 'Xvfb :99 -screen 0 2560x1600x24 >/dev/null 2>&1 & sleep 1; cd /w && DISPLAY=:99 timeout 900 godot --path game --audio-driver Dummy --rendering-driver opengl3 --script res://scripts/lab/minimap_capture.gd -- /out/<dir>' > build/minimap-capture.log 2>&1; echo "exit=$?"
   ```
 
   It ends with `MINIMAP CAPTURE DONE 30 shots` and exit 0 (2026-12-06, in the `wargrid-capture` container under `Xvfb` with `--rendering-driver opengl3`); `ML5` in `test_minimap_lab.gd` checks that the script parses, pins its shot list and that each of its maps is a shipped one.
@@ -235,7 +235,7 @@ Two scripts in `game/scripts/lab/` render the A/B lab to files, a third renders 
 
 The window question, for every script here: the P2.2 launcher captures needed a 1x1 window and still showed a sliver for about two seconds, because a minimised window stops drawing and macOS ignores `--position` ([verification file](../reference/p2.2-verification.md)). The lab scripts do not depend on it: the picture comes from the `SubViewport`, and a normal `--windowed` run at 1280 by 800 produced all 80 PNGs with exit 0 (2026-11-18). A 1x1 window was the form of the earlier recorded run. Either way a window opens on the desktop, so ask before a run. Hidden-window capture is still not possible on this machine.
 
-**The capture image.** The container captures run in `wargrid-capture:<engine version>`; use the tag of the engine the tree pins (`wargrid-capture:4.8-rc2` today, [development notes](../development.md)), so the pictures come from the shipped engine. No Dockerfile for it is tracked: the 4.8-rc2 image was built by hand from the 4.7.2 image plus the release's arm64 binary, its checksum verified. Start `Xvfb` directly, as the commands above do; `xvfb-run` hangs in this image. A fresh tree (a new worktree or a `git archive` export) has no import cache: run `godot --headless --path <tree>/game --import` first, and once more if it exits 134. A capture counts only with exit 0, the script's DONE line with the expected shot count, the expected file names and the expected pixel size.
+**The capture image.** The container captures run in `wargrid-capture:<engine version>`; use the tag of the engine the tree pins (`wargrid-capture:4.8-stable` today, [development notes](../development.md)), so the pictures come from the shipped engine. Build it with `container build -t wargrid-capture:4.8-stable tools/capture`: `tools/capture/Dockerfile` installs the virtual display and Mesa on Debian bookworm and the release's Linux arm64 binary, checked against its pinned SHA-256 (build arguments `GODOT_VERSION`, `GODOT_SHA256` and `GODOT_REPO=godot-builds` build a pre-release beside it for a comparison). Start `Xvfb` directly, as the commands above do; `xvfb-run` hangs in this image. A fresh tree (a new worktree or a `git archive` export) has no import cache: run `godot --headless --path <tree>/game --import` first, and once more if it exits 134. A capture counts only with exit 0, the script's DONE line with the expected shot count, the expected file names and the expected pixel size.
 
 ## War Room: the owner's decision rounds
 

@@ -915,7 +915,7 @@ class AutoRecordTest(unittest.TestCase):
 
 STUB_GODOT = """#!/bin/sh
 case "$*" in
---version) echo 1.0.stable ;;
+--version) echo 1.0.official.0 ;;
 *--import*)
 	case "$*" in
 	*"$STUB_REPO/game"*) ;;

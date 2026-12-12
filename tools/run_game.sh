@@ -13,4 +13,5 @@ if [ ! -s "$repo_root/game/audio/licensed/sfx/impact.wav" ] && [ -d "$licensed_s
 fi
 [ -s "$repo_root/game/audio/licensed/sfx/impact.wav" ] || echo "run_game: no licensed audio; placeholder sounds will play" >&2
 [ "$#" -eq 0 ] && set -- res://scenes/launcher.tscn
+sh "$repo_root/tools/check_godot.sh" "${GODOT_BIN:-godot}" || exit 1
 exec "${GODOT_BIN:-godot}" --path "$repo_root/game" "$@"

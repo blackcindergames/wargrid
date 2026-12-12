@@ -9,6 +9,7 @@ game=${BOT_LAB_GAME:-$repo_root/game}
 jobs=${BOT_LAB_JOBS:-$repo_root/tools/bot_lab_jobs.txt}
 out=$repo_root/build/bot_lab/$label
 engine=${GODOT_BIN:-godot}
+sh "$repo_root/tools/check_godot.sh" "$engine" || exit 1
 [ -f "$game/project.godot" ] || { echo "no Godot project in $game"; exit 1; }
 [ -f "$jobs" ] || { echo "no jobs file $jobs"; exit 1; }
 rm -rf "$out"

@@ -6,6 +6,7 @@ trap 'uptime; rm -rf "$log_dir"' EXIT
 trap 'exit 1' HUP INT TERM
 engine=${GODOT_BIN:-godot}
 sh "$repo_root/tools/check_godot.sh" "$engine" || exit 1
+[ -z "${WARGRID_GODOT_OVERRIDE:-}" ] || PERF_RECORD=0 # the ledger never mixes engines
 run() { # LOG ARGS...: one headless Godot run; its log is printed, a non-zero exit or an ERROR line fails the script
 	log=$log_dir/$1; shift
 	"$engine" --headless --path "$repo_root/game" "$@" >"$log" 2>&1

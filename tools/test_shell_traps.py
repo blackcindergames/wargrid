@@ -74,9 +74,13 @@ class TrapsKillGrandchildren(unittest.TestCase):
         self.run_and_term("run_checks.sh", len(GATES) - 1, {})
 
     def test_run_bench_pairs(self):
-        engine = self.stub("fake_godot")
-        for rel in ("perf_pairs.py", "perf_record.py"):
+        engine = self.stub(
+            "fake_godot", '#!/bin/sh\n[ "$1" = --version ] && { echo 1.0.official.0; exit 0; }\n' + STUB[10:]
+        )
+        for rel in ("perf_pairs.py", "perf_record.py", "check_godot.sh"):
             shutil.copy(TOOLS / rel, self.root / "tools" / rel)
+        (self.root / ".github/workflows").mkdir(parents=True)
+        (self.root / ".github/workflows/ci.yml").write_text("  GODOT_VERSION: 1.0\n")
         (self.root / "game").mkdir()
         (self.root / "game" / ".keep").write_text("")
         git_env = {
@@ -95,7 +99,7 @@ class TrapsKillGrandchildren(unittest.TestCase):
 
     def test_run_tests(self):
         engine = self.stub("fake_tests")
-        godot = self.stub("fake_godot", "#!/bin/sh\necho 1.0.stable\n")
+        godot = self.stub("fake_godot", "#!/bin/sh\necho 1.0.official.0\n")
         shutil.copy(TOOLS / "check_godot.sh", self.root / "tools" / "check_godot.sh")
         (self.root / ".github/workflows").mkdir(parents=True)
         (self.root / ".github/workflows/ci.yml").write_text("  GODOT_VERSION: 1.0\n")
@@ -125,7 +129,7 @@ class RunTestsOutput(unittest.TestCase):
             )
             exe.chmod(0o755)
             godot = root / "fake_godot"
-            godot.write_text("#!/bin/sh\necho 1.0.stable\n")
+            godot.write_text("#!/bin/sh\necho 1.0.official.0\n")
             godot.chmod(0o755)
             env = {
                 **os.environ,

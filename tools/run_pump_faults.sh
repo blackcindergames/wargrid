@@ -5,6 +5,7 @@ repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd) || exit 1
 log_dir=$(mktemp -d) || exit 1
 trap 'rm -rf "$log_dir"' EXIT HUP INT TERM
 engine=${GODOT_BIN:-godot}
+sh "$repo_root/tools/check_godot.sh" "$engine" || exit 1
 bound=${2:-300}
 exe=${WARGRID_FAULTS_EXE:-}
 # OS.kill ends the process by SIGKILL on macOS and Linux, by TerminateProcess(0) on Windows.
