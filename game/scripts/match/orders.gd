@@ -449,13 +449,19 @@ func cursor() -> Array:
 	return ["pointer", Vector2.ZERO]
 
 # An answer arrives a tick after its request and stands for the same order on the same cell; a refusal also stands over
-# further rock or off-map cells until their own answer, so a sweep across rock does not flash move.
+# further rock, or further off-map cells, until their own answer, so a sweep across rock does not flash move.
 func _refused() -> bool:
 	var answer: Dictionary = _screen.driver.check_answer()
 	if answer.is_empty() or answer.error.is_empty() or not _checked(click.command): return false
 	var asked: Dictionary = click.command.merged({"player": _screen.local_player})
 	if _cell(answer.command) == _cell(asked): return true
-	return asked.has("target") and _closed(asked.target) and answer.command.merged({"target": asked.target}, true) == asked
+	if not asked.has("target") or answer.command.merged({"target": asked.target}, true) != asked: return false
+	var off: bool = _off_map(asked.target)
+	return off == _off_map(answer.command.target) and (off or _closed(asked.target))
+
+func _off_map(target: Array) -> bool:
+	var size: Array = _screen.shown_state.map.size
+	return not Rect2i(0, 0, size[0], size[1]).has_point(Vector2i(Vector2(target[0], target[1]).floor()))
 
 func _closed(target: Array) -> bool:
 	var map: Dictionary = _screen.shown_state.map
@@ -463,8 +469,7 @@ func _closed(target: Array) -> bool:
 		_closed_map = map
 		_closed_cells = {}
 		for pair: Array in map.blocked_cells: _closed_cells[Vector2i(pair[0], pair[1])] = true
-	var cell := Vector2i(Vector2(target[0], target[1]).floor())
-	return _closed_cells.has(cell) or not Rect2i(0, 0, map.size[0], map.size[1]).has_point(cell)
+	return _closed_cells.has(Vector2i(Vector2(target[0], target[1]).floor()))
 
 static func _cell(command: Dictionary) -> Dictionary:
 	if not command.has("target"): return command

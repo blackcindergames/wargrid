@@ -116,7 +116,7 @@ func drain() -> Array[SimPump.Note]:
 	for note: SimPump.Note in notes:
 		_answers.append_array(note.issued)
 		if not note.preview.is_empty(): _preview_answer = note.preview
-		if not note.check.is_empty(): _check_answer = note.check
+		if not note.check.is_empty() and not _check_request.is_empty(): _check_answer = note.check
 		if show_bots and not note.bot_lines.is_empty(): _bot_lines = note.bot_lines
 		_file_row(note)
 		_keep(note)

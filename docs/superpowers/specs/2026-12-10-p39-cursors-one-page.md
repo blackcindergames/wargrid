@@ -20,7 +20,7 @@ Fog leaks nothing: over a cell your team does not light now the cursor never ask
 ## Observations that would refute it
 
 - The cursor and the click disagree: a cursor says move and the click attacks, or says cannot and the click is taken. The resolver is the click's own code, so this would be a bug, not a design flaw; CU7 pins it.
-- The cursor flickers while the pointer sweeps across rock or a crowd. The check answers one tick later; until then an answer stands for the same order on the same cell, and a refusal also stands over further rock or off-map cells (CU15).
+- The cursor flickers while the pointer sweeps across rock or a crowd. The check answers one tick later; until then an answer stands for the same order on the same cell, and a refusal also stands over further rock, or further off-map cells (CU15); rock within reach of open ground, which the simulation snaps and accepts, can show cannot for that one answer.
 - Players cannot tell move from attack-move while alternating them in a fight (the row's card check, user, 2026-12-09).
 - The cursor looks soft or the wrong size on the owner's Mac (see "Differs" below).
 
@@ -68,7 +68,7 @@ Nobody picked these (recommended values, built so; the pair look shows them):
 ## Decided for you
 
 - The check rides every tick job as a standing request (like the placement preview), never a blocking query: the worker owns the simulation, and a query per mouse motion would stall the main thread.
-- An answer stands for the same order on the same cell until the next arrives (one tick), and a refusal also over further rock or off-map cells; open ground shows its plain cursor meanwhile.
+- An answer stands for the same order on the same cell until the next arrives (one tick), and a refusal also over further rock, or further off-map cells; open ground shows its plain cursor meanwhile.
 - The arrowheads copy how the round's pictures drew them (Godot's antialiased polyline under an unsmoothed fill: mitred corners, 1.25 px feather), as the owner's pair look asked (2026-12-10).
 - "Unexplored" is "not lit now" (no explored state exists, P22); a target outside the map is still checked (it hides nothing).
 - One image swaps under the system arrow shape rather than spare cursor shapes; the ping's system cross and the HUD's pointing hand and help cursors stay.

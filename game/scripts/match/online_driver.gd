@@ -184,7 +184,7 @@ func drain() -> Array[SimPump.Note]:
 	var notes: Array[SimPump.Note] = pump.drain()
 	for note: SimPump.Note in notes:
 		if not note.preview.is_empty(): _preview_answer = note.preview
-		if not note.check.is_empty(): _check_answer = note.check
+		if not note.check.is_empty() and not _check_request.is_empty(): _check_answer = note.check
 		_finish_job(note)
 		_last = note
 	_end_on_failure()

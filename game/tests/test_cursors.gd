@@ -313,6 +313,9 @@ func test_sweep_across_rock(runner) -> bool:
 		var before: String = main.orders.cursor()[0]
 		BaseScene.tick(main)
 		runner.check(before == "cannot" and main.orders.cursor()[0] == "cannot", "CU15 rock cell %d of the sweep: cannot before and after its own answer, got %s then %s" % [step, before, main.orders.cursor()[0]])
+	runner.check(_cursor(main, Vector2(48.5, 30.5)) == "cannot", "CU15 fixture: off the map is refused")
+	BaseScene.new().hover(main, Iso.world_to_plane(Vector2(47.5, 30.5)))
+	runner.check(main.orders.cursor()[0] == "move", "CU15 rock just inside the border after an off-map refusal: move, the refusal does not cross the border, got %s" % [main.orders.cursor()])
 	main.free()
 	return true
 
