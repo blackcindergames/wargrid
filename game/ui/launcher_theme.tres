@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=61 format=3]
+[gd_resource type="Theme" load_steps=62 format=3]
 
 [ext_resource type="FontFile" path="res://fonts/PublicSans-Regular.ttf" id="font_regular"]
 [ext_resource type="FontFile" path="res://fonts/PublicSans-SemiBold.ttf" id="font_semibold"]
@@ -388,7 +388,11 @@ content_margin_bottom = 28.0
 [sub_resource type="StyleBoxEmpty" id="version_margin"]
 content_margin_left = 10.0
 content_margin_top = 12.0
-content_margin_bottom = 20.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxEmpty" id="sidebar_build"]
+content_margin_left = 10.0
+content_margin_right = 10.0
 
 [sub_resource type="StyleBoxFlat" id="invite_box"]
 content_margin_left = 0.0
@@ -703,6 +707,10 @@ RemoveButton/styles/hover = SubResource("remove_hover")
 RemoveButton/styles/hover_pressed = SubResource("remove_pressed")
 RemoveButton/styles/normal = SubResource("remove_idle")
 RemoveButton/styles/pressed = SubResource("remove_pressed")
+RowMenuPopup/base_type = &"PopupMenu"
+RowMenuPopup/constants/item_end_padding = 8
+RowMenuPopup/constants/item_start_padding = 8
+RowMenuPopup/constants/v_separation = 15
 OpenSlot/base_type = &"PanelContainer"
 OpenSlot/styles/panel = SubResource("open_slot")
 PlayerRow/base_type = &"PanelContainer"
@@ -824,3 +832,9 @@ SidebarVersion/base_type = &"Label"
 SidebarVersion/colors/font_color = Color(0.576470613, 0.647058845, 0.690196097, 1)
 SidebarVersion/font_sizes/font_size = 12
 SidebarVersion/styles/normal = SubResource("version_margin")
+SidebarBuild/base_type = &"FooterLink"
+SidebarBuild/font_sizes/font_size = 12
+SidebarBuild/styles/hover = SubResource("sidebar_build")
+SidebarBuild/styles/hover_pressed = SubResource("sidebar_build")
+SidebarBuild/styles/normal = SubResource("sidebar_build")
+SidebarBuild/styles/pressed = SubResource("sidebar_build")

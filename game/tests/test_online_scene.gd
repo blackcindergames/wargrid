@@ -724,9 +724,9 @@ func test_notices_reach_the_hud_while_processing(runner) -> bool:
 	return true
 
 const LAUNCHER_PAGE_PATHS: Dictionary = {
-	"Play:skirmish": ["Title", "Subtitle", "ModeBar/Skirmish", "ModeBar/Host", "ModeBar/Join", "Body/Players", "Body/MapColumn/MapLabel", "Body/MapColumn/Map", "Body/MapColumn/Preview", "Body/MapColumn/MapInfo", "ThisBuild", "Footer/Status", "Footer/Start"],
-	"Play:host": ["Title", "Subtitle", "ModeBar/Skirmish", "ModeBar/Host", "ModeBar/Join", "Body/Players", "Body/MapColumn/MapLabel", "Body/MapColumn/Map", "Body/MapColumn/Preview", "Body/MapColumn/MapInfo", "ThisBuild", "Footer/Status", "Footer/Start"],
-	"Play:join": ["Title", "Subtitle", "ModeBar/Skirmish", "ModeBar/Host", "ModeBar/Join", "JoinPage/Title", "JoinPage/Hint", "JoinPage/CodeLabel", "JoinPage/Row/Code", "JoinPage/Row/Join", "JoinPage/Note", "ThisBuild"],
+	"Play:skirmish": ["Title", "Subtitle", "ModeBar/Skirmish", "ModeBar/Host", "ModeBar/Join", "Body/Players", "Body/MapColumn/MapLabel", "Body/MapColumn/Map", "Body/MapColumn/Preview", "Body/MapColumn/MapInfo", "Footer/Status", "Footer/Start"],
+	"Play:host": ["Title", "Subtitle", "ModeBar/Skirmish", "ModeBar/Host", "ModeBar/Join", "Body/Players", "Body/MapColumn/MapLabel", "Body/MapColumn/Map", "Body/MapColumn/Preview", "Body/MapColumn/MapInfo", "Footer/Status", "Footer/Start"],
+	"Play:join": ["Title", "Subtitle", "ModeBar/Skirmish", "ModeBar/Host", "ModeBar/Join", "JoinPage/Title", "JoinPage/Hint", "JoinPage/CodeLabel", "JoinPage/Row/Code", "JoinPage/Row/Join", "JoinPage/Note"],
 	"Settings": ["Title", "Subtitle", "Body/Audio/AudioHeader", "Body/Audio/Volume/MusicLabel", "Body/Audio/Volume/Music", "Body/Audio/Volume/MusicValue", "Body/Audio/Volume/EffectsLabel", "Body/Audio/Volume/Effects", "Body/Audio/Volume/EffectsValue", "Body/Audio/Volume/VoiceLabel", "Body/Audio/Volume/Voice", "Body/Audio/Volume/VoiceValue", "Body/Audio/Volume/MuteLabel", "Body/Audio/Volume/Mute", "Body/Audio/DisplayHeader", "Body/Audio/Fullscreen", "Body/Playtest/GraphicsHeader", "Body/Playtest/Quality", "Body/Playtest/Neon", "Body/Playtest/Smooth", "Body/Playtest/Destinations", "Body/Playtest/PlaytestHeader", "Body/Playtest/PlaytestSwitch", "Body/Playtest/PlaytestHint", "Body/Playtest/Online/OnlineHeader", "Body/Playtest/Online/RelayHelp", "Body/Playtest/Online/RelayUrl"],
 	"Credits": ["Title", "Subtitle", "Body/Text", "Body/Legal"],
 }
@@ -737,7 +737,7 @@ const ONLINE := "Pages/Settings/Body/Playtest/Online"
 
 func _force_visible(launcher: Node) -> void:
 	launcher.set_mode("host")
-	launcher.get_node("Pages/Play/ThisBuild").visible = true
+	launcher.get_node("Sidebar/ThisBuild").visible = true
 
 func _page_controls_ok(runner, launcher: Node, size: Vector2i, id: String, skip: Array = []) -> void:
 	var view := Rect2(Vector2.ZERO, Vector2(size))

@@ -44,7 +44,7 @@ const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1920, 1080), Vecto
 const STRETCHED: Array[Array] = [[Vector2i(1920, 1080), Vector2i(1280, 720)], [Vector2i(2576, 1145), Vector2i(1620, 720)]]
 
 func cases() -> Array[Callable]:
-	return [test_picks_defaults, test_picks_fallback_per_field, test_picks_keep_other_sections, test_picks_bot_list_and_old_files, test_fullscreen_target, test_fullscreen_switch, test_this_build_line, test_graphics_group, test_launcher_worker_row, test_graphics_shows_stored, test_graphics_mirror_esc_menu, test_no_selection_colour_on_switches, test_primary_button_is_amber_with_dark_ink, test_mute_is_a_switch, test_public_sans_font, test_launcher_effective_sizes, test_font_rendering, test_dropdown_arrow, test_control_heights, test_round4_minors, test_long_dropdown_text_keeps_a_gap, test_footer_error_hugs_text, test_waiting_bold_codes_and_dashed_slots, test_sidebar_switches_pages, test_aspect_expand_and_restore, test_layout_every_page, test_opens_on_bot_with_picks, test_toggle_friend, test_map_info_and_summary, test_own_faction_shared, test_start_saves_picks, test_offline_setup_seats_extra_bots, test_relay_in_settings, test_link_opens_join, test_lock_while_connecting, test_waiting_view, test_join_error_footer, test_join_takes_a_pasted_line, test_join_needs_code, test_relay_fields_follow, test_column_widths, test_player_rows_padded, test_footer_status_style, test_vertical_rhythm, test_waiting_two_columns, test_enter_submits_join_code, test_enter_joins_after_link, test_connecting_footers_fit, test_connecting_elapsed_and_cancel, test_lobby_countdown_and_expiry, test_hidden_host_survives_lobby, test_ticking_texts_through_process, test_default_focus, test_stray_enter_does_nothing, test_enter_after_faction_pick, test_click_targets_32, test_quit_button, test_invite_label, test_focus_differs_from_hover, test_focus_ring_fits, test_mode_row_two_modes, test_team_mode_shows_bot_rows, test_team_bot_factions_remembered, test_team_hello_carries_bots, test_team_changes_while_connecting, test_waiting_lists_bot_slots, test_waiting_edges_neon, test_start_sets_bot_factions_and_teams, test_version_mismatch_plain_line, test_team_layout_hud_sizes, test_guest_start_matches_host, test_lobby_one_click_bot_match, test_lobby_add_bot_up_to_starts, test_lobby_host_caps_bots, test_lobby_remove_bot, test_lobby_guide, test_lobby_random_faction, test_lobby_code_at_host_game, test_lobby_settings_coalesced, test_lobby_friend_joins_and_leaves, test_lobby_start_request_when_full, test_lobby_guest_live_view, test_lobby_guest_change_lines, test_lobby_host_left, test_lobby_stop_hosting, test_lobby_countdown_resets, test_lobby_hour_cap, test_lobby_expiry_texts, test_lobby_changes_wait_for_open_lists, test_lobby_picks_both_ways, test_relay_reasons, test_prerelease_build_in_hello, test_join_lookalike_letters, test_lobby_guest_team_move_line, test_lobby_small_px, test_lobby_guest_random_resolved, test_lobby_copy_turns_copied, test_launcher_theme_stays_in_the_launcher, test_lobby_layout_sizes, test_join_card_placement, test_lobby_look_lines_up, test_start_pick_offline, test_start_pick_host_folds_guest, test_start_pick_guest_view, test_start_pick_guest_repicks, test_start_pick_bots_stay_in_skirmish, test_start_pick_host_removes_bot, test_start_pick_rejoin_adopts_nothing, test_start_pick_offline_refuses_overflow, test_start_pick_hint, test_start_pick_hover, test_every_mode_leaves, test_start_pick_ask_follows_the_room, test_host_trusts_only_the_guest_seat, test_own_faction_before_welcome, test_lobby_ally_bots, test_lobby_full_map_without_opponent, test_lobby_ally_picks_kept, test_lobby_mode_round_trip_keeps_an_opponent, test_lobby_maps_name_player_counts, test_lobby_colours_by_family, test_preview_draws_water, test_preview_projections, test_maps_listed_smallest_first, test_hover_pressed_keeps_margins, test_lobby_team_list_fits, test_lobby_bot_names_carry_the_faction, test_lobby_third_human_seat_fits, test_lobby_capacity_goes_out_with_settings, test_lobby_guest_stores_the_settings_capacity, test_lobby_guest_capacity_stays_off_the_host_hello, test_lobby_row_menu, test_lobby_row_menu_acts, test_lobby_row_menu_keys_and_fit, test_lobby_row_menu_disabled_while_asked, test_lobby_three_humans_host, test_lobby_three_humans_guest, test_lobby_full_room_needs_a_bot, test_lobby_open_slot_removed_keeps_p3, test_lobby_second_friend_fits_the_map, test_lobby_reconciles_an_ignored_lowering, test_lobby_trio_layout, test_lobby_guest_three_with_a_gap, test_lobby_start_request_names_the_seats]
+	return [test_picks_defaults, test_picks_fallback_per_field, test_picks_keep_other_sections, test_picks_bot_list_and_old_files, test_fullscreen_target, test_fullscreen_switch, test_this_build_line, test_graphics_group, test_launcher_worker_row, test_graphics_shows_stored, test_graphics_mirror_esc_menu, test_no_selection_colour_on_switches, test_primary_button_is_amber_with_dark_ink, test_mute_is_a_switch, test_public_sans_font, test_launcher_effective_sizes, test_font_rendering, test_dropdown_arrow, test_control_heights, test_round4_minors, test_long_dropdown_text_keeps_a_gap, test_footer_error_hugs_text, test_waiting_bold_codes_and_dashed_slots, test_sidebar_switches_pages, test_aspect_expand_and_restore, test_layout_every_page, test_opens_on_bot_with_picks, test_toggle_friend, test_map_info_and_summary, test_own_faction_shared, test_start_saves_picks, test_offline_setup_seats_extra_bots, test_relay_in_settings, test_link_opens_join, test_lock_while_connecting, test_waiting_view, test_join_error_footer, test_join_takes_a_pasted_line, test_join_needs_code, test_relay_fields_follow, test_column_widths, test_player_rows_padded, test_footer_status_style, test_vertical_rhythm, test_waiting_two_columns, test_enter_submits_join_code, test_enter_joins_after_link, test_connecting_footers_fit, test_connecting_elapsed_and_cancel, test_lobby_countdown_and_expiry, test_hidden_host_survives_lobby, test_ticking_texts_through_process, test_default_focus, test_stray_enter_does_nothing, test_enter_after_faction_pick, test_click_targets_32, test_quit_button, test_invite_label, test_focus_differs_from_hover, test_focus_ring_fits, test_mode_row_two_modes, test_team_mode_shows_bot_rows, test_team_bot_factions_remembered, test_team_hello_carries_bots, test_team_changes_while_connecting, test_waiting_lists_bot_slots, test_waiting_edges_neon, test_start_sets_bot_factions_and_teams, test_version_mismatch_plain_line, test_team_layout_hud_sizes, test_guest_start_matches_host, test_lobby_one_click_bot_match, test_lobby_add_bot_up_to_starts, test_lobby_host_caps_bots, test_lobby_remove_bot, test_lobby_guide, test_lobby_random_faction, test_lobby_code_at_host_game, test_lobby_settings_coalesced, test_lobby_friend_joins_and_leaves, test_lobby_start_request_when_full, test_lobby_guest_live_view, test_lobby_guest_change_lines, test_lobby_host_left, test_lobby_stop_hosting, test_lobby_countdown_resets, test_lobby_hour_cap, test_lobby_expiry_texts, test_lobby_changes_wait_for_open_lists, test_lobby_picks_both_ways, test_relay_reasons, test_prerelease_build_in_hello, test_join_lookalike_letters, test_lobby_guest_team_move_line, test_lobby_small_px, test_lobby_guest_random_resolved, test_lobby_copy_turns_copied, test_launcher_theme_stays_in_the_launcher, test_lobby_layout_sizes, test_join_card_placement, test_lobby_look_lines_up, test_start_pick_offline, test_start_pick_host_folds_guest, test_start_pick_guest_view, test_start_pick_guest_repicks, test_start_pick_bots_stay_in_skirmish, test_start_pick_host_removes_bot, test_start_pick_rejoin_adopts_nothing, test_start_pick_offline_refuses_overflow, test_start_pick_hint, test_start_pick_hover, test_every_mode_leaves, test_start_pick_ask_follows_the_room, test_host_trusts_only_the_guest_seat, test_own_faction_before_welcome, test_lobby_ally_bots, test_lobby_full_map_without_opponent, test_lobby_ally_picks_kept, test_lobby_mode_round_trip_keeps_an_opponent, test_lobby_maps_name_player_counts, test_lobby_colours_by_family, test_preview_draws_water, test_preview_projections, test_maps_listed_smallest_first, test_hover_pressed_keeps_margins, test_lobby_team_list_fits, test_lobby_bot_names_carry_the_faction, test_lobby_third_human_seat_fits, test_lobby_capacity_goes_out_with_settings, test_lobby_guest_stores_the_settings_capacity, test_lobby_guest_capacity_stays_off_the_host_hello, test_lobby_row_menu, test_lobby_row_menu_acts, test_lobby_row_menu_keys_and_fit, test_lobby_row_menu_disabled_while_asked, test_lobby_three_humans_host, test_lobby_three_humans_guest, test_lobby_full_room_needs_a_bot, test_lobby_open_slot_removed_keeps_p3, test_lobby_second_friend_fits_the_map, test_lobby_reconciles_an_ignored_lowering, test_lobby_trio_layout, test_lobby_guest_three_with_a_gap, test_lobby_start_request_names_the_seats, test_lobby_six_rows_fit_with_helper_and_cue, test_lobby_guest_cue_in_footer, test_lobby_row_menu_opens_under_its_button, test_lobby_row_menus_say_row_menu, test_lobby_left_moves_focus_off_start]
 
 func _picked(selector: OptionButton) -> String:
 	return selector.get_item_metadata(selector.selected)
@@ -657,15 +657,15 @@ func test_this_build_line(runner) -> bool:
 	toggle.button_pressed = false
 	var title: String = FocusCards.load_cards()[0].title
 	runner.check(launcher.get_node_or_null("Pages/Settings/Body/Playtest/ThisBuild") == null, "L15b Settings no longer holds ThisBuild")
-	var build: Button = launcher.get_node("Pages/Play/ThisBuild")
+	var build: Button = launcher.get_node("Sidebar/ThisBuild")
 	runner.check(not build.visible, "L15b ThisBuild is hidden while the switch is off")
-	runner.check(build.get_index() + 1 == launcher.get_node("Pages/Play/Divider").get_index(), "L15b ThisBuild sits just above the divider")
-	runner.check(build.theme_type_variation == &"FooterLink" and build.get_theme_stylebox("normal") is StyleBoxEmpty, "L15b ThisBuild is a line-style link")
+	runner.check(build.get_index() == launcher.get_node("Sidebar/Version").get_index() + 1, "L15b ThisBuild sits in the side bar under the version")
+	runner.check(build.theme_type_variation == &"SidebarBuild" and build.get_theme_stylebox("normal") is StyleBoxEmpty, "L15b ThisBuild is a line-style link")
 	runner.check(not build.flat, "R4 ThisBuild leaves flat off, the link style alone makes it a line")
 	var focus: StyleBox = build.get_theme_stylebox("focus")
 	runner.check(focus is StyleBoxFlat and focus.border_width_left > 0, "R3 ThisBuild shows a visible focus outline")
 	toggle.button_pressed = true
-	runner.check(build.visible and build.text == "This build: " + title, "L15b ThisBuild names the first card when on, got %s" % build.text)
+	runner.check(build.visible and build.text == "This build ›" and build.tooltip_text == title, "L15b ThisBuild names the first card in its tooltip when on, got %s / %s" % [build.text, build.tooltip_text])
 	toggle.button_pressed = false
 	runner.check(not build.visible, "L15b ThisBuild hides again when switched off")
 	launcher.free()
@@ -1905,7 +1905,7 @@ func test_launcher_theme_stays_in_the_launcher(runner) -> bool:
 	var confirm: ConfirmationDialog = launcher.get_node("Confirm")
 	runner.check(popup.get_theme_stylebox("panel") == navy.get_stylebox("panel", "PopupMenu") and confirm.get_ok_button().get_theme_stylebox("normal") == navy.get_stylebox("normal", "Button"), "TM1 the launcher's dropdown popup and confirm dialog keep the navy look")
 	runner.check(not Array(navy.get_type_list()).any(func(type: String) -> bool: return type.begins_with("Hud") or type == "Tokens") and game.has_color(&"warn", &"Tokens"), "TM1 the HUD entries and Tokens live in the game theme only")
-	var launcher_only: Array[String] = ["NavButton", "SidebarLink", "SidebarVersion", "Logo", "PageTitle", "Subtitle", "FooterLink", "FooterStatus", "FooterError", "FooterRich", "PlayerRow", "OpenSlot", "OpenSlotGap", "MapPanel", "FieldLabel", "CreditsText", "ToggleButton", "HintRich", "PanelTitle"]
+	var launcher_only: Array[String] = ["NavButton", "SidebarLink", "SidebarVersion", "SidebarBuild", "RowMenuPopup", "Logo", "PageTitle", "Subtitle", "FooterLink", "FooterStatus", "FooterError", "FooterRich", "PlayerRow", "OpenSlot", "OpenSlotGap", "MapPanel", "FieldLabel", "CreditsText", "ToggleButton", "HintRich", "PanelTitle"]
 	var leaked: Array = Array(game.get_type_list()).filter(func(type: String) -> bool: return type in launcher_only)
 	runner.check(leaked.is_empty(), "TM1 the game theme holds no launcher-only type, got %s" % [leaked])
 	panel.free()
@@ -2138,12 +2138,12 @@ func test_lobby_friend_joins_and_leaves(runner) -> bool:
 	_friend_joins(launcher)
 	var friend: Control = _row(launcher, 1, "Friend2")
 	runner.check(friend.get_node("Who/Name").text == "P2 · Friend" and friend.get_node("Faction").text == "Picks at start" and not (friend.get_parent() is DashedPanel), "LL6 joined fills the friend's row, got %s" % [_texts(friend)])
-	runner.check(_cue(launcher).visible and _cue(launcher).text == "Your friend joined", "LL6 a short cue says the friend joined, got '%s'" % _cue(launcher).text)
-	runner.check(not start.disabled and _focused(launcher) == start and status.text.begins_with("Everyone is here. Start when you are ready"), "LL6 Start unlocks and takes the focus from Copy; the footer says who starts, got '%s' focus %s" % [status.text, _focused(launcher)])
+	runner.check(not _cue(launcher).visible and status.text.begins_with("Your friend joined · "), "LL6 a short cue in the footer says the friend joined, got '%s'" % status.text)
+	runner.check(not start.disabled and _focused(launcher) == start and status.text.begins_with("Your friend joined · Everyone is here. Start when you are ready"), "LL6 Start unlocks and takes the focus from Copy; the footer says who starts, got '%s' focus %s" % [status.text, _focused(launcher)])
 	launcher._handle('{"type":"left","seat":2,"after_tick":3}')
 	friend = _row(launcher, 1, "Friend2")
 	runner.check(launcher._transport == transport and transport.close_calls == 0 and friend.get_node("Who/Name").text == "P2 · Open" and launcher.get_node(MODE_BAR + "/Invite/Box/Code").text == "ABC 234", "LL9 the friend leaving reopens the row and keeps the room and the code, got %s" % [_texts(friend)])
-	runner.check(_cue(launcher).text == "Your friend left" and start.disabled and status.text.begins_with("Start match unlocks when your friend joins"), "LL9 the cue says the friend left and Start locks again, got '%s' / '%s'" % [_cue(launcher).text, status.text])
+	runner.check(start.disabled and status.text.begins_with("Your friend left · Start match unlocks when your friend joins"), "LL9 the cue says the friend left and Start locks again, got '%s'" % status.text)
 	_friend_joins(launcher)
 	runner.check(_row(launcher, 1, "Friend2").get_node("Who/Name").text == "P2 · Friend" and not start.disabled, "LL9 a second friend takes the same seat")
 	launcher._transport = null
@@ -2340,13 +2340,13 @@ func test_lobby_countdown_resets(runner) -> bool:
 	launcher._process(0.0)
 	runner.check(status.text == "Start match unlocks when your friend joins · room closes in 2:00", "LL13 the last 3 minutes show the clock, got '%s'" % status.text)
 	_friend_joins(launcher)
-	runner.check(status.text == "Everyone is here. Start when you are ready · room closes in 2:00", "LL13 a join keeps the clock, got '%s'" % status.text)
+	runner.check(status.text == "Your friend joined · Everyone is here. Start when you are ready · room closes in 2:00", "LL13 a join keeps the clock, got '%s'" % status.text)
 	clock.usec += 4_900_000
 	launcher._process(0.0)
-	runner.check(_cue(launcher).visible and _cue(launcher).text == "Your friend joined", "LL13 the joined cue stays for a few seconds")
+	runner.check(status.text.begins_with("Your friend joined · "), "LL13 the joined cue stays for a few seconds, got '%s'" % status.text)
 	clock.usec += 200_000
 	launcher._process(0.0)
-	runner.check(not _cue(launcher).visible, "LL13 the joined cue clears after 5 s")
+	runner.check(status.text.begins_with(LauncherScript.READY), "LL13 the joined cue clears after 5 s, got '%s'" % status.text)
 	_pick(_row(launcher, 2, "Bot1").get_node("Faction"), "frc")
 	launcher._process(0.0)
 	runner.check(status.text == "Everyone is here. Start when you are ready", "LL13 a settings send restarts it, so the clock goes again, got '%s'" % status.text)
@@ -2625,7 +2625,7 @@ func test_lobby_small_px(runner) -> bool:
 	runner.check(_row(launcher, 1, "You").get_node("Who/Meta").text == "Host", "PX1 the host's own row still says Host")
 	_friend_joins(launcher)
 	launcher.get_node("Pages/Play/Footer/Start").pressed.emit()
-	runner.check(launcher.get_node("Pages/Play/Footer/Status").text == "Starting…", "PX1 after Start match the footer says Starting…, got '%s'" % launcher.get_node("Pages/Play/Footer/Status").text)
+	runner.check(launcher.get_node("Pages/Play/Footer/Status").text == "Your friend joined · Starting…", "PX1 after Start match the footer says Starting…, got '%s'" % launcher.get_node("Pages/Play/Footer/Status").text)
 	launcher._transport = null
 	launcher.free()
 	var web = Launcher.instantiate()
@@ -2793,7 +2793,7 @@ func test_lobby_layout_sizes(runner) -> bool:
 			if state == "skirmish no opponent": wanted.append_array([PLAYERS + "/Teams/List/Team1/AddAlly", PLAYERS + "/Teams/List/Team2/AddEnemy"])
 			if state == "host connecting": wanted.append("Pages/Play/Footer/CancelConnect")
 			if state in ["host waiting", "friend in", "friend left", "host crown full", "host ashfall full", "guest view", "guest change"]: wanted.append(MODE_BAR + "/Invite")
-			if state in ["friend in", "friend left", "guest change"]: wanted.append(PLAYERS + "/Cue")
+			if state == "guest change": wanted.append(PLAYERS + "/Cue")
 			if state in ["host waiting", "friend in", "friend left"]: invite_rects.append(launcher.get_node(MODE_BAR + "/Invite").get_global_rect())
 			for path: String in wanted:
 				var rect: Rect2 = launcher.get_node(path).get_global_rect()
@@ -3870,7 +3870,7 @@ func test_lobby_three_humans_host(runner) -> bool:
 	runner.check(start.disabled and _status_text(launcher).begins_with("Start match unlocks when P2 and P3 join"), "P9H3 the footer names both missing seats, got '%s'" % _status_text(launcher))
 	_joins(launcher, 2)
 	_flush(launcher, clock)
-	runner.check(_name_of(launcher, 1, "Friend2") == "P2 · Friend" and _cue(launcher).text == "P2 joined" and start.disabled and _status_text(launcher).begins_with("Start match unlocks when P3 joins"), "P9H3 P2 in: the footer names P3, got '%s' / '%s'" % [_cue(launcher).text, _status_text(launcher)])
+	runner.check(_name_of(launcher, 1, "Friend2") == "P2 · Friend" and start.disabled and _status_text(launcher).begins_with("P2 joined · Start match unlocks when P3 joins"), "P9H3 P2 in: the footer names P3, got '%s'" % _status_text(launcher))
 	runner.check(launcher._bot_players() == ([4, 5, 6] as Array[int]), "P9H1 the bots keep 4-6 after the first join, got %s" % [launcher._bot_players()])
 	launcher._handle('{"type":"pick","seat":3,"pick":{"faction":"usa"}}')
 	runner.check(not launcher._picks.has(3), "P9H4 a pick from a seat nobody holds is dropped")
@@ -3880,7 +3880,7 @@ func test_lobby_three_humans_host(runner) -> bool:
 	var last: Dictionary = _sent(transport, "settings")[-1].settings
 	runner.check(_players(last).has([3, "frc"]) and _row(launcher, 1, "Friend3").get_node("Faction").text == "Free Resistance Coalition", "P9H4 a pick from seat 3 reaches the host's row and snapshot, got %s" % [_players(last)])
 	runner.check(MatchSettings.bot_players(last) == [4, 5, 6] and MatchSettings.refusal(last, [1, 2, 3]).is_empty(), "P9H1 the bots keep 4-6 through both joins, got %s" % [MatchSettings.bot_players(last)])
-	runner.check(not start.disabled and _focused(launcher) == start and _status_text(launcher).begins_with(LauncherScript.READY), "P9H3 everyone in: Start match unlocks and takes the focus, got '%s'" % _status_text(launcher))
+	runner.check(not start.disabled and _focused(launcher) == start and _status_text(launcher).begins_with("P3 joined · " + LauncherScript.READY), "P9H3 everyone in: Start match unlocks and takes the focus, got '%s'" % _status_text(launcher))
 	start.pressed.emit()
 	runner.check(_sent(transport, "start_request").size() == 1 and transport.order.refusals.is_empty(), "P9H3 Start match asks the relay, got %s" % [transport.order.refusals])
 	launcher._transport = null
@@ -3913,13 +3913,13 @@ func test_lobby_three_humans_guest(runner) -> bool:
 	runner.check(titles == ["P1 · Host", "P2 · You", "P3 · Open"] and _row(launcher, 1, "Friend3").get_parent() is DashedPanel, "P9G1 the rows start with the match names, P3 dashed, got %s" % [titles])
 	runner.check(_status_text(launcher) == "Waiting for P3 to join · then the host starts", "P9G2 the guest footer names the missing seat, got '%s'" % _status_text(launcher))
 	_joins(launcher, 3)
-	runner.check(launcher._transport == transport and _name_of(launcher, 1, "Friend3") == "P3 · Friend" and _cue(launcher).text == "P3 joined" and _status_text(launcher) == LauncherScript.WAITING_FOR_HOST, "P9G1 P3 arriving fills its row, got '%s' / '%s'" % [_cue(launcher).text, _status_text(launcher)])
+	runner.check(launcher._transport == transport and _name_of(launcher, 1, "Friend3") == "P3 · Friend" and _status_text(launcher) == "P3 joined · " + LauncherScript.WAITING_FOR_HOST, "P9G1 P3 arriving fills its row, got '%s'" % _status_text(launcher))
 	var picked: Dictionary = settings.merged({"players": [{"player": 1, "faction": "usa"}, {"player": 2, "faction": "china"}, {"player": 3, "faction": "frc"}], "chosen": [{"player": 1, "start": 1}, {"player": 3, "start": 5}]}, true)
 	launcher._handle(Wire.encode({"type": "settings", "capacity": 3, "settings": picked}))
 	runner.check(launcher._transport == transport and _row(launcher, 1, "Friend3").get_node("Faction").text == "Free Resistance Coalition", "P9G1 P3's pick shows in its row")
 	runner.check(_tip(launcher, 5) == "P3's start" and _tip(launcher, 1) == LauncherScript.TIP_HOSTS, "P9G3 the other friend's start is that friend's, not the host's, got '%s' '%s'" % [_tip(launcher, 5), _tip(launcher, 1)])
 	_leaves(launcher, 3)
-	runner.check(launcher._transport == transport and transport.close_calls == 0 and _name_of(launcher, 1, "Friend3") == "P3 · Open" and _cue(launcher).text == "P3 left" and _status_text(launcher).begins_with("Waiting for P3 to join"), "P9G1 P3 leaving reopens its row and the guest stays, got '%s'" % _status_text(launcher))
+	runner.check(launcher._transport == transport and transport.close_calls == 0 and _name_of(launcher, 1, "Friend3") == "P3 · Open" and _status_text(launcher).begins_with("P3 left · Waiting for P3 to join"), "P9G1 P3 leaving reopens its row and the guest stays, got '%s'" % _status_text(launcher))
 	launcher._transport = null
 	launcher.free()
 	return true
@@ -3941,15 +3941,15 @@ func test_lobby_full_room_needs_a_bot(runner) -> bool:
 		launcher.free()
 		return true
 	add.pressed.emit()
-	runner.check(start.disabled and _rows(launcher, 1) == ["You", "Friend2", "Friend3"] and _status_text(launcher).begins_with("Start match unlocks when P3 joins"), "P9N2 the second slot waits for P3 on Team 1, got %s '%s'" % [_rows(launcher, 1), _status_text(launcher)])
+	runner.check(start.disabled and _rows(launcher, 1) == ["You", "Friend2", "Friend3"] and _status_text(launcher).begins_with("Your friend joined · Start match unlocks when P3 joins"), "P9N2 the second slot waits for P3 on Team 1, got %s '%s'" % [_rows(launcher, 1), _status_text(launcher)])
 	_joins(launcher, 3)
-	runner.check(start.disabled and _status_text(launcher).begins_with(LauncherScript.NO_BOT) and _rows(launcher, 1) == ["You", "Friend2", "Friend3"], "P9N3 a full room without a bot says to add one, not the wait line, got '%s'" % _status_text(launcher))
+	runner.check(start.disabled and _status_text(launcher).begins_with("P3 joined · " + LauncherScript.NO_BOT) and _rows(launcher, 1) == ["You", "Friend2", "Friend3"], "P9N3 a full room without a bot says to add one, not the wait line, got '%s'" % _status_text(launcher))
 	runner.check(_focused(launcher) == _add_bot(launcher), "P9N3 the focus goes to the add-bot control, got %s" % _focused(launcher))
 	launcher._on_start()
 	start.pressed.emit()
 	runner.check(_sent(launcher._transport, "start_request").is_empty(), "P9N3 neither the button nor _on_start asks the relay")
 	_add_bot(launcher).pressed.emit()
-	runner.check(not start.disabled and _status_text(launcher).begins_with(LauncherScript.READY) and _rows(launcher, 2) == ["Bot1"], "P9N3 one bot unlocks Start, got '%s'" % _status_text(launcher))
+	runner.check(not start.disabled and _status_text(launcher).begins_with("P3 joined · " + LauncherScript.READY) and _rows(launcher, 2) == ["Bot1"], "P9N3 one bot unlocks Start, got '%s'" % _status_text(launcher))
 	launcher._on_start()
 	runner.check(_sent(launcher._transport, "start_request").size() == 1, "P9N3 then Start match asks")
 	launcher._transport = null
@@ -3981,7 +3981,7 @@ func test_lobby_open_slot_removed_keeps_p3(runner) -> bool:
 	runner.check(_menu_pick(_row(launcher, 1, "Friend2"), REMOVE_SLOT), "P9R1 the slot is removed through the row menu")
 	runner.check(launcher._capacity == 2 and _rows(launcher, 1) == ["You", "Friend3"] and _name_of(launcher, 1, "Friend3") == "P3 · Friend", "P9R1 P3 keeps its number, got %s" % [_rows(launcher, 1)])
 	runner.check(launcher._bot_players() == ([2, 4] as Array[int]) and launcher._picks.get(3) == "frc" and launcher._spots == {1: 1, 2: 2, 4: 3, 3: 5}, "P9R1 the bots take 2 and 4 with their starts; P3 keeps its pick and start, got %s %s" % [launcher._bot_players(), launcher._spots])
-	runner.check(not start.disabled and _status_text(launcher).begins_with(LauncherScript.READY), "P9R1 with bots the room is ready, got '%s'" % _status_text(launcher))
+	runner.check(not start.disabled and _status_text(launcher).begins_with("P2 left · " + LauncherScript.READY), "P9R1 with bots the room is ready, got '%s'" % _status_text(launcher))
 	start.pressed.emit()
 	var last: Dictionary = _sent(transport, "settings")[-1]
 	runner.check(last.capacity == 2 and MatchSettings.bot_players(last.settings) == [2, 4] and _sent(transport, "start_request").size() == 1, "P9R1 Start match sends the [1, 3] room's settings, got %s" % [last])
@@ -3997,7 +3997,7 @@ func test_lobby_open_slot_removed_keeps_p3(runner) -> bool:
 	launcher = made[0]
 	runner.check(_menu_pick(_row(launcher, 1, "Friend2"), REMOVE_SLOT) and launcher._capacity == 2, "P9R2 fixture: P2's slot removed without bots")
 	start = launcher.get_node("Pages/Play/Footer/Start")
-	runner.check(start.disabled and _status_text(launcher).begins_with(LauncherScript.NO_BOT), "P9R2 without a bot nobody would hold player 2, so Start waits for one, got '%s'" % _status_text(launcher))
+	runner.check(start.disabled and _status_text(launcher).begins_with("P2 left · " + LauncherScript.NO_BOT), "P9R2 without a bot nobody would hold player 2, so Start waits for one, got '%s'" % _status_text(launcher))
 	var dry: int = _index_where(launcher.get_node(MAP_COLUMN + "/Map"), func(item: String) -> bool: return item == "dry_wells")
 	runner.check(launcher.get_node(MAP_COLUMN + "/Map").is_item_disabled(dry) and not _add_bot(launcher).disabled, "P9R2 seats [1, 3] need a start for the bot too, so Dry Wells is greyed and Add stays usable")
 	var guest: Array = await _p3_guest(runner, "remove-p2-no-bot-guest")
@@ -4233,4 +4233,127 @@ func test_lobby_trio_layout(runner) -> bool:
 		built[1].free()
 		built[0].free()
 	_restore(saved)
+	return true
+
+const TRIO_BOTS: Array = ["china", "frc", "usa"]
+
+# Fit B (user, 2026-12-13): the helper's line goes to the side bar and the join cue to the footer, so six rows fit the list.
+func test_lobby_six_rows_fit_with_helper_and_cue(runner) -> bool:
+	var saved: String = AudioSettings.path
+	AudioSettings.path = scratch_for("six-rows-fit")
+	LauncherSettings.save_picks({"map": "ashfall", "faction": "usa", "bots": TRIO_BOTS})
+	PlaytestSettings.save_enabled(true)
+	var title: String = FocusCards.card(FocusCards.shown(), FocusCards.load_cards()).title
+	for pair: Array in [[SIZES[0], SIZES[0]], [SIZES[1], SIZES[1]], STRETCHED[0]]:
+		var built: Array = _port_with_launcher(runner, pair[0], pair[1])
+		var launcher = built[1]
+		await runner.process_frame
+		var clock := FakeClock.new()
+		_trio_host(launcher, "ashfall", TRIO_BOTS, clock)
+		_joins(launcher, 2)
+		_joins(launcher, 3)
+		await runner.process_frame
+		await runner.process_frame
+		var label := "full room just after P3 joined at %s" % pair[0]
+		var teams: ScrollContainer = launcher.get_node(PLAYERS + "/Teams")
+		var last: Rect2 = _row(launcher, 2, "Bot3").get_parent().get_global_rect()
+		runner.check(teams.get_global_rect().grow(0.5).encloses(last) and not teams.get_v_scroll_bar().visible, "FB1 Bot 3 shows whole without a scroll bar, %s, got %s in %s" % [label, last, teams.get_global_rect()])
+		var during: String = _status_text(launcher)
+		runner.check(during.begins_with("P3 joined · ") and not launcher.get_node(PLAYERS + "/Cue").visible, "FB2 the join cue leads the footer line, not the list, %s, got '%s'" % [label, during])
+		clock.usec += LauncherScript.CUE_MSEC * 1000
+		launcher._process(0.0)
+		runner.check(_status_text(launcher) == during.trim_prefix("P3 joined · "), "FB2 the cue leaves the footer after its few seconds, %s, got '%s'" % [label, _status_text(launcher)])
+		var build: Button = launcher.get_node_or_null("Sidebar/ThisBuild")
+		runner.check(build != null and build.is_visible_in_tree() and build.text == "This build ›" and build.tooltip_text == title and build.get_index() == launcher.get_node("Sidebar/Version").get_index() + 1, "FB3 'This build ›' sits under the version with the card's title as its tooltip, %s" % label)
+		if build != null: runner.check(launcher.get_viewport().get_visible_rect().encloses(build.get_global_rect()) and launcher.get_node("Sidebar").get_global_rect().grow(0.5).encloses(build.get_global_rect()), "FB3 'This build ›' fits the side bar, %s, got %s" % [label, build.get_global_rect()])
+		launcher._transport = null
+		built[0].free()
+	_restore(saved)
+	return true
+
+# The guest's footer carries the same cue for the same few seconds.
+func test_lobby_guest_cue_in_footer(runner) -> bool:
+	var saved: String = AudioSettings.path
+	var launcher = await _launcher_with(runner, "guest-cue-footer", {})
+	_restore(saved)
+	var clock := FakeClock.new()
+	launcher._clock = clock.now
+	var settings: Dictionary = MatchSettings.for_map("ashfall", [{"player": 4, "faction": "china"}])
+	settings["players"] = [{"player": 1, "faction": "usa"}, {"player": 2, "faction": "china"}]
+	_join_with(launcher, "ABC234")
+	launcher._transport = OpenTransport.new()
+	launcher._hello_sent = true
+	launcher._handle(Wire.encode({"type": "welcome", "seat": 2, "match": "ABC234", "settings": settings, "capacity": 3, "seats": [1, 2]}))
+	_joins(launcher, 3)
+	runner.check(_status_text(launcher) == "P3 joined · " + LauncherScript.WAITING_FOR_HOST and not launcher.get_node(PLAYERS + "/Cue").visible, "FB4 the guest's footer leads with the join cue, got '%s'" % _status_text(launcher))
+	clock.usec += LauncherScript.CUE_MSEC * 1000
+	launcher._process(0.0)
+	runner.check(_status_text(launcher) == LauncherScript.WAITING_FOR_HOST, "FB4 and drops it after its few seconds, got '%s'" % _status_text(launcher))
+	launcher._transport = null
+	launcher.free()
+	return true
+
+# Menu B (user, 2026-12-13): the popup drops under its button with the right edges in line, items about 31 px tall.
+func test_lobby_row_menu_opens_under_its_button(runner) -> bool:
+	var saved: String = AudioSettings.path
+	AudioSettings.path = scratch_for("row-menu-under")
+	LauncherSettings.save_picks({"map": "ashfall", "faction": "usa", "bots": TRIO_BOTS})
+	for pair: Array in [[SIZES[0], SIZES[0]], STRETCHED[0]]:
+		var built: Array = _port_with_launcher(runner, pair[0], pair[1])
+		built[0].gui_embed_subwindows = true
+		var launcher = built[1]
+		await runner.process_frame
+		var clock := FakeClock.new()
+		_trio_host(launcher, "ashfall", TRIO_BOTS, clock)
+		_joins(launcher, 2)
+		await runner.process_frame
+		await runner.process_frame
+		var menu: MenuButton = _menu(_row(launcher, 1, "Friend3"))
+		runner.check(menu != null, "RM5 P3's Open row has a menu at %s" % pair[0])
+		if menu != null:
+			menu.show_popup()
+			await runner.process_frame
+			var popup: PopupMenu = menu.get_popup()
+			var button: Rect2 = menu.get_global_rect()
+			var shown := Rect2(Vector2(popup.position), Vector2(popup.size))
+			runner.check(popup.visible and absf(shown.end.x - button.end.x) <= 1.0 and shown.position.y >= button.end.y - 0.5, "RM5 the popup opens under its button, right edges in line, at %s: button %s popup %s" % [pair[0], button, shown])
+			var item: float = (popup.size.y - popup.get_theme_stylebox(&"panel").get_minimum_size().y) / popup.item_count
+			runner.check(item >= 30.0 and popup.get_theme_font(&"font").resource_path.ends_with("PublicSans-SemiBold.ttf"), "RM5 items are at least 30 px tall in SemiBold at %s, got %.1f %s" % [pair[0], item, popup.get_theme_font(&"font").resource_path])
+			popup.hide()
+		launcher._transport = null
+		built[0].free()
+	_restore(saved)
+	return true
+
+func test_lobby_row_menus_say_row_menu(runner) -> bool:
+	var saved: String = AudioSettings.path
+	var launcher = await _launcher_with(runner, "row-menu-tooltip", {"map": "ashfall", "faction": "usa", "bots": TRIO_BOTS})
+	_restore(saved)
+	var tips: Array[String] = []
+	for menu: Node in launcher.get_node(PLAYERS).find_children("Menu", "MenuButton", true, false): tips.append((menu as MenuButton).tooltip_text)
+	var clock := FakeClock.new()
+	_trio_host(launcher, "ashfall", TRIO_BOTS, clock)
+	_joins(launcher, 2)
+	for menu: Node in launcher.get_node(PLAYERS).find_children("Menu", "MenuButton", true, false): tips.append((menu as MenuButton).tooltip_text)
+	runner.check(tips.size() >= 7 and tips.all(func(tip: String) -> bool: return tip == "Row menu"), "RM6 every row menu's tooltip says Row menu, got %s" % [tips])
+	launcher._transport = null
+	launcher.free()
+	return true
+
+# A friend leaving disables Start; the focus moves on so no disabled control keeps the ring.
+func test_lobby_left_moves_focus_off_start(runner) -> bool:
+	var saved: String = AudioSettings.path
+	var launcher = await _launcher_with(runner, "left-focus", {"map": "ashfall", "faction": "usa", "bots": TRIO_BOTS})
+	_restore(saved)
+	var clock := FakeClock.new()
+	_trio_host(launcher, "ashfall", TRIO_BOTS, clock)
+	_joins(launcher, 2)
+	_joins(launcher, 3)
+	var start: Button = launcher.get_node("Pages/Play/Footer/Start")
+	runner.check(not start.disabled and _focused(launcher) == start, "P9F1 the full room hands Start the focus, got %s" % _focused(launcher))
+	_leaves(launcher, 3)
+	var focused: Control = _focused(launcher)
+	runner.check(start.disabled and focused != null and not (focused is BaseButton and (focused as BaseButton).disabled), "P9F1 after P3 left the focus is on an enabled control, got %s" % focused)
+	launcher._transport = null
+	launcher.free()
 	return true

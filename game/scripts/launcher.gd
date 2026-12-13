@@ -95,6 +95,7 @@ const ROOM_CLOSED_HOST := ROOM_CLOSED + NEW_CODE
 const LEFT_GAME := "You left the game"
 const UNREACHABLE := "Can't reach the relay (%s). Check your connection and try again."
 const CUE_MSEC := 5000
+const POPUP_GAP := 2
 # Under the relay's settings refill of 2/s with margin, so a steady sender never drains its burst of 10 (relay/limits.go).
 const SETTINGS_GAP_MSEC := 750
 # You and two friends against three; Palette.team_colours colours three bots.
@@ -378,8 +379,9 @@ func _refresh_play() -> void:
 	var id: String = _shown_map()
 	$Pages/Play/Body/Players/Count.visible = not guest
 	_refresh_count(_start_count(id))
-	$Pages/Play/Body/Players/Cue.visible = not _cue.is_empty()
-	$Pages/Play/Body/Players/Cue.text = _cue
+	var listed: String = "" if _presence_shown() else _cue
+	$Pages/Play/Body/Players/Cue.visible = not listed.is_empty()
+	$Pages/Play/Body/Players/Cue.text = listed
 	$Pages/Play/Body/MapColumn/Map.visible = not guest
 	$Pages/Play/Body/MapColumn/Map.disabled = _asked
 	$Pages/Play/Body/MapColumn/MapName.visible = guest
@@ -517,8 +519,17 @@ func _refresh_footer(guest: bool) -> void:
 	$Pages/Play/Footer/TryAgain.visible = mode == "host" and _transport == null
 	$Pages/Play/Footer/Leave.visible = guest or (mode == "host" and not _code.is_empty())
 	$Pages/Play/Footer/Leave.text = "Leave" if guest else "Stop hosting"
-	var text: String = _play_status(guest)
+	if start.disabled and start.has_focus(): _play_focus().grab_focus()
+	var text: String = _footer_line(guest)
 	if not _play_error and not text.is_empty(): _show_status($Pages/Play/Footer/Status, text)
+
+# Fit B (user, 2026-12-13): a join or leave cue leads the footer line for its few seconds, so it takes no height in the list.
+func _footer_line(guest: bool) -> String:
+	var text: String = _play_status(guest)
+	return _cue + " · " + text if _presence_shown() and not text.is_empty() else text
+
+func _presence_shown() -> bool:
+	return not _cue.is_empty() and _cue == _fading_cue
 
 # Empty while connecting: the ticking line owns the footer then.
 func _play_status(guest: bool) -> String:
@@ -681,10 +692,20 @@ func _row_menu(items: Dictionary) -> MenuButton:
 	menu.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	menu.focus_mode = Control.FOCUS_ALL
 	menu.disabled = _asked
+	menu.tooltip_text = "Row menu"
 	var popup: PopupMenu = menu.get_popup()
+	popup.theme_type_variation = &"RowMenuPopup"
 	for text: String in items: popup.add_item(text)
 	popup.id_pressed.connect(func(id: int) -> void: (items.values()[id] as Callable).call())
+	popup.about_to_popup.connect(_align_popup.bind(menu))
 	return menu
+
+# Menu B (user, 2026-12-13): right edges in line, so the popup stays in the player column instead of covering the map.
+func _align_popup(menu: MenuButton) -> void:
+	var popup: PopupMenu = menu.get_popup()
+	popup.reset_size()
+	# MenuButton has just placed it at the button's bottom-left corner.
+	popup.position += Vector2i(roundi(menu.size.x) - popup.size.x, POPUP_GAP)
 
 func _dashed() -> PanelContainer:
 	var dashed: DashedPanel = DashedPanel.new()
@@ -1021,9 +1042,9 @@ func _add_playtest() -> void:
 	if focus_cards.is_empty(): return
 	var panel := FocusCardView.new(focus_cards, PlaytestSession.open_count, _close_sitting, web)
 	add_child(panel)
-	var build: Button = $Pages/Play/ThisBuild
+	var build: Button = $Sidebar/ThisBuild
 	var show_panel := func(open: bool) -> void:
-		build.text = "This build: " + FocusCards.card(FocusCards.shown(), focus_cards).title
+		build.tooltip_text = FocusCards.card(FocusCards.shown(), focus_cards).title
 		panel.visible = open
 		_set_shell_visible(not open)
 	show_panel.call(false)
@@ -1454,11 +1475,9 @@ func _show_status_if_changed(label: Label, text: String) -> void:
 	if label.text != text: _show_status(label, text)
 
 func _show_ticking() -> void:
-	if _cue == _fading_cue and not _cue.is_empty() and _now_msec() - _cue_msec >= CUE_MSEC:
-		_cue = ""
-		$Pages/Play/Body/Players/Cue.visible = false
+	if _presence_shown() and _now_msec() - _cue_msec >= CUE_MSEC: _cue = ""
 	if _seat == 0: _show_connecting(_now_msec())
-	else: _show_status_if_changed($Pages/Play/Footer/Status, _play_status(_is_guest()))
+	else: _show_status_if_changed($Pages/Play/Footer/Status, _footer_line(_is_guest()))
 
 func _handle(text: String) -> bool:
 	var decoded: Dictionary = Wire.decode(text)

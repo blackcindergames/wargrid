@@ -201,8 +201,9 @@ func _open_menu(row: Control, wanted: Array[String]) -> void:
 	var popup: PopupMenu = menu.get_popup()
 	var items: Array[String] = _tests._menu_items(menu)
 	check(popup.visible and items == wanted, "the row menu opens with %s, got %s" % [wanted, items])
-	var under: Vector2 = menu.get_global_rect().position + Vector2(0.0, menu.size.y)
-	check(Vector2(popup.position).distance_to(under) < 1.0, "the popup opens under its button at %s, got %s" % [under, popup.position])
+	var button: Rect2 = menu.get_global_rect()
+	var shown := Rect2(Vector2(popup.position), Vector2(popup.size))
+	check(absf(shown.end.x - button.end.x) < 1.0 and shown.position.y >= button.end.y - 0.5, "the popup opens under its button, right edges in line: button %s popup %s" % [button, shown])
 
 func _hover() -> void:
 	await _host_room(2, [2], [], true)

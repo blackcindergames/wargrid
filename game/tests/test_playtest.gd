@@ -179,12 +179,11 @@ func _check_this_build(runner, port: SubViewport, view: Rect2, label: String, pa
 	PlaytestSettings.save_enabled(true)
 	var launcher = await _launcher(runner, port, page_name)
 	runner.check(launcher.get_viewport().get_visible_rect().size == view.size, "PT6 the viewport really is %s" % label)
-	var page: Control = launcher.get_node("Pages/" + page_name)
-	var button: Button = launcher.get_node_or_null("Pages/%s/ThisBuild" % page_name)
+	var button: Button = launcher.get_node_or_null("Sidebar/ThisBuild")
 	runner.check(button != null and button.visible, "PT6 ThisBuild shows with the helper on at %s" % label)
 	if button != null:
-		_clear_of_siblings(runner, page, button, view, "ThisBuild " + label)
-		runner.check(page.get_child(button.get_index() + 1).name == "Divider", "PT6 ThisBuild sits just above the footer divider at %s" % label)
+		_clear_of_siblings(runner, launcher.get_node("Sidebar"), button, view, "ThisBuild " + label)
+		runner.check(button.get_index() == launcher.get_node("Sidebar/Version").get_index() + 1, "PT6 ThisBuild sits in the side bar under the version at %s" % label)
 		button.pressed.emit()
 		await runner.process_frame
 		await runner.process_frame
@@ -211,7 +210,7 @@ func _check_this_build(runner, port: SubViewport, view: Rect2, label: String, pa
 	runner.check(kept == ["GraphicsHeader", "Quality", "Neon", "Smooth", "Destinations", "PlaytestHeader", "PlaytestSwitch", "PlaytestHint", "Online"], "PT6 the Playtest column keeps Graphics, then the switch and its hint, then the Online group at %s, got %s" % [label, kept])
 	var toggle: CheckButton = launcher.get_node_or_null("Pages/Settings/Body/Playtest/PlaytestSwitch")
 	runner.check(toggle != null and not toggle.button_pressed, "PT6 PlaytestSwitch shows and starts off at %s" % label)
-	button = launcher.get_node_or_null("Pages/%s/ThisBuild" % page_name)
+	button = launcher.get_node_or_null("Sidebar/ThisBuild")
 	runner.check(button == null or not button.visible, "PT6 ThisBuild hidden with the switch off at %s" % label)
 	if toggle != null:
 		_clear_of_siblings(runner, box, toggle, view, "PlaytestSwitch " + label)
@@ -220,10 +219,10 @@ func _check_this_build(runner, port: SubViewport, view: Rect2, label: String, pa
 		launcher.show_page(page_name)
 		await runner.process_frame
 		await runner.process_frame
-		button = launcher.get_node_or_null("Pages/%s/ThisBuild" % page_name)
+		button = launcher.get_node_or_null("Sidebar/ThisBuild")
 		runner.check(button != null and button.visible, "PT6 pressing the switch shows ThisBuild at %s" % label)
 		runner.check(PlaytestSettings.enabled("0.11.0"), "PT6 pressing the switch stores it at %s" % label)
-		if button != null: _clear_of_siblings(runner, launcher.get_node("Pages/" + page_name), button, view, "ThisBuild after switch " + label)
+		if button != null: _clear_of_siblings(runner, launcher.get_node("Sidebar"), button, view, "ThisBuild after switch " + label)
 		launcher.show_page("Settings")
 		toggle.button_pressed = false
 		await runner.process_frame
@@ -283,7 +282,7 @@ func test_launcher_shows_open_sitting_card(runner) -> bool:
 	launcher = await _launcher(runner, port, "Play")
 	var title: String = FocusCards.card(SHIPPED[2], FocusCards.load_cards()).title
 	var panel: Control = launcher.get_node("FocusPanel")
-	runner.check(launcher.get_node("Pages/Play/ThisBuild").text == "This build: " + title, "PT6b ThisBuild names the open sitting's card, got %s" % launcher.get_node("Pages/Play/ThisBuild").text)
+	runner.check(launcher.get_node("Sidebar/ThisBuild").tooltip_text == title, "PT6b ThisBuild's tooltip names the open sitting's card, got %s" % launcher.get_node("Sidebar/ThisBuild").tooltip_text)
 	runner.check(not panel.find_child("Picker", true, false).disabled and panel.find_child("OpenSession", true, false).visible and panel.find_child("OpenSession", true, false).text == "Session open: 1 match. Picking another card files the session.", "PT6b the picker stays enabled while Session open shows")
 	var shown := PackedStringArray()
 	for label: Label in panel.find_children("*", "Label", true, false): shown.append(label.text)
