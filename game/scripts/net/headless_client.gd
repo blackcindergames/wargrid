@@ -374,10 +374,11 @@ func _pump_steps(limit: int) -> void:
 			_run_script()
 		# step() polls before it takes, so it may take only the tick whose hooks and script just ran.
 		_driver._credit = 0 if tick == _hooked_tick else -1
+		var next: int = _driver._next_tick
 		_driver.step()
 		_driver.drain()
-		# The driver's step() never takes while the frames are missing, so the lockstep cannot see this wait itself.
-		if i == 0 and _sim.tick() == tick and not _lockstep.can_step(tick): _lockstep.note_wait()
+		# The driver's step() never takes while the frames are missing, so the lockstep cannot see this wait itself; compare the take, not the sim tick, since a worker job in flight has consumed its frames.
+		if i == 0 and _driver._next_tick == next and not _lockstep.can_step(next): _lockstep.note_wait()
 		if _sim.tick() == tick and (tick == _hooked_tick or not _lockstep.can_step(tick)): return
 
 func _rematch_step() -> bool:

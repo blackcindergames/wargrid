@@ -2805,11 +2805,14 @@ func test_headless_pump_seat_counts_its_waits(runner) -> bool:
 	client._args = {"seat-script": "idle", "pump": ""}
 	client._start(_start_message("broken_crown", 7))
 	for tick in range(4, 6): client._transport.frames.append(Wire.encode(Wire.tick_message(2, tick, [], null)))
-	for i in 20: client._physics_process(0.0)
+	for i in 20:
+		client._physics_process(0.0)
+		BaseScene.settle(client._driver)
 	runner.check(client._sim.tick() == 6 and client._lockstep.wait_samples().size() == 1, "SK4 a --pump seat that cannot step is in a wait, got tick %d and %s" % [client._sim.tick(), client._lockstep.wait_samples()])
 	for tick in range(6, 10):
 		client._transport.frames.append(Wire.encode(Wire.tick_message(2, tick, [], null)))
 		client._physics_process(0.0)
+		BaseScene.settle(client._driver)
 	runner.check(client._sim.tick() == 10 and client._lockstep.wait_samples().size() == 1, "SK4 the wait ends when the tick comes, and steady frames open no more, got tick %d and %s" % [client._sim.tick(), client._lockstep.wait_samples()])
 	client._driver.pump.stop()
 	client.free()
