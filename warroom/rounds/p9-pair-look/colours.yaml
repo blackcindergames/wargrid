@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: The third friend's and third bot's colours in the match?
+look: The six tank groups beside your base. Blue you, teal P2, green P3; red, orange and yellow the bots.
+why: >-
+  The third human is ally green #4ad49b and the third bot yellow #f8e425, the one page's starting values
+  the picture used; nobody picked them. The capture is staged and idle: a real three-friends match on
+  Ashfall with three tanks of each player placed in rows on cleared ground by your base after 150 ticks,
+  at the default zoom, so all six colours share one screen. It is not the condition of your open finding
+  F60 ("your own units (blue) and your ally's (teal) are hard to tell apart in a team match"), and the
+  one page warns that blue, teal and green put three cool hues on one team; colour per player is P11's
+  work, so this step only asks whether green and yellow are fine for this slice's match.
+rec: A
+recWhy: Acceptable for the slice's match; green is the one page's ally hue, and F60 stays open for P11's colour per player.
+ref:
+  label: 'Picked: whole C, the row swatches'
+  img: docs/images/p9-pair-look/picked-host-1280x720.webp
+options:
+  A:
+    name: As built
+    img: docs/images/p9-pair-look/built-match-world-1280x720.webp
+    sees: Staged three-friends match, default zoom.

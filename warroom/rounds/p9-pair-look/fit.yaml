@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Two friend rows and three bots, scroll or fit?
+look: The bottom of the team list. In the build Bot 3 is cut off and a scroll bar shows; in the picture all six rows fit.
+why: >-
+  The picture computed the list from the theme and fits six rows with about 7 px to spare (round
+  p9-lobby, intro). The build puts two more lines in the list column that the picture did not draw:
+  the Playtest helper's "This build: …" button under the count line, and the "P3 joined" cue for a few
+  seconds after a join. With the helper on, Bot 3 is cut off or hidden on every host screen with three
+  bots: 30 of its 50 px show with one friend slot (extra), 16 while a friend is missing, none in the full
+  room just after P3 joined. Guest screens fit. In the full room the list is 57 px short with both lines and
+  21 px short with the helper off while the cue shows (extra); with neither line it has the picture's
+  height, which fits six rows with about 5 px to spare. B moves both lines out of the list column; it is
+  not built yet, so it has no capture, and the build gets one before the match if you pick it.
+rec: B
+recWhy: >-
+  Bot 3 out of view means a host can start without seeing one of the three bots; the picture's fit
+  holds once the two extra lines leave the column, and neither line is about the team list.
+ref:
+  label: 'Picked: whole C, the full room'
+  img: docs/images/p9-pair-look/picked-host-1280x720.webp
+options:
+  A:
+    name: As built (the list scrolls)
+    img: docs/images/p9-pair-look/built-host-1280x720.webp
+    sees: 'Full room with the helper on and the "P3 joined" cue: Bot 3 is out of view.'
+    extra:
+    - label: Helper off, cue showing (still 21 px short)
+      img: docs/images/p9-pair-look/built-host-nohelper-1280x720.webp
+    - label: One friend slot, helper on (Bot 3 cut in half)
+      img: docs/images/p9-pair-look/built-one-1280x720.webp
+  B:
+    name: 'Fit as drawn: "This build ›" to the side bar, the cue into the footer line'
+    text: >-
+      The Playtest helper's button becomes a short "This build ›" in the side bar under the version
+      (the card's title, "Know why an order failed", moves into its tooltip, since the full line would
+      wrap over two or three lines in the side bar); "P3 joined" and "P3 left" show for their few seconds
+      at the start of the footer line ("P3 joined · Everyone is here. Start when you are ready"). The
+      team list gets the picture's height back and holds all six rows without a scroll bar. Not built
+      yet.

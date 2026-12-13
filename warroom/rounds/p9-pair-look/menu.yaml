@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Where should the row menu open?
+look: The popup under the three dots of P3's Open row.
+why: >-
+  The picture drops the popup under its button with their right edges in line, so it stays inside the
+  player column. The build opens it at the button's left edge, so it runs to the right over the map
+  column (Godot's default for a MenuButton). Its items are about 20 px tall in Regular weight; the
+  picture's are about 31 px in SemiBold, a larger target (visual numbers nobody picked, so B moves
+  placement and item size together). Both draw plain items without colours or a separator; P38's
+  coloured popup (fill #233540, edge #506875, radius 4, a separator, "Remove bot" in coral) was a
+  starting value of P38's one page, not a pick, and the next selector asks about it. "Make it a bot" is
+  missing because task 8 is after the cut. The Skirmish extra shows a bot row's menu ("Move to other
+  team", "Remove bot").
+rec: B
+recWhy: The picked picture keeps the popup in its own column with a larger target; over the map it covers the start instruction (Skirmish extra).
+ref:
+  label: 'Picked: whole C, the Open row''s menu'
+  img: docs/images/p9-pair-look/picked-hover-1280x720.webp
+options:
+  A:
+    name: As built (opens to the right, over the map)
+    img: docs/images/p9-pair-look/built-hover-1280x720.webp
+    sees: Host waiting for P3, P3's row menu open.
+    extra:
+    - label: Skirmish, a bot row's menu
+      img: docs/images/p9-pair-look/built-skirmish-1280x720.webp
+  B:
+    name: As drawn (under the button, right edges in line, 31 px SemiBold items)
+    img: docs/images/p9-pair-look/picked-hover-1280x720.webp
+    notes: Placement and item size as the picture; plain items, no separator, as both draw them.
+  C:
+    name: Placement as drawn, items as built
+    text: The popup opens under the button with right edges in line; its items stay 20 px Regular.

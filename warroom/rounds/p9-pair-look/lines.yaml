@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: The in-match lines for three friends, as built?
+look: The start line at the top, the stall line, and the result card's rematch line.
+why: >-
+  No picture was drawn for these; the words follow the one page and question 10 (the rematch line names
+  who pressed). Two-player matches keep today's words. Question 10 gives one line for a leave; the build
+  has two. An undefeated friend who leaves mid-match ends the match for everyone, as today and as the one
+  page keeps it, so the card reads "Match ended" with "P2 USA left the match" (extra); a friend who leaves
+  after the end shows "P3 left · Play again needs every player" and Play again greys out (extra). The
+  button reads "Accept rematch" only once every other player pressed (otherwise "Play again"). The selectors after this round go through every text.
+  The in-match captures are a separate all-USA staging (P2 USA, P3 USA, Bot 3 USA), not the lobby's
+  factions.
+checklist:
+- 'Start: "You, P2 USA and P3 USA vs Bot 1 (China), Bot 2 (FRC), Bot 3 (USA)".'
+- 'Stall: "Waiting for P2 and P3…".'
+- 'Rematch: "P1 pressed Play again · waiting for you and P3" (seen by P2).'
+- 'differs from question 10: two leave lines (mid-match on the "Match ended" card, and after the end) instead of one.'
+rec: A
+recWhy: The mid-match line is the one two-player matches already show; the after-end line also says why Play again stopped working.
+options:
+  A:
+    name: As built
+    img: docs/images/p9-pair-look/built-result-rematch-1280x720.webp
+    sees: P2's result card after P1 pressed Play again.
+    extra:
+    - label: Start line
+      img: docs/images/p9-pair-look/built-match-start-1280x720.webp
+    - label: Stall line
+      img: docs/images/p9-pair-look/built-match-stall-1280x720.webp
+    - label: P2 left mid-match (P1's card)
+      img: docs/images/p9-pair-look/built-match-left-1280x720.webp
+    - label: P3 left after the end (P1's card)
+      img: docs/images/p9-pair-look/built-result-left-1280x720.webp

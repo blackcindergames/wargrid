@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: The whole lobby as built, against the picked C?
+look: The full room first (you, two friends, three bots), then the extras for each state of the picture.
+why: >-
+  Same rows, titles, row menus, footers and colours as the picture. What differs is listed below; the
+  list fit and the row menu are the next two steps. The four lines marked "main" are today's launcher,
+  which the picture only approximated; P9 did not change them.
+checklist:
+- 'differs: with two friend rows and three bots the team list scrolls and Bot 3 is out of view (step 2).'
+- 'differs: the row menu opens to the right of its button, over the map column, with smaller Regular items (step 3).'
+- 'differs: the Open row''s menu holds only "Remove this friend''s slot"; "Make it a bot" (pick to-bot F) is task 8, after the slice''s cut.'
+- 'differs: the cyan focus ring sits on Copy code (host, while a friend is missing), on your own faction list (guest) and on a disabled Start match after a friend left (left); the picture draws none. The disabled-button ring is a bug and gets fixed either way.'
+- 'differs (intended): Start match carries the ring when it is ready, so Enter starts the match.'
+- 'differs: friend and guest faction values are Regular and a little larger (the picture: SemiBold); the guest''s own "P2 · You" title sits at the top of its row (the picture centres it).'
+- 'differs (main): no cube in the WARGRID logo; the map list reads "Ashfall · 8 players"; the map preview is a square diamond; Impressum and Privacy are underlined; Quit is greyed while a room is open; the content ends at x 1208 (the picture 1240); the version reads v0.21.0-dev+unknown.'
+- 'matches: "P2 · Friend", "P3 · Open · Waiting for your friend…", "+ Add a second friend", "Start match unlocks when P3 joins · room closes in 2:41", the guest line "Waiting for P3 to join · then the host starts", the third human green and the third bot yellow.'
+rec: A
+recWhy: The build has every pick of p9-lobby before the cut; the larger differences are the next two steps, the rest one bug, text weights and today's launcher.
+ref:
+  label: 'Picked: whole C, the full room'
+  img: docs/images/p9-pair-look/picked-host-1280x720.webp
+options:
+  A:
+    name: As built
+    img: docs/images/p9-pair-look/built-host-1280x720.webp
+    sees: Host, full room, 1280 x 720.
+    extra:
+    - label: Waiting for P3, clock (picture)
+      img: docs/images/p9-pair-look/picked-waiting-1280x720.webp
+    - label: Waiting for P3, clock (build)
+      img: docs/images/p9-pair-look/built-waiting-1280x720.webp
+    - label: Two empty slots (picture)
+      img: docs/images/p9-pair-look/picked-two-1280x720.webp
+    - label: Two empty slots (build)
+      img: docs/images/p9-pair-look/built-two-1280x720.webp
+    - label: One slot (picture)
+      img: docs/images/p9-pair-look/picked-one-1280x720.webp
+    - label: One slot (build)
+      img: docs/images/p9-pair-look/built-one-1280x720.webp
+    - label: P2 left (picture)
+      img: docs/images/p9-pair-look/picked-left-1280x720.webp
+    - label: P2 left (build)
+      img: docs/images/p9-pair-look/built-left-1280x720.webp
+    - label: Guest P2 while P3 is missing (picture)
+      img: docs/images/p9-pair-look/picked-gwait-1280x720.webp
+    - label: Guest P2 while P3 is missing (build)
+      img: docs/images/p9-pair-look/built-gwait-1280x720.webp
+    - label: Guest P3, full room (picture)
+      img: docs/images/p9-pair-look/picked-guest-1280x720.webp
+    - label: Guest P3, full room (build)
+      img: docs/images/p9-pair-look/built-guest-1280x720.webp
+    - label: Full room at 1920 x 1080 (build)
+      img: docs/images/p9-pair-look/built-host-1920x1080.webp

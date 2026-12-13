@@ -72,3 +72,5 @@
   title: 'P39 cursors: Kenney white, Kenney outlined, or Wargrid-drawn'
 - id: p9-lobby
   title: 'P9 lobby: a second friend slot, a no-show turned bot, three humans'
+- id: p9-pair-look
+  title: 'P9 pair look: the three-friend lobby beside the picked pictures'

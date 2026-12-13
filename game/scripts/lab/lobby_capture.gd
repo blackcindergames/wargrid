@@ -66,6 +66,8 @@ func shots() -> Array[Dictionary]:
 		_shot("match-start", _match_start, [OnlineTests.TRIO_START_LINE], []),
 		_shot("match-stall", _match_stall, [OnlineTests.TRIO_STALL_LINE], []),
 		_shot("result-rematch", _rematch, ["P1 pressed Play again · waiting for you and P3"], []),
+		_shot("match-left", _match_left, ["P2 USA left the match"], []),
+		_shot("result-left", _result_left, ["P3 left · Play again needs every player"], []),
 		_shot("match-world", _world, [], []),
 	]
 
@@ -119,6 +121,7 @@ func _run(directory: String) -> void:
 			await (shot.setup as Callable).call()
 			await _settle()
 			var text: String = _visible_text(_port)
+			if is_instance_valid(_launcher): _print_last_row(stem)
 			for line: String in shot.expect:
 				if not text.contains(line): check(false, "no '%s' on screen" % line)
 			for line: String in shot.absent:
@@ -144,6 +147,7 @@ func _run(directory: String) -> void:
 
 func _end_shot(statics: Array) -> void:
 	if is_instance_valid(_launcher): _launcher.set("_transport", null)
+	_launcher = null
 	_port.free()
 	_tests._restore(_run_settings)
 	OnlineTests._restore_statics(statics)
@@ -253,6 +257,32 @@ func _rematch() -> void:
 	_online._run(online.main, 8)
 	_online._end_trio(online.main)
 	_online._again(online, 1)
+
+# As the mid-match fixture of OnlineTests' leave-line test, seen by P1: P2 leaves at tick 40 and P1 plays on.
+func _match_left() -> void:
+	var online: Dictionary = await _online._online_trio(self, 1, _port)
+	_online._trio_packets(online.transport, 2, 40)
+	_online._trio_packets(online.transport, 3, 100)
+	_online._run_to(online.main, 20)
+	online.lockstep.receive('{"type":"left","seat":2,"after_tick":40}')
+	_online._run_to(online.main, 70)
+
+# As its after-the-end fixture, seen by P1: P3's leave is stamped at the end, then the bots fall.
+func _result_left() -> void:
+	var online: Dictionary = await _online._online_trio(self, 1, _port)
+	for peer: int in [2, 3]: _online._trio_packets(online.transport, peer, OnlineTests.PEER_TICKS)
+	online.transport.frames.append(Wire.encode({"type": "left", "seat": 3, "after_tick": OnlineTests.PEER_TICKS}))
+	_online._run(online.main, 8)
+	_online._end_trio(online.main)
+
+# Reports how much of the team list's last row shows; it reports the build, so it never fails a shot.
+func _print_last_row(stem: String) -> void:
+	var teams: ScrollContainer = _launcher.get_node(ROWS + "/Teams")
+	var names: Array[String] = _tests._rows(_launcher, 2)
+	if names.is_empty(): return
+	var row: Rect2 = _tests._row(_launcher, 2, names[-1]).get_parent().get_global_rect()
+	var shown: float = maxf(0.0, minf(row.end.y, teams.get_global_rect().end.y) - maxf(row.position.y, teams.get_global_rect().position.y))
+	print("LAST ROW %s visible=%d/%d scrollbar=%s" % [stem, roundi(shown), roundi(row.size.y), "yes" if teams.get_v_scroll_bar().visible else "no"])
 
 # The six owners side by side at the host's base at play zoom: the third human's and the third bot's colours beside the rest (staged, since the bots meet far later).
 func _world() -> void:

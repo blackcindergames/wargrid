@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'P9 pair look: the three-friend lobby beside the picked pictures'
+intro: >-
+  Re-pick before the P9 match. Every step pairs a picked picture of round p9-lobby (whole C: P38's row
+  menu on every row, "P2 · Friend" names, the missing seat named in the footer) with an offscreen capture
+  of the build at the same 1280 x 720 frame; the 1920 x 1080 captures are 1.5x of the same logical page.
+  The build is branch p9-three-friends with the lobby states driven through the launcher tests' own
+  helpers on Ashfall, with the same bots and picks as the pictures (Bot 1 China, Bot 2 Random, Bot 3 FRC;
+  P2 China, P3 FRC). "Make it a bot" (task 8) is after the slice's cut, so the "after" picture has no
+  capture. One-option steps are "Yes, as built" or "Change" with a note. Judge sizes at True 100 % (F).
+steps: [whole, fit, menu, colours, lines]
+earlier: [p9-lobby]
+controls:
+  fit: true
