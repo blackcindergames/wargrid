@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
+	"slices"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -50,6 +52,17 @@ func TestProtocol2WelcomeBytesUnchanged(t *testing.T) {
 	if got, want := f.first(), fmt.Sprintf(`{"type":"welcome","seat":1,"match":%q}`, a.room.code); got != want {
 		t.Fatalf("welcome %s want %s", got, want)
 	}
+}
+
+func (f *frames) hasAll(parts ...string) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, b := range f.got {
+		if !slices.ContainsFunc(parts, func(p string) bool { return !bytes.Contains(b, []byte(p)) }) {
+			return true
+		}
+	}
+	return false
 }
 
 func (f *frames) first() string {
@@ -504,35 +517,47 @@ func TestIgnoredLoweringBlocksStart(t *testing.T) {
 	sendCapacity(a, 3, `{"map":"again"}`)
 	a.room.post(startRequestMsg{a.seat})
 	for i, f := range []*frames{fa, fb, fc} {
-		eventually(t, fmt.Sprintf("seat %d: no start", i+1), func() bool {
-			return f.has(`"type":"start","seats":[1,2,3],"delay":4,"seed":`) && f.has(`"map":"again"`)
+		eventually(t, fmt.Sprintf("seat %d: no start frame with both the seats and the settings", i+1), func() bool {
+			return f.hasAll(`"type":"start","seats":[1,2,3],"delay":4,"seed":`, `"map":"again"`)
 		})
 	}
 }
 
-func TestDeadGuestBlocksStart(t *testing.T) {
-	g := newRegistry(testConfig())
-	fa, fb, fc, fd := &frames{}, &frames{}, &frames{}, &frames{}
-	a := seatedCapacity(t, g, "", fa.write, 3)
-	b := seatedCapacity(t, g, a.room.code, fb.write, 0)
-	c := seatedCapacity(t, g, a.room.code, fc.write, 0)
-	for range settingsBurst + 1 {
-		c.room.post(pickMsg{c.seat, []byte(`{"faction":"usa"}`)})
+// lobbyRoom is a full capacity-3 lobby that is never run(), so a test drives the handlers in order on one goroutine.
+func lobbyRoom(t *testing.T) (*room, []*frames) {
+	t.Helper()
+	r, fs := testRoom(t, 3)
+	r.started, r.protocol, r.settings = false, seatProtocol, []byte(`{"map":"a"}`)
+	return r, fs
+}
+
+func TestRefusedGuestBlocksStartUntilReplaced(t *testing.T) {
+	refusals := map[string]func(*room){
+		"dead by the room": func(r *room) {
+			for range settingsBurst + 1 {
+				r.onPick(r.seats[3], []byte(`{"faction":"usa"}`))
+			}
+		},
+		"rejected by the reader": func(r *room) { r.seats[3].c.reject("invalid message") },
 	}
-	rejectedWith(t, "seat 3", fc, "too many settings")
-	a.room.post(startRequestMsg{a.seat})
-	hostHears(t, b, fa)
-	if startCount(fa, fb, fc) != 0 {
-		t.Fatal("a refused guest still held its seat and the room started")
-	}
-	eventually(t, "no left", func() bool { return fa.has(`"type":"left","seat":3`) })
-	seatedCapacity(t, g, a.room.code, fd.write, 0)
-	a.room.post(startRequestMsg{a.seat})
-	eventually(t, "no start on every seat", func() bool {
-		return fa.has(`"type":"start"`) && fb.has(`"type":"start"`) && fd.has(`"type":"start","seats":[1,2,3],`)
-	})
-	if n := startCount(fa, fb, fd); n != 3 {
-		t.Fatalf("%d start frames across three seats, want 3", n)
+	for name, refuse := range refusals {
+		t.Run(name, func(t *testing.T) {
+			r, fs := lobbyRoom(t)
+			refuse(r)
+			r.onStartRequest(r.seats[1])
+			if startCount(fs...) != 0 {
+				t.Fatal("a refused guest still held its seat and the room started")
+			}
+			r.leave(r.seats[3])
+			fd := &frames{}
+			r.admit(&conn{sender: sender{write: fd.write, shut: func() {}}})
+			r.onStartRequest(r.seats[1])
+			for i, f := range append(fs[:2:2], fd) {
+				if n := f.count(`"type":"start","seats":[1,2,3],`); n != 1 {
+					t.Fatalf("seat %d got %d starts with [1,2,3], want 1", i+1, n)
+				}
+			}
+		})
 	}
 }
 

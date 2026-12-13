@@ -395,15 +395,17 @@ func (r *room) onStartRequest(s *seat) {
 		r.refuse(s)
 		return
 	}
-	if len(r.seats) == r.capacity && !r.staleSettings && !r.anyDead() { // a guest's left may still be in flight; the host clicks again
+	if len(r.seats) == r.capacity && !r.staleSettings && !r.anyRefused() { // a guest's left may still be in flight; the host clicks again
 		r.start()
 	}
 }
 
-// anyDead: a refused guest keeps its seat until its socket closes.
-func (r *room) anyDead() bool {
+// refused: the room or the socket reader has ended this seat; it keeps its seat until its socket closes.
+func (s *seat) refused() bool { return s.dead || s.c.rejected.Load() }
+
+func (r *room) anyRefused() bool {
 	for _, o := range r.seats {
-		if o.dead {
+		if o.refused() {
 			return true
 		}
 	}
@@ -563,7 +565,7 @@ func (r *room) park() {
 }
 
 func (r *room) onAgain(s *seat) {
-	if s.dead || r.expired || r.draining {
+	if s.refused() || r.expired || r.draining {
 		return
 	}
 	if !s.over || s.again {
@@ -577,7 +579,7 @@ func (r *room) onAgain(s *seat) {
 			o.c.send(echo, 0)
 		}
 	}
-	if r.parked && r.everySeat(func(o *seat) bool { return o.again }) {
+	if r.parked && r.everySeat(func(o *seat) bool { return o.again && !o.refused() }) {
 		r.rematch()
 	}
 }

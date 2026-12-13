@@ -236,49 +236,73 @@ func TestPanicOnAgainEchoEndsOnlyThatRoom(t *testing.T) {
 	}
 }
 
-func capacityTrio(t *testing.T, g *registry) (conns [3]*conn, fs [3]*frames) {
+// parkedTrio is a started capacity-3 room, never run(), with every seat over: the handlers run in the order the test calls them.
+func parkedTrio(t *testing.T) (*room, []*frames) {
 	t.Helper()
-	for i := range conns {
-		fs[i] = &frames{}
-		match := ""
-		if i > 0 {
-			match = conns[0].room.code
-		}
-		conns[i] = seatedCapacity(t, g, match, fs[i].write, 3)
+	r, fs := testRoom(t, 3)
+	r.expiry = time.NewTimer(time.Hour)
+	t.Cleanup(func() { r.expiry.Stop() })
+	for n := 1; n <= 3; n++ {
+		s := r.seats[n]
+		r.forward(&tickMsg{s, n, inputDelay, []byte(tickFrame(n, inputDelay)), hashMsg{}})
+		r.onOver(s)
 	}
-	conns[0].room.post(startRequestMsg{conns[0].seat})
-	eventually(t, "no start", func() bool { return fs[2].has(`"type":"start"`) })
-	for _, c := range conns {
-		c.room.post(firstTick(c))
+	if !r.parked {
+		t.Fatal("setup: room not parked")
 	}
-	for _, c := range conns {
-		c.room.post(overMsg{c.seat})
-	}
-	return conns, fs
+	return r, fs
 }
 
 func TestCapacityThreeRematchWaitsForAllThree(t *testing.T) {
-	g := newRegistry(testConfig())
-	c, fs := capacityTrio(t, g)
-	c[0].room.post(againMsg{c[0].seat})
-	c[0].room.post(againMsg{c[1].seat})
-	time.Sleep(50 * time.Millisecond)
-	if fs[0].count(`"type":"start"`) != 1 {
+	r, fs := parkedTrio(t)
+	r.onAgain(r.seats[1])
+	r.onAgain(r.seats[2])
+	if startCount(fs...) != 0 {
 		t.Fatal("rematch with two of three again")
 	}
-	c[0].room.post(againMsg{c[2].seat})
-	eventually(t, "no rematch after the third again", func() bool { return fs[0].count(`"type":"start"`) == 2 })
+	r.onAgain(r.seats[3])
+	for i, f := range fs {
+		if n := f.count(`"type":"start"`); n != 1 {
+			t.Fatalf("seat %d got %d starts after the third again, want 1", i+1, n)
+		}
+	}
 }
 
 func TestCapacityThreeLeaveBeforeTheThirdAgainPreventsRematch(t *testing.T) {
-	g := newRegistry(testConfig())
-	c, fs := capacityTrio(t, g)
-	c[0].room.post(againMsg{c[0].seat})
-	c[2].close()
-	eventually(t, "no left", func() bool { return fs[0].has(`"type":"left","seat":3`) })
-	c[0].room.post(againMsg{c[1].seat})
-	time.Sleep(50 * time.Millisecond)
-	if fs[0].count(`"type":"start"`) != 1 {
+	r, fs := parkedTrio(t)
+	r.onAgain(r.seats[1])
+	r.leave(r.seats[3])
+	r.onAgain(r.seats[2])
+	if startCount(fs...) != 0 {
 		t.Fatal("rematch of the two seats left in a room of three")
+	}
+}
+
+func TestRematchIgnoresVoteOfRefusedSeat(t *testing.T) {
+	refusals := map[string]func(*seat){
+		"dead by the room":       func(s *seat) { s.dead = true },
+		"rejected by the reader": func(s *seat) { s.c.rejected.Store(true) },
+	}
+	for name, refuse := range refusals {
+		t.Run(name+" after voting", func(t *testing.T) {
+			r, fs := parkedTrio(t)
+			r.onAgain(r.seats[2])
+			refuse(r.seats[2])
+			r.onAgain(r.seats[1])
+			r.onAgain(r.seats[3])
+			if startCount(fs...) != 0 {
+				t.Fatal("the vote of a refused seat started the rematch")
+			}
+		})
+		t.Run(name+" before voting", func(t *testing.T) {
+			r, fs := parkedTrio(t)
+			refuse(r.seats[2])
+			r.onAgain(r.seats[1])
+			r.onAgain(r.seats[2])
+			r.onAgain(r.seats[3])
+			if startCount(fs...) != 0 {
+				t.Fatal("a refused seat's vote started the rematch")
+			}
+		})
 	}
 }
