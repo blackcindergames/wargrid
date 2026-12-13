@@ -90,6 +90,8 @@ Not in P9: the resume token (P8; the P8 row's "Protocol 3" follows question 1), 
 
 ## Q9, Q8 and Q10 (G10)
 
+Superseded 2026-12-13 by the owner's answers to questions 3-5 (see Owner questions); the evidence below stays as the record of today's behaviour.
+
 **T1's evidence** (commit `69466107`, `game/tests/test_factions.gd:71-89`; full suite 2447 cases, 0 failures). In a team match:
 
 - A seat that loses every `counts_for_victory` building leaves `survivors()` while its team and the match go on.
@@ -178,6 +180,8 @@ These are measurement and implementation details, reversible on the owner's word
 - **The waiting view's clock** keeps the client's own estimate (`launcher.gd:1188-1190`); no relay-sent expiry.
 
 ## Owner questions
+
+Answered 2026-12-13 ([design answers](../../reference/design-answers-2026-11-08.md#p9-owner-questions-user-2026-12-13)). Questions 3, 4 and 5 went against this page's recommendations after a research pass over six engines: Zero Hour's latched defeat with the units destroyed, the whole map for a defeated player, "P2 has been defeated" with a UI sound. Questions 13-16: round `p9-lobby`, picks whole C (P38's row menu on every row), slots E, to-bot F, names B, waiting C.
 
 1. **Extend protocol 3 or bump to 4?** a) extend 3, the row's wording (2026-11-16), with a required `capacity` echo in `welcome`; b) protocol 4 beside 2 and 3. **Recommend b, as a close call**, for the reasons under The wire.
 2. **How does the room start, and how is its capacity set and changed?** The row: "the host sets the friend slots and bots before Create match, the match starts when everyone has joined" (2026-11-16; design answers :1126). The later P20 decision: "the room starts on the host's `start_request`, not when it fills" (:2002). a) Start on fill, with capacity fixed at create. b) The P20 live room: Host game opens with one friend slot (today), the host adds or removes a friend slot live (capacity 2 or 3; the control is question 13), Start match unlocks when every friend slot is filled, and turning an empty slot into a bot lowers the capacity. **Recommend b.** It is the later decision, the owner played it and said the lobby "worked, nothing to fix" (design answers, 2026-11-26), and guest picks arrive after the welcome (`launcher.gd:1388-1390`), so a start on fill would start before the last friend's pick arrives. Opening with one friend slot is a starting value the owner may change.
