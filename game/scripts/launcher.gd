@@ -1380,6 +1380,7 @@ func _refuse(reason: String) -> bool:
 	return false
 
 func _welcome(message: Dictionary) -> bool:
+	if not message.has("capacity") or not message.has("seats"): return _refuse("Protocol error: welcome without capacity and seats")
 	_seat = message.seat
 	_code = message.match
 	_transport.patient = true

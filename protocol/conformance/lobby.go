@@ -58,8 +58,115 @@ func expectErrorClosed(cl *client, reason string) {
 	expectClosed(cl)
 }
 
-func lobbyCases() []tcase {
+func capacityHello(match, build string, protocol int, extra string) string {
+	return fmt.Sprintf(`{"type":"hello","protocol":%d,"build":"%s","match":"%s",%s"settings":%s}`, protocol, build, match, extra, lobbySettings)
+}
+
+func welcome4(seat int, code string, capacity int, seats string) string {
+	return fmt.Sprintf(`{"type":"welcome","seat":%d,"match":"%s","settings":%s,"capacity":%d,"seats":[%s]}`, seat, code, lobbySettings, capacity, seats)
+}
+
+func seatsHost(url string, capacity int) (*client, string) {
+	cl := must(dial(url))
+	check(cl.say(capacityHello("", "abc", 4, fmt.Sprintf(`"capacity":%d,`, capacity))) == nil, "send")
+	w := must(cl.hear(wait))
+	code := codeOf(w)
+	check(code != "" && w == welcome4(1, code, capacity, "1"), "bad welcome %q", w)
+	return cl, code
+}
+
+func seatsGuest(url, code string, seat, capacity int, seats string, hosts ...*client) *client {
+	cl := must(dial(url))
+	check(cl.say(hello(code, "abc", 4)) == nil, "send")
+	expect(cl, welcome4(seat, code, capacity, seats))
+	for _, h := range hosts {
+		expect(h, joined(seat))
+	}
+	return cl
+}
+
+func expectRefusedAtJoin(url, text, reason string) {
+	cl := must(dial(url))
+	defer cl.close()
+	check(cl.say(text) == nil, "send")
+	expectErrorClosed(cl, reason)
+}
+
+func seatsCases() []tcase {
 	return []tcase{
+		{"lobby4_three_humans_start_on_request", func(url string) {
+			host, code := seatsHost(url, 3)
+			defer host.close()
+			second := seatsGuest(url, code, 2, 3, "1,2", host)
+			defer second.close()
+			third := seatsGuest(url, code, 3, 3, "1,2,3", host, second)
+			defer third.close()
+			quiet(host, 300*time.Millisecond)
+			check(host.say(startRequest) == nil, "send")
+			seed := expectStart(host, 3, lobbySettings)
+			check(expectStart(second, 3, lobbySettings) == seed && expectStart(third, 3, lobbySettings) == seed, "seats got different seeds")
+		}},
+		{"lobby4_capacity_two_refuses_third", func(url string) {
+			host, code := seatsHost(url, 2)
+			defer host.close()
+			guest := seatsGuest(url, code, 2, 2, "1,2", host)
+			defer guest.close()
+			expectRefusedAtJoin(url, hello(code, "abc", 4), "match full")
+		}},
+		{"lobby4_welcome_lists_the_refilled_seat", func(url string) {
+			host, code := seatsHost(url, 3)
+			defer host.close()
+			second := seatsGuest(url, code, 2, 3, "1,2", host)
+			third := seatsGuest(url, code, 3, 3, "1,2,3", host, second)
+			defer third.close()
+			second.close()
+			expect(host, left(2, 3))
+			expect(third, left(2, 3))
+			seatsGuest(url, code, 2, 3, "1,2,3", host, third).close()
+		}},
+		{"lobby4_protocol_must_match_room", func(url string) {
+			host4, code4 := seatsHost(url, 3)
+			defer host4.close()
+			for _, p := range []int{2, 3} {
+				expectRefusedAtJoin(url, hello(code4, "abc", p), "protocol mismatch")
+			}
+			for _, p := range []int{2, 3} {
+				legacy := must(dial(url))
+				defer legacy.close()
+				check(legacy.say(hello("", "abc", p)) == nil, "send")
+				legacyCode := codeOf(must(legacy.hear(wait)))
+				expectRefusedAtJoin(url, hello(legacyCode, "abc", 4), "protocol mismatch")
+			}
+			expectRefusedAtJoin(url, hello(code4, "newer", 3), "build mismatch")
+		}},
+		{"lobby4_capacity_must_be_on_creates_of_protocol_4_only", func(url string) {
+			host4, code4 := seatsHost(url, 3)
+			defer host4.close()
+			for _, text := range []string{
+				capacityHello("", "abc", 4, ""),
+				capacityHello("", "abc", 4, `"capacity":1,`),
+				capacityHello("", "abc", 4, `"capacity":4,`),
+				capacityHello("", "abc", 4, `"capacity":2.5,`),
+				capacityHello("", "abc", 4, `"capacity":"3",`),
+				capacityHello("", "abc", 3, `"capacity":3,`),
+				capacityHello("", "abc", 2, `"capacity":2,`),
+				capacityHello(code4, "abc", 4, `"capacity":3,`),
+			} {
+				expectRefusedAtJoin(url, text, "invalid message")
+			}
+			expectRefusedAtJoin(url, capacityHello("", "abc", 99, `"capacity":"x",`), "protocol mismatch")
+		}},
+		{"lobby_legacy_room_admits_the_process_seat_count", func(url string) {
+			host, guest, code := lobbyRoom(url)
+			defer host.close()
+			defer guest.close()
+			expectRefusedAtJoin(url, hello(code, "abc", 3), "match full")
+		}},
+	}
+}
+
+func lobbyCases() []tcase {
+	cases := []tcase{
 		{"lobby_no_start_on_fill", func(url string) {
 			host, guest, _ := lobbyRoom(url)
 			defer host.close()
@@ -328,6 +435,7 @@ func lobbyCases() []tcase {
 			rematchStart(cls, `{"map":"z"}`)
 		}},
 	}
+	return append(cases, seatsCases()...)
 }
 
 // settingsUntilError sends settings every `every` and returns the first frame the relay sends and when.

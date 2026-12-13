@@ -75,6 +75,21 @@ func test_decode_rejects(runner) -> bool:
 		"welcome seat 0": '{"type":"welcome","seat":0,"match":"ABC234"}',
 		"welcome seat 9": '{"type":"welcome","seat":9,"match":"ABC234"}',
 		"welcome settings not object": '{"type":"welcome","seat":1,"match":"ABC234","settings":"x"}',
+		"welcome capacity 1": '{"type":"welcome","seat":1,"match":"ABC234","capacity":1,"seats":[1]}',
+		"welcome capacity 4": '{"type":"welcome","seat":1,"match":"ABC234","capacity":4,"seats":[1]}',
+		"welcome capacity fractional": '{"type":"welcome","seat":1,"match":"ABC234","capacity":2.5,"seats":[1]}',
+		"welcome capacity text": '{"type":"welcome","seat":1,"match":"ABC234","capacity":"3","seats":[1]}',
+		"welcome seats not array": '{"type":"welcome","seat":1,"match":"ABC234","capacity":3,"seats":1}',
+		"welcome seats fractional": '{"type":"welcome","seat":1,"match":"ABC234","capacity":3,"seats":[1,1.5]}',
+		"welcome seats text": '{"type":"welcome","seat":1,"match":"ABC234","capacity":3,"seats":["1"]}',
+		"welcome seats zero": '{"type":"welcome","seat":1,"match":"ABC234","capacity":3,"seats":[0,1]}',
+		"welcome seats nine": '{"type":"welcome","seat":1,"match":"ABC234","capacity":3,"seats":[1,9]}',
+		"welcome seats duplicate": '{"type":"welcome","seat":1,"match":"ABC234","capacity":3,"seats":[1,1]}',
+		"welcome seats unsorted": '{"type":"welcome","seat":2,"match":"ABC234","capacity":3,"seats":[2,1]}',
+		"welcome seats missing self": '{"type":"welcome","seat":3,"match":"ABC234","capacity":3,"seats":[1,2]}',
+		"welcome seats over capacity": '{"type":"welcome","seat":1,"match":"ABC234","capacity":2,"seats":[1,2,3]}',
+		"welcome seats empty": '{"type":"welcome","seat":1,"match":"ABC234","capacity":3,"seats":[]}',
+		"hello capacity 4": '{"type":"hello","protocol":4,"build":"a","match":"","capacity":4}',
 		"pick missing": '{"type":"pick"}',
 		"pick not object": '{"type":"pick","pick":[1]}',
 		"pick fractional seat": '{"type":"pick","seat":1.5,"pick":{}}',
@@ -96,7 +111,7 @@ func test_vectors(runner) -> bool:
 	# Exports have no ../protocol next to res://, so CI points the exported suite at the checkout.
 	var dir: String = OS.get_environment("WARGRID_VECTORS") if OS.has_environment("WARGRID_VECTORS") else ProjectSettings.globalize_path("res://").path_join("../protocol/vectors")
 	var files: PackedStringArray = DirAccess.get_files_at(dir)
-	runner.check(files.size() == 32, "W3 vector files found, got %d" % files.size())
+	runner.check(files.size() == 39, "W3 vector files found, got %d" % files.size())
 	for file in files:
 		var vector: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join(file)))
 		runner.check(vector is Dictionary and vector.has("text"), "W3 vector parses " + file)
@@ -109,6 +124,9 @@ func test_vectors(runner) -> bool:
 					runner.check(typeof(decoded.message[key]) == TYPE_INT, "W3 %s.%s is int" % [file, key])
 				if decoded.message.type == "start":
 					for seat in decoded.message.seats: runner.check(typeof(seat) == TYPE_INT, "W3 start seats are int")
+				if decoded.message.has("capacity"): runner.check(typeof(decoded.message.capacity) == TYPE_INT, "W3 %s.capacity is int" % file)
+				if decoded.message.type == "welcome" and decoded.message.has("seats"):
+					for seat in decoded.message.seats: runner.check(typeof(seat) == TYPE_INT, "W3 %s seats are int" % file)
 		else:
 			runner.check(not decoded.ok, "W3 vector invalid " + file)
 	return true

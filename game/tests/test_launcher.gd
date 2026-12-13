@@ -498,7 +498,7 @@ func test_lock_while_connecting(runner) -> bool:
 	launcher.set_process(false)
 	runner.check(launcher._transport != null and not again.visible and launcher.mode == "host", "L11 Try again opens the room again")
 	launcher._transport = OnlineTests.FakeTransport.new()
-	launcher._handle('{"type":"welcome","seat":1,"match":"ABC234","settings":{}}')
+	launcher._handle('{"type":"welcome","seat":1,"match":"ABC234","settings":{},"capacity":2,"seats":[1]}')
 	runner.check(play_status.text == LauncherScript.FRIEND_WAIT and play_status.theme_type_variation == &"FooterStatus", "L11 the new room replaces the red line, got '%s'" % play_status.text)
 	launcher._transport = OnlineTests.FakeTransport.new()
 	launcher._cancel()
@@ -513,7 +513,7 @@ func test_waiting_view(runner) -> bool:
 	var launcher = await _launcher_with(runner, "waiting", {"faction": "china", "map": "ashfall"})
 	_restore(saved)
 	var transport = _host(launcher)
-	launcher._handle('{"type":"welcome","seat":1,"match":"ABC234"}')
+	launcher._handle('{"type":"welcome","seat":1,"match":"ABC234","capacity":2,"seats":[1]}')
 	var play: Control = launcher.get_node("Pages/Play")
 	runner.check(launcher.current_page == "Play" and _nav_disabled(launcher) == [false, false, false], "L12a welcome keeps the lobby page; the sidebar stays usable")
 	runner.check(_drawn_selected(launcher.get_node("Sidebar/Nav/Play")), "L17 hosting draws the Play nav selected")
@@ -530,7 +530,7 @@ func test_waiting_view(runner) -> bool:
 	runner.check(transport.close_calls == 1 and launcher.current_page == "Play" and _nav_disabled(launcher) == [false, false, false], "L12b Stop hosting closes and unlocks")
 	runner.check(play.get_node("Footer/Status").text == LauncherScript.HOSTING_STOPPED and play.get_node("Footer/Status").theme_type_variation == &"FooterStatus" and launcher.mode == "skirmish", "L12b Play says hosting stopped and goes back to Skirmish")
 	_host(launcher)
-	launcher._handle('{"type":"welcome","seat":1,"match":"ABC234"}')
+	launcher._handle('{"type":"welcome","seat":1,"match":"ABC234","capacity":2,"seats":[1]}')
 	launcher._handle('{"type":"error","reason":"match is full"}')
 	runner.check(launcher.current_page == "Play" and play.get_node("Footer/Status").text == "The relay refused the connection (match is full)." and launcher.mode == "host" and play.get_node("Body/MapColumn/Map").visible, "L12c a relay error while hosting stays on Host game with the reason")
 	launcher.free()
@@ -1262,7 +1262,7 @@ func test_connecting_elapsed_and_cancel(runner) -> bool:
 	runner.check(join_transport.close_calls == 1 and launcher.mode == "join", "L20 the card's Cancel while connecting cancels the connection and stays")
 	runner.check(not card_cancel.visible, "L20 the page's Cancel hides once idle")
 	var host = _host(launcher)
-	launcher._handle('{"type":"welcome","seat":1,"match":"ABC234"}')
+	launcher._handle('{"type":"welcome","seat":1,"match":"ABC234","capacity":2,"seats":[1]}')
 	launcher._unhandled_input(_esc())
 	runner.check(host.close_calls == 0 and launcher.current_page == "Play" and launcher._transport != null, "L20 Esc while hosting leaves the room open")
 	launcher._transport = null
@@ -1307,7 +1307,7 @@ func test_lobby_countdown_and_expiry(runner) -> bool:
 	var launcher = await _launcher_with(runner, "countdown", {})
 	_restore(saved)
 	var transport = _host(launcher)
-	launcher._handle('{"type":"welcome","seat":1,"match":"ABC234"}')
+	launcher._handle('{"type":"welcome","seat":1,"match":"ABC234","capacity":2,"seats":[1]}')
 	var footer: Label = launcher.get_node("Pages/Play/Footer/Status")
 	runner.check(transport.patient and footer.text == "Start match unlocks when your friend joins", "L21 welcome makes the transport patient; no clock while time is plenty, got '%s'" % footer.text)
 	for case: Array in [[61_000, ""], [719_000, ""], [720_000, " · room closes in 3:00"], [721_000, " · room closes in 2:59"], [900_000, " · room closes in 0:00"], [1_000_000, " · room closes in 0:00"]]:
@@ -1334,7 +1334,7 @@ func test_hidden_host_survives_lobby(runner) -> bool:
 	var transport = _fake_clock_launcher(launcher, clock)
 	launcher._hello_sent = true
 	launcher.set_process(false)
-	launcher._handle('{"type":"welcome","seat":1,"match":"ABC234"}')
+	launcher._handle('{"type":"welcome","seat":1,"match":"ABC234","capacity":2,"seats":[1]}')
 	clock.usec += 600_000_000
 	launcher._process(0.0)
 	runner.check(launcher._transport == transport and launcher.current_page == "Play" and transport.patient, "L22 after welcome 600 s of silence keeps the lobby")
@@ -1356,7 +1356,7 @@ func test_ticking_texts_through_process(runner) -> bool:
 	clock.usec += 3_200_000
 	launcher._process(0.0)
 	runner.check(status.text == "Connecting… 3 s", "L23 _process moves the connecting text, got '%s'" % status.text)
-	launcher._handle('{"type":"welcome","seat":1,"match":"ABC234"}')
+	launcher._handle('{"type":"welcome","seat":1,"match":"ABC234","capacity":2,"seats":[1]}')
 	clock.usec += 721_000_000
 	launcher._process(0.0)
 	runner.check(status.text == "Start match unlocks when your friend joins · room closes in 2:59", "L23 _process shows the countdown in the last 3 minutes, got '%s'" % status.text)
@@ -1397,7 +1397,7 @@ func test_default_focus(runner) -> bool:
 	launcher.set_mode("join")
 	runner.check(_focused(launcher) == launcher.get_node(JOIN + "/Row/Join"), "L24 Join game with a code focuses Join game, got %s" % _focused(launcher))
 	_host(launcher)
-	launcher._handle('{"type":"welcome","seat":1,"match":"ABC234"}')
+	launcher._handle('{"type":"welcome","seat":1,"match":"ABC234","capacity":2,"seats":[1]}')
 	runner.check(launcher.current_page == "Play" and _focused(launcher) == launcher.get_node("Pages/Play/ModeBar/Invite/Box/Copy"), "L24 the code arriving focuses Copy, got %s" % _focused(launcher))
 	launcher._transport = null
 	launcher.free()
@@ -1675,7 +1675,7 @@ func test_team_changes_while_connecting(runner) -> bool:
 	clock.usec += 1_000_000
 	launcher._process(0.0)
 	runner.check(_row(launcher, 2, "Bot1").get_node("Faction") is OptionButton and launcher.get_node(MAP_COLUMN + "/Map").visible and _sent(transport, "settings").is_empty(), "M13 the setup stays editable while connecting and nothing goes before the welcome")
-	launcher._handle('{"type":"welcome","seat":1,"match":"ABC234","settings":{}}')
+	launcher._handle('{"type":"welcome","seat":1,"match":"ABC234","settings":{},"capacity":2,"seats":[1]}')
 	launcher._process(0.0)
 	var sent: Array[Dictionary] = _sent(transport, "settings")
 	runner.check(sent.size() == 1 and sent[0].settings.bots[0].faction == "china", "M13 a change made while connecting goes out after the welcome, got %s" % [sent])
@@ -1689,7 +1689,7 @@ func test_waiting_lists_bot_slots(runner) -> bool:
 	var launcher = await _launcher_with(runner, "team-waiting", {"faction": "usa", "map": "broken_crown"})
 	_restore(saved)
 	_host_team(launcher, ["china", "frc"])
-	launcher._handle('{"type":"welcome","seat":1,"match":"ABC234"}')
+	launcher._handle('{"type":"welcome","seat":1,"match":"ABC234","capacity":2,"seats":[1]}')
 	runner.check(_rows(launcher, 1) == ["You", "Friend"] and _rows(launcher, 2) == ["Bot1", "Bot2"], "M14 the friend waits on your team against both bots")
 	var want: Array = [["You", 1, Palette.OWNER_BASE[0]], ["Bot1", 2, Palette.OWNER_BASE[1]], ["Bot2", 2, Palette.OWNER_BASE[6]]]
 	for row: Array in want:
@@ -1698,7 +1698,7 @@ func test_waiting_lists_bot_slots(runner) -> bool:
 	runner.check(_row(launcher, 1, "Friend").get_node("Swatch").color == Palette.OWNER_BASE[4], "M14 the friend's swatch is the guest teal")
 	launcher._cancel()
 	_host_team(launcher, [])
-	launcher._handle('{"type":"welcome","seat":1,"match":"ABC234"}')
+	launcher._handle('{"type":"welcome","seat":1,"match":"ABC234","capacity":2,"seats":[1]}')
 	runner.check(_rows(launcher, 1) == ["You"] and _rows(launcher, 2) == ["Friend"], "M14 without bots the friend is the other team")
 	launcher._transport = null
 	launcher.free()
@@ -1709,7 +1709,7 @@ func test_waiting_edges_neon(runner) -> bool:
 	var launcher = await _launcher_with(runner, "team-waiting-neon", {"faction": "usa", "map": "broken_crown"})
 	GraphicsSettings.save_neon(true)
 	_host_team(launcher, ["china", "frc"])
-	launcher._handle('{"type":"welcome","seat":1,"match":"ABC234"}')
+	launcher._handle('{"type":"welcome","seat":1,"match":"ABC234","capacity":2,"seats":[1]}')
 	var swatches: Array = [_row(launcher, 1, "You"), _row(launcher, 2, "Bot1"), _row(launcher, 2, "Bot2")].map(func(row: Control) -> Color: return row.get_node("Swatch").color)
 	var want: Array = [Palette.OWNER_BRIGHT[0], Palette.OWNER_BRIGHT[Palette.BOT_SLOTS[0][1]], Palette.OWNER_BRIGHT[Palette.BOT_SLOTS[1][1]]]
 	runner.check(swatches == want, "M14 under Neon the swatches use the Neon hues the match will show, got %s want %s" % [swatches, want])
@@ -1843,7 +1843,7 @@ func _lobby_host(launcher, map: String = "broken_crown") -> Object:
 	launcher.show_page("Play")
 	_pick(launcher.get_node(MAP_COLUMN + "/Map"), map)
 	var transport: Object = _host_team(launcher, launcher.lobby_bots.duplicate())
-	launcher._handle(Wire.encode({"type": "welcome", "seat": 1, "match": "ABC234", "settings": _hello(transport).get("settings", {})}))
+	launcher._handle(Wire.encode({"type": "welcome", "seat": 1, "match": "ABC234", "settings": _hello(transport).get("settings", {}), "capacity": 2, "seats": [1]}))
 	return transport
 
 func _friend_joins(launcher) -> void:
@@ -1860,7 +1860,9 @@ func _lobby_guest(launcher, settings: Dictionary, seat: int = 2) -> Object:
 	var transport := OpenTransport.new()
 	launcher._transport = transport
 	launcher._hello_sent = true
-	launcher._handle(Wire.encode({"type": "welcome", "seat": seat, "match": "ABC234", "settings": settings}))
+	var capacity: int = maxi(2, seat)
+	var seats: Array = range(1, capacity + 1)
+	launcher._handle(Wire.encode({"type": "welcome", "seat": seat, "match": "ABC234", "settings": settings, "capacity": capacity, "seats": seats}))
 	return transport
 
 func _sent(transport, type: String) -> Array[Dictionary]:
@@ -3247,7 +3249,7 @@ func test_own_faction_before_welcome(runner) -> bool:
 	launcher._clock = clock.now
 	var transport = _host_team(launcher, ["china"])
 	_pick(launcher._own_selector(), "frc")
-	launcher._handle(Wire.encode({"type": "welcome", "seat": 1, "match": "ABC234", "settings": _hello(transport).get("settings", {})}))
+	launcher._handle(Wire.encode({"type": "welcome", "seat": 1, "match": "ABC234", "settings": _hello(transport).get("settings", {}), "capacity": 2, "seats": [1]}))
 	clock.usec += 1_000_000
 	launcher._process(0.0)
 	var sent: Array[Dictionary] = _sent(transport, "settings")

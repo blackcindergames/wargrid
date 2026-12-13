@@ -1,0 +1,4 @@
+{
+ "text": "{\"type\":\"welcome\",\"seat\":3,\"match\":\"ABC234\",\"settings\":{\"map\":\"dry_wells\"},\"capacity\":3,\"seats\":[1,2]}",
+ "valid": false
+}

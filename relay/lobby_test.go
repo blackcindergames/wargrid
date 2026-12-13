@@ -413,3 +413,27 @@ func TestCapacityThreeRoomRunsTheLobby(t *testing.T) {
 	rejectedWith(t, "host left, seat 2", fb, "host left")
 	rejectedWith(t, "host left, seat 3", fc, "host left")
 }
+
+func TestCapacityWelcomeListsSeatsWithTheJoiner(t *testing.T) {
+	g := newRegistry(testConfig())
+	fa, fb, fc, fd := &frames{}, &frames{}, &frames{}, &frames{}
+	a := seatedCapacity(t, g, "", fa.write, 3)
+	code := a.room.code
+	b := seatedCapacity(t, g, code, fb.write, 0)
+	seatedCapacity(t, g, code, fc.write, 0)
+	for f, want := range map[*frames]string{
+		fa: `{"type":"welcome","seat":1,"match":%q,"settings":{"map":"a"},"capacity":3,"seats":[1]}`,
+		fb: `{"type":"welcome","seat":2,"match":%q,"settings":{"map":"a"},"capacity":3,"seats":[1,2]}`,
+		fc: `{"type":"welcome","seat":3,"match":%q,"settings":{"map":"a"},"capacity":3,"seats":[1,2,3]}`,
+	} {
+		if got := f.first(); got != fmt.Sprintf(want, code) {
+			t.Errorf("welcome %s want %s", got, fmt.Sprintf(want, code))
+		}
+	}
+	b.close()
+	eventually(t, "no left", func() bool { return fa.has(`"type":"left","seat":2`) })
+	seatedCapacity(t, g, code, fd.write, 0)
+	if want := fmt.Sprintf(`{"type":"welcome","seat":2,"match":%q,"settings":{"map":"a"},"capacity":3,"seats":[1,2,3]}`, code); fd.first() != want {
+		t.Errorf("refill welcome %s want %s", fd.first(), want)
+	}
+}

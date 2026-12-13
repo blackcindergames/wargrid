@@ -263,7 +263,11 @@ func (r *room) admit(c *conn) *seat {
 	r.seats[n] = s
 	slog.Info("seat joined", "code", r.code, "seat", n)
 	if r.hasLobby() {
-		c.send([]byte(fmt.Sprintf(`{"type":"welcome","seat":%d,"match":%q,"settings":%s}`, n, r.code, r.settings)), 0)
+		welcome := fmt.Sprintf(`{"type":"welcome","seat":%d,"match":%q,"settings":%s`, n, r.code, r.settings)
+		if r.protocol == seatProtocol {
+			welcome += fmt.Sprintf(`,"capacity":%d,"seats":[%s]`, r.capacity, r.seatList())
+		}
+		c.send([]byte(welcome+"}"), 0)
 		joined := []byte(fmt.Sprintf(`{"type":"joined","seat":%d}`, n))
 		for _, o := range r.seats {
 			if o != s {
@@ -282,14 +286,18 @@ func (r *room) admit(c *conn) *seat {
 	return s
 }
 
-func (r *room) start() {
-	r.started = true
+func (r *room) seatList() string {
 	var list []string
 	for _, n := range slices.Sorted(maps.Keys(r.seats)) {
 		list = append(list, fmt.Sprint(n))
 	}
-	slog.Info("match start", "code", r.code, "seats", len(list))
-	start := []byte(fmt.Sprintf(`{"type":"start","seats":[%s],"delay":%d,"seed":%d,"settings":%s}`, strings.Join(list, ","), inputDelay, randomSeed(), r.settings))
+	return strings.Join(list, ",")
+}
+
+func (r *room) start() {
+	r.started = true
+	slog.Info("match start", "code", r.code, "seats", len(r.seats))
+	start := []byte(fmt.Sprintf(`{"type":"start","seats":[%s],"delay":%d,"seed":%d,"settings":%s}`, r.seatList(), inputDelay, randomSeed(), r.settings))
 	window := time.Now().Add(r.cfg.lobby)
 	for _, s := range r.seats {
 		s.c.dl.hold(window)

@@ -1,0 +1,13 @@
+{
+ "text": "{\"type\":\"hello\",\"protocol\":4,\"build\":\"abc\",\"match\":\"\",\"capacity\":3,\"settings\":{\"map\":\"dry_wells\"}}",
+ "message": {
+  "type": "hello",
+  "protocol": 4,
+  "build": "abc",
+  "match": "",
+  "capacity": 3,
+  "settings": {
+   "map": "dry_wells"
+  }
+ }
+}

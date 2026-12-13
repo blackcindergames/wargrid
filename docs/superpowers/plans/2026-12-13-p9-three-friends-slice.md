@@ -220,7 +220,7 @@ After the owner's match and the later P9 items it leads to:
   - the player-experience reviewer once over the whole branch.
 - **Benchmark:** `PERF_LABEL="P9 three friends" sh tools/run_benchmark.sh`, the rendered log recorded with `python3 tools/perf_record.py` and `python3 tools/perf_chart.py`, and a Steam Deck frame-goal rerun (presentation changes), as a night job if it does not fit the day.
 - **Docs:**
-  - [guide 11](../../guide/11-multiplayer.md) updated ("Seats and start" :137, "Capacity and availability" :267, the netplay scenario list :174) with its `Checked against` footer;
+  - [guide 11](../../guide/11-multiplayer.md) updated ("Seats and start" :137, "Capacity and availability" :267, the netplay scenario list :174, the message table's `welcome` row :108 with `capacity` and `seats`) with its `Checked against` footer;
   - one STATUS line;
   - the P9 and P8 rows' protocol wording.
 - **Merge:** squash-merge after the tag `p9-three-friends-tip`, per [AGENTS.md](../../../AGENTS.md) "Reference handling and Git".

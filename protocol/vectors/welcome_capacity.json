@@ -1,0 +1,16 @@
+{
+ "text": "{\"type\":\"welcome\",\"seat\":2,\"match\":\"ABC234\",\"settings\":{\"map\":\"dry_wells\"},\"capacity\":3,\"seats\":[1,2]}",
+ "message": {
+  "type": "welcome",
+  "seat": 2,
+  "match": "ABC234",
+  "settings": {
+   "map": "dry_wells"
+  },
+  "capacity": 3,
+  "seats": [
+   1,
+   2
+  ]
+ }
+}
