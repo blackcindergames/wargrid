@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: The texts around a slot made a bot, as built or naming the ally bot?
+look: The guest's line under its team list just after the host made P3's slot a bot, then the texts below, none drawn.
+why: >-
+  None of these texts is drawn. When the host makes P3's slot a bot, P2 (already on the host's team) reads
+  the generic "Host added a bot" under its team list (capture), and "Host removed a bot" if the host takes
+  it back with Remove bot. A friend who arrives late does not get the slot: the press tells the relay the
+  room holds two humans, the relay refuses the join as full, the late friend reads "That game is full or has
+  already started. Ask your friend to host a new one." and the host sees nothing. Only a friend who joins in
+  the instant before the press reaches the relay takes the slot back from the bot; the host then reads
+  "P3 joined". When P2 leaves after the press, the ally bot goes too and P3's slot opens again; the host
+  reads only "P2 left", so the bot's row vanishing is the only sign. Above four bot rows the count line says
+  "online games take up to 3 bots"; the made bot is not one of the three. The texts move together. Widths
+  are Public Sans 14 px: "P2 left · bot removed · Start match unlocks when P2 and P3 join · room closes in
+  2:41" is about 540 px in the host's footer of about 610 px; the full-room count line with "enemy" is about
+  370 px beside "+ Add enemy bot" (one line, about 390 px free), and its "1 kept for your friend" form wraps
+  over two lines as today; B's refusal line is about 580 px on the join page's footer.
+checklist:
+- 'differs (not drawn): the guest reads "Host added a bot" when P3''s slot becomes an ally bot, and "Host removed a bot" when the host takes it back.'
+- 'differs (not drawn): a late friend reads "That game is full or has already started. Ask your friend to host a new one."; the host is not told.'
+- 'differs (not drawn): the host reads only "P2 left" when that leave also removes the ally bot.'
+- 'matches (picture): "online games take up to 3 bots" above four bot rows, as drawn; the rulings left the words to you.'
+rec: B
+recWhy: '"Host added a bot" reads like an enemy bot and "up to 3 bots" miscounts four rows; B names the ally and says why it went, and fits this match. C tells the host at the moment that matters, but needs a protocol change, which is scope.'
+options:
+  A:
+    name: As built
+    img: docs/images/p9-tobot-pair-look/built-guest-after-1280x720.webp
+    sees: 'Guest P2 just after the press: "Host added a bot" under its team list.'
+    notes: 'Remove bot: "Host removed a bot". Late friend: "That game is full or has already started. Ask your friend to host a new one." Leave: "P2 left". Count: "online games take up to 3 bots".'
+    extra:
+    - label: Guest P2 at 1920 x 1080 (build)
+      img: docs/images/p9-tobot-pair-look/built-guest-after-1920x1080.webp
+  B:
+    name: Name the ally bot
+    text: 'Guest: "Host made P3’s slot an ally bot"; on Remove bot "Host opened P3’s slot again". Late friend: "That game is full or has already started. Ask the host to open a slot, or to host a new one." Host on the leave: "P2 left · bot removed". Count: "online games take up to 3 enemy bots". Not built.'
+    notes: The late friend's line is the relay's one "match full" refusal, so it also shows for a game that already started.
+  C:
+    name: B, and tell the host about the late friend
+    text: 'As B, and the host reads "P3 tried to join · Remove bot to let them in" (about 550 px with the footer''s "Everyone is here" line). Not built.'
+    notes: Needs the relay to report a refused join to the host, a protocol change; your scope, not buildable before the solo check.

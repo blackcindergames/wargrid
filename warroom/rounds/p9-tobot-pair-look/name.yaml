@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: What is the bot made from a friend's slot called?
+look: The bot rows' names before and after the press.
+why: >-
+  The build numbers bots in player order, in the lobby and in the match ("Lobby Bot N stays Bot N in the
+  match", user, 2026-12-06). The made bot takes P3's player number, below the enemy bots' 4 to 6, so it
+  becomes Bot 1 and the press renames all three enemy bots: "Bot 1 (China)" becomes "Bot 2 (China)", and so
+  on. The picture keeps the enemies' names and calls the new one Bot 4. Round p9-lobby did not ask the name
+  ("its name Bot 4 is not asked here"), so neither is a pick. B's rule: the made bot takes the next free bot
+  number when it is made and keeps it; enemy bots added later number after it; the match's start line and
+  result card use the same numbers, so Bot N stays Bot N. B is not built and gets a capture before the match
+  if you pick it.
+rec: B
+recWhy: Under B's rule no press renames a row the host already read; the picture leaves every name the host saw where it was.
+ref:
+  label: 'Picked: to-bot F, after'
+  img: docs/images/p9-tobot-pair-look/picked-after-1280x720.webp
+options:
+  A:
+    name: 'As built: in player order (ally Bot 1, enemies Bot 2 to 4)'
+    img: docs/images/p9-tobot-pair-look/built-after-1280x720.webp
+    sees: The made bot reads Bot 1; the enemies read Bot 2 (China), Bot 3, Bot 4 (FRC).
+    extra:
+    - label: Before the press (build)
+      img: docs/images/p9-tobot-pair-look/built-hover-1280x720.webp
+  B:
+    name: 'As drawn: the made bot takes the next free number (Bot 4), the enemies keep Bot 1 to 3'
+    img: docs/images/p9-tobot-pair-look/picked-after-1280x720.webp
+    notes: >-
+      Not built; lobby and match number the made bot the same way. Titling the row "P3 · Bot" instead
+      would break the recorded "Bot N stays Bot N" (user, 2026-12-06), so it is not offered.

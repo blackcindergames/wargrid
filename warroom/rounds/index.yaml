@@ -74,3 +74,5 @@
   title: 'P9 lobby: a second friend slot, a no-show turned bot, three humans'
 - id: p9-pair-look
   title: 'P9 pair look: the three-friend lobby beside the picked pictures'
+- id: p9-tobot-pair-look
+  title: 'P9 to-bot pair look: a friend slot nobody came to, made a bot'

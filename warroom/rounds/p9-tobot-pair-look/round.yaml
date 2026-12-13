@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'P9 to-bot pair look: a friend slot nobody came to, made a bot'
+intro: >-
+  Re-pick before the P9 match. Task 8 (the host makes an empty friend slot an ally bot) beside the picked
+  to-bot F of round p9-lobby, P38's row menu, in its four states: waiting, hover (the Open row's menu
+  open), left (P2 left, P3 in) and after (P3's slot made a bot, its menu open). Every picture is the
+  p9-lobby page at 1280 x 720 with tobot=menu; every capture is the build (branch p9-three-friends) at the
+  same frame, reached through the launcher tests' own helpers on Ashfall with the pictures' bots and picks
+  (Bot 1 China, Bot 2 Random, Bot 3 FRC; P2 China, P3 FRC); the 1920 x 1080 captures are 1.5x of the same
+  logical page. The picks of p9-pair-look (fit B, menu B) are in the build. One-option steps are "Yes, as built" or
+  "Change" with a note. Judge sizes at True 100 % (F).
+steps: [whole, name, texts]
+earlier: [p9-lobby, p9-pair-look]
+controls:
+  fit: true

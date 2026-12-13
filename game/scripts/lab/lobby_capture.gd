@@ -21,6 +21,8 @@ const BOTS: Array = ["china", LauncherSettings.RANDOM, "frc"]
 const PICKS: Dictionary = {"map": "ashfall", "faction": "usa", "bots": BOTS}
 const FRIEND_PICKS: Dictionary = {2: "china", 3: "frc"}
 const GUEST_OWN: String = "china"
+# Bot 2's Random already rolled by the host, as `_bot_rows` sends it.
+const GUEST_BOTS: Array = [{"player": 4, "faction": "china"}, {"player": 5, "faction": "usa", "random": true}, {"player": 6, "faction": "frc"}]
 # The mock-up's clock: "room closes in 2:41".
 const CLOCK_LEFT_MSEC: int = 161_000
 const CLOCK: String = "room closes in 2:41"
@@ -57,10 +59,13 @@ func shots() -> Array[Dictionary]:
 		_shot("waiting", _host_room.bind(2, [2], [], true), ["P2 · Friend", "P3 · Open", CLOCK], []),
 		_shot("hover", _hover, ["P3 · Open", CLOCK], []),
 		_shot("left", _host_room.bind(2, [2, 3], [2], true), ["P2 · Open", "P3 · Friend", CLOCK], []),
+		_shot("after", _after.bind(3, [2], []), ["P2 · Friend"], ["P3 · Open"]),
+		_shot("after-p2", _after.bind(2, [2, 3], [2]), ["P3 · Friend"], ["P2 · Open"]),
 		_shot("host", _host_room.bind(2, [2, 3], [], false), ["P2 · Friend", "P3 · Friend", "Bot 3", "Free Resistance Coalition", LauncherScript.READY], [CLOCK]),
 		_shot("host-nohelper", _host_room.bind(2, [2, 3], [], false), ["P2 · Friend", "P3 · Friend", "Bot 3", LauncherScript.READY], [CLOCK, "This build"], false),
 		_shot("guest", _guest.bind(3, [1, 2, 3], false), ["P1 · Host", "P2 · Friend", "P3 · You", "China", LauncherScript.WAITING_FOR_HOST], [CLOCK]),
 		_shot("gwait", _guest.bind(2, [1, 2], true), ["P1 · Host", "P2 · You", "P3 · Open", "Waiting for P3 to join", CLOCK], []),
+		_shot("guest-after", _guest_after, ["P1 · Host", "P2 · You", "Bot 1", LauncherScript.BOT_ADDED], ["P3 · Open"]),
 		_shot("skirmish", _skirmish, ["Bot 3"], []),
 		_shot("match-start", _match_start, [OnlineTests.TRIO_START_LINE], []),
 		_shot("match-stall", _match_stall, [OnlineTests.TRIO_STALL_LINE], []),
@@ -208,6 +213,14 @@ func _hover() -> void:
 	var wanted: Array[String] = [LauncherScript.MAKE_BOT, LauncherScript.REMOVE_SLOT]
 	await _open_menu(_tests._row(_launcher, 1, "Friend3"), wanted)
 
+# Task 8: `seat`'s open slot made a bot from the clock's 2:41, then the bot's row menu open.
+func _after(seat: int, joined: Array, left: Array) -> void:
+	await _host_room(2, joined, left, true)
+	check(_tests._menu_pick(_tests._row(_launcher, 1, "Friend%d" % seat), LauncherScript.MAKE_BOT), "P%d's slot offers Make it a bot" % seat)
+	_tests._flush(_launcher, _clock)
+	var wanted: Array[String] = [LauncherScript.REOPEN_SLOT % ("P%d" % seat)]
+	await _open_menu(_tests._row(_launcher, 1, "Bot1"), wanted)
+
 func _skirmish() -> void:
 	await _mount_launcher()
 	await _tests._settle(self, _launcher, "Play", "skirmish")
@@ -222,9 +235,7 @@ func _guest(seat: int, present: Array, late: bool) -> void:
 	await _mount_launcher()
 	_clock = LauncherTests.FakeClock.new()
 	_launcher.set("_clock", _clock.now)
-	# Bot 2's Random already rolled by the host, as `_bot_rows` sends it.
-	var bots: Array = [{"player": 4, "faction": "china"}, {"player": 5, "faction": "usa", "random": true}, {"player": 6, "faction": "frc"}]
-	var settings: Dictionary = MatchSettings.for_map("ashfall", bots)
+	var settings: Dictionary = MatchSettings.for_map("ashfall", GUEST_BOTS)
 	var players: Array = [{"player": 1, "faction": "usa"}]
 	for other: int in present.slice(1): players.append({"player": other, "faction": GUEST_OWN if other == seat else FRIEND_PICKS[other]})
 	settings["players"] = players
@@ -237,6 +248,16 @@ func _guest(seat: int, present: Array, late: bool) -> void:
 	_clock.usec += 1_000_000
 	_launcher.call("_handle", Wire.encode({"type": "settings", "capacity": 3, "settings": settings}))
 	_late()
+
+# Guest P2 just after the host made P3's slot an ally bot: capacity 2, bot 3 on team 1.
+func _guest_after() -> void:
+	await _guest(2, [1, 2], false)
+	var bots: Array = [{"player": 3, "faction": "usa", "random": true, "team": 1}]
+	bots.append_array(GUEST_BOTS)
+	var settings: Dictionary = MatchSettings.for_map("ashfall", bots)
+	settings["players"] = [{"player": 1, "faction": "usa"}, {"player": 2, "faction": GUEST_OWN}]
+	_clock.usec += 1_000_000
+	_launcher.call("_handle", Wire.encode({"type": "settings", "capacity": 2, "settings": settings}))
 
 func _match_start() -> void:
 	var online: Dictionary = await _online._online_trio(self, 1, _port)

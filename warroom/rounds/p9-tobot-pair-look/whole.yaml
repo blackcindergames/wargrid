@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: pictures
+question: Making an empty friend slot a bot, as built, against the picked F?
+look: P3's slot made a bot with its row menu open first, then each state of the picture beside its capture.
+why: >-
+  Same row menu, row place, colour and footer as the picture in all four states. What differs is listed
+  below; the bot's name and the texts nobody drew are the next two steps. The lines marked
+  "main" are today's launcher, which the picture only approximated; task 8 did not change them.
+checklist:
+- 'differs: the bot made from P3''s slot is "Bot 1" and the three enemy bots move to "Bot 2 (China)", "Bot 3" and "Bot 4 (FRC)"; the picture keeps them Bot 1 to 3 and names the new one "Bot 4" (step 2).'
+- 'differs (not drawn): P2''s slot made a bot, after P2 left and P3 came, sits in P2''s place above P3, in P2''s teal, with "Remove bot: P2’s slot opens again" (extra); the picture draws only P3''s slot made a bot. Built in the slot''s place because the bot keeps the slot''s number.'
+- 'differs (not drawn): the guest''s cues when the host makes or removes the bot, the late friend''s refusal and the host''s cue when a leave removes it (step 3).'
+- 'differs (accepted 2026-12-13 after p9-pair-look): the popup is about 24 px wider (232 px drawn, 256 px built: 8 px item padding in a 4 px panel inset), and in "after" its one item shows the hover band; the picture draws none.'
+- 'differs (as in p9-pair-look, unchanged): friend faction values are Regular, a little larger and 13 px further left (x 488 built, 501 drawn); the picture draws them SemiBold.'
+- 'differs (as in p9-pair-look, unchanged): the cyan focus ring sits on Copy code while a friend is missing (waiting, hover, left); the picture draws none.'
+- 'differs (intended): Start match carries the ring once the bot makes the room ready, so Enter starts the match.'
+- 'differs (capture/main): the invite code reads "ABC 234" (the picture "K7Q 2XD"); the dropdown caret is a flat triangle (the picture "▼"); the rows sit 3 to 4 px lower; the picture draws a mouse cursor on the •••.'
+- 'differs (main): no cube in the WARGRID logo; the map list reads "Ashfall · 8 players"; the map preview is a square diamond; Impressum and Privacy are underlined; Quit is greyed while a room is open; the content ends at x 1208 (the picture 1240); the version reads v0.21.0-dev+unknown. "This build ›" under it is p9-pair-look''s fit B.'
+- 'matches: the Open row''s ••• menu lists "Make it a bot" and "Remove this friend’s slot"; the bot takes P3''s row on Team 1 in P3''s green with a Random faction picker and "Computer player"; its menu reads "Remove bot: P3’s slot opens again"; Start match unlocks and the footer reads "Everyone is here. Start when you are ready".'
+- 'matches: the count line "6 of 8 starts used · online games take up to 3 bots" with four bot rows, as drawn; the made bot is not one of the three enemy bots, so "+ Add enemy bot" stays greyed.'
+rec: A
+recWhy: The build has every part of the picked F; the name and the texts are the next steps, the rest is the ring left from p9-pair-look and today's launcher.
+ref:
+  label: 'Picked: to-bot F, after (P3''s slot made a bot)'
+  img: docs/images/p9-tobot-pair-look/picked-after-1280x720.webp
+options:
+  A:
+    name: As built
+    img: docs/images/p9-tobot-pair-look/built-after-1280x720.webp
+    sees: P3's slot made a bot, its row menu open.
+    extra:
+    - label: Waiting for P3, clock (picture)
+      img: docs/images/p9-tobot-pair-look/picked-waiting-1280x720.webp
+    - label: Waiting for P3, clock (build)
+      img: docs/images/p9-tobot-pair-look/built-waiting-1280x720.webp
+    - label: The Open row's menu (picture)
+      img: docs/images/p9-tobot-pair-look/picked-hover-1280x720.webp
+    - label: The Open row's menu (build)
+      img: docs/images/p9-tobot-pair-look/built-hover-1280x720.webp
+    - label: P2 left, P3 in (picture)
+      img: docs/images/p9-tobot-pair-look/picked-left-1280x720.webp
+    - label: P2 left, P3 in (build)
+      img: docs/images/p9-tobot-pair-look/built-left-1280x720.webp
+    - label: P2's slot made a bot (build; not drawn)
+      img: docs/images/p9-tobot-pair-look/built-after-p2-1280x720.webp
+    - label: P3's slot made a bot at 1920 x 1080 (build)
+      img: docs/images/p9-tobot-pair-look/built-after-1920x1080.webp
