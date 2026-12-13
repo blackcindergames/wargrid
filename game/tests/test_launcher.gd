@@ -44,7 +44,7 @@ const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1920, 1080), Vecto
 const STRETCHED: Array[Array] = [[Vector2i(1920, 1080), Vector2i(1280, 720)], [Vector2i(2576, 1145), Vector2i(1620, 720)]]
 
 func cases() -> Array[Callable]:
-	return [test_picks_defaults, test_picks_fallback_per_field, test_picks_keep_other_sections, test_picks_bot_list_and_old_files, test_fullscreen_target, test_fullscreen_switch, test_this_build_line, test_graphics_group, test_launcher_worker_row, test_graphics_shows_stored, test_graphics_mirror_esc_menu, test_no_selection_colour_on_switches, test_primary_button_is_amber_with_dark_ink, test_mute_is_a_switch, test_public_sans_font, test_launcher_effective_sizes, test_font_rendering, test_dropdown_arrow, test_control_heights, test_round4_minors, test_long_dropdown_text_keeps_a_gap, test_footer_error_hugs_text, test_waiting_bold_codes_and_dashed_slots, test_sidebar_switches_pages, test_aspect_expand_and_restore, test_layout_every_page, test_opens_on_bot_with_picks, test_toggle_friend, test_map_info_and_summary, test_own_faction_shared, test_start_saves_picks, test_offline_setup_seats_extra_bots, test_relay_in_settings, test_link_opens_join, test_lock_while_connecting, test_waiting_view, test_join_error_footer, test_join_takes_a_pasted_line, test_join_needs_code, test_relay_fields_follow, test_column_widths, test_player_rows_padded, test_footer_status_style, test_vertical_rhythm, test_waiting_two_columns, test_enter_submits_join_code, test_enter_joins_after_link, test_connecting_footers_fit, test_connecting_elapsed_and_cancel, test_lobby_countdown_and_expiry, test_hidden_host_survives_lobby, test_ticking_texts_through_process, test_default_focus, test_stray_enter_does_nothing, test_enter_after_faction_pick, test_click_targets_32, test_quit_button, test_invite_label, test_focus_differs_from_hover, test_focus_ring_fits, test_mode_row_two_modes, test_team_mode_shows_bot_rows, test_team_bot_factions_remembered, test_team_hello_carries_bots, test_team_changes_while_connecting, test_waiting_lists_bot_slots, test_waiting_edges_neon, test_start_sets_bot_factions_and_teams, test_version_mismatch_plain_line, test_team_layout_hud_sizes, test_guest_start_matches_host, test_lobby_one_click_bot_match, test_lobby_add_bot_up_to_starts, test_lobby_host_caps_bots, test_lobby_remove_bot, test_lobby_guide, test_lobby_random_faction, test_lobby_code_at_host_game, test_lobby_settings_coalesced, test_lobby_friend_joins_and_leaves, test_lobby_start_request_when_full, test_lobby_guest_live_view, test_lobby_guest_change_lines, test_lobby_host_left, test_lobby_stop_hosting, test_lobby_countdown_resets, test_lobby_hour_cap, test_lobby_expiry_texts, test_lobby_changes_wait_for_open_lists, test_lobby_picks_both_ways, test_relay_reasons, test_prerelease_build_in_hello, test_join_lookalike_letters, test_lobby_guest_team_move_line, test_lobby_small_px, test_lobby_guest_random_resolved, test_lobby_copy_turns_copied, test_launcher_theme_stays_in_the_launcher, test_lobby_layout_sizes, test_join_card_placement, test_lobby_look_lines_up, test_start_pick_offline, test_start_pick_host_folds_guest, test_start_pick_guest_view, test_start_pick_guest_repicks, test_start_pick_bots_stay_in_skirmish, test_start_pick_host_removes_bot, test_start_pick_rejoin_adopts_nothing, test_start_pick_offline_refuses_overflow, test_start_pick_hint, test_start_pick_hover, test_every_mode_leaves, test_start_pick_ask_follows_the_room, test_host_trusts_only_the_guest_seat, test_own_faction_before_welcome, test_lobby_ally_bots, test_lobby_full_map_without_opponent, test_lobby_ally_picks_kept, test_lobby_mode_round_trip_keeps_an_opponent, test_lobby_maps_name_player_counts, test_lobby_colours_by_family, test_preview_draws_water, test_preview_projections, test_maps_listed_smallest_first, test_hover_pressed_keeps_margins, test_lobby_team_list_fits, test_lobby_bot_names_carry_the_faction, test_lobby_third_human_seat_fits]
+	return [test_picks_defaults, test_picks_fallback_per_field, test_picks_keep_other_sections, test_picks_bot_list_and_old_files, test_fullscreen_target, test_fullscreen_switch, test_this_build_line, test_graphics_group, test_launcher_worker_row, test_graphics_shows_stored, test_graphics_mirror_esc_menu, test_no_selection_colour_on_switches, test_primary_button_is_amber_with_dark_ink, test_mute_is_a_switch, test_public_sans_font, test_launcher_effective_sizes, test_font_rendering, test_dropdown_arrow, test_control_heights, test_round4_minors, test_long_dropdown_text_keeps_a_gap, test_footer_error_hugs_text, test_waiting_bold_codes_and_dashed_slots, test_sidebar_switches_pages, test_aspect_expand_and_restore, test_layout_every_page, test_opens_on_bot_with_picks, test_toggle_friend, test_map_info_and_summary, test_own_faction_shared, test_start_saves_picks, test_offline_setup_seats_extra_bots, test_relay_in_settings, test_link_opens_join, test_lock_while_connecting, test_waiting_view, test_join_error_footer, test_join_takes_a_pasted_line, test_join_needs_code, test_relay_fields_follow, test_column_widths, test_player_rows_padded, test_footer_status_style, test_vertical_rhythm, test_waiting_two_columns, test_enter_submits_join_code, test_enter_joins_after_link, test_connecting_footers_fit, test_connecting_elapsed_and_cancel, test_lobby_countdown_and_expiry, test_hidden_host_survives_lobby, test_ticking_texts_through_process, test_default_focus, test_stray_enter_does_nothing, test_enter_after_faction_pick, test_click_targets_32, test_quit_button, test_invite_label, test_focus_differs_from_hover, test_focus_ring_fits, test_mode_row_two_modes, test_team_mode_shows_bot_rows, test_team_bot_factions_remembered, test_team_hello_carries_bots, test_team_changes_while_connecting, test_waiting_lists_bot_slots, test_waiting_edges_neon, test_start_sets_bot_factions_and_teams, test_version_mismatch_plain_line, test_team_layout_hud_sizes, test_guest_start_matches_host, test_lobby_one_click_bot_match, test_lobby_add_bot_up_to_starts, test_lobby_host_caps_bots, test_lobby_remove_bot, test_lobby_guide, test_lobby_random_faction, test_lobby_code_at_host_game, test_lobby_settings_coalesced, test_lobby_friend_joins_and_leaves, test_lobby_start_request_when_full, test_lobby_guest_live_view, test_lobby_guest_change_lines, test_lobby_host_left, test_lobby_stop_hosting, test_lobby_countdown_resets, test_lobby_hour_cap, test_lobby_expiry_texts, test_lobby_changes_wait_for_open_lists, test_lobby_picks_both_ways, test_relay_reasons, test_prerelease_build_in_hello, test_join_lookalike_letters, test_lobby_guest_team_move_line, test_lobby_small_px, test_lobby_guest_random_resolved, test_lobby_copy_turns_copied, test_launcher_theme_stays_in_the_launcher, test_lobby_layout_sizes, test_join_card_placement, test_lobby_look_lines_up, test_start_pick_offline, test_start_pick_host_folds_guest, test_start_pick_guest_view, test_start_pick_guest_repicks, test_start_pick_bots_stay_in_skirmish, test_start_pick_host_removes_bot, test_start_pick_rejoin_adopts_nothing, test_start_pick_offline_refuses_overflow, test_start_pick_hint, test_start_pick_hover, test_every_mode_leaves, test_start_pick_ask_follows_the_room, test_host_trusts_only_the_guest_seat, test_own_faction_before_welcome, test_lobby_ally_bots, test_lobby_full_map_without_opponent, test_lobby_ally_picks_kept, test_lobby_mode_round_trip_keeps_an_opponent, test_lobby_maps_name_player_counts, test_lobby_colours_by_family, test_preview_draws_water, test_preview_projections, test_maps_listed_smallest_first, test_hover_pressed_keeps_margins, test_lobby_team_list_fits, test_lobby_bot_names_carry_the_faction, test_lobby_third_human_seat_fits, test_lobby_capacity_goes_out_with_settings, test_lobby_guest_stores_the_settings_capacity, test_lobby_guest_capacity_stays_off_the_host_hello]
 
 func _picked(selector: OptionButton) -> String:
 	return selector.get_item_metadata(selector.selected)
@@ -2206,7 +2206,7 @@ func test_lobby_guest_live_view(runner) -> bool:
 	runner.check(launcher.get_node(MODE_BAR + "/Invite").visible and launcher.get_node(MODE_BAR + "/Invite/Box/Code").text == "ABC 234" and not launcher.get_node(MODE_BAR + "/Invite/Box/Copy").visible, "LL7 the guest reads Invite code ABC234 in the host's box, without Copy")
 	runner.check(not launcher.get_node("Pages/Play/JoinPage").visible and not launcher.get_node(PLAYERS + "/Count").visible and launcher.get_node("Pages/Play/Footer/Leave").visible and transport.patient, "LL7 the card gives way to the lobby; no count line; Leave shows; patient")
 	_pick(launcher._own_selector(), "frc")
-	launcher._handle(Wire.encode({"type": "settings", "settings": _team_settings("ashfall", ["china", "frc"])}))
+	launcher._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": _team_settings("ashfall", ["china", "frc"])}))
 	runner.check(launcher.get_node(MAP_COLUMN + "/MapName").text == "Ashfall" and _cue(launcher).visible and _cue(launcher).text == "Host changed the map to Ashfall", "LL7 a change re-renders at once and names itself, got '%s'" % _cue(launcher).text)
 	runner.check(_picked(launcher._own_selector()) == "frc" and launcher._own_pick == "frc", "LL7 the guest's own pick survives the change")
 	transport.frames.append(Wire.encode({"type": "start", "seats": [1, 2], "delay": 4, "seed": 7, "settings": _team_settings("ashfall", ["china", "frc"])}))
@@ -2236,16 +2236,16 @@ func test_lobby_guest_change_lines(runner) -> bool:
 		[_team_settings("broken_crown", []), "Host changed the map to Broken Crown"],
 	]
 	for step: Array in steps:
-		launcher._handle(Wire.encode({"type": "settings", "settings": step[0]}))
+		launcher._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": step[0]}))
 		runner.check(_cue(launcher).text == step[1], "LL17 '%s' after %s, got '%s'" % [step[1], step[0], _cue(launcher).text])
-	launcher._handle(Wire.encode({"type": "settings", "settings": _team_settings("broken_crown", ["usa"])}))
+	launcher._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": _team_settings("broken_crown", ["usa"])}))
 	var random: Dictionary = _team_settings("broken_crown", ["usa"])
 	random.bots[0]["random"] = true
-	launcher._handle(Wire.encode({"type": "settings", "settings": random}))
+	launcher._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": random}))
 	runner.check(_cue(launcher).text == "Host changed a bot's faction" and _row(launcher, 2, "Bot1").get_node("Faction").text == "Random", "LL17 a bot turned Random reads Random to the guest, not its roll, got '%s'" % _row(launcher, 2, "Bot1").get_node("Faction").text)
-	launcher._handle(Wire.encode({"type": "settings", "settings": _team_settings("broken_crown", [])}))
+	launcher._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": _team_settings("broken_crown", [])}))
 	runner.check(_rows(launcher, 1) == ["Host"] and _rows(launcher, 2) == ["You"], "LL17 a 1v1 setup puts the guest on Team 2, got %s %s" % [_rows(launcher, 1), _rows(launcher, 2)])
-	launcher._handle(Wire.encode({"type": "settings", "settings": {"map": "atlantis", "map_hash": "x"}}))
+	launcher._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": {"map": "atlantis", "map_hash": "x"}}))
 	runner.check(launcher._transport == null and transport.close_calls == 1 and launcher.get_node("Pages/Play/JoinPage").visible and _message(launcher).text == MatchSettings.NOT_IN_BUILD, "LL17 a setup this build cannot play ends the join with the reason, got '%s'" % _message(launcher).text)
 	launcher.free()
 	return true
@@ -2346,7 +2346,7 @@ func test_lobby_countdown_resets(runner) -> bool:
 	clock.usec += 61_000_000
 	guest._process(0.0)
 	runner.check(guest_status.text == "Waiting for the host to start", "LL13 still no clock, got '%s'" % guest_status.text)
-	guest._handle(Wire.encode({"type": "settings", "settings": MatchSettings.for_map("ashfall")}))
+	guest._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": MatchSettings.for_map("ashfall")}))
 	runner.check(guest_status.text == "Waiting for the host to start", "LL13 a received settings starts the guest's clock, still plenty, got '%s'" % guest_status.text)
 	clock.usec += 721_000_000
 	guest._process(0.0)
@@ -2408,13 +2408,13 @@ func test_lobby_changes_wait_for_open_lists(runner) -> bool:
 	_lobby_guest(guest, _team_settings("broken_crown", ["china"]))
 	var leave: Button = guest.get_node("Pages/Play/Footer/Leave")
 	leave.grab_focus()
-	guest._handle(Wire.encode({"type": "settings", "settings": _team_settings("ashfall", ["china"])}))
+	guest._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": _team_settings("ashfall", ["china"])}))
 	runner.check(_focused(guest) == leave, "LL18 a host change leaves the guest's focus where it was, got %s" % _focused(guest))
 	var own: OptionButton = guest._own_selector()
 	await _popup_open(runner, own)
 	runner.check(own.get_popup().visible, "LL18 fixture: the guest's faction list is open")
 	var map_name: Label = guest.get_node(MAP_COLUMN + "/MapName")
-	guest._handle(Wire.encode({"type": "settings", "settings": _team_settings("broken_crown", ["china"])}))
+	guest._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": _team_settings("broken_crown", ["china"])}))
 	runner.check(is_same(guest._own_selector(), own) and not own.is_queued_for_deletion() and own.get_popup().visible and map_name.text == "Ashfall", "LL18 the open list is not rebuilt under the pointer")
 	own.get_popup().hide()
 	await runner.process_frame
@@ -2497,11 +2497,11 @@ func test_lobby_picks_both_ways(runner) -> bool:
 	runner.check(picks.size() == 2 and picks[1].pick == {"faction": "random"}, "FP2 then the latest pick goes once, got %s" % [picks])
 	room = room.duplicate(true)
 	room.players[0].faction = "china"
-	guest._handle(Wire.encode({"type": "settings", "settings": room}))
+	guest._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": room}))
 	runner.check(_cue(guest).text == "Host picked China" and _row(guest, 1, "Host").get_node("Faction").text == "China", "FP2 the host's change names itself, got '%s'" % _cue(guest).text)
 	room = room.duplicate(true)
 	room.players[0].faction = "random"
-	guest._handle(Wire.encode({"type": "settings", "settings": room}))
+	guest._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": room}))
 	runner.check(_row(guest, 1, "Host").get_node("Faction").text == "Random", "FP2 the host's Random reads Random")
 	runner.check(guest_transport.order.refusals.is_empty(), "FP2 the fake relay refused nothing, got %s" % [guest_transport.order.refusals])
 	guest.get_node("Pages/Play/Footer/Leave").pressed.emit()
@@ -2566,11 +2566,11 @@ func test_lobby_guest_team_move_line(runner) -> bool:
 	var launcher = await _launcher_with(runner, "lobby-team-move", {})
 	_restore(saved)
 	_lobby_guest(launcher, _team_settings("broken_crown", []))
-	launcher._handle(Wire.encode({"type": "settings", "settings": _team_settings("broken_crown", ["china"])}))
+	launcher._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": _team_settings("broken_crown", ["china"])}))
 	runner.check(_cue(launcher).text == "Host added a bot · you are on the host’s team now" and _rows(launcher, 1) == ["Host", "You"], "LL20 a bot that moves the guest says so, got '%s'" % _cue(launcher).text)
-	launcher._handle(Wire.encode({"type": "settings", "settings": _team_settings("broken_crown", ["china", "frc"])}))
+	launcher._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": _team_settings("broken_crown", ["china", "frc"])}))
 	runner.check(_cue(launcher).text == "Host added a bot", "LL20 a bot that moves nobody says only that, got '%s'" % _cue(launcher).text)
-	launcher._handle(Wire.encode({"type": "settings", "settings": _team_settings("broken_crown", [])}))
+	launcher._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": _team_settings("broken_crown", [])}))
 	runner.check(_cue(launcher).text == "Host removed a bot · you play against the host now" and _rows(launcher, 2) == ["You"], "LL20 back to a 1v1 says so, got '%s'" % _cue(launcher).text)
 	launcher._transport = null
 	launcher.free()
@@ -2739,7 +2739,7 @@ func test_lobby_layout_sizes(runner) -> bool:
 				"guest view": _lobby_guest(launcher, _team_settings("broken_crown", ["china", "frc"]))
 				"guest change":
 					_lobby_guest(launcher, _team_settings("broken_crown", ["china", "frc"]))
-					launcher._handle(Wire.encode({"type": "settings", "settings": _team_settings("broken_crown", ["china", "usa"])}))
+					launcher._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": _team_settings("broken_crown", ["china", "usa"])}))
 			await runner.process_frame
 			await runner.process_frame
 			var label := "%s at %s" % [state, pair[0]]
@@ -2999,7 +2999,7 @@ func test_start_pick_guest_view(runner) -> bool:
 	runner.check(picks.size() == 2 and picks[1].pick == {"faction": "usa", "start": 1.0, "map": "broken_crown"} and _marks(guest) == {2: guest._hue(1), 4: guest._hue(3)}, "SP3 a click asks the host for the start on this map, got %s" % [picks])
 	runner.check(_pending(guest) == {1: guest._hue(2)} and _tip(guest, 1) == "Your start: click again to let the game place you", "SP3 the asked-for start shows at once as a ring in the guest's colour, got %s" % [_pending(guest)])
 	var taken: Dictionary = room.merged({"chosen": [{"player": 1, "start": 2}, {"player": 2, "start": 1}, {"player": 3, "start": 4}]}, true)
-	guest._handle(Wire.encode({"type": "settings", "settings": taken}))
+	guest._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": taken}))
 	runner.check(_marks(guest) == {2: guest._hue(1), 1: guest._hue(2), 4: guest._hue(3)} and _pending(guest).is_empty() and _tip(guest, 1) == LauncherScript.TIP_YOURS and _cue(guest).text.is_empty(), "SP3 the settings place the guest's marker in its colour, without a cue for its own pick")
 	_click_start(guest, 1)
 	clock.usec += 1_000_000
@@ -3008,20 +3008,20 @@ func test_start_pick_guest_view(runner) -> bool:
 	_click_start(guest, 3)
 	clock.usec += 1_000_000
 	guest._process(0.0)
-	guest._handle(Wire.encode({"type": "settings", "settings": room.merged({"chosen": [{"player": 1, "start": 3}, {"player": 3, "start": 4}]}, true)}))
+	guest._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": room.merged({"chosen": [{"player": 1, "start": 3}, {"player": 3, "start": 4}]}, true)}))
 	runner.check(_marks(guest) == {3: guest._hue(1), 4: guest._hue(3)} and _pending(guest).is_empty() and guest._own_start == 0 and _cue(guest).text == "Host moved their start", "SP3 a clash refused by the host puts the guest back where the settings say, got %s %s '%s'" % [_marks(guest), _pending(guest), _cue(guest).text])
 	var cues: Array[String] = []
 	for chosen: Array in [[{"player": 1, "start": 3}], [{"player": 1, "start": 3}, {"player": 3, "start": 4}], [{"player": 1, "start": 1}, {"player": 3, "start": 2}]]:
-		guest._handle(Wire.encode({"type": "settings", "settings": room.merged({"chosen": chosen}, true)}))
+		guest._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": room.merged({"chosen": chosen}, true)}))
 		cues.append(_cue(guest).text)
-	guest._handle(Wire.encode({"type": "settings", "settings": room.merged({"chosen": [{"player": 1, "start": 1}]}, true)}))
+	guest._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": room.merged({"chosen": [{"player": 1, "start": 1}]}, true)}))
 	cues.append(_cue(guest).text)
 	var two: Dictionary = _team_settings("broken_crown", ["china", "frc"])
-	guest._handle(Wire.encode({"type": "settings", "settings": two.merged({"chosen": [{"player": 1, "start": 1}, {"player": 4, "start": 4}]})}))
-	guest._handle(Wire.encode({"type": "settings", "settings": _team_settings("broken_crown", ["frc"]).merged({"chosen": [{"player": 1, "start": 1}, {"player": 3, "start": 4}]})}))
+	guest._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": two.merged({"chosen": [{"player": 1, "start": 1}, {"player": 4, "start": 4}]})}))
+	guest._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": _team_settings("broken_crown", ["frc"]).merged({"chosen": [{"player": 1, "start": 1}, {"player": 3, "start": 4}]})}))
 	cues.append(_cue(guest).text)
 	runner.check(cues.slice(1) == ["Host placed Bot 1", "Host changed the setup", "Bot 1's start is open again", LauncherScript.BOT_REMOVED], "SP3 placing and clearing a bot name themselves, a removal that renumbers bots reads as the removal, got %s" % [cues])
-	guest._handle(Wire.encode({"type": "settings", "settings": room.merged({"chosen": [{"player": 4, "start": 1}]}, true)}))
+	guest._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": room.merged({"chosen": [{"player": 4, "start": 1}]}, true)}))
 	runner.check(guest._transport == null, "SP3 settings placing a player that does not exist are refused like other bad settings")
 	OnlineTests._restore_statics(before)
 	guest.free()
@@ -3039,8 +3039,8 @@ func test_start_pick_guest_repicks(runner) -> bool:
 	_click_start(guest, 3)
 	clock.usec += 1_000_000
 	guest._process(0.0)
-	guest._handle(Wire.encode({"type": "settings", "settings": room.merged({"chosen": [{"player": 2, "start": 3}]})}))
-	guest._handle(Wire.encode({"type": "settings", "settings": _team_settings("ashfall", ["china"])}))
+	guest._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": room.merged({"chosen": [{"player": 2, "start": 3}]})}))
+	guest._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": _team_settings("ashfall", ["china"])}))
 	var sent: int = _sent(transport, "pick").size()
 	_click_start(guest, 3)
 	clock.usec += 1_000_000
@@ -3048,13 +3048,13 @@ func test_start_pick_guest_repicks(runner) -> bool:
 	var picks: Array[Dictionary] = _sent(transport, "pick")
 	runner.check(picks.size() == sent + 1 and picks[-1].pick.get("start") == 3.0, "SP4 after the host drops the guest's start, the same start can be asked for again, got %s" % [picks])
 	var crown: Dictionary = _team_settings("broken_crown", ["china"])
-	guest._handle(Wire.encode({"type": "settings", "settings": crown}))
+	guest._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": crown}))
 	_click_start(guest, 3)
 	clock.usec += 1_000_000
 	guest._process(0.0)
-	guest._handle(Wire.encode({"type": "settings", "settings": crown.merged({"chosen": [{"player": 2, "start": 3}]})}))
-	guest._handle(Wire.encode({"type": "settings", "settings": crown.merged({"chosen": [{"player": 1, "start": 3}]})}))
-	guest._handle(Wire.encode({"type": "settings", "settings": crown}))
+	guest._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": crown.merged({"chosen": [{"player": 2, "start": 3}]})}))
+	guest._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": crown.merged({"chosen": [{"player": 1, "start": 3}]})}))
+	guest._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": crown}))
 	sent = _sent(transport, "pick").size()
 	_click_start(guest, 3)
 	clock.usec += 1_000_000
@@ -3211,18 +3211,18 @@ func test_start_pick_ask_follows_the_room(runner) -> bool:
 	var crown: Dictionary = _team_settings("broken_crown", ["china"])
 	var transport = _lobby_guest(guest, crown)
 	_click_start(guest, 3)
-	guest._handle(Wire.encode({"type": "settings", "settings": _team_settings("ashfall", ["china"])}))
+	guest._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": _team_settings("ashfall", ["china"])}))
 	clock.usec += 1_000_000
 	guest._process(0.0)
 	var last: Dictionary = _sent(transport, "pick")[-1].pick
 	runner.check(not last.has("start"), "SP10 a start asked for on Broken Crown never goes out stamped with the host's new map, got %s" % [last])
-	guest._handle(Wire.encode({"type": "settings", "settings": crown}))
+	guest._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": crown}))
 	for room: Dictionary in [crown.merged({"chosen": [{"player": 1, "start": 3}]}), crown.merged({"chosen": [{"player": 3, "start": 3}]})]:
 		clock.usec += 1_000_000
 		guest._process(0.0)
-		guest._handle(Wire.encode({"type": "settings", "settings": crown}))
+		guest._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": crown}))
 		_click_start(guest, 3)
-		guest._handle(Wire.encode({"type": "settings", "settings": room}))
+		guest._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": room}))
 		runner.check(guest._own_start == 0 and _pending(guest).is_empty(), "SP10 an ask still waiting gives way when the settings show the start taken by the host or a bot, %s, got %s" % [room.chosen, _pending(guest)])
 	guest._transport = null
 	guest.free()
@@ -3596,4 +3596,64 @@ func test_launcher_worker_row(runner) -> bool:
 	SimSettings.platform_in_tests = "none"
 	if not env.is_empty(): OS.set_environment("WARGRID_SIM_THREAD", env)
 	_restore(saved)
+	return true
+
+func test_lobby_capacity_goes_out_with_settings(runner) -> bool:
+	var saved: String = AudioSettings.path
+	var launcher = await _launcher_with(runner, "capacity-only", {"map": "broken_crown", "bots": []})
+	_restore(saved)
+	var clock := FakeClock.new()
+	launcher._clock = clock.now
+	var transport = _host_team(launcher, [])
+	launcher._capacity = 3
+	launcher._handle(Wire.encode({"type": "welcome", "seat": 1, "match": "ABC234", "settings": _hello(transport).get("settings", {}), "capacity": 2, "seats": [1]}))
+	clock.usec += 1_000_000
+	launcher._process(0.0)
+	var sent: Array[Dictionary] = _sent(transport, "settings")
+	runner.check(_hello(transport).capacity == 2 and sent.size() == 1 and sent[0].capacity == 3 and sent[0].settings.map == "broken_crown", "P9S1 a capacity set between hello and welcome goes out with the first settings, got %s" % [sent])
+	clock.usec += 1_000_000
+	launcher._process(0.0)
+	runner.check(_sent(transport, "settings").size() == 1, "P9S1 an unchanged capacity sends nothing")
+	launcher._capacity = 2
+	clock.usec += 1_000_000
+	launcher._process(0.0)
+	sent = _sent(transport, "settings")
+	runner.check(sent.size() == 2 and sent[1].capacity == 2 and sent[1].settings == sent[0].settings, "P9S1 a capacity-only change is sent, got %s" % [sent])
+	_pick(launcher.get_node(MAP_COLUMN + "/Map"), "ashfall")
+	clock.usec += 1_000_000
+	launcher._process(0.0)
+	sent = _sent(transport, "settings")
+	runner.check(sent.size() == 3 and sent[2].capacity == 2 and sent[2].settings.map == "ashfall", "P9S1 every settings message carries the capacity, got %s" % [sent[2]])
+	launcher._transport = null
+	launcher.free()
+	return true
+
+func test_lobby_guest_stores_the_settings_capacity(runner) -> bool:
+	var saved: String = AudioSettings.path
+	var launcher = await _launcher_with(runner, "capacity-guest", {})
+	_restore(saved)
+	var transport = _lobby_guest(launcher, _team_settings("ashfall", ["china"]))
+	var three: Dictionary = MatchSettings.for_map("ashfall", [{"player": 4, "faction": "china"}])
+	launcher._handle(Wire.encode({"type": "settings", "capacity": 3, "settings": three}))
+	runner.check(launcher._room_capacity == 3 and launcher._capacity == 2 and launcher._transport == transport, "P9S2 the guest keeps the room's new capacity apart from the host's, got '%s'" % _message(launcher).text)
+	launcher._handle(Wire.encode({"type": "settings", "settings": three}))
+	runner.check(launcher._transport == null and _message(launcher).text.begins_with("Protocol error"), "P9S2 settings without a capacity end the join, got '%s'" % _message(launcher).text)
+	launcher.free()
+	return true
+
+func test_lobby_guest_capacity_stays_off_the_host_hello(runner) -> bool:
+	var saved: String = AudioSettings.path
+	var launcher = await _launcher_with(runner, "capacity-rehost", {"map": "ashfall", "bots": []})
+	_restore(saved)
+	var three: Dictionary = MatchSettings.for_map("ashfall", [{"player": 4, "faction": "china"}])
+	_join_with(launcher, "ABC234")
+	launcher._transport = OpenTransport.new()
+	launcher._hello_sent = true
+	launcher._handle(Wire.encode({"type": "welcome", "seat": 3, "match": "ABC234", "settings": three, "capacity": 3, "seats": [1, 2, 3]}))
+	runner.check(launcher._room_capacity == 3 and launcher._transport != null, "P9S3 the welcome's capacity checks the welcome's own settings, got '%s'" % _message(launcher).text)
+	launcher._refuse("left")
+	var transport = _host_team(launcher, [])
+	runner.check(_hello(transport).capacity == 2, "P9S3 hosting after a capacity 3 room still creates a room of 2, got %s" % [_hello(transport)])
+	launcher._transport = null
+	launcher.free()
 	return true

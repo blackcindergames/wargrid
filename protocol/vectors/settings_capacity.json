@@ -1,0 +1,10 @@
+{
+ "text": "{\"type\":\"settings\",\"capacity\":3,\"settings\":{\"map\":\"dry_wells\"}}",
+ "message": {
+  "type": "settings",
+  "capacity": 3,
+  "settings": {
+   "map": "dry_wells"
+  }
+ }
+}

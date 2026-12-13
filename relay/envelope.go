@@ -24,7 +24,7 @@ type envelope struct {
 	protocol    int
 	build       string
 	match       string
-	capacity    int // creating hello only
+	capacity    int // a creating hello or a settings message; 0 when none
 	hasCapacity bool
 	t           string // raw JSON number token, echoed byte-exact
 	raw         []byte // raw JSON object of a hello, settings or pick; nil when absent
@@ -121,8 +121,13 @@ func parseEnvelope(text []byte) *envelope {
 	case "over", "again", "start_request":
 		return &envelope{typ: typ}
 	case "settings":
-		if v, ok := rawSettings(text); ok && v != nil {
-			return &envelope{typ: typ, raw: v}
+		n, ok := 0, true
+		if c, has := o["capacity"]; has {
+			n, ok = asInt(c)
+			ok = ok && n >= 2 && n <= 3
+		}
+		if v, okRaw := rawSettings(text); ok && okRaw && v != nil {
+			return &envelope{typ: typ, raw: v, capacity: n}
 		}
 	case "pick":
 		if v, ok := rawObject(text, "pick", maxPickBytes); ok && v != nil {

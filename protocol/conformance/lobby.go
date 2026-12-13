@@ -11,6 +11,10 @@ const (
 	startRequest  = `{"type":"start_request"}`
 )
 
+func settingsCap(capacity, raw string) string {
+	return `{"type":"settings","capacity":` + capacity + `,"settings":` + raw + `}`
+}
+
 func settingsMsg(raw string) string { return `{"type":"settings","settings":` + raw + `}` }
 
 func pickMsg(raw string) string { return `{"type":"pick","pick":` + raw + `}` }
@@ -155,6 +159,56 @@ func seatsCases() []tcase {
 				expectRefusedAtJoin(url, text, "invalid message")
 			}
 			expectRefusedAtJoin(url, capacityHello("", "abc", 99, `"capacity":"x",`), "protocol mismatch")
+		}},
+		{"lobby4_capacity_change_lets_a_third_join", func(url string) {
+			host, code := seatsHost(url, 2)
+			defer host.close()
+			second := seatsGuest(url, code, 2, 2, "1,2", host)
+			defer second.close()
+			expectRefusedAtJoin(url, hello(code, "abc", 4), "match full")
+			check(host.say(settingsCap("3", lobbySettings)) == nil, "send")
+			expect(second, settingsCap("3", lobbySettings))
+			third := seatsGuest(url, code, 3, 3, "1,2,3", host, second)
+			defer third.close()
+			check(host.say(startRequest) == nil, "send")
+			expectStart(host, 3, lobbySettings)
+		}},
+		{"lobby4_lowering_below_present_waits_for_new_settings", func(url string) {
+			host, code := seatsHost(url, 3)
+			defer host.close()
+			second := seatsGuest(url, code, 2, 3, "1,2", host)
+			defer second.close()
+			third := seatsGuest(url, code, 3, 3, "1,2,3", host, second)
+			defer third.close()
+			check(host.say(settingsCap("2", lobbySettings)) == nil, "send")
+			check(host.say(startRequest) == nil, "send")
+			for _, cl := range []*client{host, second, third} {
+				quiet(cl, 300*time.Millisecond)
+			}
+			check(host.say(settingsCap("3", lobbySettings)) == nil, "send")
+			expect(second, settingsCap("3", lobbySettings))
+			expect(third, settingsCap("3", lobbySettings))
+			check(host.say(startRequest) == nil, "send")
+			expectStart(host, 3, lobbySettings)
+		}},
+		{"lobby4_settings_capacity_rules", func(url string) {
+			for _, text := range []string{
+				settingsMsg(lobbySettings),
+				settingsCap("1", lobbySettings),
+				settingsCap("4", lobbySettings),
+				settingsCap("0", lobbySettings),
+				settingsCap("2.5", lobbySettings),
+				settingsCap(`"3"`, lobbySettings),
+			} {
+				host, _ := seatsHost(url, 2)
+				check(host.say(text) == nil, "send")
+				expectErrorClosed(host, "invalid message")
+				host.close()
+			}
+			host, _ := lobbyHost(url, lobbySettings)
+			defer host.close()
+			check(host.say(settingsCap("3", lobbySettings)) == nil, "send")
+			expectErrorClosed(host, "invalid message")
 		}},
 		{"lobby_legacy_room_admits_the_process_seat_count", func(url string) {
 			host, guest, code := lobbyRoom(url)

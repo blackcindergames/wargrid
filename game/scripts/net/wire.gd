@@ -44,7 +44,7 @@ static func decode(text: String) -> Dictionary:
 	if (type == "again" or type == "pick") and message.has("seat") and not _to_int(message, "seat"): return _fail("non-integer seat")
 	if type == "error" and message.reason is not String: return _fail("non-string reason")
 	if type == "welcome" and (message.match is not String or message.seat < 1 or message.seat > MAX_SEATS): return _fail("invalid welcome")
-	if (type == "welcome" or type == "hello") and not _room_shape_ok(message): return _fail("invalid capacity")
+	if (type == "welcome" or type == "hello" or type == "settings") and not _room_shape_ok(message): return _fail("invalid capacity")
 	if type == "start" and not _ints_in(message, "seats"): return _fail("non-integer seats")
 	if (type == "start" or type == "hello" or type == "welcome" or type == "settings") and message.has("settings") and message.settings is not Dictionary: return _fail("invalid settings")
 	if type == "tick" and not _tick_extras(message): return _fail("invalid tick message")

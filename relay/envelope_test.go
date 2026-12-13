@@ -45,6 +45,11 @@ func TestParseRules(t *testing.T) {
 		`{"type":"welcome","seat":1,"match":"ABC234"}`:                                                 false,
 		`{"type":"hello","protocol":2,"build":"a","match":"","settings":{ "map" : "x" }}`:              true,
 		`{"type":"hello","protocol":2,"build":"a","match":"ABC234"}`:                                   true,
+		`{"type":"settings","capacity":2,"settings":{}}`:                                               true,
+		`{"type":"settings","capacity":3.0,"settings":{}}`:                                             true,
+		`{"type":"settings","capacity":1,"settings":{}}`:                                               false,
+		`{"type":"settings","capacity":4,"settings":{}}`:                                               false,
+		`{"type":"settings","capacity":"3","settings":{}}`:                                             false,
 		`{"type":"over"}`:  true,
 		`{"type":"again"}`: true,
 	}

@@ -144,6 +144,8 @@ var _created_msec: int = 0
 var _sent_msec: int = 0
 var _match: String = ""
 var _capacity: int = 2
+var _sent_capacity: int = 0
+var _room_capacity: int = 2
 var _seat: int = 0
 var _code: String = ""
 var _hello_sent: bool = false
@@ -1225,6 +1227,8 @@ func _lock(button: BaseButton, busy: bool) -> void:
 func _reset_room() -> void:
 	_lockstep = null
 	_settings = {}
+	_sent_capacity = 0
+	_room_capacity = 2
 	_code = ""
 	_seat = 0
 	_dirty = false
@@ -1288,19 +1292,24 @@ func _send_hello() -> void:
 		_dirty = false
 		hello["settings"] = _settings
 		hello["capacity"] = _capacity
+		_sent_capacity = _capacity
 	_transport.send_text(Wire.encode(hello))
 
 # The latest snapshot wins; force is Start match, which leaves no change behind and re-rolls Random bots.
 func _send_setup(force: bool = false) -> void:
 	if _seat != 1 or _asked: return
-	if not force and (not _dirty or _now_msec() - _sent_msec < SETTINGS_GAP_MSEC): return
+	if not force and (not (_dirty or _capacity_changed()) or _now_msec() - _sent_msec < SETTINGS_GAP_MSEC): return
 	_dirty = false
 	var snapshot: Dictionary = _snapshot(force)
-	if snapshot == _settings: return
+	if snapshot == _settings and not _capacity_changed(): return
 	_settings = snapshot
+	_sent_capacity = _capacity
 	_sent_msec = _now_msec()
 	_room_msec = _sent_msec # relay/room.go extendLobby restarts the expiry on each settings
-	_transport.send_text(Wire.encode({"type": "settings", "settings": snapshot}))
+	_transport.send_text(Wire.encode({"type": "settings", "capacity": _capacity, "settings": snapshot}))
+
+func _capacity_changed() -> bool:
+	return _sent_capacity != 0 and _capacity != _sent_capacity
 
 func _snapshot(reroll: bool = false) -> Dictionary:
 	var settings: Dictionary = MatchSettings.for_map(_map_id(), _bot_rows(reroll))
@@ -1368,7 +1377,10 @@ func _handle(text: String) -> bool:
 			_dirty = true
 			_set_friend(false, FRIEND_LEFT)
 		"pick" when _seat == 1: _take_pick(message)
-		"settings" when _is_guest(): return _take_settings(message.settings)
+		"settings" when _is_guest():
+			if not message.has("capacity"): return _refuse("Protocol error: settings without capacity")
+			_room_capacity = message.capacity
+			return _take_settings(message.settings)
 		"start": return _start(message)
 		"error": return _refuse(_relay_reason(message.reason))
 		_: return _refuse("Protocol error: unexpected " + message.type)
@@ -1388,6 +1400,7 @@ func _welcome(message: Dictionary) -> bool:
 	# The guest's welcome comes after the room's creation, so its cap is an upper bound.
 	_created_msec = _room_msec
 	if _is_guest():
+		_room_capacity = message.capacity
 		if not _take_settings(message.get("settings", {})): return false
 		_pick_dirty = true
 		_send_pick(true)
@@ -1416,7 +1429,7 @@ func _request_attention() -> void:
 	if DisplayServer.get_name() != "headless": DisplayServer.window_request_attention()
 
 func _take_settings(settings: Dictionary) -> bool:
-	var reason: String = MatchSettings.refusal(settings)
+	var reason: String = MatchSettings.refusal(settings, _room_capacity)
 	if not reason.is_empty(): return _refuse(reason)
 	var first: bool = _settings.is_empty()
 	var line: String = "" if first else _change_line(_settings, settings)

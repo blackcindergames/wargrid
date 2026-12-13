@@ -32,7 +32,11 @@ func lobbyPair(t *testing.T, cfg config) (a, b *conn, fa, fb *frames) {
 	return a, b, fa, fb
 }
 
-func send(c *conn, raw string) { c.room.post(settingsMsg{c.seat, []byte(raw)}) }
+func send(c *conn, raw string) { c.room.post(settingsMsg{s: c.seat, raw: []byte(raw)}) }
+
+func sendCapacity(c *conn, capacity int, raw string) {
+	c.room.post(settingsMsg{s: c.seat, raw: []byte(raw), capacity: capacity})
+}
 
 func rejectedWith(t *testing.T, what string, f *frames, reason string) {
 	t.Helper()
@@ -288,7 +292,7 @@ func TestPickReachesOnlyTheHostAndKeepsExpiry(t *testing.T) {
 	holds := len(rec.all())
 	b.room.post(pickMsg{b.seat, []byte(`{ "faction" : "usa" }`)})
 	eventually(t, "pick not forwarded", func() bool { return fa.has(`{"type":"pick","seat":2,"pick":{ "faction" : "usa" }}`) })
-	a.room.post(settingsMsg{a.seat, []byte(`{"map":"x"}`)})
+	a.room.post(settingsMsg{s: a.seat, raw: []byte(`{"map":"x"}`)})
 	b.room.post(pickMsg{b.seat, []byte(`{"faction":"china"}`)}) // queued behind the settings: both picks are in before holds are counted
 	eventually(t, "settings or second pick not forwarded", func() bool { return fc.has(`"type":"settings"`) && fa.count(`"type":"pick"`) == 2 })
 	if fb.has(`"type":"pick"`) || fc.has(`"type":"pick"`) {
@@ -405,7 +409,7 @@ func TestCapacityThreeRoomRunsTheLobby(t *testing.T) {
 	a := seatedCapacity(t, g, "", fa.write, 3)
 	b := seatedCapacity(t, g, a.room.code, fb.write, 0)
 	seatedCapacity(t, g, a.room.code, fc.write, 0)
-	send(a, `{"map":"x"}`)
+	sendCapacity(a, 3, `{"map":"x"}`)
 	b.room.post(pickMsg{b.seat, []byte(`{"faction":"usa"}`)})
 	eventually(t, "settings not forwarded", func() bool { return fb.has(`"type":"settings"`) && fc.has(`"type":"settings"`) })
 	eventually(t, "pick not forwarded", func() bool { return fa.has(`"type":"pick","seat":2`) })
@@ -435,5 +439,166 @@ func TestCapacityWelcomeListsSeatsWithTheJoiner(t *testing.T) {
 	seatedCapacity(t, g, code, fd.write, 0)
 	if want := fmt.Sprintf(`{"type":"welcome","seat":2,"match":%q,"settings":{"map":"a"},"capacity":3,"seats":[1,2,3]}`, code); fd.first() != want {
 		t.Errorf("refill welcome %s want %s", fd.first(), want)
+	}
+}
+
+func startCount(fs ...*frames) int {
+	n := 0
+	for _, f := range fs {
+		n += f.count(`"type":"start"`)
+	}
+	return n
+}
+
+func hostHears(t *testing.T, guest *conn, f *frames) {
+	t.Helper()
+	guest.room.post(pickMsg{guest.seat, []byte(`{"faction":"usa"}`)})
+	eventually(t, "pick not forwarded", func() bool { return f.has(`"type":"pick","seat":2`) })
+}
+
+func TestStartWaitsForRoomCapacity(t *testing.T) {
+	g := newRegistry(testConfig())
+	fa, fb, fc := &frames{}, &frames{}, &frames{}
+	a := seatedCapacity(t, g, "", fa.write, 3)
+	b := seatedCapacity(t, g, a.room.code, fb.write, 0)
+	a.room.post(startRequestMsg{a.seat})
+	hostHears(t, b, fa)
+	if startCount(fa, fb) != 0 {
+		t.Fatal("two seats started a capacity 3 room")
+	}
+	seatedCapacity(t, g, a.room.code, fc.write, 0)
+	a.room.post(startRequestMsg{a.seat})
+	for i, f := range []*frames{fa, fb, fc} {
+		eventually(t, fmt.Sprintf("seat %d: no start of three", i+1), func() bool { return f.has(`"type":"start","seats":[1,2,3],`) })
+	}
+}
+
+func TestCapacityBelowPresentIsIgnored(t *testing.T) {
+	g := newRegistry(testConfig())
+	fa, fb, fc := &frames{}, &frames{}, &frames{}
+	a := seatedCapacity(t, g, "", fa.write, 3)
+	b := seatedCapacity(t, g, a.room.code, fb.write, 0)
+	seatedCapacity(t, g, a.room.code, fc.write, 0)
+	sendCapacity(a, 2, `{"map":"low"}`)
+	hostHears(t, b, fa)
+	if fa.has(`"error"`) || fb.has(`"error"`) || fc.has(`"error"`) {
+		t.Fatal("the lowering ended the lobby")
+	}
+	if fb.has(`"capacity":2`) || fc.has(`"capacity":2`) || fb.has(`"type":"settings"`) {
+		t.Fatal("an ignored lowering reached the guests")
+	}
+}
+
+func TestIgnoredLoweringBlocksStart(t *testing.T) {
+	g := newRegistry(testConfig())
+	fa, fb, fc := &frames{}, &frames{}, &frames{}
+	a := seatedCapacity(t, g, "", fa.write, 3)
+	b := seatedCapacity(t, g, a.room.code, fb.write, 0)
+	seatedCapacity(t, g, a.room.code, fc.write, 0)
+	sendCapacity(a, 2, `{"map":"low"}`)
+	a.room.post(startRequestMsg{a.seat})
+	hostHears(t, b, fa)
+	if startCount(fa, fb, fc) != 0 {
+		t.Fatal("a start followed an ignored lowering")
+	}
+	sendCapacity(a, 3, `{"map":"again"}`)
+	a.room.post(startRequestMsg{a.seat})
+	for i, f := range []*frames{fa, fb, fc} {
+		eventually(t, fmt.Sprintf("seat %d: no start", i+1), func() bool {
+			return f.has(`"type":"start","seats":[1,2,3],"delay":4,"seed":`) && f.has(`"map":"again"`)
+		})
+	}
+}
+
+func TestDeadGuestBlocksStart(t *testing.T) {
+	g := newRegistry(testConfig())
+	fa, fb, fc, fd := &frames{}, &frames{}, &frames{}, &frames{}
+	a := seatedCapacity(t, g, "", fa.write, 3)
+	b := seatedCapacity(t, g, a.room.code, fb.write, 0)
+	c := seatedCapacity(t, g, a.room.code, fc.write, 0)
+	for range settingsBurst + 1 {
+		c.room.post(pickMsg{c.seat, []byte(`{"faction":"usa"}`)})
+	}
+	rejectedWith(t, "seat 3", fc, "too many settings")
+	a.room.post(startRequestMsg{a.seat})
+	hostHears(t, b, fa)
+	if startCount(fa, fb, fc) != 0 {
+		t.Fatal("a refused guest still held its seat and the room started")
+	}
+	eventually(t, "no left", func() bool { return fa.has(`"type":"left","seat":3`) })
+	seatedCapacity(t, g, a.room.code, fd.write, 0)
+	a.room.post(startRequestMsg{a.seat})
+	eventually(t, "no start on every seat", func() bool {
+		return fa.has(`"type":"start"`) && fb.has(`"type":"start"`) && fd.has(`"type":"start","seats":[1,2,3],`)
+	})
+	if n := startCount(fa, fb, fd); n != 3 {
+		t.Fatalf("%d start frames across three seats, want 3", n)
+	}
+}
+
+func TestCapacityRefusedOnProtocol3AndRequiredOnProtocol4(t *testing.T) {
+	g := newRegistry(testConfig())
+	f3, f4 := &frames{}, &frames{}
+	a3, _ := seatedLobby(t, g, "", f3.write, nil)
+	sendCapacity(a3, 3, `{"map":"x"}`)
+	rejectedWith(t, "protocol 3 settings with capacity", f3, "invalid message")
+	a4 := seatedCapacity(t, g, "", f4.write, 3)
+	send(a4, `{"map":"x"}`)
+	rejectedWith(t, "protocol 4 settings without capacity", f4, "invalid message")
+}
+
+func TestCapacityChangeLetsAThirdJoin(t *testing.T) {
+	g := newRegistry(testConfig())
+	fa, fb, fc := &frames{}, &frames{}, &frames{}
+	a := seatedCapacity(t, g, "", fa.write, 2)
+	seatedCapacity(t, g, a.room.code, fb.write, 0)
+	c, _ := loopConn(nop)
+	if res := g.join(&envelope{protocol: seatProtocol, build: "b", match: a.room.code}, c); res.seat != nil {
+		t.Fatal("a third seat joined a capacity 2 room")
+	}
+	sendCapacity(a, 3, `{"map":"x"}`)
+	eventually(t, "guest missed the capacity", func() bool { return fb.has(`{"type":"settings","capacity":3,"settings":{"map":"x"}}`) })
+	seatedCapacity(t, g, a.room.code, fc.write, 0)
+	if want := fmt.Sprintf(`{"type":"welcome","seat":3,"match":%q,"settings":{"map":"x"},"capacity":3,"seats":[1,2,3]}`, a.room.code); fc.first() != want {
+		t.Fatalf("welcome %s", fc.first())
+	}
+}
+
+func TestProtocol3SettingsKeepP20Bytes(t *testing.T) {
+	a, _, _, fb := lobbyPair(t, testConfig())
+	send(a, `{ "map" : "b" }`)
+	eventually(t, "no settings", func() bool { return fb.has(`{"type":"settings","settings":{ "map" : "b" }}`) })
+}
+
+func TestStartAfterLoweringListsOnlyPresentSeats(t *testing.T) {
+	g := newRegistry(testConfig())
+	fa, fb, fc := &frames{}, &frames{}, &frames{}
+	a := seatedCapacity(t, g, "", fa.write, 3)
+	b := seatedCapacity(t, g, a.room.code, fb.write, 0)
+	seatedCapacity(t, g, a.room.code, fc.write, 0)
+	b.close()
+	eventually(t, "no left", func() bool { return fa.has(`"type":"left","seat":2`) && fc.has(`"type":"left","seat":2`) })
+	sendCapacity(a, 2, `{"map":"x"}`)
+	a.room.post(startRequestMsg{a.seat})
+	eventually(t, "no start of seats 1 and 3", func() bool { return fa.has(`"seats":[1,3],`) && fc.has(`"seats":[1,3],`) })
+}
+
+func TestIgnoredLoweringExtendsTheLobby(t *testing.T) {
+	g := newRegistry(testConfig())
+	rec, fa := &recorder{}, &frames{}
+	c, _ := loopConn(fa.write)
+	c.dl.set = rec.set
+	res := g.join(&envelope{protocol: seatProtocol, build: "b", raw: []byte(`{"map":"a"}`), capacity: 3, hasCapacity: true}, c)
+	if res.seat == nil {
+		t.Fatal(res.reason)
+	}
+	bindSeat(c, res.seat)
+	b := seatedCapacity(t, g, c.room.code, nop, 0)
+	seatedCapacity(t, g, c.room.code, nop, 0)
+	holds := len(rec.all())
+	sendCapacity(c, 2, `{"map":"low"}`)
+	hostHears(t, b, fa)
+	if len(rec.all()) != holds+1 {
+		t.Fatalf("deadline holds %d, want %d: an ignored lowering still restarts the lobby clock", len(rec.all()), holds+1)
 	}
 }

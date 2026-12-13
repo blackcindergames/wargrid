@@ -160,7 +160,7 @@ func _lobby_maps() -> PackedStringArray:
 	return str(_args.get("lobby-maps", "")).split(",", false)
 
 func _send_settings(id: String) -> void:
-	_transport.send_text(Wire.encode({"type": "settings", "settings": MatchSettings.for_map(id, _bots_arg()).merged(_placement())}))
+	_transport.send_text(Wire.encode({"type": "settings", "capacity": _int_arg_or("seats", 2), "settings": MatchSettings.for_map(id, _bots_arg()).merged(_placement())}))
 	print("NETCLIENT SENT MAP ", id)
 
 # --start N on the host is its own pick; a guest's arrives in its pick.

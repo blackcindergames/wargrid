@@ -207,7 +207,7 @@ func (h *relay) OnMessage(s *gws.Conn, msg *gws.Message) {
 	case "again":
 		c.room.post(againMsg{c.seat})
 	case "settings":
-		c.room.post(settingsMsg{c.seat, e.raw})
+		c.room.post(settingsMsg{s: c.seat, raw: e.raw, capacity: e.capacity})
 	case "pick":
 		c.room.post(pickMsg{c.seat, e.raw})
 	case "start_request":

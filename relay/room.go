@@ -72,8 +72,9 @@ type tickMsg struct {
 }
 
 type settingsMsg struct {
-	s   *seat
-	raw []byte
+	s        *seat
+	raw      []byte
+	capacity int // 0: none sent
 }
 
 type startRequestMsg struct{ s *seat }
@@ -104,7 +105,9 @@ type room struct {
 	capacity int
 	created  time.Time
 	settings []byte
-	stats    map[int]string
+	// staleSettings: the relay ignored a lowering, so the host has not yet sent settings that fit the room.
+	staleSettings bool
+	stats         map[int]string
 	// hashes holds comparisons still waiting for a seat: hash tick -> seat -> value.
 	hashes       map[int]map[int]string
 	peaks        map[int][2]int // seat -> max frame, peak bytes per second
@@ -162,7 +165,7 @@ func (r *room) run() {
 			case againMsg:
 				r.onAgain(ev.s)
 			case settingsMsg:
-				r.onSettings(ev.s, ev.raw)
+				r.onSettings(ev.s, ev.raw, ev.capacity)
 			case pickMsg:
 				r.onPick(ev.s, ev.raw)
 			case startRequestMsg:
@@ -305,25 +308,39 @@ func (r *room) start() {
 	}
 }
 
-func (r *room) onSettings(s *seat, raw []byte) {
+func (r *room) onSettings(s *seat, raw []byte, capacity int) {
 	if s.dead || r.expired {
 		return
 	}
-	if !r.hasLobby() || s.n != 1 || r.started {
+	if !r.hasLobby() || s.n != 1 || r.started || r.badSettingsCapacity(capacity) {
 		r.refuse(s)
 		return
 	}
 	if !r.allowSettings(s) {
 		return
 	}
-	r.settings = raw
+	if capacity != 0 && capacity < len(r.seats) { // refusing would close the host's socket and with it the room
+		r.staleSettings = true
+		r.extendLobby()
+		return
+	}
+	r.settings, r.staleSettings = raw, false
 	frame := []byte(`{"type":"settings","settings":` + string(raw) + `}`)
+	if capacity != 0 {
+		r.capacity = capacity
+		frame = []byte(fmt.Sprintf(`{"type":"settings","capacity":%d,"settings":%s}`, capacity, raw))
+	}
 	for _, o := range r.seats {
 		if o != s {
 			o.c.send(frame, 0)
 		}
 	}
 	r.extendLobby()
+}
+
+// badSettingsCapacity: a protocol 4 room requires the capacity (the wire parser limits it to 2..3), older rooms refuse it.
+func (r *room) badSettingsCapacity(capacity int) bool {
+	return (r.protocol == seatProtocol) != (capacity != 0)
 }
 
 // allowSettings draws from the seat's bucket for settings and picks alike; an empty bucket ends the seat.
@@ -378,9 +395,19 @@ func (r *room) onStartRequest(s *seat) {
 		r.refuse(s)
 		return
 	}
-	if len(r.seats) == r.capacity { // a guest's left may still be in flight; the host clicks again
+	if len(r.seats) == r.capacity && !r.staleSettings && !r.anyDead() { // a guest's left may still be in flight; the host clicks again
 		r.start()
 	}
+}
+
+// anyDead: a refused guest keeps its seat until its socket closes.
+func (r *room) anyDead() bool {
+	for _, o := range r.seats {
+		if o.dead {
+			return true
+		}
+	}
+	return false
 }
 
 func (r *room) forward(t *tickMsg) {

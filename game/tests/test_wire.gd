@@ -6,7 +6,7 @@ const Simulation = preload("res://scripts/simulation/simulation.gd")
 const COMMAND_TYPES: Array[String] = ["move", "stop", "build", "resume_build", "cancel_build", "produce", "cancel_production", "set_rally", "gather", "attack", "attack_move", "choose_faction", "defence_attack", "ping"]
 
 func cases() -> Array[Callable]:
-	return [test_round_trip_every_command, test_decode_rejects, test_again_decodes, test_vectors, test_command_list_matches_simulation]
+	return [test_round_trip_every_command, test_decode_rejects, test_settings_capacity_decodes, test_again_decodes, test_vectors, test_command_list_matches_simulation]
 
 func _command(type: String, sim: RefCounted) -> Dictionary:
 	var command := {"tick": 12, "player": 2, "sequence": 7, "type": type}
@@ -90,6 +90,10 @@ func test_decode_rejects(runner) -> bool:
 		"welcome seats over capacity": '{"type":"welcome","seat":1,"match":"ABC234","capacity":2,"seats":[1,2,3]}',
 		"welcome seats empty": '{"type":"welcome","seat":1,"match":"ABC234","capacity":3,"seats":[]}',
 		"hello capacity 4": '{"type":"hello","protocol":4,"build":"a","match":"","capacity":4}',
+		"settings capacity 1": '{"type":"settings","capacity":1,"settings":{}}',
+		"settings capacity 4": '{"type":"settings","capacity":4,"settings":{}}',
+		"settings capacity fractional": '{"type":"settings","capacity":2.5,"settings":{}}',
+		"settings capacity text": '{"type":"settings","capacity":"3","settings":{}}',
 		"pick missing": '{"type":"pick"}',
 		"pick not object": '{"type":"pick","pick":[1]}',
 		"pick fractional seat": '{"type":"pick","seat":1.5,"pick":{}}',
@@ -99,6 +103,12 @@ func test_decode_rejects(runner) -> bool:
 	for name in bad:
 		var decoded: Dictionary = Wire.decode(bad[name])
 		runner.check(not decoded.ok and not decoded.error.is_empty(), "W2 rejects " + name)
+	return true
+
+func test_settings_capacity_decodes(runner) -> bool:
+	var decoded: Dictionary = Wire.decode('{"type":"settings","capacity":3.0,"settings":{}}')
+	runner.check(decoded.ok and typeof(decoded.message.capacity) == TYPE_INT and decoded.message.capacity == 3, "W5 settings capacity is int")
+	runner.check(Wire.decode('{"type":"settings","settings":{}}').ok, "W5 settings without capacity still decode")
 	return true
 
 func test_again_decodes(runner) -> bool:
@@ -111,7 +121,7 @@ func test_vectors(runner) -> bool:
 	# Exports have no ../protocol next to res://, so CI points the exported suite at the checkout.
 	var dir: String = OS.get_environment("WARGRID_VECTORS") if OS.has_environment("WARGRID_VECTORS") else ProjectSettings.globalize_path("res://").path_join("../protocol/vectors")
 	var files: PackedStringArray = DirAccess.get_files_at(dir)
-	runner.check(files.size() == 39, "W3 vector files found, got %d" % files.size())
+	runner.check(files.size() == 44, "W3 vector files found, got %d" % files.size())
 	for file in files:
 		var vector: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join(file)))
 		runner.check(vector is Dictionary and vector.has("text"), "W3 vector parses " + file)
