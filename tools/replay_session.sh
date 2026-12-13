@@ -51,11 +51,11 @@ while IFS=$tab read -r k cmd mode map seed factions end_tick end_digest marker_t
 	replayed=$(sed -n 's/^ORACLE FINAL [0-9]* //p' "$log")
 	if [ "$client_status" -ne 0 ] || grep -q 'SCRIPT ERROR' "$log"; then
 		echo "REPLAY FAILED $k ($mode): client exited $client_status or logged a script error"
-		grep -E 'ERROR|SCRIPT|Unknown|needs' "$log" | head -5
+		grep -E 'ERROR|SCRIPT|Unknown|Bad|needs' "$log" | head -5
 		status=1
 	elif [ -z "$replayed" ]; then
 		echo "REPLAY FAILED $k ($mode): no ORACLE FINAL line"
-		grep -E 'ERROR|SCRIPT|Unknown|needs' "$log" | head -5
+		grep -E 'ERROR|SCRIPT|Unknown|Bad|needs' "$log" | head -5
 		status=1
 	elif [ "$compare_status" -ne 0 ] && [ -z "$compare" ]; then
 		echo "REPLAY FAILED $k: hash compare gave no result (exit $compare_status)"

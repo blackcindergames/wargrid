@@ -114,9 +114,7 @@ def _bots(match: dict) -> str:
 
 
 def _teams(match: dict) -> str:
-    """Online teams follow the seats and bots; an offline record may put bots on your team."""
-    if match["mode"] == "online":
-        return "-"
+    """The record's teams, so the client can refuse a list that conflicts with its seats and bots."""
     return ",".join(str(int(team)) for team in match.get("teams") or []) or "-"
 
 

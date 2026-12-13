@@ -231,6 +231,7 @@ func _start(message: Dictionary) -> void:
 			OnlineDriver.desync_dir = "%s/pump" % _args["report-dir"]
 			OnlineDriver.latency_file = "%s/latency-seat%d.txt" % [_args["report-dir"], _seat]
 		_driver = OnlineDriver.new(_transport, _lockstep, _args.get("faction", Skirmish.default_faction()), _seat, teams)
+		_driver.note_setup(MatchSettings.map_path(id), _chosen, bots, _match_seed)
 		_driver.adopt(_sim)
 		_driver.start()
 		return
@@ -527,11 +528,12 @@ func _bots_error() -> String:
 	if _args.has("factions"): return "--bots cannot be combined with --factions"
 	var known: String = ", ".join(Registry.Factions.FACTIONS.keys())
 	var seen: Array[int] = []
-	for entry in str(_args.bots).split(","):
+	var entries: PackedStringArray = str(_args.bots).split(",")
+	# The numbers that are not seats, as MatchSettings numbers them: the oracle would drop a gap's bot.
+	var free: Array[int] = MatchSettings.bot_numbers(_seat_list(), entries.size())
+	for entry in entries:
 		var parts: PackedStringArray = entry.split(":")
 		if parts.size() != 2 or not parts[0].is_valid_int(): return "Bad --bots entry '%s'; expected PLAYER:FACTION[,PLAYER:FACTION]" % entry
-		# The numbers that are not seats, as MatchSettings numbers them: the oracle would drop a gap's bot.
-		var free: Array[int] = MatchSettings.bot_numbers(_seat_list(), str(_args.bots).split(",").size())
 		if parts[0].to_int() != free[seen.size()]: return "Bad --bots player '%s'; bots are players %s in order, each once" % [parts[0], ", ".join(PackedStringArray(free.map(str)))]
 		seen.append(parts[0].to_int())
 		if Registry.faction(parts[1]).is_empty(): return "Unknown --bots faction '%s'; expected one of: %s" % [parts[1], known]
@@ -540,7 +542,9 @@ func _bots_error() -> String:
 func _lobby_error() -> String:
 	for key: String in ["joins", "start"]:
 		if _args.has(key) and (not str(_args[key]).is_valid_int() or int(_args[key]) < 1): return "Bad --%s '%s'; expected a whole number above 0" % [key, _args[key]]
-	if _args.has("seats") and not _seats_valid(): return "Bad --seats '%s'; expected a count above 0 or an ascending list such as 1,3" % _args.seats
+	if _args.has("seats") and not _seats_valid(): return "Bad --seats '%s'; expected a count up to %d or an ascending list such as 1,3" % [_args.seats, Wire.MAX_SEATS]
+	var roster: String = _roster_error()
+	if roster != "": return roster
 	for id: String in _lobby_maps():
 		if not FileAccess.file_exists(MatchSettings.map_path(id)): return "Unknown --lobby-maps map '%s'" % id
 	if not _args.has("starts"): return ""
@@ -550,18 +554,28 @@ func _lobby_error() -> String:
 		return "Bad --starts '%s'; expected %d start seats above 0, one per seat" % [_args.starts, seats]
 	return ""
 
-# --seats N is the seats 1..N; --seats 1,3 names them, as a record with a gap holds.
+# --seats N is the seats 1..N; --seats 1,3 names them, as a record with a gap holds. A count is capped here so no argument allocates more than a room holds.
 func _seat_list() -> Array[int]:
 	var seats: Array[int] = []
 	var raw: String = str(_args.get("seats", "2"))
 	if raw.contains(","):
 		for part: String in raw.split(","): seats.append(part.to_int())
 	else:
-		for seat in range(1, raw.to_int() + 1): seats.append(seat)
+		for seat in range(1, mini(raw.to_int(), Wire.MAX_SEATS) + 1): seats.append(seat)
 	return seats
+
+# As live Start refuses it: humans and bots are the players 1..N, each once, so no seat is left without a player.
+func _roster_error() -> String:
+	if _args.has("factions"): return ""
+	var seats: Array[int] = _seat_list()
+	var total: int = seats.size() + (str(_args.bots).split(",").size() if _args.has("bots") else 0)
+	if total > Wire.MAX_SEATS: return "Bad roster: %d players, a room holds at most %d" % [total, Wire.MAX_SEATS]
+	if seats.back() > total: return "Bad roster: --seats %s with %d players leaves a seat nobody plays" % [_args.get("seats", "2"), total]
+	return ""
 
 func _seats_valid() -> bool:
 	if RegEx.create_from_string("^[1-9][0-9]*(,[1-9][0-9]*)*$").search(str(_args.seats)) == null: return false
+	if Array(str(_args.seats).split(",")).any(func(part: String) -> bool: return part.to_int() > Wire.MAX_SEATS): return false
 	var seats: Array[int] = _seat_list()
 	for i in range(1, seats.size()):
 		if seats[i] <= seats[i - 1]: return false
@@ -574,11 +588,20 @@ func _teams_arg() -> Array[int]:
 
 func _teams_error() -> String:
 	if not _args.has("teams"): return ""
-	if not _args.has("factions"): return "--teams needs --factions: only an offline record names its teams"
+	if not _args.has("factions"): return _online_teams_error()
 	var teams: PackedStringArray = str(_args.teams).split(",")
 	if teams.size() != str(_args.factions).split(",").size() or Array(teams).any(func(team: String) -> bool: return not team.is_valid_int() or team.to_int() < 1):
 		return "Bad --teams '%s'; expected one team above 0 per --factions seat" % _args.teams
 	return ""
+
+# An online record's teams follow its seats and bots; a list that says otherwise is a different match.
+func _online_teams_error() -> String:
+	var bot_ids: Array[int] = []
+	bot_ids.assign(_bot_factions(_bots_arg()).keys())
+	var expected: Array[int] = MatchSettings.player_teams(_seat_list(), bot_ids)
+	var given: Array[int] = _teams_arg()
+	if given == expected: return ""
+	return "Bad --teams '%s'; this roster plays on teams %s" % [_args.teams, ",".join(expected.map(str))]
 
 # --pump hooks read the live simulation between steps, which a worker would own.
 func _pump_error() -> String:

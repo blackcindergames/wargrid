@@ -21,7 +21,7 @@ class OracleClient extends Client:
 		pass
 
 func cases() -> Array[Callable]:
-	return [test_recorder_logs_accepted_commands, test_bot_through_recorder_keeps_memory, test_log_lines_format, test_offline_scene_replays_to_same_digest, test_replay_names_first_differing_row, test_offline_record_tick_hashes, test_restart_starts_new_record, test_oracle_factions_arg, test_old_record_replays_as_ai, test_oracle_controller_arg, test_oracle_bots_arg, test_offline_record_names_teams, test_oracle_state_rows, test_oracle_ring_log, test_ally_match_replays, test_oracle_teams_arg, test_oracle_seats_arg, test_oracle_sparse_seats_arg]
+	return [test_recorder_logs_accepted_commands, test_bot_through_recorder_keeps_memory, test_log_lines_format, test_offline_scene_replays_to_same_digest, test_replay_names_first_differing_row, test_offline_record_tick_hashes, test_restart_starts_new_record, test_oracle_factions_arg, test_old_record_replays_as_ai, test_oracle_controller_arg, test_oracle_bots_arg, test_offline_record_names_teams, test_oracle_state_rows, test_oracle_ring_log, test_ally_match_replays, test_oracle_teams_arg, test_oracle_seats_arg, test_oracle_sparse_seats_arg, test_oracle_roster_covers_every_player, test_oracle_online_teams_follow_the_roster]
 
 func _stop(sim, sequence: int, tick: int = 0) -> Dictionary:
 	var builder: int = sim.snapshot().entities.filter(func(unit: Dictionary) -> bool: return unit.owner == 1)[0].id
@@ -355,7 +355,7 @@ func test_oracle_teams_arg(runner) -> bool:
 	var client = OracleClient.new()
 	client._args = {"factions": "usa,china,frc", "teams": "1,1,2"}
 	runner.check(client._teams_error() == "", "RP14 one team per seat passes")
-	for bad: Dictionary in [{"factions": "usa,china", "teams": "1,1,2"}, {"factions": "usa,china", "teams": "1,x"}, {"factions": "usa,china", "teams": "1,0"}, {"teams": "1,2"}]:
+	for bad: Dictionary in [{"factions": "usa,china", "teams": "1,1,2"}, {"factions": "usa,china", "teams": "1,x"}, {"factions": "usa,china", "teams": "1,0"}, {"teams": "1,1"}]:
 		client._args = bad
 		runner.check(client._teams_error() != "", "RP14 --teams is refused for %s" % [bad])
 	client.free()
@@ -397,5 +397,34 @@ func test_oracle_sparse_seats_arg(runner) -> bool:
 		runner.check(client._lobby_error() != "", "RP16 --seats '%s' is refused" % bad)
 	client._args = {"seats": "1,3", "bots": "2:china,4:frc", "starts": "1,2,3"}
 	runner.check(client._lobby_error() != "", "RP16 --starts counts the seats and the bots")
+	client.free()
+	return true
+
+func test_oracle_roster_covers_every_player(runner) -> bool:
+	var client = OracleClient.new()
+	for good: Dictionary in [{}, {"seats": "3"}, {"seats": "8"}, {"seats": "1,3", "bots": "2:china"}, {"seats": "2", "bots": "3:china,4:frc"}]:
+		client._args = good
+		runner.check(client._bots_error() == "" and client._lobby_error() == "", "RP17 the roster %s is whole" % [good])
+	for bad: Dictionary in [{"seats": "1,3"}, {"seats": "1,4", "bots": "2:china"}, {"seats": "2,3"}, {"seats": "9"}, {"seats": "1,9", "bots": "2:china"}, {"seats": "3", "bots": "4:china,5:china,6:china,7:china,8:china,9:china"}]:
+		client._args = bad
+		runner.check(client._bots_error() != "" or client._lobby_error() != "", "RP17 the roster %s leaves a seat nobody plays or is too big" % [bad])
+	client._args = {"seats": "5000000"}
+	runner.check(client._seat_list().size() <= Wire.MAX_SEATS and client._lobby_error() != "", "RP17 a huge seat count is capped before it expands, got %d seats" % client._seat_list().size())
+	client._args = {"seats": "5000000", "bots": "1:china"}
+	runner.check(client._bots_error() != "" and client._seat_list().size() <= Wire.MAX_SEATS, "RP17 --bots does not expand a huge seat count")
+	client.free()
+	return true
+
+func test_oracle_online_teams_follow_the_roster(runner) -> bool:
+	var client = OracleClient.new()
+	client._args = {"seats": "1,3", "bots": "2:china,4:frc", "teams": "1,2,1,2"}
+	runner.check(client._teams_error() == "", "RP18 the teams a sparse record names pass")
+	client._args = {"seats": "3", "bots": "4:china,5:frc,6:usa", "teams": "1,1,1,2,2,2"}
+	runner.check(client._teams_error() == "", "RP18 the teams of a trio with bots pass")
+	client._args = {"teams": "1,2"}
+	runner.check(client._teams_error() == "", "RP18 two humans without bots are on teams 1 and 2")
+	for bad: Dictionary in [{"seats": "1,3", "bots": "2:china,4:frc", "teams": "1,1,1,2"}, {"seats": "3", "bots": "4:china,5:frc,6:usa", "teams": "1,1,2,2,2,2"}, {"teams": "1,1"}, {"seats": "3", "bots": "4:china", "teams": "1,1,1"}]:
+		client._args = bad
+		runner.check(client._teams_error() != "", "RP18 a conflicting team list is refused for %s" % [bad])
 	client.free()
 	return true

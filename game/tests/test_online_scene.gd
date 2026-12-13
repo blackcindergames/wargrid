@@ -2652,6 +2652,8 @@ func test_headless_sparse_start_keeps_its_teams(runner) -> bool:
 		runner.check(teams == want and client._chosen == MatchSettings.starts("broken_crown", 7, want), "T26 the headless start (pump %s) keeps the sparse teams, got %s %s" % [pump, teams, client._chosen])
 		if pump:
 			runner.check(client._driver.teams() == want, "T26 the --pump driver gets the teams too, got %s" % [client._driver.teams()])
+			var report: Dictionary = client._driver._report()
+			runner.check(report.map == "broken_crown" and report.seed == 7 and report.starts == client._chosen and report.bots == [{"player": 2, "faction": "china"}, {"player": 4, "faction": "frc"}], "T26 the --pump driver's report names the setup, got %s %s %s %s" % [report.map, report.seed, report.starts, report.bots])
 			client._driver.pump.stop()
 		client.free()
 	return true

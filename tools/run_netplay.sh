@@ -362,12 +362,19 @@ case $scenario in
     expect_end s1 ended_desync; expect_end s2 ended_desync; expect_end s3 ended_desync
     ${PYTHON:-python3} - "$out" <<'PY' || fail "a desync report does not name its seats, bots and teams"
 import json, sys
-for path in ("desync-seat1.json", "desync-seat3.json"):
-    report = json.load(open(f"{sys.argv[1]}/{path}"))
+reports = {}
+for path in ("desync-seat1.json", "desync-seat3.json", "pump/desync-seat1.json"):
+    report = reports[path] = json.load(open(f"{sys.argv[1]}/{path}"))
     assert report["tick"] == 60 and report["seats"] == [1, 2, 3], path
     assert [(b["player"], b["faction"]) for b in report["bots"]] == [(4, "china"), (5, "frc"), (6, "usa")], path
     assert report["teams"] == [1, 1, 1, 2, 2, 2] and report["map"] == "ashfall" and len(report["hash_ring"]) > 0, path
+    assert report["seed"] == 7 and len(report["starts"]) == 6 and report["starts"] == reports["desync-seat1.json"]["starts"], path
 PY
+    # Each retained writer's report must replay on its own, so a broken copy cannot hide behind the good one.
+    for solo in desync-seat1.json pump/desync-seat1.json; do
+      solo_out=$(${PYTHON:-python3} "$repo_root/tools/desync_bisect.py" "$out/$solo" --out "$out/bisect-solo-$(printf %s "${solo%.json}" | tr / -)") || fail "desync_bisect on $solo alone should exit 0: $solo_out"
+      case "$solo_out" in *"SEAT 1 MATCHES LOCAL REPLAY"*) ;; *) fail "desync_bisect on $solo alone: $solo_out" ;; esac
+    done
     grep -q ' DESYNC .*tick=60 ' "$out/relay.log" || fail "relay logged no DESYNC at tick 60"
     bisect_out=$(${PYTHON:-python3} "$repo_root/tools/desync_bisect.py" "$out/desync-seat1.json" "$out/desync-seat3.json" --out "$out/bisect")
     [ $? -eq 1 ] || fail "desync_bisect should exit 1: $bisect_out"

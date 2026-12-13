@@ -76,21 +76,25 @@ func _on_session(message: Dictionary) -> bool:
 	return true
 
 func create(map_path: String, starts: Array[int], factions: Dictionary, match_seed: int) -> void:
-	_map_path = map_path
-	_starts = starts
-	_seed = match_seed
 	_finished = false
 	_pressed.clear()
 	_rejections_seen = 0
 	_log_seen = 0
 	_credit = 0
 	if pump != null: pump.stop()
-	var bots: Array[int] = _lockstep.bots()
+	var bot_factions: Dictionary = note_setup(map_path, starts, factions, match_seed)
+	adopt(Skirmish.create(true, "human", bot_factions, map_path, starts, _lockstep.seat_ids().size() + _lockstep.bots().size(), teams()))
+
+# What a desync report names; a caller that builds its own simulation and adopts it records the setup here.
+func note_setup(map_path: String, starts: Array[int], factions: Dictionary, match_seed: int) -> Dictionary:
+	_map_path = map_path
+	_starts = starts
+	_seed = match_seed
 	var bot_factions := {}
-	for bot: int in bots:
+	for bot: int in _lockstep.bots():
 		if factions.has(bot): bot_factions[bot] = factions[bot]
-	_bot_rows.assign(bots.map(func(bot: int) -> Dictionary: return {"player": bot, "faction": bot_factions.get(bot, "")}))
-	adopt(Skirmish.create(true, "human", bot_factions, map_path, starts, _lockstep.seat_ids().size() + bots.size(), teams()))
+	_bot_rows.assign(_lockstep.bots().map(func(bot: int) -> Dictionary: return {"player": bot, "faction": bot_factions.get(bot, "")}))
+	return bot_factions
 
 func adopt(value: Simulation) -> void:
 	if pump != null: pump.stop()

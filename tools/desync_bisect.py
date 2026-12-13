@@ -45,6 +45,8 @@ def replay(
         args += ["--seats", ",".join(str(int(seat)) for seat in report["seats"])]
     if report.get("bots"):
         args += ["--bots", ",".join(f"{int(bot['player'])}:{bot['faction']}" for bot in report["bots"])]
+    if report.get("teams"):
+        args += ["--teams", ",".join(str(int(team)) for team in report["teams"])]
     if report.get("starts"):
         args += ["--starts", ",".join(str(int(seat)) for seat in report["starts"])]
     args += ["--oracle-ticks", str(ticks), "--ring-log", str(out / f"ring-{tag}.tsv")]

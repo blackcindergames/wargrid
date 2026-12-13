@@ -178,7 +178,9 @@ class PlaytestSessionTest(unittest.TestCase):
         path = self._write(data)
         rows = [r.split("\t") for r in ps.replay_rows(ps.load_session(path), path)]
         self.assertEqual(rows[0][13], "1,1,2,2", "an offline record replays its ally bots on your team")
-        self.assertEqual(rows[1][13], "-", "online teams follow the seats and bots")
+        self.assertEqual(
+            rows[1][13], "1,1,2,2", "an online record's teams reach the client, which checks them against its roster"
+        )
 
     def test_replay_rows_bots_from_a_resumed_sitting(self):
         data = session()
@@ -305,6 +307,14 @@ class PlaytestSessionTest(unittest.TestCase):
         self.assertIn(" --teams 1,1,2 ", args.read_text() + " ")
         self._replay(0, record)
         self.assertNotIn("--teams", args.read_text())
+
+    def test_replay_wrapper_hands_a_conflicting_online_record_to_the_client(self):
+        args = Path(self._tmp.name) / "args"
+        refuse = f'echo " $*" > "{args}"\necho "Bad --teams \'1,1\'; this roster plays on teams 1,2" >&2\n'
+        done = self._replay(2, refuse, online_seats=[1, 3], teams=[1, 1])
+        self.assertIn(" --teams 1,1 --seats 1,3 ", args.read_text() + " ", "seats and teams reach the client unchanged")
+        self.assertIn("REPLAY FAILED 1", done.stdout)
+        self.assertIn("Bad --teams", done.stdout, "the client's reason is shown")
 
     def test_replay_wrapper_passes_seats(self):
         args = Path(self._tmp.name) / "args"

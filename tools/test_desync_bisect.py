@@ -188,6 +188,21 @@ class ReplayFailureTests(BisectCase):
         self.assertEqual(args[args.index("--seats") + 1], "1,3", "the seat list, not a count, so bot 2 is not a seat")
         self.assertEqual(args[args.index("--bots") + 1], "2:china,4:frc")
 
+    def test_run_passes_the_reported_teams(self):
+        done = subprocess.CompletedProcess([], 0, stdout="ORACLE FINAL", stderr="")
+        run = mock.Mock(return_value=done)
+        self.out.mkdir(parents=True)
+        bots = [{"player": 2.0, "faction": "china"}, {"player": 4.0, "faction": "frc"}]
+        sparse = {**report(1, LOCAL), "seats": [1.0, 3.0], "bots": bots, "teams": [1.0, 1.0, 1.0, 2.0]}
+        with mock.patch.object(desync_bisect.subprocess, "run", new=run):
+            desync_bisect.replay(["godot"], sparse, self.out, "a", 64)
+            args = run.call_args.args[0]
+            desync_bisect.replay(["godot"], report(1, LOCAL), self.out, "b", 64)
+        self.assertEqual(
+            args[args.index("--teams") + 1], "1,1,1,2", "a report's teams reach the client, which refuses a conflict"
+        )
+        self.assertNotIn("--teams", run.call_args.args[0], "a report without teams passes none")
+
     def test_nonzero_exit_writes_log(self):
         done = subprocess.CompletedProcess([], 1, stdout="out text", stderr="SCRIPT ERROR: x")
         self.assertFalse(self.replay(return_value=done))
