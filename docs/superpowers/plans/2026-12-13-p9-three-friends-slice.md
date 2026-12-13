@@ -160,9 +160,11 @@ Question 6b a: the bot keeps the empty slot's number (seats `[1,3]` with bot pla
 - **Undo:** "Remove bot" on the converted bot reopens the slot at its number with the capacity one higher, and shifts no other player or `_spots` entry (today `_remove_bot` shifts later numbers, `:684-694`). A friend leaving while a converted bot exists makes the host undo the conversion before its next send (answer block). A friend arriving as the host converts is task 6's reconciliation: the converted bot goes and the capacity comes back.
 - `palette.gd:50-53`: `team_colours` gives bots enemy slots by index; a bot on the humans' team keeps the cool hue of the slot it fills (one page, Visual numbers). Its callers pass enemy bots only (`match_screen.gd:267` from the driver's teams, `launcher.gd:706` from the rows' teams), since today both pass every bot.
 - `headless_client.gd`: `--bots` accepts the non-seat numbers of the start (`:513-514`), online records pass `--teams` (today refused without `--factions`, `:537-538`), and `tools/playtest_session.py` (`_teams`, `:116-120`) and `tools/desync_bisect.py` pass online teams and seats from the record (task 7 writes them), so a sparse record replays.
+  - Superseded: the sparse `--bots` numbers (`headless_client.gd`) and online seats and teams in `tools/playtest_session.py` and `tools/desync_bisect.py` were built before task 8; only the converted-ally `--teams` acceptance (RP19) was new.
 - Tests, written with the task:
   - `test_lobby_empty_slot_to_bot` in `game/tests/test_launcher.gd`, converting P2's slot (P3 in) and P3's slot (P2 in), asserting the bot's number, team and colour family, and in `test_world_batch.gd` the ally bot's cool hue beside three enemy hues;
   - a sparse report (seats `[1,3]`, bot 2 on team 1) gives `--seats`, `--bots` and `--teams` in `tools/test_desync_bisect.py`; re-pin `test_oracle_teams_arg` (`game/tests/test_playtest_replay.gd:358-360`), whose `{"teams": "1,2"}` without `--factions` is no longer refused;
+    - Superseded: `tools/test_desync_bisect.py` `test_run_passes_the_reported_teams` already carries the sparse vector; only the `test_playtest_replay.gd` re-pin was new (RP18, RP19).
   - `test_lobby_join_undoes_conversion`: the host converts slot 3, `joined` for seat 3 arrives, and the host's next sent `settings` carries capacity 3 and no bot on player 3;
   - `test_lobby_remove_converted_bot`: the slot reopens at its number, capacity back, the other players and their starts unchanged;
   - `test_lobby_leave_undoes_conversion`: P3 leaves while bot P2 exists; the next settings carry capacity 3 and no bot on 2, and a join with the same code takes seat 2 as a friend;
@@ -224,6 +226,11 @@ After the owner's match and the later P9 items it leads to:
 - **Benchmark:** `PERF_LABEL="P9 three friends" sh tools/run_benchmark.sh`, the rendered log recorded with `python3 tools/perf_record.py` and `python3 tools/perf_chart.py`, and a Steam Deck frame-goal rerun (presentation changes), as a night job if it does not fit the day.
 - **Docs:**
   - [guide 11](../../guide/11-multiplayer.md) updated ("Seats and start" :137, "Capacity and availability" :267, the netplay scenario list :174, the message table's `welcome` row :108 with `capacity` and `seats`) with its `Checked against` footer;
+  - what task 8 changed, to be described at harden:
+    - the empty slot to a bot (to-bot) in the lobby, and the bots' team contract: `MatchSettings` reads `bots[].team`, rows without one stay on team 2;
+    - the converted-ally replay acceptance in the headless client (`_online_teams_error`);
+    - the `trio-bot-swap` scenario and its headless test controls `--leave-after-joined` and `--convert-on-left`, with the `NETCLIENT ROSTER` line: [guide 11](../../guide/11-multiplayer.md) and [guide 13](../../guide/13-testing-and-tooling.md), each with its `Checked against` footer;
+    - the scenario checks the settings frame the headless host builds; the launcher's own frame is pinned by `test_launcher.gd` P9B1, so between them the path is covered;
   - one STATUS line;
   - the P9 and P8 rows' protocol wording.
 - **Merge:** squash-merge after the tag `p9-three-friends-tip`, per [AGENTS.md](../../../AGENTS.md) "Reference handling and Git".
