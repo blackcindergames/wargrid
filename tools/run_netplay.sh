@@ -1,5 +1,5 @@
 #!/bin/sh
-# usage: run_netplay.sh match|rematch|kill|left-mid|left-mid-pump|trio-play-on|trio-left-first|trio-result|trio-bots|trio-perturb|trio-bot-swap|team|team-guest-defeated|team-guest-quits|team-host-leaves|team-defeated-host-leaves|stall|silent|spike|perturb|version|maps|map-mismatch|relay-down|relay-term|proxy-clean|proxy-burst|proxy-reset|proxy-blackhole|lobby|lobby-left|lobby-host-leaves|lobby-pick
+# usage: run_netplay.sh match|rematch|kill|left-mid|left-mid-pump|trio-play-on|trio-left-first|trio-result|trio-bots|trio-ai|trio-perturb|trio-bot-swap|team|team-guest-defeated|team-guest-quits|team-host-leaves|team-defeated-host-leaves|stall|silent|spike|perturb|version|maps|map-mismatch|relay-down|relay-term|proxy-clean|proxy-burst|proxy-reset|proxy-blackhole|lobby|lobby-left|lobby-host-leaves|lobby-pick
 scenario=$1
 # Headless clients and the oracle stay inline whatever the caller exports (SB5a Decided 9).
 unset WARGRID_SIM_THREAD
@@ -210,20 +210,32 @@ oracle() {
   expect_end oracle match_over
 }
 
-# The trio's three bots are players 4 to 6 on Ashfall; the oracle replays seat 1's log up to the clients' stop tick.
+# all_players_ordered CMDLOG: every player 1 to 6 issued a command other than the faction pick every seat sends
+all_players_ordered() {
+  ${PYTHON:-python3} - "$1" <<'PY'
+import json
+import sys
+
+players = {c["player"] for line in open(sys.argv[1]) for c in json.loads(line)["commands"] if c["type"] != "choose_faction"}
+sys.exit(0 if players >= set(range(1, 7)) else 1)
+PY
+}
+
+# The trio's three bots are players 4 to 6 (Ashfall, seed 7, china/frc/usa unless trio-ai changes them); the oracle replays seat 1's log up to the clients' stop tick.
+trio_map=ashfall; trio_seed=7; trio_bots=4:china,5:frc,6:usa; trio_ticks=900
 trio_oracle() {
   client_mode
   # shellcheck disable=SC2086
-  $client -- --netclient --replay-log "$out/s1.cmd" --map ashfall --seed 7 --seats 3 --bots 4:china,5:frc,6:usa --oracle-ticks 900 --hash-log "$out/oracle.tsv" >"$out/oracle.log" 2>&1 || fail "oracle failed"
+  $client -- --netclient --replay-log "$out/s1.cmd" --map $trio_map --seed $trio_seed --seats 3 --bots $trio_bots --oracle-ticks $trio_ticks --hash-log "$out/oracle.tsv" >"$out/oracle.log" 2>&1 || fail "oracle failed"
   expect_end oracle oracle_overrun
 }
 
 # start_trio_bots EXTRA_SEAT1 EXTRA_SEAT2 EXTRA_SEAT3 (each one quoted word): three humans and three host-run bots on Ashfall with no WARGRID_SEATS
 # shellcheck disable=SC2086
 start_trio_bots() {
-  start_pair "--map ashfall --seed 7 --seats 3 --bots 4:china,5:frc,6:usa --pump --seat-script idle $1" "--map ashfall --seed 7 --seat-script idle $2"
+  start_pair "--map $trio_map --seed $trio_seed --seats 3 --bots $trio_bots --pump --seat-script ${trio_script:-idle} $1" "--map $trio_map --seed $trio_seed --seat-script ${trio_script:-idle} $2"
   wait_line s2 '^NETCLIENT WELCOME SEAT 2 '
-  start_client s3 --match "$(cat "$out/code")" --map ashfall --seed 7 --seat-script idle $3
+  start_client s3 --match "$(cat "$out/code")" --map $trio_map --seed $trio_seed --seat-script ${trio_script:-idle} $3
   pid3=$pid
 }
 
@@ -363,6 +375,36 @@ PY
     ! grep -q ' DESYNC ' "$out/relay.log" || fail "relay logged a DESYNC"
     ! grep -q 'lead bound' "$out/relay.log" || fail "relay refused a frame as too far ahead"
     trio_oracle; same_hashes "$out/s1.tsv" "$out/s2.tsv" "$out/s3.tsv" "$out/oracle.tsv" ;;
+  trio-ai)
+    # Env: NETPLAY_MAP (a map with six starts), NETPLAY_SEED, NETPLAY_FACTIONS (the bots' three factions), NETPLAY_TICKS. Own relay port and out dir per run, so runs may overlap.
+    trio_script=opponent; trio_map=${NETPLAY_MAP:-ashfall}; trio_seed=${NETPLAY_SEED:-7}; trio_ticks=${NETPLAY_TICKS:-900}
+    IFS=, read -r f1 f2 f3 f4 <<EOF
+${NETPLAY_FACTIONS:-china,frc,usa}
+EOF
+    [ -n "$f3" ] && [ -z "$f4" ] || fail "NETPLAY_FACTIONS needs three factions"
+    trio_bots=4:$f1,5:$f2,6:$f3
+    start_relay
+    start_trio_bots "--stop-at-tick $trio_ticks" "--stop-at-tick $trio_ticks" "--stop-at-tick $trio_ticks"
+    wait_exit "$pid1" "$match_wait"; wait_exit "$pid2" "$match_wait"; wait_exit "$pid3" "$match_wait"
+    for name in s1 s2 s3; do
+      expect_end "$name" stopped
+      [ "$(end_tick "$name")" = "$trio_ticks" ] || fail "$name stopped at $(end_tick "$name"), expected $trio_ticks"
+      grep -q "^NETCLIENT MAP $trio_map SEED $trio_seed STARTS [^,]*,[^,]*,[^,]*,[^,]*,[^,]*,[^,]*\$" "$out/$name.log" || fail "$name: no six-start MAP line for $trio_map seed $trio_seed"
+      all_players_ordered "$out/$name.cmd" || fail "$name: a player of 1 to 6 has no order beyond choose_faction in its command log"
+    done
+    ! grep -q ' DESYNC ' "$out/relay.log" || fail "relay logged a DESYNC"
+    ! grep -q 'lead bound' "$out/relay.log" || fail "relay refused a frame as too far ahead"
+    trio_oracle; same_hashes "$out/s1.tsv" "$out/s2.tsv" "$out/s3.tsv" "$out/oracle.tsv"
+    # The oracle was given the arguments; the host's recorded roster must be the same match.
+    ${PYTHON:-python3} - "$out/telemetry-seat1.json" "$trio_map" "$trio_seed" "$trio_bots" <<'PY' || fail "the host's recorded roster is not the oracle's"
+import json
+import sys
+
+t = json.load(open(sys.argv[1]))
+bots = ",".join(f"{b['player']}:{b['faction']}" for b in t["bots"])
+assert (t["map"], t["seed"], t["seats"], bots) == (sys.argv[2], int(sys.argv[3]), [1, 2, 3], sys.argv[4]), t
+PY
+    ;;
   trio-perturb)
     start_relay
     start_trio_bots "" "" "--perturb-at-tick 40"
