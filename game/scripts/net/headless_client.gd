@@ -267,6 +267,7 @@ func _start(message: Dictionary) -> void:
 	_match_seed = _int_arg("seed") if _args.has("seed") else message.seed
 	var bots: Dictionary = _bot_factions(settings.get("bots", []))
 	_lockstep = Lockstep.for_start(_seat, message)
+	_pace_credit = 0
 	var teams: Array[int] = MatchSettings.player_teams(_lockstep.seat_ids(), MatchSettings.bot_players(settings), MatchSettings.bots_teams(settings))
 	_remember_setup(teams, settings)
 	print("NETCLIENT ROSTER SEATS ", ",".join(_match_seats.map(str)), " BOTS ", ",".join(_match_bots.map(func(bot: Dictionary) -> String: return str(bot.player))), " TEAMS ", ",".join(teams.map(str)))
@@ -355,6 +356,8 @@ func _run_steps(limit: int) -> void:
 		if _lockstep.status().begins_with("ended"):
 			_finish(_lockstep.status(), _lockstep.end_reason())
 			return
+		# Only a frame that cannot step at all is a wait; a catch-up step ahead of the peer is not.
+		if i > 0 and not _lockstep.can_step(_sim.tick()): break
 		if not _step_once(): break
 
 func _pump_steps(limit: int) -> void:
@@ -373,6 +376,8 @@ func _pump_steps(limit: int) -> void:
 		_driver._credit = 0 if tick == _hooked_tick else -1
 		_driver.step()
 		_driver.drain()
+		# The driver's step() never takes while the frames are missing, so the lockstep cannot see this wait itself.
+		if i == 0 and _sim.tick() == tick and not _lockstep.can_step(tick): _lockstep.note_wait()
 		if _sim.tick() == tick and (tick == _hooked_tick or not _lockstep.can_step(tick)): return
 
 func _rematch_step() -> bool:
@@ -482,9 +487,10 @@ func _telemetry() -> Dictionary:
 	var latency: Dictionary = TimingStats.summary(_ms(_lockstep.latency_samples()) if _lockstep != null else PackedFloat64Array())
 	var rtt: Dictionary = TimingStats.summary(_ms(_transport.rtt_samples()))
 	var waits: PackedFloat64Array = _ms(_lockstep.wait_samples()) if _lockstep != null else PackedFloat64Array()
+	var wait_stats: Dictionary = TimingStats.summary(waits)
 	var report: Dictionary = {"seat": _seat, "end": _status, "reason": _reason, "tick": _sim.tick() if _sim != null else 0, "connected_ms": Time.get_ticks_msec() - _connect_msec,
 		"command_n": latency.n, "command_p50_ms": latency.p50, "command_p95_ms": latency.p95, "rtt_n": rtt.n, "rtt_p95_ms": rtt.p95,
-		"waits": waits.size(), "longest_wait_ms": TimingStats.summary(waits).max, "frames_sent": _transport.frames_sent(), "frames_received": _transport.frames_received()}
+		"waits": waits.size(), "longest_wait_ms": wait_stats.max, "wait_p95_ms": wait_stats.p95, "waits_over_100ms": Array(waits).filter(func(ms: float) -> bool: return ms > 100.0).size(), "frames_sent": _transport.frames_sent(), "frames_received": _transport.frames_received()}
 	if _lockstep != null: report.merge(MatchSettings.report_fields(_match_map, _match_seed, _chosen, _match_seats, _match_bots, _match_teams))
 	return report
 

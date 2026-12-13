@@ -48,7 +48,7 @@ on() {
 start_client() {
   d=$(rdir_of "$1")
   # shellcheck disable=SC2088,SC2016 # the VM's shell expands ~, $HOME and the client's exit code
-  inner=$(printf 'd=$HOME/%s/%s; ~/bin/godot --headless --path game -- --netclient --relay %s %s --hash-log $d/s.tsv --command-log $d/s.cmd --report-dir $d --match %s > $d/client.log 2>&1; echo "$? $(date +%%s)" > $d/done' \
+  inner=$(printf 'unset WARGRID_SIM_THREAD; d=$HOME/%s/%s; ~/bin/godot --headless --path game -- --netclient --relay %s %s --hash-log $d/s.tsv --command-log $d/s.cmd --report-dir $d --match %s > $d/client.log 2>&1; echo "$? $(date +%%s)" > $d/done' \
     "$remote_dir" "$d" "$relay" "$args $3" "$2")
   on "$1" "rm -rf $d && mkdir -p $d && date +%s > $d/start && (setsid nohup sh -c '$inner' > /dev/null 2>&1 < /dev/null &)" || die "could not start the client on $(name_of "$1")"
   started="$started $1"
@@ -121,6 +121,7 @@ finished=1
 
 mkdir -p "$out/$run" || die "cannot create $out/$run"
 for vm in $host $guests; do
+  rm -rf "${out:?}/$run/$(name_of "$vm")"
   $scp_cmd --recurse "agent@$(name_of "$vm"):$remote_dir/$(rdir_of "$vm")" "$out/$run/" --zone "$(zone_of "$vm")" --quiet || {
     echo "SOAK copy from $(name_of "$vm") failed" >&2
     failed="$failed $(name_of "$vm")"

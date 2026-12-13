@@ -139,7 +139,7 @@ func take(tick: int, quiet: bool = false, survivors: Variant = null) -> Variant:
 		_end("ended_left", "player %d disconnected" % s)
 		return null
 	if not can_step(tick):
-		if _wait_started < 0: _wait_started = _clock.call()
+		if not quiet: note_wait()
 		if not quiet: _status = "waiting"
 		return null
 	if _wait_started >= 0:
@@ -294,6 +294,10 @@ func command_log() -> Array[Dictionary]:
 
 func latency_samples() -> PackedInt64Array:
 	return _latency
+
+# For a caller that holds its take back while the tick's frames are missing (the headless --pump seat); a quiet take-ahead never opens one.
+func note_wait() -> void:
+	if _wait_started < 0 and not _ended(): _wait_started = _clock.call()
 
 # Each wait for a peer's frame, in microseconds; one still open at the end counts to now.
 func wait_samples() -> PackedInt64Array:

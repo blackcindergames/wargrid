@@ -49,6 +49,7 @@ start_relay() {
     i=$((i + 1)); [ $i -lt 100 ] || fail "relay did not start"
     sleep 0.2
   done
+  kill -0 "$relay_pid" 2>/dev/null || fail "relay exited (is another process on port $port?)"
 }
 
 # start_proxy N FAULTS: one netfault for seat N in front of the relay; the URL it serves lands in $url1/$url2
@@ -227,7 +228,7 @@ trio_oracle() {
   client_mode
   # shellcheck disable=SC2086
   $client -- --netclient --replay-log "$out/s1.cmd" --map $trio_map --seed $trio_seed --seats 3 --bots $trio_bots --oracle-ticks $trio_ticks --hash-log "$out/oracle.tsv" >"$out/oracle.log" 2>&1 || fail "oracle failed"
-  expect_end oracle oracle_overrun
+  expect_end oracle "${trio_oracle_end:-oracle_overrun}"
 }
 
 # start_trio_bots EXTRA_SEAT1 EXTRA_SEAT2 EXTRA_SEAT3 (each one quoted word): three humans and three host-run bots on Ashfall with no WARGRID_SEATS
@@ -364,13 +365,14 @@ case $scenario in
     for player in 4 5 6; do
       grep -q "\"player\":$player" "$out/s2.cmd" || fail "s2 received no order of bot player $player from the host"
     done
-    ${PYTHON:-python3} - "$out" <<'PY' || fail "a seat wrote no telemetry"
+    ${PYTHON:-python3} - "$out" <<'PY' || fail "a seat's telemetry is missing, incomplete or has no frames"
 import json
 import sys
 
 for seat in (1, 2, 3):
     t = json.load(open(f"{sys.argv[1]}/telemetry-seat{seat}.json"))
-    assert t["seat"] == seat and t["end"] == "stopped" and t["tick"] == 900 and t["rtt_n"] > 0 and t["waits"] >= 0 and t["command_n"] >= 0 and t["frames_sent"] > 0 and t["frames_received"] > 0, seat
+    assert all(key in t for key in ("command_n", "waits", "wait_p95_ms", "waits_over_100ms", "longest_wait_ms", "rtt_n")), seat
+    assert t["seat"] == seat and t["end"] == "stopped" and t["tick"] == 900 and t["frames_sent"] > 0 and t["frames_received"] > 0, seat
 PY
     ! grep -q ' DESYNC ' "$out/relay.log" || fail "relay logged a DESYNC"
     ! grep -q 'lead bound' "$out/relay.log" || fail "relay refused a frame as too far ahead"
@@ -383,12 +385,19 @@ ${NETPLAY_FACTIONS:-china,frc,usa}
 EOF
     [ -n "$f3" ] && [ -z "$f4" ] || fail "NETPLAY_FACTIONS needs three factions"
     trio_bots=4:$f1,5:$f2,6:$f3
+    match_wait=${WARGRID_MATCH_WAIT:-$((180 + trio_ticks / 30))}
     start_relay
     start_trio_bots "--stop-at-tick $trio_ticks" "--stop-at-tick $trio_ticks" "--stop-at-tick $trio_ticks"
     wait_exit "$pid1" "$match_wait"; wait_exit "$pid2" "$match_wait"; wait_exit "$pid3" "$match_wait"
+    # A team may win before the stop tick: then all three seats end match_over on one tick, and the oracle ends there too.
+    end_status=stopped; trio_oracle_end=oracle_overrun
+    case "$(end_line s1)" in "NETCLIENT END match_over TICK "*)
+      end_status=match_over; trio_oracle_end=match_over; trio_ticks=$(end_tick s1)
+      [ "$trio_ticks" -le "${NETPLAY_TICKS:-900}" ] || fail "s1 ended at $trio_ticks, after the stop tick ${NETPLAY_TICKS:-900}" ;;
+    esac
     for name in s1 s2 s3; do
-      expect_end "$name" stopped
-      [ "$(end_tick "$name")" = "$trio_ticks" ] || fail "$name stopped at $(end_tick "$name"), expected $trio_ticks"
+      expect_end "$name" "$end_status"
+      [ "$(end_tick "$name")" = "$trio_ticks" ] || fail "$name ended at $(end_tick "$name"), expected $trio_ticks"
       grep -q "^NETCLIENT MAP $trio_map SEED $trio_seed STARTS [^,]*,[^,]*,[^,]*,[^,]*,[^,]*,[^,]*\$" "$out/$name.log" || fail "$name: no six-start MAP line for $trio_map seed $trio_seed"
       all_players_ordered "$out/$name.cmd" || fail "$name: a player of 1 to 6 has no order beyond choose_faction in its command log"
     done

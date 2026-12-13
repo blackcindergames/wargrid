@@ -406,9 +406,17 @@ func test_wait_samples(runner) -> bool:
 	var now: Array = [1000]
 	var ls = Lockstep.new(1, [1, 2], 4, 30, func() -> int: return now[0])
 	for tick in 4: ls.take(tick, true)
-	runner.check(ls.take(4, true) == null and ls.wait_samples() == PackedInt64Array([0]), "L9w a take that must wait opens a wait (%s)" % str(ls.wait_samples()))
+	runner.check(ls.take(4, true) == null and ls.wait_samples().is_empty(), "L9w a quiet take-ahead opens no wait (%s)" % str(ls.wait_samples()))
+	runner.check(ls.take(4) == null and ls.wait_samples() == PackedInt64Array([0]), "L9w a take that must wait opens a wait (%s)" % str(ls.wait_samples()))
+	now[0] = 3000
+	runner.check(ls.take(4) == null, "L9w the tick is still missing")
 	now[0] = 6000
-	runner.check(ls.wait_samples() == PackedInt64Array([5000]), "L9w a wait still open counts up to now (%s)" % str(ls.wait_samples()))
+	runner.check(ls.wait_samples() == PackedInt64Array([5000]), "L9w a second blocked take keeps the first start, and an open wait counts up to now (%s)" % str(ls.wait_samples()))
+	var noted = Lockstep.new(1, [1, 2], 4, 30, func() -> int: return now[0])
+	noted.note_wait()
+	now[0] = 9000
+	noted.note_wait()
+	runner.check(noted.wait_samples() == PackedInt64Array([3000]), "L9w a noted wait opens once (%s)" % str(noted.wait_samples()))
 	return true
 
 func test_left_with_missing_packets(runner) -> bool:

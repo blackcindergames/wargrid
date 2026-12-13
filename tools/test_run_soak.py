@@ -58,6 +58,8 @@ def telemetry(seat: int, **changes) -> dict:
         "rtt_p95_ms": 44.0,
         "waits": 3,
         "longest_wait_ms": 120.0,
+        "wait_p95_ms": 90.0,
+        "waits_over_100ms": 1,
         "frames_sent": 10,
         "frames_received": 20,
         "map": "ashfall",
@@ -242,6 +244,18 @@ class DryRun(unittest.TestCase):
         self.first(self.calls(), "scp", "hel", "runs/r1/hel")
         self.assertEqual((self.root / "out" / "r1" / "wrapper-exit").read_text().strip(), "1")
 
+    def test_a_rerun_clears_the_old_copy_before_the_scp(self):
+        stale = self.root / "out" / "r1" / "fra" / "stale.txt"
+        stale.parent.mkdir(parents=True)
+        stale.write_text("old")
+        self.soak("--host", "fra:europe-west3-a", "--guest", "iad:us-east4-a")
+        self.assertFalse(stale.exists())
+
+    def test_the_vm_client_runs_without_the_thread_override(self):
+        self.soak("--host", "fra:europe-west3-a", "--guest", "iad:us-east4-a")
+        start = next(self.command(c) for c in self.calls() if "setsid" in self.command(c))
+        self.assertIn("unset WARGRID_SIM_THREAD;", start)
+
     def test_a_clean_run_leaves_the_exit_marker_and_a_flaky_ssh_is_logged(self):
         self.state = self.root / "SSHFLAKY.json"
         run = self.soak("--host", "fra:europe-west3-a", "--guest", "iad:us-east4-a", state=self.state)
@@ -333,7 +347,7 @@ class Report(unittest.TestCase):
             "wall_min=30.5",
             "cmd n=4 p50=20.0 p95=31.5",
             "rtt n=80 p95=44.0",
-            "waits=3 longest=120.0",
+            "waits=3 p95=90.0 longest=120.0 ms over100ms=1",
             "sent=10 received=20",
         ):
             self.assertIn(want, line)
@@ -356,6 +370,7 @@ class Report(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("seat 2 hashes equal over 20 rows against the oracle", out)
         self.assertIn("seat 1 hashes equal over 31 rows against the oracle", out)
+        self.assertEqual(out.splitlines()[-1], "SOAK OK; uncompared seats: []")
 
     def test_a_seat_that_differs_or_ended_in_a_desync_fails_the_run(self):
         self.vm("fra", 1)
@@ -370,12 +385,22 @@ class Report(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("seat 1 hashes DIFFERS (first difference at tick 210)", out)
 
-    def test_a_seat_that_ended_before_the_start_is_listed_not_compared(self):
+    def test_a_seat_that_ended_before_the_start_fails_the_run_as_uncompared(self):
         self.vm("fra", 1)
         self.vm("iad", 2, rows=None, end="ended_relay", reason="connection to relay lost")
+        self.vm("hel", 3)
         code, out = self.report()
-        self.assertEqual(code, 0, out)
+        self.assertEqual(code, 1, out)
         self.assertIn("seat 2 iad wrote no hash log (end=ended_relay), not compared", out)
+        self.assertEqual(out.splitlines()[-1], "SOAK FAILED; uncompared seats: [2]")
+        self.assertEqual(json.loads((self.run_dir / "soak-summary.json").read_text())["uncompared"], [2])
+
+    def test_a_seat_of_the_roster_with_no_folder_is_uncompared_too(self):
+        self.vm("fra", 1)
+        self.vm("hel", 3)
+        code, out = self.report()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(out.splitlines()[-1], "SOAK FAILED; uncompared seats: [2]")
 
     def test_an_oracle_that_ends_in_a_protocol_error_is_not_ok_even_at_exit_0(self):
         self.vm("fra", 1)

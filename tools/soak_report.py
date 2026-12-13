@@ -67,7 +67,8 @@ def seat_line(row: dict) -> str:
         f"SOAK seat {row['seat']} {row['vm']} end={row['end']}{why} tick={row['tick']} tps={tps:.1f} wall_min={wall} "
         f"connected_min={row['connected_ms'] / 60000:.1f} cmd n={row['command_n']} p50={row['command_p50_ms']:.1f} "
         f"p95={row['command_p95_ms']:.1f} ms rtt n={row['rtt_n']} p95={row['rtt_p95_ms']:.1f} ms "
-        f"waits={row['waits']} longest={row['longest_wait_ms']:.1f} ms "
+        f"waits={row['waits']} p95={row.get('wait_p95_ms', 0.0):.1f} longest={row['longest_wait_ms']:.1f} ms "
+        f"over100ms={row.get('waits_over_100ms', 0)} "
         f"frames sent={row['frames_sent']} received={row['frames_received']}"
     )
 
@@ -131,6 +132,10 @@ def main(run: Path) -> int:
     for row in rows:
         if row not in logged:
             print(f"SOAK seat {row['seat']} {row['vm']} wrote no hash log (end={row['end']}), not compared")
+    expected = (
+        [int(seat) for seat in host["seats"]] if host is not None and "seats" in host else [row["seat"] for row in rows]
+    )
+    uncompared = [seat for seat in expected if seat not in {row["seat"] for row in logged}]
     reference = oracle_log if oracle_ok else (host["dir"] / "s.tsv" if host is not None and host in logged else None)
     verdicts: dict[int, bool] = {}
     for row in logged:
@@ -148,13 +153,15 @@ def main(run: Path) -> int:
     desynced = [row["seat"] for row in rows if row["end"] == "ended_desync"]
     if desynced:
         print(f"SOAK DESYNC ended seats {desynced}")
-    ok = oracle_ok and bool(verdicts) and all(verdicts.values())
+    ok = oracle_ok and bool(verdicts) and all(verdicts.values()) and not uncompared
     summary = {
         "seats": [{k: v for k, v in row.items() if k != "dir"} for row in rows],
         "verdicts": verdicts,
         "oracle_ok": oracle_ok,
+        "uncompared": uncompared,
     }
     (run / "soak-summary.json").write_text(json.dumps(summary, indent=1))
+    print(f"SOAK {'OK' if ok else 'FAILED'}; uncompared seats: {uncompared}")
     return 0 if ok else 1
 
 
