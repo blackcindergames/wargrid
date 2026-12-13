@@ -21,7 +21,7 @@ class OracleClient extends Client:
 		pass
 
 func cases() -> Array[Callable]:
-	return [test_recorder_logs_accepted_commands, test_bot_through_recorder_keeps_memory, test_log_lines_format, test_offline_scene_replays_to_same_digest, test_replay_names_first_differing_row, test_offline_record_tick_hashes, test_restart_starts_new_record, test_oracle_factions_arg, test_old_record_replays_as_ai, test_oracle_controller_arg, test_oracle_bots_arg, test_offline_record_names_teams, test_oracle_state_rows, test_oracle_ring_log, test_ally_match_replays, test_oracle_teams_arg, test_oracle_seats_arg, test_oracle_sparse_seats_arg, test_oracle_roster_covers_every_player, test_oracle_online_teams_follow_the_roster]
+	return [test_recorder_logs_accepted_commands, test_bot_through_recorder_keeps_memory, test_log_lines_format, test_offline_scene_replays_to_same_digest, test_replay_names_first_differing_row, test_offline_record_tick_hashes, test_restart_starts_new_record, test_oracle_factions_arg, test_old_record_replays_as_ai, test_oracle_controller_arg, test_oracle_bots_arg, test_offline_record_names_teams, test_oracle_state_rows, test_oracle_ring_log, test_ally_match_replays, test_oracle_teams_arg, test_oracle_seats_arg, test_oracle_sparse_seats_arg, test_oracle_roster_covers_every_player, test_oracle_online_teams_follow_the_roster, test_oracle_converted_ally_teams_are_accepted]
 
 func _stop(sim, sequence: int, tick: int = 0) -> Dictionary:
 	var builder: int = sim.snapshot().entities.filter(func(unit: Dictionary) -> bool: return unit.owner == 1)[0].id
@@ -423,8 +423,17 @@ func test_oracle_online_teams_follow_the_roster(runner) -> bool:
 	runner.check(client._teams_error() == "", "RP18 the teams of a trio with bots pass")
 	client._args = {"teams": "1,2"}
 	runner.check(client._teams_error() == "", "RP18 two humans without bots are on teams 1 and 2")
-	for bad: Dictionary in [{"seats": "1,3", "bots": "2:china,4:frc", "teams": "1,1,1,2"}, {"seats": "3", "bots": "4:china,5:frc,6:usa", "teams": "1,1,2,2,2,2"}, {"teams": "1,1"}, {"seats": "3", "bots": "4:china", "teams": "1,1,1"}]:
+	for bad: Dictionary in [{"seats": "3", "bots": "4:china,5:frc,6:usa", "teams": "1,1,2,2,2,2"}, {"teams": "1,1"}, {"seats": "3", "bots": "4:china", "teams": "1,1,1"}, {"seats": "1,3", "bots": "2:china,4:frc", "teams": "1,1,1,3"}, {"seats": "1,3", "bots": "2:china,4:frc", "teams": "1,1,1"}, {"seats": "1,3", "bots": "2:china,4:frc", "teams": "1,2,2,2"}, {"seats": "1,3", "bots": "2:china,4:frc", "teams": "1,1,1,1"}, {"seats": "1,3", "bots": "2:china,4:frc", "teams": "1,1a,1,2"}]:
 		client._args = bad
 		runner.check(client._teams_error() != "", "RP18 a conflicting team list is refused for %s" % [bad])
+	client.free()
+	return true
+
+func test_oracle_converted_ally_teams_are_accepted(runner) -> bool:
+	var client = OracleClient.new()
+	client._args = {"map": "broken_crown", "seed": "7", "seats": "1,3", "bots": "2:china,4:frc", "teams": "1,1,1,2"}
+	runner.check(client._teams_error() == "", "RP19 a converted ally bot on team 1 beside an enemy bot is accepted")
+	var teams: Array = client._oracle_sim().snapshot().players.map(func(player: Dictionary) -> int: return player.team)
+	runner.check(teams == [1, 1, 1, 2], "RP19 the oracle seats bot 2 on your team, got %s" % [teams])
 	client.free()
 	return true

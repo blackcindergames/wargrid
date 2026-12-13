@@ -297,7 +297,7 @@ func _oracle_sim() -> Simulation:
 	var seats: Array[int] = _seat_list()
 	var bot_ids: Array[int] = []
 	bot_ids.assign(bots.keys())
-	var teams: Array[int] = MatchSettings.player_teams(seats, bot_ids)
+	var teams: Array[int] = _teams_arg() if _args.has("teams") else MatchSettings.player_teams(seats, bot_ids)
 	if not _args.has("factions"): return _match_sim(id, _oracle_starts(id, match_seed, teams), seats.size(), bots, teams)
 	# An offline record lists every seat: you, then the bots; --teams gives their teams, else every bot is on team 2.
 	var names: PackedStringArray = str(_args["factions"]).split(",")
@@ -613,14 +613,26 @@ func _teams_error() -> String:
 		return "Bad --teams '%s'; expected one team above 0 per --factions seat" % _args.teams
 	return ""
 
-# An online record's teams follow its seats and bots; a list that says otherwise is a different match.
+# An online record's teams follow its seats and bots: without bots everyone plays alone (teams 1..N); with bots, humans on team 1 and each bot on 1 (a converted ally) or 2, one at least on 2.
 func _online_teams_error() -> String:
+	var bot_ids: Array[int] = _online_bot_ids()
+	var parts: PackedStringArray = str(_args.teams).split(",")
+	var given: Array[int] = _teams_arg()
+	if parts.size() == given.size() and Array(parts).all(func(part: String) -> bool: return part.is_valid_int()) and given.size() == _seat_list().size() + bot_ids.size() and _online_teams_valid(bot_ids, given): return ""
+	if bot_ids.is_empty(): return "Bad --teams '%s'; this roster plays on teams %s" % [_args.teams, ",".join(MatchSettings.player_teams(_seat_list(), bot_ids).map(str))]
+	return "Bad --teams '%s'; expected %d teams: humans on 1, bots on 1 or 2, at least one bot on 2" % [_args.teams, _seat_list().size() + bot_ids.size()]
+
+func _online_teams_valid(bot_ids: Array[int], given: Array[int]) -> bool:
+	var bot_teams: Array[int] = []
+	for id in bot_ids: bot_teams.append(given[id - 1])
+	if not bot_teams.all(func(team: int) -> bool: return team == 1 or team == 2): return false
+	if not bot_ids.is_empty() and not bot_teams.has(2): return false
+	return given == MatchSettings.player_teams(_seat_list(), bot_ids, bot_teams)
+
+func _online_bot_ids() -> Array[int]:
 	var bot_ids: Array[int] = []
 	bot_ids.assign(_bot_factions(_bots_arg()).keys())
-	var expected: Array[int] = MatchSettings.player_teams(_seat_list(), bot_ids)
-	var given: Array[int] = _teams_arg()
-	if given == expected: return ""
-	return "Bad --teams '%s'; this roster plays on teams %s" % [_args.teams, ",".join(expected.map(str))]
+	return bot_ids
 
 # --pump hooks read the live simulation between steps, which a worker would own.
 func _pump_error() -> String:
