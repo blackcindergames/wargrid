@@ -3571,6 +3571,7 @@ func test_trio_end_texts_layout(runner) -> bool:
 			await runner.process_frame
 			await runner.process_frame
 			_panel_fits(runner, main, end[0], end[1], "trio %s '%s' at %s" % [end[0], end[1], size])
+		main.free()
 		port.queue_free()
 	_restore_statics(before)
 	return true
@@ -3640,6 +3641,7 @@ func test_trio_leave_line_layout(runner) -> bool:
 			await runner.process_frame
 			_panel_fits(runner, host.main, heading, "P3 left · Play again needs every player", "trio %s after a leave at %s" % [heading, size])
 			runner.check(_play_again_button(host.main).visible and _play_again_button(host.main).disabled, "P9 %s after a leave: Play again shown but off at %s" % [heading, size])
+		host.main.free()
 		port.queue_free()
 	_restore_statics(before)
 	return true

@@ -1100,6 +1100,7 @@ func test_trio_questions_layout(runner) -> bool:
 				await _confirm_on_one_line(runner, main, screen, "P9 trio case %d %s at %s" % [case, ["Leave match", "Quit"][i], size], [want[case][i]])
 				_click(main, "Cancel")
 				main._pause.close()
+			main.free()
 			port.queue_free()
 	online_tests._restore_statics(before)
 	return true
