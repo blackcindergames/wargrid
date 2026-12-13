@@ -235,3 +235,50 @@ func TestPanicOnAgainEchoEndsOnlyThatRoom(t *testing.T) {
 		t.Fatalf("want only the other room left, have %d", g.count())
 	}
 }
+
+func capacityTrio(t *testing.T, g *registry) (conns [3]*conn, fs [3]*frames) {
+	t.Helper()
+	for i := range conns {
+		fs[i] = &frames{}
+		match := ""
+		if i > 0 {
+			match = conns[0].room.code
+		}
+		conns[i] = seatedCapacity(t, g, match, fs[i].write, 3)
+	}
+	conns[0].room.post(startRequestMsg{conns[0].seat})
+	eventually(t, "no start", func() bool { return fs[2].has(`"type":"start"`) })
+	for _, c := range conns {
+		c.room.post(firstTick(c))
+	}
+	for _, c := range conns {
+		c.room.post(overMsg{c.seat})
+	}
+	return conns, fs
+}
+
+func TestCapacityThreeRematchWaitsForAllThree(t *testing.T) {
+	g := newRegistry(testConfig())
+	c, fs := capacityTrio(t, g)
+	c[0].room.post(againMsg{c[0].seat})
+	c[0].room.post(againMsg{c[1].seat})
+	time.Sleep(50 * time.Millisecond)
+	if fs[0].count(`"type":"start"`) != 1 {
+		t.Fatal("rematch with two of three again")
+	}
+	c[0].room.post(againMsg{c[2].seat})
+	eventually(t, "no rematch after the third again", func() bool { return fs[0].count(`"type":"start"`) == 2 })
+}
+
+func TestCapacityThreeLeaveBeforeTheThirdAgainPreventsRematch(t *testing.T) {
+	g := newRegistry(testConfig())
+	c, fs := capacityTrio(t, g)
+	c[0].room.post(againMsg{c[0].seat})
+	c[2].close()
+	eventually(t, "no left", func() bool { return fs[0].has(`"type":"left","seat":3`) })
+	c[0].room.post(againMsg{c[1].seat})
+	time.Sleep(50 * time.Millisecond)
+	if fs[0].count(`"type":"start"`) != 1 {
+		t.Fatal("rematch of the two seats left in a room of three")
+	}
+}

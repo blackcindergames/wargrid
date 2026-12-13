@@ -1,6 +1,6 @@
 extends RefCounted
 
-const PROTOCOL: int = 3
+const PROTOCOL: int = 4
 const MAX_FRAME_BYTES: int = 65536
 const MAX_SAFE_INT: float = 9007199254740992.0
 # The relay's largest room; seat numbers index per-seat tables such as the player colours.

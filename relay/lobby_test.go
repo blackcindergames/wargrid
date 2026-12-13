@@ -312,3 +312,104 @@ func TestPickInProtocol2RoomRefused(t *testing.T) {
 		t.Fatal("pick reached seat 1 of a protocol 2 room")
 	}
 }
+
+func seatedCapacity(t *testing.T, g *registry, match string, write func([]byte), capacity int) *conn {
+	t.Helper()
+	c, _ := loopConn(write)
+	e := &envelope{protocol: seatProtocol, build: "b", match: match}
+	if match == "" {
+		e.raw, e.capacity, e.hasCapacity = []byte(`{"map":"a"}`), capacity, true
+	}
+	res := g.join(e, c)
+	if res.seat == nil {
+		t.Fatalf("join %q: %s", match, res.reason)
+	}
+	bindSeat(c, res.seat)
+	return c
+}
+
+func TestRoomsOfDifferentCapacitySideBySide(t *testing.T) {
+	g := newRegistry(testConfig())
+	two, _ := seatedLobby(t, g, "", nop, nil)
+	seatedLobby(t, g, two.room.code, nop, nil)
+	fs := []*frames{{}, {}, {}}
+	three := seatedCapacity(t, g, "", fs[0].write, 3)
+	seatedCapacity(t, g, three.room.code, fs[1].write, 0)
+	third := seatedCapacity(t, g, three.room.code, fs[2].write, 0)
+	c, _ := loopConn(nop)
+	if res := g.join(&envelope{protocol: lobbyProtocol, build: "b", match: two.room.code}, c); res.seat != nil || res.reason != "match full" {
+		t.Fatalf("third join to the protocol 3 room: %+v", res)
+	}
+	three.room.post(pickMsg{third.seat, []byte(`{"faction":"usa"}`)})
+	eventually(t, "pick not forwarded", func() bool { return fs[0].has(`"type":"pick","seat":3`) })
+	if fs[0].has(`"type":"start"`) {
+		t.Fatal("a protocol 4 room started on fill, before start_request")
+	}
+	three.room.post(startRequestMsg{three.seat})
+	for i, f := range fs {
+		eventually(t, fmt.Sprintf("seat %d: no start of three", i+1), func() bool { return f.has(`"type":"start","seats":[1,2,3],`) })
+	}
+}
+
+func TestCapacityTwoRoomRefusesThirdAndWaitsForTheHost(t *testing.T) {
+	cfg := testConfig()
+	cfg.seats = 3
+	g := newRegistry(cfg)
+	fa := &frames{}
+	a := seatedCapacity(t, g, "", fa.write, 2)
+	seatedCapacity(t, g, a.room.code, nop, 0)
+	c, _ := loopConn(nop)
+	if res := g.join(&envelope{protocol: seatProtocol, build: "b", match: a.room.code}, c); res.seat != nil || res.reason != "match full" {
+		t.Fatalf("third join to a capacity 2 room: %+v", res)
+	}
+	time.Sleep(50 * time.Millisecond)
+	if fa.has(`"type":"start"`) {
+		t.Fatal("a protocol 4 room started on fill")
+	}
+}
+
+func TestCapacityRefusals(t *testing.T) {
+	g := newRegistry(testConfig())
+	code := seatedCapacity(t, g, "", nop, 3).room.code
+	create := func(p, capacity int, has bool) *envelope {
+		return &envelope{protocol: p, build: "b", raw: []byte(`{}`), capacity: capacity, hasCapacity: has}
+	}
+	cases := []struct {
+		name   string
+		e      *envelope
+		reason string
+	}{
+		{"protocol 4 create without capacity", create(seatProtocol, 0, false), "invalid message"},
+		{"protocol 4 create with capacity 1", create(seatProtocol, 1, true), "invalid message"},
+		{"protocol 4 create with capacity 4", create(seatProtocol, 4, true), "invalid message"},
+		{"protocol 4 create with malformed capacity", create(seatProtocol, 0, true), "invalid message"},
+		{"protocol 3 create with capacity", create(lobbyProtocol, 3, true), "invalid message"},
+		{"protocol 2 create with capacity", create(protocol, 2, true), "invalid message"},
+		{"join with capacity", &envelope{protocol: seatProtocol, build: "b", match: code, capacity: 3, hasCapacity: true}, "invalid message"},
+		{"unsupported protocol with malformed capacity", create(99, 0, true), "protocol mismatch"},
+	}
+	for _, c := range cases {
+		conn, _ := loopConn(nop)
+		if res := g.join(c.e, conn); res.seat != nil || res.reason != c.reason {
+			t.Errorf("%s: %+v want %q", c.name, res, c.reason)
+		}
+	}
+	if g.count() != 1 {
+		t.Errorf("%d rooms, want only the one set up", g.count())
+	}
+}
+
+func TestCapacityThreeRoomRunsTheLobby(t *testing.T) {
+	g := newRegistry(testConfig())
+	fa, fb, fc := &frames{}, &frames{}, &frames{}
+	a := seatedCapacity(t, g, "", fa.write, 3)
+	b := seatedCapacity(t, g, a.room.code, fb.write, 0)
+	seatedCapacity(t, g, a.room.code, fc.write, 0)
+	send(a, `{"map":"x"}`)
+	b.room.post(pickMsg{b.seat, []byte(`{"faction":"usa"}`)})
+	eventually(t, "settings not forwarded", func() bool { return fb.has(`"type":"settings"`) && fc.has(`"type":"settings"`) })
+	eventually(t, "pick not forwarded", func() bool { return fa.has(`"type":"pick","seat":2`) })
+	a.close()
+	rejectedWith(t, "host left, seat 2", fb, "host left")
+	rejectedWith(t, "host left, seat 3", fc, "host left")
+}

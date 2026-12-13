@@ -99,7 +99,9 @@ func _pre_start() -> void:
 
 func _hello() -> Dictionary:
 	var hello: Dictionary = {"type": "hello", "protocol": Wire.PROTOCOL, "build": _args.get("build", PlaytestSettings.hello_build()), "match": "" if _args.get("match", "new") == "new" else _args["match"]}
-	if _args.get("match", "new") == "new": hello["settings"] = MatchSettings.for_map(_map_id(), _bots_arg())
+	if _args.get("match", "new") == "new":
+		hello["settings"] = MatchSettings.for_map(_map_id(), _bots_arg())
+		hello["capacity"] = _int_arg_or("seats", 2)
 	return hello
 
 func _receive(frames: PackedStringArray) -> void:

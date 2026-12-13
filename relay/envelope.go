@@ -17,15 +17,17 @@ const (
 var hashRe = regexp.MustCompile(`^[0-9a-f]{16}$`)
 
 type envelope struct {
-	typ      string
-	seat     int
-	tick     int
-	hash     hashMsg
-	protocol int
-	build    string
-	match    string
-	t        string // raw JSON number token, echoed byte-exact
-	raw      []byte // raw JSON object of a hello, settings or pick; nil when absent
+	typ         string
+	seat        int
+	tick        int
+	hash        hashMsg
+	protocol    int
+	build       string
+	match       string
+	capacity    int // creating hello only
+	hasCapacity bool
+	t           string // raw JSON number token, echoed byte-exact
+	raw         []byte // raw JSON object of a hello, settings or pick; nil when absent
 	// badSettings is kept off the parse so join can answer protocol mismatch first.
 	badSettings bool
 }
@@ -100,12 +102,14 @@ func parseEnvelope(text []byte) *envelope {
 		p, ok1 := asInt(o["protocol"])
 		b, ok2 := asString(o["build"])
 		m, ok3 := asString(o["match"])
+		capacity, hasCapacity := o["capacity"]
+		n, _ := asInt(capacity)
 		settings, ok4 := rawSettings(text)
 		if !ok4 {
 			settings = nil
 		}
 		if ok1 && ok2 && ok3 {
-			return &envelope{typ: typ, protocol: p, build: b, match: m, raw: settings, badSettings: !ok4}
+			return &envelope{typ: typ, protocol: p, build: b, match: m, raw: settings, badSettings: !ok4, capacity: n, hasCapacity: hasCapacity}
 		}
 	case "tick":
 		s, ok1 := asInt(o["seat"])

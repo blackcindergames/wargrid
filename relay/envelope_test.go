@@ -62,6 +62,16 @@ func TestParseRules(t *testing.T) {
 			}
 		}
 	}
+	for in, want := range map[string]envelope{
+		`{"type":"hello","protocol":4,"build":"a","match":"","capacity":3,"settings":{}}`:   {capacity: 3, hasCapacity: true},
+		`{"type":"hello","protocol":4,"build":"a","match":"","capacity":"3","settings":{}}`: {hasCapacity: true},
+		`{"type":"hello","protocol":4,"build":"a","match":"","capacity":2.5,"settings":{}}`: {hasCapacity: true},
+		`{"type":"hello","protocol":4,"build":"a","match":"","settings":{}}`:                {},
+	} {
+		if e := parseEnvelope([]byte(in)); e == nil || e.capacity != want.capacity || e.hasCapacity != want.hasCapacity {
+			t.Errorf("%s: got %+v want capacity %d present %v", in, e, want.capacity, want.hasCapacity)
+		}
+	}
 	if e := parseEnvelope([]byte(`{"type":"hello","protocol":2,"build":"a","match":"","settings":{}}`)); e == nil || e.badSettings {
 		t.Errorf("good settings flagged: %v", e)
 	}
@@ -93,8 +103,9 @@ func TestJoinProtocolBeatsSettings(t *testing.T) {
 	}{
 		{"protocol 3 bad settings", envelope{protocol: lobbyProtocol, badSettings: true}, "invalid message"},
 		{"protocol 3 missing settings", envelope{protocol: lobbyProtocol}, "missing settings"},
-		{"protocol 4 bad settings", envelope{protocol: 4, badSettings: true}, "protocol mismatch"},
-		{"protocol 4 missing settings", envelope{protocol: 4}, "protocol mismatch"},
+		{"protocol 99 bad settings", envelope{protocol: 99, badSettings: true}, "protocol mismatch"},
+		{"protocol 99 missing settings", envelope{protocol: 99}, "protocol mismatch"},
+		{"protocol 4 bad settings", envelope{protocol: seatProtocol, capacity: 3, hasCapacity: true, badSettings: true}, "invalid message"},
 		{"protocol 2 bad settings", envelope{protocol: protocol, badSettings: true}, "invalid message"},
 		{"protocol 2 bad settings joiner", envelope{protocol: protocol, badSettings: true, match: "ABC234"}, "invalid message"},
 		{"protocol 2 missing settings", envelope{protocol: protocol}, "missing settings"},

@@ -22,7 +22,7 @@ func testRoom(t *testing.T, seats int) (*room, []*frames) {
 	cfg := testConfig()
 	cfg.seats = seats
 	r := &room{
-		code: "TEST", cfg: cfg, reg: newRegistry(cfg), seats: map[int]*seat{}, stats: map[int]string{}, started: true,
+		code: "TEST", cfg: cfg, capacity: seats, reg: newRegistry(cfg), seats: map[int]*seat{}, stats: map[int]string{}, started: true,
 		hashes: map[int]map[int]string{}, peaks: map[int][2]int{},
 	}
 	fs := make([]*frames, seats)

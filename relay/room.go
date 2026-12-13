@@ -19,6 +19,7 @@ const (
 	codeAlphabet  = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 	protocol      = 2
 	lobbyProtocol = 3
+	seatProtocol  = 4
 	inputDelay    = 4
 	maxDelay      = inputDelay  // the highest delay a seat may use; the lead bound allows it, adaptive input delay raises it
 	expiryGrace   = time.Second // the socket backstop sits after the room timer, so the error frame lands before the close
@@ -100,6 +101,7 @@ type room struct {
 	seats    map[int]*seat
 	started  bool
 	protocol int
+	capacity int
 	created  time.Time
 	settings []byte
 	stats    map[int]string
@@ -233,6 +235,8 @@ func (r *room) closeLobby(reason string) {
 	}
 }
 
+func (r *room) hasLobby() bool { return r.protocol == lobbyProtocol || r.protocol == seatProtocol }
+
 func (r *room) join(j joinReq) joinResult {
 	h := j.hello
 	if r.expired {
@@ -244,7 +248,7 @@ func (r *room) join(j joinReq) joinResult {
 	if r.protocol != h.protocol {
 		return joinResult{reason: "protocol mismatch"}
 	}
-	if r.started || len(r.seats) >= r.cfg.seats {
+	if r.started || len(r.seats) >= r.capacity {
 		return joinResult{reason: "match full"}
 	}
 	return joinResult{seat: r.admit(j.c)}
@@ -258,7 +262,7 @@ func (r *room) admit(c *conn) *seat {
 	s := &seat{n: n, c: c, r: r}
 	r.seats[n] = s
 	slog.Info("seat joined", "code", r.code, "seat", n)
-	if r.protocol == lobbyProtocol {
+	if r.hasLobby() {
 		c.send([]byte(fmt.Sprintf(`{"type":"welcome","seat":%d,"match":%q,"settings":%s}`, n, r.code, r.settings)), 0)
 		joined := []byte(fmt.Sprintf(`{"type":"joined","seat":%d}`, n))
 		for _, o := range r.seats {
@@ -270,7 +274,7 @@ func (r *room) admit(c *conn) *seat {
 		return s
 	}
 	c.send([]byte(fmt.Sprintf(`{"type":"welcome","seat":%d,"match":%q}`, n, r.code)), 0)
-	if len(r.seats) == r.cfg.seats {
+	if len(r.seats) == r.capacity {
 		r.start()
 	} else {
 		c.dl.hold(r.expiresAt.Add(expiryGrace))
@@ -297,7 +301,7 @@ func (r *room) onSettings(s *seat, raw []byte) {
 	if s.dead || r.expired {
 		return
 	}
-	if r.protocol != lobbyProtocol || s.n != 1 || r.started {
+	if !r.hasLobby() || s.n != 1 || r.started {
 		r.refuse(s)
 		return
 	}
@@ -330,7 +334,7 @@ func (r *room) onPick(s *seat, raw []byte) {
 	if s.dead || r.expired {
 		return
 	}
-	if r.protocol != lobbyProtocol || s.n == 1 {
+	if !r.hasLobby() || s.n == 1 {
 		r.refuse(s)
 		return
 	}
@@ -362,11 +366,11 @@ func (r *room) onStartRequest(s *seat) {
 	if s.dead || r.expired {
 		return
 	}
-	if r.protocol != lobbyProtocol || s.n != 1 || r.started {
+	if !r.hasLobby() || s.n != 1 || r.started {
 		r.refuse(s)
 		return
 	}
-	if len(r.seats) == r.cfg.seats { // a guest's left may still be in flight; the host clicks again
+	if len(r.seats) == r.capacity { // a guest's left may still be in flight; the host clicks again
 		r.start()
 	}
 }
@@ -498,9 +502,9 @@ func (r *room) onOver(s *seat) {
 	}
 }
 
-// everySeat reports whether all cfg.seats seats are still present and match ok.
+// everySeat reports whether all capacity seats are still present and match ok.
 func (r *room) everySeat(ok func(*seat) bool) bool {
-	if len(r.seats) < r.cfg.seats {
+	if len(r.seats) < r.capacity {
 		return false
 	}
 	for _, o := range r.seats {
@@ -557,7 +561,7 @@ func (r *room) rematch() {
 // leave reports whether the room is now empty and has been removed.
 func (r *room) leave(s *seat) bool {
 	delete(r.seats, s.n)
-	if r.protocol == lobbyProtocol && !r.started && s.n == 1 {
+	if r.hasLobby() && !r.started && s.n == 1 {
 		r.closeLobby("host left")
 	}
 	left := []byte(fmt.Sprintf(`{"type":"left","seat":%d,"after_tick":%d}`, s.n, max(s.lastTick, inputDelay-1)))
@@ -628,10 +632,10 @@ func (g *registry) remove(code string, r *room) {
 }
 
 func (g *registry) join(h *envelope, c *conn) joinResult {
-	if h.protocol != protocol && h.protocol != lobbyProtocol {
+	if h.protocol != protocol && h.protocol != lobbyProtocol && h.protocol != seatProtocol {
 		return joinResult{reason: "protocol mismatch"}
 	}
-	if h.badSettings {
+	if h.badSettings || badCapacity(h) {
 		return joinResult{reason: "invalid message"}
 	}
 	if h.match == "" {
@@ -660,14 +664,26 @@ func (g *registry) join(h *envelope, c *conn) joinResult {
 	}
 }
 
+// badCapacity: only a protocol 4 create carries a capacity, and it must be a room of 2 or 3.
+func badCapacity(h *envelope) bool {
+	if h.match != "" || h.protocol != seatProtocol {
+		return h.hasCapacity
+	}
+	return h.capacity < 2 || h.capacity > 3
+}
+
 func (g *registry) create(h *envelope, c *conn) joinResult {
+	capacity := g.cfg.seats
+	if h.protocol == seatProtocol {
+		capacity = h.capacity
+	}
 	g.mu.Lock()
 	code := randomCode()
 	for g.rooms[code] != nil {
 		code = randomCode()
 	}
 	r := &room{
-		code: code, cfg: g.cfg, reg: g, build: h.build, settings: h.raw, protocol: h.protocol, created: time.Now(),
+		code: code, cfg: g.cfg, reg: g, build: h.build, settings: h.raw, protocol: h.protocol, capacity: capacity, created: time.Now(),
 		joins: make(chan joinReq), events: make(chan any, 64), done: make(chan struct{}),
 		seats: map[int]*seat{}, stats: map[int]string{}, expiresAt: time.Now().Add(g.cfg.lobby),
 		hashes: map[int]map[int]string{}, peaks: map[int][2]int{},

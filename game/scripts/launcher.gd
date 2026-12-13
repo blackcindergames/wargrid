@@ -143,6 +143,7 @@ var _room_msec: int = 0
 var _created_msec: int = 0
 var _sent_msec: int = 0
 var _match: String = ""
+var _capacity: int = 2
 var _seat: int = 0
 var _code: String = ""
 var _hello_sent: bool = false
@@ -1286,6 +1287,7 @@ func _send_hello() -> void:
 		_sent_msec = _now_msec()
 		_dirty = false
 		hello["settings"] = _settings
+		hello["capacity"] = _capacity
 	_transport.send_text(Wire.encode(hello))
 
 # The latest snapshot wins; force is Start match, which leaves no change behind and re-rolls Random bots.

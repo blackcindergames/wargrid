@@ -565,7 +565,7 @@ func test_join_takes_a_pasted_line(runner) -> bool:
 	var transport := OpenTransport.new()
 	launcher._transport = transport
 	launcher._process(0.0)
-	runner.check(_hello(transport).get("match") == "K7Q4MX", "JL6 a pasted chat line joins with its code, got %s" % [_hello(transport)])
+	runner.check(_hello(transport).get("match") == "K7Q4MX" and _hello(transport).get("protocol") == 4 and not _hello(transport).has("capacity"), "JL6 a pasted chat line joins with its code, protocol 4 and no capacity, got %s" % [_hello(transport)])
 	launcher._cancel()
 	launcher.free()
 	return true
@@ -1651,7 +1651,9 @@ func test_team_hello_carries_bots(runner) -> bool:
 	var saved: String = AudioSettings.path
 	var launcher = await _launcher_with(runner, "team-hello", {"map": "ashfall"})
 	_restore(saved)
-	var team: Dictionary = _hello(_host_team(launcher)).get("settings", {})
+	var team_hello: Dictionary = _hello(_host_team(launcher))
+	var team: Dictionary = team_hello.get("settings", {})
+	runner.check(team_hello.get("protocol") == 4 and team_hello.get("capacity") == 2, "P9 the host's hello carries protocol 4 and capacity 2, got %s" % [team_hello])
 	var plain: Dictionary = MatchSettings.for_map("ashfall")
 	runner.check(team.get("map") == "ashfall" and team.get("map_hash") == plain.map_hash and _bot_rows(team) == [[3.0, "china"], [4.0, "frc"]], "M12 the hello carries the map and both bots, got %s" % [team])
 	launcher._fail(LauncherScript.HOST_CANCELLED)
@@ -2053,7 +2055,7 @@ func test_lobby_code_at_host_game(runner) -> bool:
 	runner.check(launcher.get_node_or_null(MODE_BAR + "/GetCode") == null and launcher.get_node_or_null(PLAYERS + "/Locked") == null, "LL5 no Get invite code button and no fixed-setup line")
 	var transport = _lobby_host(launcher)
 	var hello: Dictionary = _hello(transport)
-	runner.check(launcher.mode == "host" and hello.get("protocol") == 3 and hello.get("settings", {}).get("map") == "broken_crown", "LL5 Host game sends a protocol 3 hello with the setup at once, got %s" % [hello])
+	runner.check(launcher.mode == "host" and hello.get("protocol") == 4 and hello.get("capacity") == 2 and hello.get("settings", {}).get("map") == "broken_crown", "LL5 Host game sends a protocol 4 hello with the setup at once, got %s" % [hello])
 	var code: Label = launcher.get_node(MODE_BAR + "/Invite/Box/Code")
 	runner.check(launcher.get_node(MODE_BAR + "/Invite").visible and code.text == "ABC 234" and launcher.get_node(MODE_BAR + "/Invite/Box/Label").text == "Invite code", "LL5 the welcome puts the code in the mode row with no extra press")
 	runner.check(launcher.get_node(MODE_BAR + "/Invite/Box").tooltip_text == LauncherScript.INVITE_TIP and LauncherScript.INVITE_TIP.ends_with("under Join game."), "LL5 the code box explains itself in a tooltip that names Join game")

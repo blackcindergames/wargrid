@@ -240,7 +240,7 @@ func defaultCases() []tcase {
 			expectClosed(p)
 			p4 := must(dial(url))
 			defer p4.close()
-			p4.say(hello("", "abc", 4))
+			p4.say(hello("", "abc", 99))
 			expect(p4, `{"type":"error","reason":"protocol mismatch"}`)
 			expectClosed(p4)
 			a := must(dial(url))
@@ -369,7 +369,7 @@ func defaultCases() []tcase {
 		{"protocol_beats_bad_settings", func(url string) {
 			for _, bad := range []string{`"x"`, `{"k":"` + strings.Repeat("x", 4090) + `"}`} {
 				cl := must(dial(url))
-				cl.say(helloSettings("", "abc", 4, bad))
+				cl.say(helloSettings("", "abc", 99, bad))
 				expect(cl, `{"type":"error","reason":"protocol mismatch"}`)
 				expectClosed(cl)
 				cl.close()
