@@ -14,6 +14,8 @@ var _sent_any: bool = false
 var _last_ping: int = 0
 var _last_rx: int = 0
 var _rtt := PackedInt64Array()
+var _frames_sent: int = 0
+var _frames_received: int = 0
 var patient: bool = false
 var _refused: bool = false
 
@@ -32,6 +34,7 @@ func poll() -> PackedStringArray:
 	_peer.poll()
 	while _peer.get_available_packet_count() > 0:
 		_last_rx = _clock.call()
+		_frames_received += 1
 		var text: String = _peer.get_packet().get_string_from_utf8()
 		if not _take_pong(text): frames.append(text)
 	var ping: String = take_ping(_clock.call())
@@ -42,6 +45,7 @@ func send_text(text: String) -> void:
 	if not is_open(): return
 	if not _sent_any: _last_rx = _clock.call()
 	_sent_any = true
+	_frames_sent += 1
 	_check_sent(_peer.send_text(text))
 
 # A refused frame leaves a tick gap the relay would reject; closing ends the match as relay lost instead.
@@ -64,6 +68,12 @@ func close() -> void:
 
 func rtt_samples() -> PackedInt64Array:
 	return _rtt
+
+func frames_sent() -> int:
+	return _frames_sent
+
+func frames_received() -> int:
+	return _frames_received
 
 func ping_due(now: int) -> bool:
 	return _sent_any and now - _last_ping >= PING_INTERVAL_USEC

@@ -30,6 +30,8 @@ var _hash_order: Array[int] = []
 var _hash_snapshot: Dictionary = {}
 var _command_log: Array[Dictionary] = []
 var _latency: PackedInt64Array = PackedInt64Array()
+var _waits: PackedInt64Array = PackedInt64Array()
+var _wait_started: int = -1
 var _left: Dictionary = {} # seat -> after_tick
 var _played_on: Dictionary = {}
 var _ended_by: int = 0
@@ -137,8 +139,12 @@ func take(tick: int, quiet: bool = false, survivors: Variant = null) -> Variant:
 		_end("ended_left", "player %d disconnected" % s)
 		return null
 	if not can_step(tick):
+		if _wait_started < 0: _wait_started = _clock.call()
 		if not quiet: _status = "waiting"
 		return null
+	if _wait_started >= 0:
+		_waits.append(int(_clock.call()) - _wait_started)
+		_wait_started = -1
 	if not _verify_hashes(tick, quiet): return null
 	var commands: Array[Dictionary] = []
 	for s in _seats:
@@ -288,6 +294,12 @@ func command_log() -> Array[Dictionary]:
 
 func latency_samples() -> PackedInt64Array:
 	return _latency
+
+# Each wait for a peer's frame, in microseconds; one still open at the end counts to now.
+func wait_samples() -> PackedInt64Array:
+	var out: PackedInt64Array = _waits.duplicate()
+	if _wait_started >= 0: out.append(int(_clock.call()) - _wait_started)
+	return out
 
 func desync_report(sim: Simulation = null) -> Dictionary:
 	var report := {"seat": _seat, "tick": _desync_tick, "hash_rows": hash_rows(), "command_log": _command_log, "snapshot": _hash_snapshot}

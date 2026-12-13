@@ -12,8 +12,8 @@ const Simulation = preload("res://scripts/simulation/simulation.gd")
 const OnlineDriver = preload("res://scripts/match/online_driver.gd")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const PlaytestSettings = preload("res://scripts/playtest/playtest_settings.gd")
+const TimingStats = preload("res://scripts/debug/timing_stats.gd")
 const UNCAPPED_STEPS: int = 64
-const CAPPED_STEPS: int = 2
 const CLOSE_WAIT_MSEC: int = 1000
 const ORACLE_MAX_TICKS: int = 40000
 
@@ -35,6 +35,7 @@ var _sim: Simulation
 var _seat: int = 0
 var _hello_sent: bool = false
 var _stalled: bool = false
+var _pace_credit: int = 0
 var _status: String = ""
 var _reason: String = ""
 var _closing_since: int = 0
@@ -87,8 +88,13 @@ func _process(_delta: float) -> void:
 		_run_steps(UNCAPPED_STEPS)
 	if _lockstep != null and not _ending: _receive(_transport.poll())
 
+# One tick per physics frame with the online driver's bounded catch-up credit, so a capped client plays at the real 30 ticks per second.
 func _physics_process(_delta: float) -> void:
-	if _lockstep != null and not _ending and not _args.has("uncapped"): _run_steps(CAPPED_STEPS)
+	if _lockstep == null or _sim == null or _ending or _args.has("uncapped"): return
+	_pace_credit = mini(_pace_credit + 1, OnlineDriver.MAX_CATCH_UP_CREDIT)
+	var before: int = _sim.tick()
+	_run_steps(mini(OnlineDriver.CATCH_UP_STEPS, _pace_credit))
+	_pace_credit = maxi(_pace_credit - maxi(_sim.tick() - before, 0), 0)
 
 func _pre_start() -> void:
 	# Two pongs: a periodic ping sent before the change may answer first; frames on one socket stay in order.
@@ -447,6 +453,7 @@ func _finish(status: String, reason: String) -> void:
 	_status = status
 	_reason = reason
 	if _lockstep != null and _lockstep.opponent_left(): print("NETCLIENT VICTORY left")
+	_write_telemetry()
 	if _lockstep != null:
 		_write_logs()
 		_lockstep.send = Callable()
@@ -462,6 +469,29 @@ func _exit() -> void:
 	print("NETCLIENT TIME ", _now_ms())
 	print("NETCLIENT END ", _status, " TICK ", tick, " WINNER ", _winner(), " REASON ", _reason)
 	get_tree().quit(0)
+
+# Every end path of a run lands here, unlike OnlineDriver's own latency file, which only its finish writes.
+func _write_telemetry() -> void:
+	if not _args.has("report-dir") or _transport == null: return
+	var file := FileAccess.open("%s/telemetry-seat%d.json" % [_args["report-dir"], _seat], FileAccess.WRITE)
+	if file == null: return
+	file.store_string(JSON.stringify(_telemetry(), "", true, true) + "\n")
+	file.close()
+
+func _telemetry() -> Dictionary:
+	var latency: Dictionary = TimingStats.summary(_ms(_lockstep.latency_samples()) if _lockstep != null else PackedFloat64Array())
+	var rtt: Dictionary = TimingStats.summary(_ms(_transport.rtt_samples()))
+	var waits: PackedFloat64Array = _ms(_lockstep.wait_samples()) if _lockstep != null else PackedFloat64Array()
+	var report: Dictionary = {"seat": _seat, "end": _status, "reason": _reason, "tick": _sim.tick() if _sim != null else 0, "connected_ms": Time.get_ticks_msec() - _connect_msec,
+		"command_n": latency.n, "command_p50_ms": latency.p50, "command_p95_ms": latency.p95, "rtt_n": rtt.n, "rtt_p95_ms": rtt.p95,
+		"waits": waits.size(), "longest_wait_ms": TimingStats.summary(waits).max, "frames_sent": _transport.frames_sent(), "frames_received": _transport.frames_received()}
+	if _lockstep != null: report.merge(MatchSettings.report_fields(_match_map, _match_seed, _chosen, _match_seats, _match_bots, _match_teams))
+	return report
+
+func _ms(microseconds: PackedInt64Array) -> PackedFloat64Array:
+	var out := PackedFloat64Array()
+	for value in microseconds: out.append(float(value) / 1000.0)
+	return out
 
 func _winner() -> String:
 	if _sim == null: return "-"

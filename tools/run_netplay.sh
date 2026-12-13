@@ -352,6 +352,14 @@ case $scenario in
     for player in 4 5 6; do
       grep -q "\"player\":$player" "$out/s2.cmd" || fail "s2 received no order of bot player $player from the host"
     done
+    ${PYTHON:-python3} - "$out" <<'PY' || fail "a seat wrote no telemetry"
+import json
+import sys
+
+for seat in (1, 2, 3):
+    t = json.load(open(f"{sys.argv[1]}/telemetry-seat{seat}.json"))
+    assert t["seat"] == seat and t["end"] == "stopped" and t["tick"] == 900 and t["rtt_n"] > 0 and t["waits"] >= 0 and t["command_n"] >= 0 and t["frames_sent"] > 0 and t["frames_received"] > 0, seat
+PY
     ! grep -q ' DESYNC ' "$out/relay.log" || fail "relay logged a DESYNC"
     ! grep -q 'lead bound' "$out/relay.log" || fail "relay refused a frame as too far ahead"
     trio_oracle; same_hashes "$out/s1.tsv" "$out/s2.tsv" "$out/s3.tsv" "$out/oracle.tsv" ;;
