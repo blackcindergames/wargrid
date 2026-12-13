@@ -404,22 +404,13 @@ func (r *room) onStartRequest(s *seat, seats []int) {
 	if seats != nil && !slices.Equal(seats, r.seatNumbers()) {
 		return
 	}
-	if len(r.seats) == r.capacity && !r.staleSettings && !r.anyRefused() { // a guest's left may still be in flight; the host clicks again
+	if !r.staleSettings && r.everySeat(func(o *seat) bool { return !o.refused() }) { // a guest's left may still be in flight; the host clicks again
 		r.start()
 	}
 }
 
 // refused: the room or the socket reader has ended this seat; it keeps its seat until its socket closes.
 func (s *seat) refused() bool { return s.dead || s.c.rejected.Load() }
-
-func (r *room) anyRefused() bool {
-	for _, o := range r.seats {
-		if o.refused() {
-			return true
-		}
-	}
-	return false
-}
 
 func (r *room) forward(t *tickMsg) {
 	s := t.s

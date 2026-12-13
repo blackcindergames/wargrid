@@ -55,7 +55,6 @@ func shots() -> Array[Dictionary]:
 		_shot("two", _host_room.bind(2, [], [], false), ["P2 · Open", "P3 · Open", "Start match unlocks when P2 and P3 join"], [CLOCK]),
 		_shot("wait", _host_room.bind(2, [2], [], false), ["P2 · Friend", "P3 · Open", "Start match unlocks when P3 joins"], [CLOCK]),
 		_shot("waiting", _host_room.bind(2, [2], [], true), ["P2 · Friend", "P3 · Open", CLOCK], []),
-		_shot("late", _host_room.bind(2, [2], [], true), ["P2 · Friend", "P3 · Open", CLOCK], []),
 		_shot("hover", _hover, ["P3 · Open", CLOCK], []),
 		_shot("left", _host_room.bind(2, [2, 3], [2], true), ["P2 · Open", "P3 · Friend", CLOCK], []),
 		_shot("host", _host_room.bind(2, [2, 3], [], false), ["P2 · Friend", "P3 · Friend", "Bot 3", "Free Resistance Coalition", LauncherScript.READY], [CLOCK]),
@@ -121,7 +120,6 @@ func _run(directory: String) -> void:
 			await (shot.setup as Callable).call()
 			await _settle()
 			var text: String = _visible_text(_port)
-			if is_instance_valid(_launcher): _print_last_row(stem)
 			for line: String in shot.expect:
 				if not text.contains(line): check(false, "no '%s' on screen" % line)
 			for line: String in shot.absent:
@@ -275,15 +273,6 @@ func _result_left() -> void:
 	online.transport.frames.append(Wire.encode({"type": "left", "seat": 3, "after_tick": OnlineTests.PEER_TICKS}))
 	_online._run(online.main, 8)
 	_online._end_trio(online.main)
-
-# Reports how much of the team list's last row shows; it reports the build, so it never fails a shot.
-func _print_last_row(stem: String) -> void:
-	var teams: ScrollContainer = _launcher.get_node(ROWS + "/Teams")
-	var names: Array[String] = _tests._rows(_launcher, 2)
-	if names.is_empty(): return
-	var row: Rect2 = _tests._row(_launcher, 2, names[-1]).get_parent().get_global_rect()
-	var shown: float = maxf(0.0, minf(row.end.y, teams.get_global_rect().end.y) - maxf(row.position.y, teams.get_global_rect().position.y))
-	print("LAST ROW %s visible=%d/%d scrollbar=%s" % [stem, roundi(shown), roundi(row.size.y), "yes" if teams.get_v_scroll_bar().visible else "no"])
 
 # The six owners side by side at the host's base at play zoom: the third human's and the third bot's colours beside the rest (staged, since the bots meet far later).
 func _world() -> void:
