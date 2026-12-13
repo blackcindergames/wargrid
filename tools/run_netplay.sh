@@ -1,5 +1,5 @@
 #!/bin/sh
-# usage: run_netplay.sh match|rematch|kill|left-mid|left-mid-pump|trio-play-on|trio-left-first|trio-result|trio-bots|trio-perturb|team|team-guest-defeated|team-guest-quits|team-host-leaves|team-defeated-host-leaves|stall|silent|spike|perturb|version|maps|map-mismatch|relay-down|relay-term|proxy-clean|proxy-burst|proxy-reset|proxy-blackhole|lobby|lobby-left|lobby-host-leaves|lobby-pick
+# usage: run_netplay.sh match|rematch|kill|left-mid|left-mid-pump|trio-play-on|trio-left-first|trio-result|trio-bots|trio-perturb|trio-bot-swap|team|team-guest-defeated|team-guest-quits|team-host-leaves|team-defeated-host-leaves|stall|silent|spike|perturb|version|maps|map-mismatch|relay-down|relay-term|proxy-clean|proxy-burst|proxy-reset|proxy-blackhole|lobby|lobby-left|lobby-host-leaves|lobby-pick
 scenario=$1
 # Headless clients and the oracle stay inline whatever the caller exports (SB5a Decided 9).
 unset WARGRID_SIM_THREAD
@@ -440,6 +440,30 @@ PY
     oracle; same_hashes "$out/s1.tsv" "$out/s2.tsv" "$out/oracle.tsv"
     ! grep -q ' DESYNC ' "$out/relay.log" || fail "relay logged a DESYNC"
     echo "lobby terminal tick $(end_tick s1)" ;;
+  trio-bot-swap)
+    # P9 task 8: seat 2 leaves once seat 3 is in, the host turns its slot into an allied bot, seats 1 and 3 play on.
+    start_relay
+    start_trio "--seed 7 --bots 4:frc --convert-on-left 2:china --pump --stop-at-tick 900" "--seed 7 --leave-after-joined 3" "--seed 7 --stop-at-tick 900"
+    wait_exit "$pid2" 30; expect_end s2 left
+    wait_exit "$pid1" "$match_wait"; wait_exit "$pid3" "$match_wait"
+    for name in s1 s3; do
+      expect_end "$name" stopped
+      [ "$(end_tick "$name")" = 900 ] || fail "$name stopped at $(end_tick "$name"), expected 900"
+      grep -q '^NETCLIENT ROSTER SEATS 1,3 BOTS 2,4 TEAMS 1,1,1,2$' "$out/$name.log" || fail "$name: no sparse roster with bot 2 on team 1"
+    done
+    ${PYTHON:-python3} - "$out/s3.cmd" <<'PY' || fail "s3 received no order of bot player 2 from the host"
+import json
+import sys
+
+sys.exit(0 if any(c["player"] == 2 and c["type"] != "choose_faction" for line in open(sys.argv[1]) for c in json.loads(line)["commands"]) else 1)
+PY
+    ! grep -q ' DESYNC ' "$out/relay.log" || fail "relay logged a DESYNC"
+    ! grep -q 'lead bound' "$out/relay.log" || fail "relay refused a frame as too far ahead"
+    client_mode
+    # shellcheck disable=SC2086
+    $client -- --netclient --replay-log "$out/s1.cmd" --map broken_crown --seed 7 --seats 1,3 --bots 2:china,4:frc --teams 1,1,1,2 --oracle-ticks 900 --hash-log "$out/oracle.tsv" >"$out/oracle.log" 2>&1 || fail "oracle failed"
+    expect_end oracle oracle_overrun
+    same_hashes "$out/s1.tsv" "$out/s3.tsv" "$out/oracle.tsv" ;;
   lobby-left)
     start_relay; start_pair "--joins 2 --stop-at-tick 900" "--leave-on-welcome"
     wait_exit "$pid2" 30; expect_end s2 left

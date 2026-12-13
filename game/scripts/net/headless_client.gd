@@ -25,6 +25,7 @@ var _hooked_tick: int = -1
 var _present: Array[int] = [1]
 var _joins: int = 0
 var _asked: bool = false
+var _converted: bool = false
 var _picked: Dictionary = {}
 # Guests' --start picks by seat, folded into the host's last settings before its start_request.
 var _picked_starts: Dictionary = {}
@@ -104,7 +105,7 @@ func _hello() -> Dictionary:
 	var hello: Dictionary = {"type": "hello", "protocol": Wire.PROTOCOL, "build": _args.get("build", PlaytestSettings.hello_build()), "match": "" if _args.get("match", "new") == "new" else _args["match"]}
 	if _args.get("match", "new") == "new":
 		hello["settings"] = MatchSettings.for_map(_map_id(), _bots_arg())
-		hello["capacity"] = _int_arg_or("seats", 2)
+		hello["capacity"] = _capacity()
 	return hello
 
 func _receive(frames: PackedStringArray) -> void:
@@ -173,7 +174,7 @@ func _lobby_maps() -> PackedStringArray:
 	return str(_args.get("lobby-maps", "")).split(",", false)
 
 func _send_settings(id: String) -> void:
-	_transport.send_text(Wire.encode({"type": "settings", "capacity": _int_arg_or("seats", 2), "settings": MatchSettings.for_map(id, _bots_arg()).merged(_placement())}))
+	_transport.send_text(Wire.encode({"type": "settings", "capacity": _capacity(), "settings": MatchSettings.for_map(id, _room_bots()).merged(_placement())}))
 	print("NETCLIENT SENT MAP ", id)
 
 # --start N on the host is its own pick; a guest's arrives in its pick.
@@ -188,6 +189,7 @@ func _room_map(settings: Dictionary) -> void:
 
 func _seat_change(seat: int, step: int) -> void:
 	print("NETCLIENT ", "JOINED" if step > 0 else "LEFT", " SEAT ", seat)
+	if step > 0 and _args.has("leave-after-joined") and seat == _int_arg("leave-after-joined"): _finish("left", "")
 	if _seat != 1: return
 	_asked = false # the relay ignores an ask sent before the room was full or for other seats
 	if step > 0:
@@ -198,6 +200,7 @@ func _seat_change(seat: int, step: int) -> void:
 		_present.erase(seat)
 		_picked.erase(seat)
 		_picked_starts.erase(seat)
+		if _args.has("convert-on-left") and seat == _convert_arg().player: _convert()
 	_try_start()
 
 func _take_pick(message: Dictionary) -> void:
@@ -209,12 +212,30 @@ func _take_pick(message: Dictionary) -> void:
 # The host asks to start once --seats seats are in, --joins friends have joined in all and every guest's pick arrived:
 # the relay refuses a pick after the start, and each guest sends one on its welcome.
 func _try_start() -> void:
-	var seats: int = _int_arg_or("seats", 2)
+	var seats: int = _capacity()
+	if _args.has("convert-on-left") and not _converted: return
 	if _asked or _present.size() < seats or _joins < _int_arg_or("joins", seats - 1) or _picked.size() < _present.size() - 1: return
 	_asked = true
 	if _lobby_maps().size() > 1: _send_settings(_lobby_maps()[1])
 	elif not _placement().is_empty(): _send_settings(_lobby_maps()[0] if not _lobby_maps().is_empty() else _map_id())
 	_transport.send_text(Wire.encode({"type": "start_request", "seats": _present}))
+
+# --convert-on-left PLAYER:FACTION: the host holds its start until that guest leaves, then lowers the capacity and plays the slot as an allied bot.
+func _convert() -> void:
+	_converted = true
+	_send_settings(_map_id())
+
+func _capacity() -> int:
+	return _int_arg_or("seats", 2) - (1 if _converted else 0)
+
+func _convert_arg() -> Dictionary:
+	var parts: PackedStringArray = str(_args.get("convert-on-left", "")).split(":")
+	return {"player": parts[0].to_int(), "faction": parts[1]}
+
+func _room_bots() -> Array[Dictionary]:
+	var rows: Array[Dictionary] = _bots_arg()
+	if _converted: rows.push_front({"player": _convert_arg().player, "faction": _convert_arg().faction, "team": 1})
+	return rows
 
 func _map_id() -> String:
 	return _args.get("map", MatchSettings.TEST_MAP)
@@ -242,6 +263,7 @@ func _start(message: Dictionary) -> void:
 	_lockstep = Lockstep.for_start(_seat, message)
 	var teams: Array[int] = MatchSettings.player_teams(_lockstep.seat_ids(), MatchSettings.bot_players(settings), MatchSettings.bots_teams(settings))
 	_remember_setup(teams, settings)
+	print("NETCLIENT ROSTER SEATS ", ",".join(_match_seats.map(str)), " BOTS ", ",".join(_match_bots.map(func(bot: Dictionary) -> String: return str(bot.player))), " TEAMS ", ",".join(teams.map(str)))
 	_chosen = MatchSettings.starts(id, _match_seed, teams, settings)
 	print("NETCLIENT MAP ", id, " SEED ", _match_seed, " STARTS ", ",".join(_chosen.map(str)) if not _chosen.is_empty() else "-")
 	_sim = _match_sim(id, _chosen, _lockstep.seat_ids().size(), bots, teams)
@@ -559,11 +581,13 @@ func _bots_error() -> String:
 	return ""
 
 func _lobby_error() -> String:
-	for key: String in ["joins", "start"]:
+	for key: String in ["joins", "start", "leave-after-joined"]:
 		if _args.has(key) and (not str(_args[key]).is_valid_int() or int(_args[key]) < 1): return "Bad --%s '%s'; expected a whole number above 0" % [key, _args[key]]
 	if _args.has("seats") and not _seats_valid(): return "Bad --seats '%s'; expected a count up to %d or an ascending list such as 1,3" % [_args.seats, Wire.MAX_SEATS]
 	var roster: String = _roster_error()
 	if roster != "": return roster
+	var swap: String = _convert_error()
+	if swap != "": return swap
 	for id: String in _lobby_maps():
 		if not FileAccess.file_exists(MatchSettings.map_path(id)): return "Unknown --lobby-maps map '%s'" % id
 	if not _args.has("starts"): return ""
@@ -582,6 +606,15 @@ func _seat_list() -> Array[int]:
 	else:
 		for seat in range(1, mini(raw.to_int(), Wire.MAX_SEATS) + 1): seats.append(seat)
 	return seats
+
+func _convert_error() -> String:
+	if not _args.has("convert-on-left"): return ""
+	var parts: PackedStringArray = str(_args["convert-on-left"]).split(":")
+	if parts.size() != 2 or not parts[0].is_valid_int() or Registry.faction(parts[1]).is_empty(): return "Bad --convert-on-left '%s'; expected PLAYER:FACTION" % _args["convert-on-left"]
+	if _seat_list().size() < 3: return "Bad --convert-on-left; the room needs --seats 3 or more, or the relay refuses the lowered capacity"
+	if _args.has("lobby-maps"): return "--convert-on-left cannot be combined with --lobby-maps"
+	if parts[0].to_int() < 2 or not _seat_list().has(parts[0].to_int()): return "Bad --convert-on-left player '%s'; expected a guest seat of --seats" % parts[0]
+	return ""
 
 # As live Start refuses it: humans and bots are the players 1..N, each once, so no seat is left without a player.
 func _roster_error() -> String:
