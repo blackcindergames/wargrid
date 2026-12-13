@@ -47,7 +47,7 @@ var _check_answer: Dictionary = {}
 var _seat: int
 var _team_ids: Array[int] = []
 var _phase: String = "playing"
-var _friend_again: bool = false
+var _pressed: Dictionary = {}
 var _rematch_seed: int = -1
 var _taken: Array[int] = []
 var _next_tick: int = 0
@@ -67,7 +67,7 @@ func _own(lockstep: RefCounted) -> void:
 
 func _on_session(message: Dictionary) -> bool:
 	if message.type == "again" and message.get("seat", _seat) != _seat:
-		_friend_again = true
+		_pressed[int(message.seat)] = true
 		return true
 	if message.type != "start" or _phase != "again": return false
 	_own(Lockstep.for_start(_seat, message))
@@ -80,7 +80,7 @@ func create(map_path: String, starts: Array[int], factions: Dictionary, match_se
 	_starts = starts
 	_seed = match_seed
 	_finished = false
-	_friend_again = false
+	_pressed.clear()
 	_rejections_seen = 0
 	_log_seen = 0
 	_credit = 0
@@ -191,7 +191,7 @@ func drain() -> Array[SimPump.Note]:
 		_last = note
 	_end_on_failure()
 	_pings.append_array(_new_pings(notes))
-	if _start_tick < 0 and teammate() != 0 and current().view.players.all(func(player: Dictionary) -> bool: return player.has("faction")): _start_tick = current().tick
+	if _start_tick < 0 and not teammates().is_empty() and current().view.players.all(func(player: Dictionary) -> bool: return player.has("faction")): _start_tick = current().tick
 	_answers.append_array(_new_answers())
 	_settle()
 	return notes
@@ -285,16 +285,18 @@ func _new_pings(notes: Array[SimPump.Note]) -> Array[Dictionary]:
 		for result: Dictionary in note.results:
 			if result.ok: applied[[result.player, result.sequence]] = true
 	var pings: Array[Dictionary] = []
+	var heard: Array[int] = teammates()
+	heard.append(_seat)
 	var played: Array = _lockstep.command_log()
 	for i in range(_log_seen, played.size()):
 		var command: Dictionary = played[i]
-		if command.type == "ping" and (command.player == _seat or command.player == teammate()) and applied.has([command.player, command.sequence]):
+		if command.type == "ping" and heard.has(command.player) and applied.has([command.player, command.sequence]):
 			pings.append({"player": command.player, "target": Vector2(command.target[0], command.target[1]), "tick": command.tick})
 	return pings
 
-# Not teammate() itself: the leave lines and result rows still name a teammate who left.
+# Not teammates() itself: the leave lines and result rows still name a teammate who left.
 func can_ping() -> bool:
-	return teammate() != 0 and _lockstep.left_seat() != teammate()
+	return not _teammates_here().is_empty()
 
 func take_pings() -> Array[Dictionary]:
 	var pings: Array[Dictionary] = _pings
@@ -321,7 +323,7 @@ func can_restart() -> bool:
 
 func leave_heading() -> String:
 	if _lockstep.opponent_left(): return "Victory"
-	return ResultPanel.MATCH_ENDED if teammate() != 0 and _lockstep.status() == "ended_left" and not _lockstep.left_before_start() else ""
+	return ResultPanel.MATCH_ENDED if not teammates().is_empty() and _lockstep.status() == "ended_left" and not _lockstep.left_before_start() else ""
 
 func leave_question() -> String:
 	return _team_question("Leave the match?", "Leaving")
@@ -330,23 +332,55 @@ func quit_question() -> String:
 	return _team_question("Quit the game?", "Quitting")
 
 func _team_question(ask: String, doing: String) -> String:
-	if teammate() == 0: return ""
-	if _lockstep.left_seat() == teammate(): return ask + " Your friend already left."
-	if _lockstep.allowed(_seat).size() > 1: return "%s You run the bots. %s ends the match for your friend." % [ask, doing]
-	return ask + (" The match ends for your friend too." if _last.survivors.has(_seat) else " Your friend plays on against the bots.")
+	var friends: Array[int] = teammates()
+	if friends.is_empty(): return ""
+	var here: Array[int] = _teammates_here()
+	if here.is_empty(): return ask + (" Your friend already left." if friends.size() == 1 else " Your friends already left.")
+	var several: bool = _several_friends()
+	var who: String = "friends" if several else "friend"
+	if _lockstep.allowed(_seat).size() > 1: return "%s You run the bots. %s ends the match for your %s." % [ask, doing, who]
+	return ask + (" The match ends for your %s too." % who if _last.survivors.has(_seat) else " Your %s %s on against the bots." % [who, "play" if several else "plays"])
 
 func rematch_pending() -> bool:
 	return _phase == "again"
 
 func friend_wants_rematch() -> bool:
-	return _friend_again
+	var present: Array[int] = _others().filter(func(seat: int) -> bool: return not _lockstep.has_left(seat))
+	return not present.is_empty() and present.all(func(seat: int) -> bool: return _pressed.has(seat))
 
 func rematch_line() -> String:
 	var left: int = _lockstep.left_seat()
-	if left != 0: return HOST_LEFT if left == 1 and teammate() != 0 and leave_heading() == ResultPanel.MATCH_ENDED else "%s left the match" % ResultPanel.player_name(left, _faction(left))
+	if left != 0: return _left_line(left)
 	if _phase == "done": return "The room closed"
-	if _friend_again: return "Your friend wants a rematch"
+	if _lockstep.seat_ids().size() > 2: return _pressed_line()
+	if friend_wants_rematch(): return "Your friend wants a rematch"
 	return "Waiting for your friend…" if _phase == "again" else ""
+
+func _left_line(left: int) -> String:
+	if left == 1 and not teammates().is_empty() and leave_heading() == ResultPanel.MATCH_ENDED: return HOST_LEFT
+	if _lockstep.seat_ids().size() > 2 and not _ended() and _last.over and _lockstep.left_tick(left) >= _last.tick: return "%s left · Play again needs every player" % ResultPanel.player_name(left, "")
+	return "%s left the match" % ResultPanel.player_name(left, _faction(left))
+
+func _pressed_line() -> String:
+	var others: Array[int] = _others()
+	var pressed: Array[int] = others.filter(func(seat: int) -> bool: return _pressed.has(seat))
+	var waiting: Array[int] = others.filter(func(seat: int) -> bool: return not _pressed.has(seat))
+	if _pressed.has(_seat):
+		if waiting.is_empty(): return ""
+		if pressed.is_empty(): return "Waiting for %s…" % _join(_names(waiting))
+		return "%s pressed Play again · waiting for %s" % [_join(_names(pressed)), _join(_names(waiting))]
+	if pressed.is_empty(): return ""
+	return "%s pressed Play again · waiting for %s" % [_join(_names(pressed)), _join(["you"] + _names(waiting))]
+
+func _others() -> Array[int]:
+	return _lockstep.seat_ids().filter(func(seat: int) -> bool: return seat != _seat)
+
+func _names(seats: Array[int]) -> Array:
+	return seats.map(func(seat: int) -> String: return ResultPanel.player_name(seat, ""))
+
+static func _join(items: Array) -> String:
+	if items.size() == 1: return items[0]
+	return "%s and %s" % [", ".join(PackedStringArray(items.slice(0, -1))), items.back()]
 
 func can_play_again() -> bool:
 	return _phase == "over"
@@ -354,13 +388,24 @@ func can_play_again() -> bool:
 func play_again() -> void:
 	if _phase != "over": return
 	_transport.send_text(Wire.encode({"type": "again"}))
+	_pressed[_seat] = true
 	_phase = "again"
 
-func teammate() -> int:
-	if _lockstep.bots().is_empty(): return 0
+func teammates() -> Array[int]:
+	var found: Array[int] = []
+	if _lockstep.bots().is_empty(): return found
 	for seat: int in _lockstep.seat_ids():
-		if seat != _seat: return seat
-	return 0
+		if seat != _seat: found.append(seat)
+	return found
+
+func _teammates_here() -> Array[int]:
+	return teammates().filter(func(seat: int) -> bool: return not _lockstep.has_left(seat))
+
+# Plural by the friends still in the match; all connected friends when every one is out.
+func _several_friends() -> bool:
+	var here: Array[int] = _teammates_here()
+	var playing: Array[int] = here.filter(func(seat: int) -> bool: return _last.survivors.has(seat))
+	return (playing if not playing.is_empty() else here).size() > 1
 
 func bot_players() -> Array[int]:
 	return _lockstep.bots()
@@ -390,7 +435,7 @@ func failure() -> String:
 func match_header() -> Dictionary:
 	var players: Array = current().view.players
 	var bots: Array = players.filter(func(player: Dictionary) -> bool: return bot_players().has(player.id)).map(func(player: Dictionary) -> Dictionary: return {"player": player.id, "faction": player.get("faction", "")})
-	return {"mode": "online", "factions": players.map(func(player: Dictionary) -> String: return player.get("faction", "")), "teams": teams(), "bots": bots}
+	return {"mode": "online", "factions": players.map(func(player: Dictionary) -> String: return player.get("faction", "")), "teams": teams(), "bots": bots, "seats": _lockstep.seat_ids()}
 
 func match_log() -> Dictionary:
 	return match_header().merged({"commands": Lockstep.log_lines(_lockstep.command_log()), "end": (_lockstep.status() + " " + _lockstep.end_reason()).strip_edges()})
@@ -429,10 +474,8 @@ func _report() -> Dictionary:
 	var report: Dictionary = _lockstep.desync_report()
 	var ring_note: SimPump.Note = pump.query(job)
 	report.hash_ring = ring_note.ring if ring_note != null else []
-	report.merge(MatchSettings.report_fields(_map_path.get_file().get_basename(), _seed, _starts))
+	report.merge(MatchSettings.report_fields(_map_path.get_file().get_basename(), _seed, _starts, _lockstep.seat_ids(), _bot_rows, teams()))
 	report["sim"] = sim_mode()
-	# A team desync replays on four seats only with its bots (desync_bisect.py passes them as --bots).
-	if not _bot_rows.is_empty(): report["bots"] = _bot_rows
 	return report
 
 func net_line() -> String:
@@ -464,24 +507,37 @@ func notice() -> String:
 	match _lockstep.status():
 		"waiting":
 			if _lockstep.waiting_for().is_empty(): return ""
-			return "Waiting for your teammate…" if teammate() != 0 else "Waiting for player %d" % _lockstep.waiting_for()[0]
-		"ended_left": return "Opponent left before the start (a different map or version, or their game tab was hidden)" if _lockstep.left_before_start() else ""
+			return _waiting_line()
+		"ended_left": return _left_before_start_line()
 		"ended_relay": return RELAY_LOST if _lockstep.end_reason() == "connection to relay lost" else "Relay: " + _lockstep.end_reason()
 		"ended_send": return RELAY_LOST
 		"ended_desync": return ("Desync — report downloaded as %s" if web else "Desync — report saved to %s") % _report_path
 		"ended_protocol": return "Match stopped: game error. Please report it."
-	if teammate() == 0: return ""
+	if teammates().is_empty(): return ""
 	var out: bool = not _last.over and not _last.survivors.has(_seat)
-	if out and _lockstep.allowed(_seat).size() == 1: return "You are out. Your teammate plays on: watch, or leave from the menu (Esc)."
+	var here: Array[int] = _teammates_here()
+	var plural: bool = _several_friends()
+	if out and _lockstep.allowed(_seat).size() == 1: return "You are out. Your %s: watch, or leave from the menu (Esc)." % ("teammates play on" if plural else "teammate plays on")
 	# The host runs the bots, so its leave would end the friend's match.
-	if out and _lockstep.left_seat() != teammate(): return "You are out. Keep this window open: it runs the bots for your teammate."
+	if out and not here.is_empty(): return "You are out. Keep this window open: it runs the bots for your %s." % ("teammates" if plural else "teammate")
 	return _start_line()
+
+func _waiting_line() -> String:
+	var waiting: Array[int] = _lockstep.waiting_for()
+	if teammates().is_empty(): return "Waiting for player %d" % waiting[0]
+	return "Waiting for your teammate…" if _lockstep.seat_ids().size() == 2 else "Waiting for %s…" % _join(_names(waiting))
+
+func _left_before_start_line() -> String:
+	if not _lockstep.left_before_start(): return ""
+	var tail: String = " before the start (a different map or version, or their game tab was hidden)"
+	return ("%s left" % ResultPanel.player_name(_lockstep.left_seat(), "") if not teammates().is_empty() else "Opponent left") + tail
 
 func _start_line() -> String:
 	if _start_tick < 0 or current().tick >= _start_tick + START_LINE_TICKS: return ""
 	var bots: Array[int] = bot_players()
 	var names := PackedStringArray(bots.map(func(bot: int) -> String: return ResultPanel.bot_name(bots.find(bot) + 1, _faction(bot))))
-	return "You and %s vs %s" % [ResultPanel.player_name(teammate(), _faction(teammate())), ", ".join(names)]
+	var friends: Array = teammates().map(func(seat: int) -> String: return ResultPanel.player_name(seat, _faction(seat)))
+	return "%s vs %s" % [_join(["You"] + friends), ", ".join(names)]
 
 func _faction(player: int) -> String:
 	for row: Dictionary in current().view.players:

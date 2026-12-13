@@ -1,5 +1,5 @@
 #!/bin/sh
-# usage: run_netplay.sh match|rematch|kill|left-mid|left-mid-pump|trio-play-on|trio-left-first|trio-result|trio-bots|team|team-guest-defeated|team-guest-quits|team-host-leaves|team-defeated-host-leaves|stall|silent|spike|perturb|version|maps|map-mismatch|relay-down|relay-term|proxy-clean|proxy-burst|proxy-reset|proxy-blackhole|lobby|lobby-left|lobby-host-leaves|lobby-pick
+# usage: run_netplay.sh match|rematch|kill|left-mid|left-mid-pump|trio-play-on|trio-left-first|trio-result|trio-bots|trio-perturb|team|team-guest-defeated|team-guest-quits|team-host-leaves|team-defeated-host-leaves|stall|silent|spike|perturb|version|maps|map-mismatch|relay-down|relay-term|proxy-clean|proxy-burst|proxy-reset|proxy-blackhole|lobby|lobby-left|lobby-host-leaves|lobby-pick
 scenario=$1
 # Headless clients and the oracle stay inline whatever the caller exports (SB5a Decided 9).
 unset WARGRID_SIM_THREAD
@@ -210,6 +210,23 @@ oracle() {
   expect_end oracle match_over
 }
 
+# The trio's three bots are players 4 to 6 on Ashfall; the oracle replays seat 1's log up to the clients' stop tick.
+trio_oracle() {
+  client_mode
+  # shellcheck disable=SC2086
+  $client -- --netclient --replay-log "$out/s1.cmd" --map ashfall --seed 7 --seats 3 --bots 4:china,5:frc,6:usa --oracle-ticks 900 --hash-log "$out/oracle.tsv" >"$out/oracle.log" 2>&1 || fail "oracle failed"
+  expect_end oracle oracle_overrun
+}
+
+# start_trio_bots EXTRA_SEAT1 EXTRA_SEAT2 EXTRA_SEAT3 (each one quoted word): three humans and three host-run bots on Ashfall with no WARGRID_SEATS
+# shellcheck disable=SC2086
+start_trio_bots() {
+  start_pair "--map ashfall --seed 7 --seats 3 --bots 4:china,5:frc,6:usa --pump --seat-script idle $1" "--map ashfall --seed 7 --seat-script idle $2"
+  wait_line s2 '^NETCLIENT WELCOME SEAT 2 '
+  start_client s3 --match "$(cat "$out/code")" --map ashfall --seed 7 --seat-script idle $3
+  pid3=$pid
+}
+
 team_oracle() {
   client_mode
   # shellcheck disable=SC2086
@@ -325,10 +342,7 @@ case $scenario in
   trio-bots)
     # P9: no WARGRID_SEATS, so the third human needs the room's own seat count.
     start_relay
-    start_pair "--map ashfall --seed 7 --seats 3 --bots 4:china,5:frc,6:usa --pump --seat-script idle --stop-at-tick 900" "--map ashfall --seed 7 --seat-script idle --stop-at-tick 900"
-    wait_line s2 '^NETCLIENT WELCOME SEAT 2 '
-    start_client s3 --match "$(cat "$out/code")" --map ashfall --seed 7 --seat-script idle --stop-at-tick 900
-    pid3=$pid
+    start_trio_bots "--stop-at-tick 900" "--stop-at-tick 900" "--stop-at-tick 900"
     wait_exit "$pid1" "$match_wait"; wait_exit "$pid2" "$match_wait"; wait_exit "$pid3" "$match_wait"
     for name in s1 s2 s3; do
       expect_end "$name" stopped
@@ -340,8 +354,27 @@ case $scenario in
     done
     ! grep -q ' DESYNC ' "$out/relay.log" || fail "relay logged a DESYNC"
     ! grep -q 'lead bound' "$out/relay.log" || fail "relay refused a frame as too far ahead"
-    grep -q '^NETPLAY LATENCY' "$out/s1.log" || fail "s1: no NETPLAY LATENCY line, so the pump did not run"
-    same_hashes "$out/s1.tsv" "$out/s2.tsv" "$out/s3.tsv" ;;
+    trio_oracle; same_hashes "$out/s1.tsv" "$out/s2.tsv" "$out/s3.tsv" "$out/oracle.tsv" ;;
+  trio-perturb)
+    start_relay
+    start_trio_bots "" "" "--perturb-at-tick 40"
+    wait_exit "$pid1" "$match_wait"; wait_exit "$pid2" "$match_wait"; wait_exit "$pid3" "$match_wait"
+    expect_end s1 ended_desync; expect_end s2 ended_desync; expect_end s3 ended_desync
+    ${PYTHON:-python3} - "$out" <<'PY' || fail "a desync report does not name its seats, bots and teams"
+import json, sys
+for path in ("desync-seat1.json", "desync-seat3.json"):
+    report = json.load(open(f"{sys.argv[1]}/{path}"))
+    assert report["tick"] == 60 and report["seats"] == [1, 2, 3], path
+    assert [(b["player"], b["faction"]) for b in report["bots"]] == [(4, "china"), (5, "frc"), (6, "usa")], path
+    assert report["teams"] == [1, 1, 1, 2, 2, 2] and report["map"] == "ashfall" and len(report["hash_ring"]) > 0, path
+PY
+    grep -q ' DESYNC .*tick=60 ' "$out/relay.log" || fail "relay logged no DESYNC at tick 60"
+    bisect_out=$(${PYTHON:-python3} "$repo_root/tools/desync_bisect.py" "$out/desync-seat1.json" "$out/desync-seat3.json" --out "$out/bisect")
+    [ $? -eq 1 ] || fail "desync_bisect should exit 1: $bisect_out"
+    for line in "RINGS DIVERGE AT TICK 41" "SEAT 1 MATCHES LOCAL REPLAY" "SEAT 3 DIVERGES FROM LOCAL REPLAY AT TICK 41"; do
+      case "$bisect_out" in *"$line"*) ;; *) fail "desync_bisect missing '$line': $bisect_out" ;; esac
+    done
+    echo "$bisect_out" ;;
   team)
     start_relay; start_team "--stop-at-tick 6000" "--stop-at-tick 6000"
     wait_exit "$pid1" "$match_wait"; wait_exit "$pid2" "$match_wait"

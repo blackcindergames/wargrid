@@ -264,7 +264,7 @@ func _reset_camera() -> void:
 func _create_world() -> void:
 	driver.create(map_path, starts, factions, match_seed)
 	_log_sim_mode()
-	if driver.teammate() != 0: Palette.set_team_colours(driver.bot_players())
+	if not driver.teammates().is_empty(): Palette.set_team_colours(driver.bot_players())
 	elif driver.teams().size() > 2: Palette.set_relation_colours(local_player, driver.teams())
 	else: Palette.clear_team_colours()
 
@@ -281,7 +281,7 @@ func playtest_header() -> Dictionary:
 	return _header(played)
 
 func _header(played: Dictionary) -> Dictionary:
-	return {"mode": played.mode, "map": _map_id(), "seed": match_seed, "starts": starts, "factions": played.factions, "teams": played.teams, "bots": played.bots, "seat": local_player, "controller": "human", "sim": driver.sim_mode(), "build": PlaytestSettings.build_id()}
+	return {"mode": played.mode, "map": _map_id(), "seed": match_seed, "starts": starts, "factions": played.factions, "teams": played.teams, "bots": played.bots, "seats": played.get("seats", []), "seat": local_player, "controller": "human", "sim": driver.sim_mode(), "build": PlaytestSettings.build_id()}
 
 func _log_sim_mode() -> void:
 	_logged_mode = driver.sim_mode()

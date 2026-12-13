@@ -250,6 +250,12 @@ func left_before_start() -> bool:
 func opponent_left() -> bool:
 	return _status == "ended_left" and not left_before_start() and _seats.size() == 2 and bots().is_empty()
 
+func has_left(seat: int) -> bool:
+	return _left.has(seat)
+
+func left_tick(seat: int) -> int:
+	return _left.get(seat, -1)
+
 func left_seat() -> int:
 	if _ended_by != 0: return _ended_by
 	for s in _seats:

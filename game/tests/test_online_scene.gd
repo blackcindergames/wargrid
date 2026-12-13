@@ -81,7 +81,7 @@ class FakeTransport extends RefCounted:
 	func rtt_samples() -> PackedInt64Array: return PackedInt64Array([40000])
 
 func cases() -> Array[Callable]:
-	return [test_seat_two_controls_player_two, test_status_lines_and_layout, test_rejection_line, test_funds_rejection_is_announced, test_blocked_press_sounds_while_waiting, test_overlay_net_line, test_match_end_sends_over_and_keeps_socket, test_abnormal_end_closes_without_rematch, test_play_again_sends_once, test_friend_again_before_own_end, test_friend_left_after_end, test_accept_rematch_ends_with_the_friend, test_panel_follows_again_while_processing, test_leave_ends_the_phase, test_room_closed_after_end, test_room_gone_on_the_ending_frame, test_abnormal_end_after_friend_again, test_create_resets_catch_up_credit, test_rematch_builds_new_match, test_rematch_start_after_quit_stays_stopped, test_start_while_playing_is_protocol_error, test_patient_holds_on_result_panel, test_start_then_left_same_batch, test_patient_until_first_peer_tick, test_runs_at_tick_rate, test_catch_up_is_bounded, test_two_tick_frame_keeps_earlier_results, test_sb1_online_snapshot_per_hash_tick, test_stall_frames_are_not_step_frames, test_notices_reach_the_hud_while_processing, test_launcher_sections, test_launcher_faction_rows, test_plays_dry_wells_from_each_seat, test_offline_uses_chosen_map, test_online_start_saves_picks, test_restart_keeps_map_and_starts, test_restart_drops_old_stepped_results, test_joiner_refuses_other_map, test_joiner_counts_bots_from_the_seat_count, test_old_relay_mismatch_is_shown, test_cancel_and_copy_while_waiting, test_start_without_settings_is_a_protocol_error, test_welcome_without_capacity_or_seats_is_a_protocol_error, test_both_seats_share_map_and_starts, test_host_told_opponent_left_before_start, test_opponent_left_mid_match, test_cursor_after_the_opponent_left, test_leave_panel_focus_after_pause, test_leave_panel_yields_focus, test_back_to_menu_once, test_space_never_leaves_the_result_card, test_pause_leave_mid_match_with_the_helper_on, test_back_to_menu_after_the_review_files_the_match, test_credits_panel_layout, test_online_playtest_record, test_launcher_release_hides_relay, test_launcher_prefills_from_page, test_launcher_relay_help, test_copy_link_on_web, test_launcher_reads_no_page_off_web, test_input_script_online, test_sb2_online_placement_closes_and_reopens, test_hint_outlives_an_earlier_order, test_sb2_online_refusal_keeps_new_gesture, test_sb2_online_refusal_after_a_later_gesture, test_online_builder_lost_in_the_click_step, test_online_builder_lost_in_the_drained_tick,test_sb2_online_preview_waits_for_step, test_sb2_preview_after_catch_up, test_sb2_rematch_drops_pending_preview, test_sb3_online_two_notes, test_too_many_orders_note, test_refused_cancel_marks_nothing, test_sb4_take_ahead_past_end, test_sb4_leave_on_end_tick_catch_up, test_sb4_no_waiting_after_end, test_sb4_three_callbacks_one_drain, test_sb4_publish_is_not_a_tick, test_sb4_rematch_starts_from_new_pump, test_sb4_desync_report_ring, test_sb4_no_send_after_end, test_sb4_foreign_note_ends_match, test_sb4_refused_post_ends_match, test_sb4_protocol_end_after_win_logs_once, test_sb4_step_after_close_takes_no_tick, test_ph_peer_command_without_sequence_refused, test_ph_fake_relay_frame_order, test_ph_receive_ends_lockstep_with_undrained_job, test_ph_frame_order_through_end_and_rematch, test_ph_preview_on_last_job_of_catch_up, test_f33_online_red_ghost_refused_after_two_callbacks, test_ph_preview_on_single_job_when_next_tick_waits, test_ph_preview_on_steady_step, test_view_player_after_the_online_seat, test_pal_two_seat_create_unchanged, test_pal_three_seat_create, test_pal_three_seat_starts, test_match_starts_with_builder_selected, test_four_seat_create_teams, test_default_create_with_teams_unchanged, test_2v2_rematch_keeps_bots_teams_and_allowed, test_sparse_seats_keep_their_teams_through_start_and_rematch, test_launcher_refuses_a_start_with_a_seat_nobody_plays, test_headless_refuses_a_start_with_a_seat_nobody_plays, test_headless_sparse_start_keeps_its_teams, test_rematch_keeps_picked_starts, test_2v2_desync_report_names_bots, test_2v2_create_sets_player_colours, test_right_click_teammate_moves, test_online_2v2_record_replays, test_host_left_panel, test_teammate_quit_panel, test_leave_line_once, test_one_v_one_leave_line_under_victory, test_ended_send_status_and_line, test_rows_mark_bot_and_teammate_grouped, test_stall_line_teammate, test_start_line_five_seconds, test_defeated_guest_notice, test_2v2_end_texts_layout, test_sb5a_online_header_and_report_name_mode, test_sb5a_online_start_digest_equals_inline_in_worker_mode, test_sb5a_online_failure_keeps_selection, test_sb5a_worker_peer_against_inline_peer, test_sb5b_unsettled_worker_peer_against_inline_peer, test_sb5b_start_fallback_seat_against_peer, test_sb5a_catch_up_bound_per_frame, test_sb5a_waiting_line_after_drain]
+	return [test_seat_two_controls_player_two, test_status_lines_and_layout, test_rejection_line, test_funds_rejection_is_announced, test_blocked_press_sounds_while_waiting, test_overlay_net_line, test_match_end_sends_over_and_keeps_socket, test_abnormal_end_closes_without_rematch, test_play_again_sends_once, test_friend_again_before_own_end, test_friend_left_after_end, test_accept_rematch_ends_with_the_friend, test_panel_follows_again_while_processing, test_leave_ends_the_phase, test_room_closed_after_end, test_room_gone_on_the_ending_frame, test_abnormal_end_after_friend_again, test_create_resets_catch_up_credit, test_rematch_builds_new_match, test_rematch_start_after_quit_stays_stopped, test_start_while_playing_is_protocol_error, test_patient_holds_on_result_panel, test_start_then_left_same_batch, test_patient_until_first_peer_tick, test_runs_at_tick_rate, test_catch_up_is_bounded, test_two_tick_frame_keeps_earlier_results, test_sb1_online_snapshot_per_hash_tick, test_stall_frames_are_not_step_frames, test_notices_reach_the_hud_while_processing, test_launcher_sections, test_launcher_faction_rows, test_plays_dry_wells_from_each_seat, test_offline_uses_chosen_map, test_online_start_saves_picks, test_restart_keeps_map_and_starts, test_restart_drops_old_stepped_results, test_joiner_refuses_other_map, test_joiner_counts_bots_from_the_seat_count, test_old_relay_mismatch_is_shown, test_cancel_and_copy_while_waiting, test_start_without_settings_is_a_protocol_error, test_welcome_without_capacity_or_seats_is_a_protocol_error, test_both_seats_share_map_and_starts, test_host_told_opponent_left_before_start, test_opponent_left_mid_match, test_cursor_after_the_opponent_left, test_leave_panel_focus_after_pause, test_leave_panel_yields_focus, test_back_to_menu_once, test_space_never_leaves_the_result_card, test_pause_leave_mid_match_with_the_helper_on, test_back_to_menu_after_the_review_files_the_match, test_credits_panel_layout, test_online_playtest_record, test_launcher_release_hides_relay, test_launcher_prefills_from_page, test_launcher_relay_help, test_copy_link_on_web, test_launcher_reads_no_page_off_web, test_input_script_online, test_sb2_online_placement_closes_and_reopens, test_hint_outlives_an_earlier_order, test_sb2_online_refusal_keeps_new_gesture, test_sb2_online_refusal_after_a_later_gesture, test_online_builder_lost_in_the_click_step, test_online_builder_lost_in_the_drained_tick,test_sb2_online_preview_waits_for_step, test_sb2_preview_after_catch_up, test_sb2_rematch_drops_pending_preview, test_sb3_online_two_notes, test_too_many_orders_note, test_refused_cancel_marks_nothing, test_sb4_take_ahead_past_end, test_sb4_leave_on_end_tick_catch_up, test_sb4_no_waiting_after_end, test_sb4_three_callbacks_one_drain, test_sb4_publish_is_not_a_tick, test_sb4_rematch_starts_from_new_pump, test_sb4_desync_report_ring, test_sb4_no_send_after_end, test_sb4_foreign_note_ends_match, test_sb4_refused_post_ends_match, test_sb4_protocol_end_after_win_logs_once, test_sb4_step_after_close_takes_no_tick, test_ph_peer_command_without_sequence_refused, test_ph_fake_relay_frame_order, test_ph_receive_ends_lockstep_with_undrained_job, test_ph_frame_order_through_end_and_rematch, test_ph_preview_on_last_job_of_catch_up, test_f33_online_red_ghost_refused_after_two_callbacks, test_ph_preview_on_single_job_when_next_tick_waits, test_ph_preview_on_steady_step, test_view_player_after_the_online_seat, test_pal_two_seat_create_unchanged, test_pal_three_seat_create, test_pal_three_seat_starts, test_match_starts_with_builder_selected, test_four_seat_create_teams, test_default_create_with_teams_unchanged, test_2v2_rematch_keeps_bots_teams_and_allowed, test_sparse_seats_keep_their_teams_through_start_and_rematch, test_launcher_refuses_a_start_with_a_seat_nobody_plays, test_headless_refuses_a_start_with_a_seat_nobody_plays, test_headless_sparse_start_keeps_its_teams, test_rematch_keeps_picked_starts, test_2v2_desync_report_names_bots, test_2v2_create_sets_player_colours, test_right_click_teammate_moves, test_online_2v2_record_replays, test_host_left_panel, test_teammate_quit_panel, test_leave_line_once, test_one_v_one_leave_line_under_victory, test_ended_send_status_and_line, test_rows_mark_bot_and_teammate_grouped, test_stall_line_teammate, test_start_line_five_seconds, test_defeated_guest_notice, test_2v2_end_texts_layout, test_sb5a_online_header_and_report_name_mode, test_sb5a_online_start_digest_equals_inline_in_worker_mode, test_sb5a_online_failure_keeps_selection, test_sb5a_worker_peer_against_inline_peer, test_sb5b_unsettled_worker_peer_against_inline_peer, test_sb5b_start_fallback_seat_against_peer, test_sb5a_catch_up_bound_per_frame, test_sb5a_waiting_line_after_drain, test_trio_pings_reach_every_seat, test_trio_left_checks_ask_per_seat, test_trio_rematch_line_names_who_pressed, test_trio_rematch_clears_the_pressed_set, test_trio_texts_name_the_seats, test_trio_left_before_start_names_the_seat, test_trio_desync_report_carries_the_setup, test_online_3v3_record_replays, test_trio_end_texts_layout, test_trio_texts_count_the_friends_still_in, test_trio_leave_line_follows_the_leave_tick_not_the_arrival, test_trio_leave_line_layout, test_sparse_record_replays]
 
 func _online(runner, seat: int, with_bots: bool = false, parent: Node = null) -> Dictionary:
 	var transport := FakeTransport.new()
@@ -92,6 +92,9 @@ func _online(runner, seat: int, with_bots: bool = false, parent: Node = null) ->
 		SkirmishMain.starts = MatchSettings.starts("broken_crown", 7, MatchSettings.teams(2, 2))
 		SkirmishMain.factions = {3: "china", 4: "frc"}
 		lockstep = Lockstep.new(seat, seats, 4, 30, Time.get_ticks_usec, {1: [1, 3, 4]})
+	return await _mount(runner, transport, lockstep, seat, parent)
+
+func _mount(runner, transport: FakeTransport, lockstep, seat: int, parent: Node) -> Dictionary:
 	var main = OnlineScene.instantiate()
 	main.setup(transport, lockstep, seat)
 	(parent if parent != null else runner.root).add_child(main)
@@ -101,6 +104,35 @@ func _online(runner, seat: int, with_bots: bool = false, parent: Node = null) ->
 	main.get_node("HUD/Playtest/Checklist").hide()
 	await runner.process_frame
 	return {"main": main, "transport": transport, "lockstep": lockstep}
+
+# Three humans against three host-run bots on Ashfall; the host's lockstep runs the bots.
+func _online_trio(runner, seat: int, parent: Node = null) -> Dictionary:
+	SkirmishMain.map_path = MatchSettings.map_path("ashfall")
+	SkirmishMain.starts = MatchSettings.starts("ashfall", 7, MatchSettings.teams(3, 3))
+	SkirmishMain.factions = {4: "china", 5: "frc", 6: "usa"}
+	var seats: Array[int] = [1, 2, 3]
+	var lockstep = Lockstep.new(seat, seats, 4, 30, Time.get_ticks_usec, {1: [1, 4, 5, 6]})
+	return await _mount(runner, FakeTransport.new(), lockstep, seat, parent)
+
+func _trio_packets(transport: FakeTransport, peer: int, to_tick: int, extra: Dictionary = {}) -> void:
+	for tick in range(4, to_tick + 1):
+		var commands: Array = [{"type": "choose_faction", "faction": "usa", "tick": 4, "player": peer, "sequence": 0}] if tick == 4 else []
+		commands.append_array(extra.get(tick, []))
+		transport.frames.append(Wire.encode(Wire.tick_message(peer, tick, commands, null)))
+
+func _run_to(main, tick: int) -> void:
+	for i in 400:
+		if main.driver.current().tick >= tick: return
+		BaseScene.tick(main)
+
+func _end_trio(main) -> void:
+	for _pass in 2:
+		for bot: int in [4, 5, 6]: SeatFixture.defeat(main.driver.pump.live(), bot)
+	_run(main, 2)
+
+func _start_message_trio(match_seed: int) -> Dictionary:
+	var bots: Array = [{"player": 4, "faction": "china"}, {"player": 5, "faction": "frc"}, {"player": 6, "faction": "usa"}]
+	return {"type": "start", "seats": [1, 2, 3], "delay": 4, "seed": match_seed, "settings": MatchSettings.for_map("ashfall", bots)}
 
 func _peer_packets(transport: FakeTransport, peer: int, from_tick: int, to_tick: int) -> void:
 	for tick in range(from_tick, to_tick + 1):
@@ -3310,5 +3342,344 @@ func test_2v2_desync_report_names_bots(runner) -> bool:
 	var report: Dictionary = online.main.driver._report()
 	runner.check(report.get("bots") == [{"player": 3, "faction": "china"}, {"player": 4, "faction": "frc"}], "T25 a 2v2 desync report names the bots, so the bisect can replay four seats, got %s" % [report.get("bots")])
 	online.main.free()
+	_restore_statics(before)
+	return true
+
+const TRIO_BOTS: Array = [{"player": 4, "faction": "china"}, {"player": 5, "faction": "frc"}, {"player": 6, "faction": "usa"}]
+const TRIO_START_LINE: String = "You, P2 USA and P3 USA vs Bot 1 (China), Bot 2 (FRC), Bot 3 (USA)"
+const TRIO_STALL_LINE: String = "Waiting for P2 and P3…"
+const TRIO_OUT_LINE: String = "You are out. Your teammates play on: watch, or leave from the menu (Esc)."
+const TRIO_HOST_OUT_LINE: String = "You are out. Keep this window open: it runs the bots for your teammates."
+
+func test_trio_pings_reach_every_seat(runner) -> bool:
+	var before: Array = _statics()
+	for viewer: int in [1, 2, 3]:
+		var online: Dictionary = await _online_trio(runner, viewer)
+		var main = online.main
+		for peer: int in [1, 2, 3]:
+			if peer == viewer: continue
+			var ping := {"type": "ping", "target": [20.5, 20.5], "tick": 20 + peer, "player": peer, "sequence": 1}
+			_trio_packets(online.transport, peer, 60, {20 + peer: [ping]})
+		_run_to(main, 30)
+		var marks: Dictionary = main._pings.marks
+		var heard: Array = [1, 2, 3].filter(func(peer: int) -> bool: return peer != viewer and marks.has(peer))
+		runner.check(heard.size() == 2, "P9 seat %d sees the pings of both other seats, got %s" % [viewer, heard])
+		main.free()
+	_restore_statics(before)
+	return true
+
+func test_trio_left_checks_ask_per_seat(runner) -> bool:
+	var before: Array = _statics()
+	var online: Dictionary = await _online_trio(runner, 1)
+	var main = online.main
+	_trio_packets(online.transport, 2, 40)
+	var late_ping := {"type": "ping", "target": [20.5, 20.5], "tick": 60, "player": 3, "sequence": 1}
+	_trio_packets(online.transport, 3, 90, {60: [late_ping]})
+	_run_to(main, 20)
+	runner.check(Array(main.driver.teammates()) == [2, 3], "P9 the host's teammates are both friends, got %s" % [main.driver.teammates()])
+	SeatFixture.defeat(main.driver.pump.live(), 2)
+	online.lockstep.receive('{"type":"left","seat":2,"after_tick":40}')
+	_run_to(main, 50)
+	runner.check(online.lockstep.status() == "running" and main.driver.can_ping(), "P9 seat 3 still plays after the defeated seat 2 left: pings stay, got %s" % online.lockstep.status())
+	runner.check(not main.driver.leave_question().contains("already left") and main.driver.leave_question().ends_with("ends the match for your friend."), "P9 the leave question names the friend still playing, got '%s'" % main.driver.leave_question())
+	_run_to(main, 70)
+	runner.check(main._pings.marks.has(3), "P9 a ping from seat 3 reaches the host after seat 2 left")
+	SeatFixture.defeat(main.driver.pump.live(), 3)
+	online.lockstep.receive('{"type":"left","seat":3,"after_tick":90}')
+	_run_to(main, 100)
+	runner.check(online.lockstep.status() == "running" and not main.driver.can_ping() and main.driver.leave_question().ends_with("Your friends already left."), "P9 both friends gone: no pings, and the question says so, got '%s'" % main.driver.leave_question())
+	main.free()
+	_restore_statics(before)
+	return true
+
+func _trio_over(runner, viewer: int) -> Dictionary:
+	var online: Dictionary = await _online_trio(runner, viewer)
+	for peer: int in [1, 2, 3]:
+		if peer != viewer: _trio_packets(online.transport, peer, PEER_TICKS)
+	_run(online.main, 8)
+	_end_trio(online.main)
+	return online
+
+func _again(online: Dictionary, seat: int) -> void:
+	online.transport.frames.append(Wire.encode({"type": "again", "seat": seat}))
+	_run(online.main, 1)
+
+func test_trio_rematch_line_names_who_pressed(runner) -> bool:
+	var before: Array = _statics()
+	var online: Dictionary = await _trio_over(runner, 2)
+	var main = online.main
+	runner.check(_panel_line(main) == "" and not main.driver.friend_wants_rematch(), "P9 nobody pressed: no line, got '%s'" % _panel_line(main))
+	_again(online, 1)
+	runner.check(_panel_line(main) == "P1 pressed Play again · waiting for you and P3", "P9 one remote press, got '%s'" % _panel_line(main))
+	runner.check(not main.driver.friend_wants_rematch() and _play_again_button(main).text == "Play again", "P9 one of two friends is not an offer to accept, got '%s'" % _play_again_button(main).text)
+	_again(online, 3)
+	runner.check(_panel_line(main) == "P1 and P3 pressed Play again · waiting for you", "P9 both remote presses, got '%s'" % _panel_line(main))
+	runner.check(main.driver.friend_wants_rematch() and _play_again_button(main).text == "Accept rematch", "P9 every friend pressed: Accept rematch, got '%s'" % _play_again_button(main).text)
+	main.free()
+	var own: Dictionary = await _trio_over(runner, 2)
+	_play_again_button(own.main).pressed.emit()
+	_run(own.main, 1)
+	runner.check(_panel_line(own.main) == "Waiting for P1 and P3…" and not own.main.driver.friend_wants_rematch(), "P9 your own press, got '%s'" % _panel_line(own.main))
+	_again(own, 1)
+	runner.check(_panel_line(own.main) == "P1 pressed Play again · waiting for P3", "P9 your press, then one remote press, got '%s'" % _panel_line(own.main))
+	own.transport.frames.append(Wire.encode({"type": "left", "seat": 3, "after_tick": PEER_TICKS}))
+	_run(own.main, 2)
+	runner.check(_panel_line(own.main) == "P3 left · Play again needs every player" and _play_again_button(own.main).disabled, "P9 a leave, got '%s'" % _panel_line(own.main))
+	own.main.free()
+	_restore_statics(before)
+	return true
+
+func test_trio_rematch_clears_the_pressed_set(runner) -> bool:
+	var before: Array = _statics()
+	var online: Dictionary = await _trio_over(runner, 3)
+	var main = online.main
+	_again(online, 1)
+	_play_again_button(main).pressed.emit()
+	_run(main, 1)
+	online.transport.frames.append(Wire.encode(_start_message_trio(99)))
+	_trio_packets(online.transport, 1, 4)
+	_trio_packets(online.transport, 2, 4)
+	_run(main, 2)
+	runner.check(not main.driver.friend_wants_rematch() and main.driver.rematch_line() == "" and main.driver.current().tick < 30, "P9 the rematch starts with nobody pressed, got '%s'" % main.driver.rematch_line())
+	main.free()
+	_restore_statics(before)
+	return true
+
+func test_trio_texts_name_the_seats(runner) -> bool:
+	var before: Array = _statics()
+	var guest: Dictionary = await _online_trio(runner, 1)
+	_run(guest.main, 12)
+	runner.check(guest.main.driver.notice() == TRIO_STALL_LINE, "P9 a stall names both seats, got '%s'" % guest.main.driver.notice())
+	guest.main.free()
+	var online: Dictionary = await _online_trio(runner, 1)
+	var main = online.main
+	_trio_packets(online.transport, 2, 40)
+	_trio_packets(online.transport, 3, 40)
+	_run_to(main, 6)
+	runner.check(main.driver.notice() == TRIO_START_LINE, "P9 the start line names both teammates, got '%s'" % main.driver.notice())
+	SeatFixture.defeat(main.driver.pump.live(), 1)
+	_run(main, 2)
+	runner.check(main.driver.notice() == TRIO_HOST_OUT_LINE, "P9 a defeated host runs the bots for its teammates, got '%s'" % main.driver.notice())
+	main.free()
+	var seat_two: Dictionary = await _online_trio(runner, 2)
+	_trio_packets(seat_two.transport, 1, 40)
+	_trio_packets(seat_two.transport, 3, 40)
+	_run_to(seat_two.main, 6)
+	SeatFixture.defeat(seat_two.main.driver.pump.live(), 2)
+	_run(seat_two.main, 2)
+	runner.check(seat_two.main.driver.notice() == TRIO_OUT_LINE, "P9 a defeated guest reads the plural watch line, got '%s'" % seat_two.main.driver.notice())
+	seat_two.main.free()
+	_restore_statics(before)
+	return true
+
+func test_trio_left_before_start_names_the_seat(runner) -> bool:
+	var before: Array = _statics()
+	var online: Dictionary = await _online_trio(runner, 1)
+	online.lockstep.receive('{"type":"left","seat":3,"after_tick":2}')
+	_run(online.main, 6)
+	runner.check(online.main.driver.notice() == "P3 left before the start (a different map or version, or their game tab was hidden)", "P9 a teammate who left before the start is named, got '%s'" % online.main.driver.notice())
+	online.main.free()
+	_restore_statics(before)
+	return true
+
+func test_trio_desync_report_carries_the_setup(runner) -> bool:
+	var before: Array = _statics()
+	var online: Dictionary = await _online_trio(runner, 1)
+	var report: Dictionary = online.main.driver._report()
+	runner.check(report.get("seats") == [1, 2, 3] and report.get("bots") == TRIO_BOTS and report.get("teams") == [1, 1, 1, 2, 2, 2], "P9 a 3v3 desync report names seats, bots and teams, got %s %s %s" % [report.get("seats"), report.get("bots"), report.get("teams")])
+	online.main.free()
+	var client = HeadlessClient.new()
+	client._transport = OpenTransport.new()
+	client._seat = 3
+	var dir := "user://p9-report-%d" % OS.get_process_id()
+	DirAccess.make_dir_recursive_absolute(dir)
+	client._args = {"report-dir": dir}
+	client._start(_start_message_trio(7))
+	client._status = "ended_desync"
+	client._write_logs()
+	var written: Variant = JSON.parse_string(FileAccess.get_file_as_string("%s/desync-seat3.json" % dir))
+	var bots: Array = written.get("bots", []).map(func(bot: Dictionary) -> Dictionary: return {"player": int(bot.player), "faction": bot.faction}) if written is Dictionary else []
+	var seats: Array = written.get("seats", []).map(func(seat: float) -> int: return int(seat)) if written is Dictionary else []
+	var teams: Array = written.get("teams", []).map(func(team: float) -> int: return int(team)) if written is Dictionary else []
+	runner.check(seats == [1, 2, 3] and bots == TRIO_BOTS and teams == [1, 1, 1, 2, 2, 2], "P9 the headless writer holds the same fields, got %s %s %s" % [seats, bots, teams])
+	DirAccess.remove_absolute("%s/desync-seat3.json" % dir)
+	DirAccess.remove_absolute(dir)
+	client.free()
+	_restore_statics(before)
+	return true
+
+func test_online_3v3_record_replays(runner) -> bool:
+	var before: Array = _statics()
+	var online: Dictionary = await _online_trio(runner, 1)
+	var main = online.main
+	SkirmishMain.match_seed = 7
+	_trio_packets(online.transport, 2, 140)
+	_trio_packets(online.transport, 3, 140)
+	_run_to(main, 120)
+	var record: Dictionary = main.playtest_match()
+	runner.check(record.get("seats") == [1, 2, 3] and record.get("teams") == [1, 1, 1, 2, 2, 2] and record.get("bots") == TRIO_BOTS, "P9 a 3v3 record carries seats, teams and bots, got %s %s %s" % [record.get("seats"), record.get("teams"), record.get("bots")])
+	var bot_lines: int = 0
+	for line in record.commands:
+		for command: Dictionary in Wire.decode(line).message.commands:
+			if command.player in [4, 5, 6]: bot_lines += 1
+	runner.check(bot_lines > 0 and record.end_tick >= 120, "P9 the record holds bot orders, got %d by tick %d" % [bot_lines, record.end_tick])
+	var bots: Array = record.bots.map(func(bot: Dictionary) -> String: return "%d:%s" % [int(bot.player), bot.faction])
+	var args := {"map": record.map, "seed": str(int(record.seed)), "bots": ",".join(bots), "seats": ",".join(record.get("seats", []).map(str)), "starts": ",".join(record.starts.map(str)), "oracle-ticks": str(record.end_tick)}
+	var checker = ReplayTests.OracleClient.new()
+	checker._args = args
+	var refusal: String = checker._bots_error()
+	if refusal == "": refusal = checker._lobby_error()
+	if refusal == "": refusal = checker._teams_error()
+	runner.check(refusal == "", "P9 the 3v3 replay's args pass the client's checks, got '%s'" % refusal)
+	checker.free()
+	var path := "user://p9-replay-%d.log" % OS.get_process_id()
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string("\n".join(record.commands) + "\n")
+	file.close()
+	var client = ReplayTests.OracleClient.new()
+	client._args = args.merged({"replay-log": path})
+	client._replay_oracle()
+	DirAccess.remove_absolute(path)
+	runner.check(client._sim.tick() == record.end_tick and StateHash.digest(client._sim.snapshot()) == record.end_digest, "P9 the recorded 3v3 header and log replay to the recorded digest")
+	client.free()
+	main.free()
+	_restore_statics(before)
+	return true
+
+func test_trio_end_texts_layout(runner) -> bool:
+	var before: Array = _statics()
+	for pair: Array in BaseScene.HUD_SIZES:
+		var size: Vector2i = pair[1]
+		var port := BaseScene.sized_port(runner, pair[0], size)
+		var online: Dictionary = await _online_trio(runner, 2, port)
+		var main = online.main
+		_run(main, 12)
+		await runner.process_frame
+		_notice_clear(runner, main, "Waiting for P1 and P3…", "trio stall at %s" % size)
+		_trio_packets(online.transport, 1, PEER_TICKS)
+		_trio_packets(online.transport, 3, PEER_TICKS)
+		_run_to(main, 6)
+		await runner.process_frame
+		_notice_clear(runner, main, "You, P1 USA and P3 USA vs Bot 1 (China), Bot 2 (FRC), Bot 3 (USA)", "trio start at %s" % size)
+		SeatFixture.defeat(main.driver.pump.live(), 2)
+		_run(main, 2)
+		await runner.process_frame
+		_notice_clear(runner, main, TRIO_OUT_LINE, "trio out at %s" % size)
+		var rows: Array[Dictionary] = main._result_rows(main.shown_state)
+		for end: Array in [["Victory", "P1 and P3 pressed Play again · waiting for you"], ["Defeat", "Waiting for P1 and P3…"], ["Match ended", "P3 left · Play again needs every player"], ["Match ended", "P1 USA left the match"]]:
+			main.get_node("HUD/ResultPanel").show_result(end[0], end[1], end[0] != "Match ended", rows, "Match length 14:32")
+			await runner.process_frame
+			await runner.process_frame
+			_panel_fits(runner, main, end[0], end[1], "trio %s '%s' at %s" % [end[0], end[1], size])
+		port.queue_free()
+	_restore_statics(before)
+	return true
+
+func test_trio_texts_count_the_friends_still_in(runner) -> bool:
+	var before: Array = _statics()
+	var guest: Dictionary = await _online_trio(runner, 2)
+	_trio_packets(guest.transport, 1, 40)
+	_trio_packets(guest.transport, 3, 40)
+	_run_to(guest.main, 6)
+	SeatFixture.defeat(guest.main.driver.pump.live(), 3)
+	SeatFixture.defeat(guest.main.driver.pump.live(), 2)
+	_run(guest.main, 2)
+	runner.check(guest.main.driver.notice() == "You are out. Your teammate plays on: watch, or leave from the menu (Esc).", "P9 with seat 3 defeated too, one teammate plays on, got '%s'" % guest.main.driver.notice())
+	runner.check(guest.main.driver.leave_question().ends_with("Your friend plays on against the bots."), "P9 the leave question counts one friend, got '%s'" % guest.main.driver.leave_question())
+	guest.main.free()
+	var host: Dictionary = await _online_trio(runner, 1)
+	_trio_packets(host.transport, 2, 40)
+	_trio_packets(host.transport, 3, 40)
+	_run_to(host.main, 6)
+	SeatFixture.defeat(host.main.driver.pump.live(), 2)
+	_run(host.main, 2)
+	runner.check(host.main.driver.leave_question().ends_with("ends the match for your friend."), "P9 the host's question counts the one friend still playing, got '%s'" % host.main.driver.leave_question())
+	host.main.free()
+	_restore_statics(before)
+	return true
+
+func test_trio_leave_line_follows_the_leave_tick_not_the_arrival(runner) -> bool:
+	var before: Array = _statics()
+	var after: Dictionary = await _online_trio(runner, 2)
+	for peer: int in [1, 3]: _trio_packets(after.transport, peer, PEER_TICKS)
+	after.transport.frames.append(Wire.encode({"type": "left", "seat": 3, "after_tick": PEER_TICKS}))
+	_run(after.main, 8)
+	_end_trio(after.main)
+	runner.check(after.main.driver.rematch_line() == "P3 left · Play again needs every player", "P9 a leave stamped after the end reads the same when it arrived before the end, got '%s'" % after.main.driver.rematch_line())
+	after.main.free()
+	var mid: Dictionary = await _online_trio(runner, 2)
+	_trio_packets(mid.transport, 1, 100)
+	_trio_packets(mid.transport, 3, 40)
+	_run_to(mid.main, 20)
+	SeatFixture.defeat(mid.main.driver.pump.live(), 3)
+	mid.lockstep.receive('{"type":"left","seat":3,"after_tick":40}')
+	_run_to(mid.main, 70)
+	_end_trio(mid.main)
+	runner.check(mid.main.driver.rematch_line() == "P3 USA left the match", "P9 a leave stamped before the end keeps the plain line, got '%s'" % mid.main.driver.rematch_line())
+	mid.main.free()
+	_restore_statics(before)
+	return true
+
+func test_trio_leave_line_layout(runner) -> bool:
+	var before: Array = _statics()
+	for pair: Array in BaseScene.HUD_SIZES:
+		var size: Vector2i = pair[1]
+		var port := BaseScene.sized_port(runner, pair[0], size)
+		var host: Dictionary = await _online_trio(runner, 1, port)
+		_trio_packets(host.transport, 2, PEER_TICKS)
+		_trio_packets(host.transport, 3, PEER_TICKS)
+		_run_to(host.main, 6)
+		SeatFixture.defeat(host.main.driver.pump.live(), 1)
+		_run(host.main, 2)
+		await runner.process_frame
+		_notice_clear(runner, host.main, TRIO_HOST_OUT_LINE, "trio host out at %s" % size)
+		var rows: Array[Dictionary] = host.main._result_rows(host.main.shown_state)
+		for heading: String in ["Victory", "Defeat"]:
+			host.main.get_node("HUD/ResultPanel").show_result(heading, "P3 left · Play again needs every player", false, rows, "Match length 14:32")
+			await runner.process_frame
+			await runner.process_frame
+			_panel_fits(runner, host.main, heading, "P3 left · Play again needs every player", "trio %s after a leave at %s" % [heading, size])
+			runner.check(_play_again_button(host.main).visible and _play_again_button(host.main).disabled, "P9 %s after a leave: Play again shown but off at %s" % [heading, size])
+		port.queue_free()
+	_restore_statics(before)
+	return true
+
+func test_sparse_record_replays(runner) -> bool:
+	var before: Array = _statics()
+	var launcher = Launcher.instantiate()
+	runner.root.add_child(launcher)
+	await runner.process_frame
+	var transport := FakeTransport.new()
+	launcher._transport = transport
+	launcher._seat = 3
+	launcher._start(_start_message_sparse(7))
+	var main = runner.root.get_tree().current_scene
+	main.set_physics_process(false)
+	main.set_process(false)
+	_peer_packets(transport, 1, 4, 140)
+	_run_to(main, 120)
+	var record: Dictionary = main.playtest_match()
+	runner.check(record.get("seats") == [1, 3] and record.get("teams") == [1, 2, 1, 2], "P9 a sparse record names seats [1, 3] and its teams, got %s %s" % [record.get("seats"), record.get("teams")])
+	var bots: Array = record.bots.map(func(bot: Dictionary) -> String: return "%d:%s" % [int(bot.player), bot.faction])
+	var args := {"map": record.map, "seed": str(int(record.seed)), "bots": ",".join(bots), "seats": ",".join(record.get("seats", []).map(str)), "starts": ",".join(record.starts.map(str)), "oracle-ticks": str(record.end_tick)}
+	var checker = ReplayTests.OracleClient.new()
+	checker._args = args
+	var refusal: String = checker._bots_error()
+	if refusal == "": refusal = checker._lobby_error()
+	if refusal == "": refusal = checker._teams_error()
+	runner.check(refusal == "", "P9 the sparse replay's args pass the client's checks, got '%s'" % refusal)
+	checker.free()
+	var path := "user://p9-sparse-%d.log" % OS.get_process_id()
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string("\n".join(record.commands) + "\n")
+	file.close()
+	var client = ReplayTests.OracleClient.new()
+	client._args = args.merged({"replay-log": path})
+	client._replay_oracle()
+	DirAccess.remove_absolute(path)
+	var teams: Array = client._sim.snapshot().players.map(func(player: Dictionary) -> int: return player.team)
+	runner.check(teams == [1, 2, 1, 2] and client._sim.tick() == record.end_tick and StateHash.digest(client._sim.snapshot()) == record.end_digest, "P9 the sparse record replays to its digest with bot 2 on team 2, got teams %s" % [teams])
+	client.free()
+	main.free()
 	_restore_statics(before)
 	return true

@@ -41,6 +41,9 @@ var _ending: bool = false
 var _connect_msec: int = 0
 var _match_map: String = MatchSettings.TEST_MAP
 var _chosen: Array[int] = []
+var _match_seats: Array[int] = [1, 2]
+var _match_bots: Array[Dictionary] = []
+var _match_teams: Array[int] = []
 var _match_seed: int = 0
 var _rematch_state: String = ""
 var _defeats: Dictionary = {}
@@ -219,6 +222,7 @@ func _start(message: Dictionary) -> void:
 	var bots: Dictionary = _bot_factions(settings.get("bots", []))
 	_lockstep = Lockstep.for_start(_seat, message)
 	var teams: Array[int] = MatchSettings.player_teams(_lockstep.seat_ids(), MatchSettings.bot_players(settings))
+	_remember_setup(teams, settings)
 	_chosen = MatchSettings.starts(id, _match_seed, teams, settings)
 	print("NETCLIENT MAP ", id, " SEED ", _match_seed, " STARTS ", ",".join(_chosen.map(str)) if not _chosen.is_empty() else "-")
 	_sim = _match_sim(id, _chosen, _lockstep.seat_ids().size(), bots, teams)
@@ -234,6 +238,12 @@ func _start(message: Dictionary) -> void:
 	_lockstep.send = _transport.send_text
 	_lockstep.submit({"type": "choose_faction", "faction": _args.get("faction", Skirmish.default_faction())})
 	_lockstep.start(_sim.snapshot())
+
+func _remember_setup(teams: Array[int], settings: Dictionary) -> void:
+	_match_seats = _lockstep.seat_ids()
+	_match_teams = teams
+	_match_bots.clear()
+	for row: Dictionary in settings.get("bots", []): _match_bots.append({"player": int(row.player), "faction": row.faction})
 
 func _on_session(message: Dictionary) -> bool:
 	if message.type == "again":
@@ -264,12 +274,16 @@ func _oracle_sim() -> Simulation:
 	var id: String = _map_id()
 	var match_seed: int = int(_args.get("seed", "0"))
 	var bots: Dictionary = _bot_factions(_bots_arg())
-	if not _args.has("factions"): return _match_sim(id, _oracle_starts(id, match_seed, MatchSettings.teams(2, bots.size())), 2, bots)
+	var seats: Array[int] = _seat_list()
+	var bot_ids: Array[int] = []
+	bot_ids.assign(bots.keys())
+	var teams: Array[int] = MatchSettings.player_teams(seats, bot_ids)
+	if not _args.has("factions"): return _match_sim(id, _oracle_starts(id, match_seed, teams), seats.size(), bots, teams)
 	# An offline record lists every seat: you, then the bots; --teams gives their teams, else every bot is on team 2.
 	var names: PackedStringArray = str(_args["factions"]).split(",")
 	var factions: Dictionary = {}
 	for i in names.size(): factions[i + 1] = names[i]
-	var teams: Array[int] = _teams_arg() if _args.has("teams") else MatchSettings.teams(1, names.size() - 1)
+	teams = _teams_arg() if _args.has("teams") else MatchSettings.teams(1, names.size() - 1)
 	return Skirmish.create(true, str(_args.get("controller", "ai")), factions, MatchSettings.map_path(id), _oracle_starts(id, match_seed, teams), names.size(), teams)
 
 # --starts A,B,... replays a record's starts as played; records from before start pick have none and follow the rule.
@@ -420,7 +434,7 @@ func _write_logs() -> void:
 		var file := FileAccess.open("%s/desync-seat%d.json" % [_args["report-dir"], _seat], FileAccess.WRITE)
 		if file == null: return
 		var report: Dictionary = _lockstep.desync_report(_sim)
-		report.merge(MatchSettings.report_fields(_match_map, _match_seed, _chosen))
+		report.merge(MatchSettings.report_fields(_match_map, _match_seed, _chosen, _match_seats, _match_bots, _match_teams))
 		file.store_string(JSON.stringify(report, "", true, true))
 		file.close()
 
@@ -516,23 +530,42 @@ func _bots_error() -> String:
 	for entry in str(_args.bots).split(","):
 		var parts: PackedStringArray = entry.split(":")
 		if parts.size() != 2 or not parts[0].is_valid_int(): return "Bad --bots entry '%s'; expected PLAYER:FACTION[,PLAYER:FACTION]" % entry
-		# Contiguous from 3 like MatchSettings: the oracle makes seats 1..N and would drop a gap's bot.
-		if parts[0].to_int() != 3 + seen.size(): return "Bad --bots player '%s'; bots are players 3, 4, ... in order, each once" % parts[0]
+		# The numbers that are not seats, as MatchSettings numbers them: the oracle would drop a gap's bot.
+		var free: Array[int] = MatchSettings.bot_numbers(_seat_list(), str(_args.bots).split(",").size())
+		if parts[0].to_int() != free[seen.size()]: return "Bad --bots player '%s'; bots are players %s in order, each once" % [parts[0], ", ".join(PackedStringArray(free.map(str)))]
 		seen.append(parts[0].to_int())
 		if Registry.faction(parts[1]).is_empty(): return "Unknown --bots faction '%s'; expected one of: %s" % [parts[1], known]
 	return ""
 
 func _lobby_error() -> String:
-	for key: String in ["seats", "joins", "start"]:
+	for key: String in ["joins", "start"]:
 		if _args.has(key) and (not str(_args[key]).is_valid_int() or int(_args[key]) < 1): return "Bad --%s '%s'; expected a whole number above 0" % [key, _args[key]]
+	if _args.has("seats") and not _seats_valid(): return "Bad --seats '%s'; expected a count above 0 or an ascending list such as 1,3" % _args.seats
 	for id: String in _lobby_maps():
 		if not FileAccess.file_exists(MatchSettings.map_path(id)): return "Unknown --lobby-maps map '%s'" % id
 	if not _args.has("starts"): return ""
 	var starts: PackedStringArray = str(_args.starts).split(",")
-	var seats: int = str(_args.factions).split(",").size() if _args.has("factions") else 2 + _bots_arg().size()
+	var seats: int = str(_args.factions).split(",").size() if _args.has("factions") else _seat_list().size() + _bots_arg().size()
 	if starts.size() != seats or Array(starts).any(func(seat: String) -> bool: return not seat.is_valid_int() or seat.to_int() < 1):
 		return "Bad --starts '%s'; expected %d start seats above 0, one per seat" % [_args.starts, seats]
 	return ""
+
+# --seats N is the seats 1..N; --seats 1,3 names them, as a record with a gap holds.
+func _seat_list() -> Array[int]:
+	var seats: Array[int] = []
+	var raw: String = str(_args.get("seats", "2"))
+	if raw.contains(","):
+		for part: String in raw.split(","): seats.append(part.to_int())
+	else:
+		for seat in range(1, raw.to_int() + 1): seats.append(seat)
+	return seats
+
+func _seats_valid() -> bool:
+	if RegEx.create_from_string("^[1-9][0-9]*(,[1-9][0-9]*)*$").search(str(_args.seats)) == null: return false
+	var seats: Array[int] = _seat_list()
+	for i in range(1, seats.size()):
+		if seats[i] <= seats[i - 1]: return false
+	return true
 
 func _teams_arg() -> Array[int]:
 	var teams: Array[int] = []

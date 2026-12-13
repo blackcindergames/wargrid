@@ -120,6 +120,13 @@ def _teams(match: dict) -> str:
     return ",".join(str(int(team)) for team in match.get("teams") or []) or "-"
 
 
+def _seats(match: dict) -> str:
+    """Online records name the seats that played (a gap stays), seats 1 and 2 when the record predates the field."""
+    if match["mode"] != "online":
+        return "-"
+    return ",".join(str(int(seat)) for seat in match.get("seats") or [1, 2])
+
+
 def replay_rows(session: dict, path: Path) -> list[str]:
     rows = []
     for k, m in enumerate(session["matches"], 1):
@@ -146,6 +153,7 @@ def replay_rows(session: dict, path: Path) -> list[str]:
             _bots(m),
             ",".join(str(int(seat)) for seat in m.get("starts") or []) or "-",
             _teams(m),
+            _seats(m),
         ]
         rows.append("\t".join(row))
     return rows

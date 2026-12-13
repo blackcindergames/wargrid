@@ -41,6 +41,8 @@ def replay(
     log = out / "commands.log"
     log.write_text("".join(f"{line}\n" for line in wire_lines(report["command_log"])))
     args = ["--netclient", "--replay-log", str(log), "--map", str(report["map"]), "--seed", str(report["seed"])]
+    if report.get("seats"):
+        args += ["--seats", ",".join(str(int(seat)) for seat in report["seats"])]
     if report.get("bots"):
         args += ["--bots", ",".join(f"{int(bot['player'])}:{bot['faction']}" for bot in report["bots"])]
     if report.get("starts"):

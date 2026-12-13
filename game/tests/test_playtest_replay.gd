@@ -21,7 +21,7 @@ class OracleClient extends Client:
 		pass
 
 func cases() -> Array[Callable]:
-	return [test_recorder_logs_accepted_commands, test_bot_through_recorder_keeps_memory, test_log_lines_format, test_offline_scene_replays_to_same_digest, test_replay_names_first_differing_row, test_offline_record_tick_hashes, test_restart_starts_new_record, test_oracle_factions_arg, test_old_record_replays_as_ai, test_oracle_controller_arg, test_oracle_bots_arg, test_offline_record_names_teams, test_oracle_state_rows, test_oracle_ring_log, test_ally_match_replays, test_oracle_teams_arg]
+	return [test_recorder_logs_accepted_commands, test_bot_through_recorder_keeps_memory, test_log_lines_format, test_offline_scene_replays_to_same_digest, test_replay_names_first_differing_row, test_offline_record_tick_hashes, test_restart_starts_new_record, test_oracle_factions_arg, test_old_record_replays_as_ai, test_oracle_controller_arg, test_oracle_bots_arg, test_offline_record_names_teams, test_oracle_state_rows, test_oracle_ring_log, test_ally_match_replays, test_oracle_teams_arg, test_oracle_seats_arg, test_oracle_sparse_seats_arg]
 
 func _stop(sim, sequence: int, tick: int = 0) -> Dictionary:
 	var builder: int = sim.snapshot().entities.filter(func(unit: Dictionary) -> bool: return unit.owner == 1)[0].id
@@ -358,5 +358,44 @@ func test_oracle_teams_arg(runner) -> bool:
 	for bad: Dictionary in [{"factions": "usa,china", "teams": "1,1,2"}, {"factions": "usa,china", "teams": "1,x"}, {"factions": "usa,china", "teams": "1,0"}, {"teams": "1,2"}]:
 		client._args = bad
 		runner.check(client._teams_error() != "", "RP14 --teams is refused for %s" % [bad])
+	client.free()
+	return true
+
+func test_oracle_seats_arg(runner) -> bool:
+	var client = _replay(PackedStringArray(), {"map": "ashfall", "seed": "7", "seats": "3", "bots": "4:china,5:frc,6:usa", "oracle-ticks": "1"})
+	var players: Array = client._sim.snapshot().players
+	runner.check(players.map(func(player: Dictionary) -> int: return player.team) == [1, 1, 1, 2, 2, 2], "RP15 --seats 3 puts three humans on team 1, got %s" % [players.map(func(player: Dictionary) -> int: return player.team)])
+	runner.check(players.size() == 6 and players[3].faction == "china" and players[5].faction == "usa", "RP15 --seats 3 presets the bots 4 to 6")
+	client.free()
+	client = OracleClient.new()
+	client._args = {"seats": "3", "bots": "4:china,5:frc"}
+	runner.check(client._bots_error() == "" and client._lobby_error() == "", "RP15 bots follow the seats")
+	for bad: String in ["3:china", "5:china", "4:china,6:frc"]:
+		client._args = {"seats": "3", "bots": bad}
+		runner.check(client._bots_error() != "", "RP15 --seats 3 refuses --bots '%s'" % bad)
+	client._args = {"seats": "3", "bots": "4:china", "starts": "1,2,3"}
+	runner.check(client._lobby_error() != "", "RP15 --starts counts the seats: three seats and a bot need four")
+	client._args = {"seats": "3", "bots": "4:china", "starts": "1,2,3,4"}
+	runner.check(client._lobby_error() == "", "RP15 four starts fit three seats and a bot")
+	client.free()
+	return true
+
+func test_oracle_sparse_seats_arg(runner) -> bool:
+	var client = _replay(PackedStringArray(), {"map": "broken_crown", "seed": "7", "seats": "1,3", "bots": "2:china,4:frc", "oracle-ticks": "1"})
+	var players: Array = client._sim.snapshot().players
+	var teams: Array = players.map(func(player: Dictionary) -> int: return player.team)
+	runner.check(teams == [1, 2, 1, 2] and players[1].faction == "china" and players[3].faction == "frc", "RP16 seats 1,3 with bots 2 and 4: human, bot, human, bot, got %s" % [teams])
+	client.free()
+	client = OracleClient.new()
+	client._args = {"seats": "1,3", "bots": "2:china,4:frc", "starts": "1,2,3,4"}
+	runner.check(client._bots_error() == "" and client._lobby_error() == "", "RP16 bots take the numbers that are not seats")
+	for bad: String in ["3:china", "5:china,2:frc", "4:china", "2:china,5:frc"]:
+		client._args = {"seats": "1,3", "bots": bad}
+		runner.check(client._bots_error() != "", "RP16 seats 1,3 refuse --bots '%s'" % bad)
+	for bad: String in ["3,1", "1,1", "1,x", "0,3", "1,", ""]:
+		client._args = {"seats": bad}
+		runner.check(client._lobby_error() != "", "RP16 --seats '%s' is refused" % bad)
+	client._args = {"seats": "1,3", "bots": "2:china,4:frc", "starts": "1,2,3"}
+	runner.check(client._lobby_error() != "", "RP16 --starts counts the seats and the bots")
 	client.free()
 	return true

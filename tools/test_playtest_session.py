@@ -115,6 +115,7 @@ class PlaytestSessionTest(unittest.TestCase):
                 "-",
                 "-",
                 "-",
+                "-",
             ],
         )
         self.assertEqual(rows[1][5], "-", "online rows pass no --factions")
@@ -130,6 +131,27 @@ class PlaytestSessionTest(unittest.TestCase):
         rows = [r.split("\t") for r in ps.replay_rows(ps.load_session(path), path)]
         self.assertEqual(rows[1][11], "3:china,4:frc")
         self.assertEqual(rows[0][11], "-", "a record without bots passes none")
+
+    def test_replay_rows_carry_the_human_count(self):
+        data = session()
+        data["matches"][1]["seats"] = [1, 2, 3]
+        data["matches"][1]["bots"] = [{"player": 4 + i, "faction": "china"} for i in range(3)]
+        path = self._write(data)
+        rows = [r.split("\t") for r in ps.replay_rows(ps.load_session(path), path)]
+        self.assertEqual(rows[1][14], "1,2,3", "a 3v3 record replays with its three humans")
+        self.assertEqual(rows[1][11], "4:china,5:china,6:china")
+        self.assertEqual(rows[0][14], "-", "an offline record passes none")
+        plain = [r.split("\t") for r in ps.replay_rows(ps.load_session(self.path), self.path)]
+        self.assertEqual(plain[1][14], "1,2", "an online record without seats is two humans")
+
+    def test_replay_rows_carry_a_sparse_seat_list(self):
+        data = session()
+        data["matches"][1]["seats"] = [1.0, 3.0]
+        data["matches"][1]["bots"] = [{"player": 2, "faction": "china"}, {"player": 4, "faction": "frc"}]
+        path = self._write(data)
+        rows = [r.split("\t") for r in ps.replay_rows(ps.load_session(path), path)]
+        self.assertEqual(rows[1][14], "1,3", "seats [1, 3] with bot 2 replay with the list")
+        self.assertEqual(rows[1][11], "2:china,4:frc")
 
     def test_replay_rows_offline_bots_ride_on_factions(self):
         data = session()
@@ -230,10 +252,21 @@ class PlaytestSessionTest(unittest.TestCase):
         self.assertIn("unsupported session format", err.getvalue())
 
     def _replay(
-        self, client_exit, extra="", rows=None, final="aa", count=1, python=sys.executable, controller=None, teams=None
+        self,
+        client_exit,
+        extra="",
+        rows=None,
+        final="aa",
+        count=1,
+        python=sys.executable,
+        controller=None,
+        teams=None,
+        online_seats=None,
     ):
         one = session()
         one["matches"] = one["matches"][:1] * count
+        if online_seats is not None:
+            one["matches"][0].update(mode="online", seats=online_seats)
         if controller is not None:
             one["matches"][0]["controller"] = controller
         if teams is not None:
@@ -272,6 +305,14 @@ class PlaytestSessionTest(unittest.TestCase):
         self.assertIn(" --teams 1,1,2 ", args.read_text() + " ")
         self._replay(0, record)
         self.assertNotIn("--teams", args.read_text())
+
+    def test_replay_wrapper_passes_seats(self):
+        args = Path(self._tmp.name) / "args"
+        record = f'echo " $*" > "{args}"\n'
+        self._replay(0, record, online_seats=[1, 2, 3])
+        self.assertIn(" --seats 1,2,3 ", args.read_text() + " ")
+        self._replay(0, record)
+        self.assertNotIn("--seats", args.read_text(), "an offline record passes none")
 
     def _hash_files(self, recorded, ring):
         rec, rng = Path(self._tmp.name) / "rec.hashes", Path(self._tmp.name) / "ring.tsv"

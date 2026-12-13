@@ -131,8 +131,12 @@ static func chosen_starts(settings: Dictionary, count: int) -> Array[int]:
 		if int(row.player) <= count: result[int(row.player) - 1] = int(row.start)
 	return result
 
-static func report_fields(id: String, match_seed: int, chosen: Array[int]) -> Dictionary:
-	return {"map": id, "seed": match_seed, "starts": chosen}
+# Seats, bots and teams ride along so a report replays without hand-typed flags.
+static func report_fields(id: String, match_seed: int, chosen: Array[int], seats: Array[int] = [1, 2], bots: Array = [], team_ids: Array[int] = []) -> Dictionary:
+	var bot_ids: Array[int] = []
+	for row: Dictionary in bots: bot_ids.append(int(row.player))
+	var by_player: Array[int] = team_ids if not team_ids.is_empty() else player_teams(seats, bot_ids)
+	return {"map": id, "seed": match_seed, "starts": chosen, "seats": seats, "bots": bots, "teams": by_player}
 
 # Settings may carry the chosen starts of players and bots; the rest follow the fill rule.
 static func starts(id: String, match_seed: int, team_ids: Array[int] = [1, 2], settings: Dictionary = {}) -> Array[int]:

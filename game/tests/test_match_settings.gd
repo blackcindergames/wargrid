@@ -10,7 +10,7 @@ const StateHash = preload("res://scripts/simulation/state_hash.gd")
 const JoinLink = preload("res://scripts/join_link.gd")
 
 func cases() -> Array[Callable]:
-	return [test_names, test_line_endings, test_refusals, test_test_map, test_seeded_starts, test_bots_round_trip, test_refusal_rejects_bad_bots, test_teams_from_bots, test_teams_from_bot_teams, test_team_starts_side_by_side, test_invite_link_carries_no_settings, test_chosen_start_honoured, test_bot_start_placed, test_starts_same_through_the_wire, test_refusal_rejects_bad_starts, test_chosen_starts_pinned_trace, test_refusal_rejects_bad_players, test_refusal_counts_seats_without_bots, test_bots_fill_the_missing_seat, test_reserved_seats]
+	return [test_names, test_line_endings, test_refusals, test_test_map, test_seeded_starts, test_bots_round_trip, test_refusal_rejects_bad_bots, test_teams_from_bots, test_teams_from_bot_teams, test_team_starts_side_by_side, test_invite_link_carries_no_settings, test_chosen_start_honoured, test_bot_start_placed, test_starts_same_through_the_wire, test_refusal_rejects_bad_starts, test_chosen_starts_pinned_trace, test_refusal_rejects_bad_players, test_refusal_counts_seats_without_bots, test_bots_fill_the_missing_seat, test_reserved_seats, test_report_fields_carry_the_setup]
 
 func test_names(runner) -> bool:
 	for id: String in MatchSettings.PLAY_MAPS:
@@ -211,4 +211,12 @@ func test_reserved_seats(runner) -> bool:
 	runner.check(MatchSettings.reserved_seats([1, 3] as Array[int], 3) == ([1, 2, 3] as Array[int]), "MS19 seats 1 and 3 at capacity 3 reserve the gap at 2")
 	runner.check(MatchSettings.reserved_seats([1, 3] as Array[int], 2) == ([1, 3] as Array[int]), "MS19 a lowered capacity keeps the present seats, so bot 2 follows")
 	runner.check(MatchSettings.reserved_seats([3, 1] as Array[int], 2) == ([1, 3] as Array[int]), "MS19 the list is sorted")
+	return true
+
+func test_report_fields_carry_the_setup(runner) -> bool:
+	var bots: Array = [{"player": 4, "faction": "china"}]
+	var fields: Dictionary = MatchSettings.report_fields("ashfall", 7, [1, 2, 3, 4] as Array[int], [1, 2, 3] as Array[int], bots, [1, 1, 1, 2] as Array[int])
+	runner.check(fields == {"map": "ashfall", "seed": 7, "starts": [1, 2, 3, 4], "seats": [1, 2, 3], "bots": bots, "teams": [1, 1, 1, 2]}, "MS9 a report names its seats, bots and teams, got %s" % [fields])
+	var plain: Dictionary = MatchSettings.report_fields("skirmish", 7, [] as Array[int])
+	runner.check(plain.get("seats") == [1, 2] and plain.get("bots") == [] and plain.get("teams") == [1, 2], "MS9 a plain report is two humans on two teams, got %s" % [plain])
 	return true

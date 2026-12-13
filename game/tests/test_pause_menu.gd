@@ -43,7 +43,7 @@ class FakeTransport extends RefCounted:
 	func rtt_samples() -> PackedInt64Array: return PackedInt64Array()
 
 func cases() -> Array[Callable]:
-	return [test_esc_toggles_and_defers_to_cancel, test_offline_pauses_sim, test_offline_leave_and_quit, test_online_keeps_running, test_online_leave_confirm, test_online_leave_cancel, test_online_leave_text_and_focus, test_online_quit_asks_first, test_menu_buttons, test_faction_guide_page, test_pages_and_back, test_playtest_switch, test_pages_layout, test_mouse_rows_in_button_order, test_controls_list_shows_every_row, test_controls_list_digits_and_platform_words, test_controls_list_keys_work, test_defeated_host_leave_question, test_host_questions_after_friend_left, test_2v2_guest_questions, test_2v2_questions_layout, test_sb5b_worker_switch, test_flip_platform, test_flip_desktop_row_on_by_default, test_flip_env_disables_the_row, test_flip_latched_row_reads_off, test_flip_mode_lines, test_sb5b_switch_sets_next_match, test_sb5b_start_fallback_reaches_f3_and_header, test_sb5b_fallback_match_keeps_its_mode]
+	return [test_esc_toggles_and_defers_to_cancel, test_offline_pauses_sim, test_offline_leave_and_quit, test_online_keeps_running, test_online_leave_confirm, test_online_leave_cancel, test_online_leave_text_and_focus, test_online_quit_asks_first, test_menu_buttons, test_faction_guide_page, test_pages_and_back, test_playtest_switch, test_pages_layout, test_mouse_rows_in_button_order, test_controls_list_shows_every_row, test_controls_list_digits_and_platform_words, test_controls_list_keys_work, test_defeated_host_leave_question, test_host_questions_after_friend_left, test_2v2_guest_questions, test_2v2_questions_layout, test_sb5b_worker_switch, test_flip_platform, test_flip_desktop_row_on_by_default, test_flip_env_disables_the_row, test_flip_latched_row_reads_off, test_flip_mode_lines, test_sb5b_switch_sets_next_match, test_sb5b_start_fallback_reaches_f3_and_header, test_sb5b_fallback_match_keeps_its_mode, test_trio_questions_layout]
 
 var helper_scratch: String = "user://test-pause-settings-%d.cfg" % OS.get_process_id()
 
@@ -1069,4 +1069,37 @@ func test_flip_mode_lines(runner) -> bool:
 	await _with_env("0", func() -> void:
 		runner.check(SimSettings.mode_line("inline", null) == "SIM PUMP inline: WARGRID_SIM_THREAD is not 1", "FLIP with the switch not 1, the line names it, got '%s'" % SimSettings.mode_line("inline", null)))
 	SimSettings.platform_in_tests = "none"
+	return true
+
+func test_trio_questions_layout(runner) -> bool:
+	var online_tests = OnlineTests.new()
+	var before: Array = online_tests._statics()
+	var want := {
+		1: ["Leave the match? You run the bots. Leaving ends the match for your friends.", "Quit the game? You run the bots. Quitting ends the match for your friends."],
+		2: ["Leave the match? The match ends for your friends too.", "Quit the game? The match ends for your friends too."],
+		3: ["Leave the match? Your friends play on against the bots.", "Quit the game? Your friends play on against the bots."],
+	}
+	for pair: Array in BaseScene.HUD_SIZES:
+		var size: Vector2i = pair[1]
+		var screen := Rect2(Vector2.ZERO, Vector2(size))
+		for case: int in [1, 2, 3]:
+			var port := BaseScene.sized_port(runner, pair[0], size)
+			var online: Dictionary = await online_tests._online_trio(runner, mini(case, 2), port)
+			var main = online.main
+			for peer: int in [1, 2, 3]:
+				if peer != mini(case, 2): online_tests._trio_packets(online.transport, peer, 60)
+			online_tests._run_to(main, 6)
+			if case == 3:
+				SeatFixture.defeat(main.driver.pump.live(), 2)
+				online_tests._run(main, 2)
+			var asked: Array = _asked(main)
+			runner.check(asked == want[case], "P9 trio case %d at %s asks %s, got %s" % [case, size, want[case], asked])
+			for i in 2:
+				main._pause.open()
+				_click(main, ["Leave match", "Quit"][i])
+				await _confirm_on_one_line(runner, main, screen, "P9 trio case %d %s at %s" % [case, ["Leave match", "Quit"][i], size], [want[case][i]])
+				_click(main, "Cancel")
+				main._pause.close()
+			port.queue_free()
+	online_tests._restore_statics(before)
 	return true

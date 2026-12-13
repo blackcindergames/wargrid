@@ -5175,7 +5175,7 @@ func test_ping_in_leave_tick_applies(runner) -> bool:
 func test_ping_esc_backs_out_one_layer(runner) -> bool:
 	var online: Dictionary = await _ping_match(runner)
 	var main = online.main
-	var other: int = main.driver.pump.live().snapshot().entities.filter(func(unit: Dictionary) -> bool: return unit.owner == main.driver.teammate())[0].id
+	var other: int = main.driver.pump.live().snapshot().entities.filter(func(unit: Dictionary) -> bool: return unit.owner == main.driver.teammates()[0])[0].id
 	main.orders.selected_ids.clear()
 	main.orders.inspected_id = other
 	main._refresh()

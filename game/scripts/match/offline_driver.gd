@@ -292,8 +292,8 @@ func can_play_again() -> bool:
 func play_again() -> void:
 	pass
 
-func teammate() -> int:
-	return 0
+func teammates() -> Array[int]:
+	return []
 
 func can_ping() -> bool:
 	return false
