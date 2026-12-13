@@ -36,19 +36,19 @@ const EDGE_LIT := Color("425463")
 const EDGE_SHADED := Color("2e3b45")
 const CANVAS := Color("08090a")
 
-# Base and bright slot per bot: red and orange in each set.
-const BOT_SLOTS: Array = [[1, 1], [6, 4]]
+# Base and bright slot per bot: red, orange and yellow in each set.
+const BOT_SLOTS: Array = [[1, 1], [6, 4], [3, 3]]
 # Owner -> [base, bright]; world_batch keys its colour caches on colour_version.
 static var colour_version: int = 0
 static var _team: Dictionary = {}
 
-# By player, so both windows agree: the host (1) blue, the guest (2) teal; the first two bots red and orange.
+# By player, so every window agrees: the host (1) blue, the guests teal (2) and green (3); the bots red, orange and yellow.
 static func set_team_colours(bots: Array[int]) -> void:
 	_team = team_colours(bots)
 	colour_version += 1
 
 static func team_colours(bots: Array[int]) -> Dictionary:
-	var team: Dictionary = {1: [OWNER_BASE[0], OWNER_BRIGHT[0]], 2: [OWNER_BASE[4], OWNER_BRIGHT[6]]}
+	var team: Dictionary = {1: [OWNER_BASE[0], OWNER_BRIGHT[0]], 2: [OWNER_BASE[4], OWNER_BRIGHT[6]], 3: ALLY_HUES[0]}
 	for i in mini(bots.size(), BOT_SLOTS.size()): team[bots[i]] = [OWNER_BASE[BOT_SLOTS[i][0]], OWNER_BRIGHT[BOT_SLOTS[i][1]]]
 	return team
 

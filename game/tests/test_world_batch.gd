@@ -687,6 +687,12 @@ func test_team_colours_by_player(runner) -> bool:
 	for bright: bool in [false, true]:
 		var got: Array = [1, 2, 3, 4].map(func(owner: int) -> String: return View.owner_color(owner, bright).to_html(false))
 		runner.check(got == sets[bright], "TC1 Neon %s: host, guest, bot 3, bot 4 are %s, got %s" % [bright, sets[bright], got])
+	var trio := {false: ["628ffa", "0e92a7", "4ad49b", "d6120c", "ec8600", "f8e425"], true: ["2f7bff", "00d8e8", "3cf0b4", "ff2f45", "ff7a00", "ffe100"]}
+	var three_bots: Array[int] = [4, 5, 6]
+	Palette.set_team_colours(three_bots)
+	for bright: bool in [false, true]:
+		var got: Array = [1, 2, 3, 4, 5, 6].map(func(owner: int) -> String: return View.owner_color(owner, bright).to_html(false))
+		runner.check(got == trio[bright], "TC1 Neon %s: three humans and three bots are %s, got %s" % [bright, trio[bright], got])
 	Palette.clear_team_colours()
 	return true
 

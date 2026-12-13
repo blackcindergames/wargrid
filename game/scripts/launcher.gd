@@ -41,9 +41,9 @@ const RANDOM := LauncherSettings.RANDOM
 # Fits "Free Resistance Coalition" at 13 px with the arrow; every row reserves it, so the columns line up.
 const FACTION_WIDTH := 224.0
 const ACTION_WIDTH := 40.0
-# Wide enough for your row's Guide button; a bot's X keeps its 40 px square at the column's right edge.
+# Wide enough for your row's Guide button; a row menu keeps its 40 px square at the column's right edge.
 const ACTION_COLUMN := 72.0
-const REMOVE_ICON = preload("res://ui/remove_x.svg")
+const MENU_ICON = preload("res://ui/row_menu.svg")
 const COPY_ICON = preload("res://ui/copy.svg")
 const CHECK_ICON = preload("res://ui/check.svg")
 # Page content is 960 px wide: leaves room for the 170 px button, the gap and the strip padding.
@@ -52,12 +52,14 @@ const HOST_CANCELLED := "Hosting cancelled"
 const JOIN_CANCELLED := "Join cancelled"
 const HOSTING_STOPPED := "Hosting stopped. The code no longer works."
 const DID_NOT_JOIN := "Your friend did not join in time." + NEW_CODE
+const FRIENDS_DID_NOT_JOIN := "Your friends did not join in time." + NEW_CODE
 const SKIRMISH_SUBTITLE := "Play against bots on this computer."
 const HOST_SUBTITLE := "Invite a friend with a code; add bots to fill the teams."
 const JOIN_SUBTITLE := "Play with a friend who is hosting."
 const GUEST_SUBTITLE := "Joined your friend’s game · the host sets up the match"
 const STOP_TITLE := "Stop hosting?"
 const STOP_TEXT := "Your friend leaves and the code stops working. Your bots and map stay."
+const STOP_TEXT_FRIENDS := "Your friends leave and the code stops working. Your bots and map stay."
 const LEAVE_TITLE := "Leave the game?"
 const LEAVE_TEXT := "You leave your friend's game. The code still works if you want to join again."
 const NEED_CODE := "Enter the 6-character invite code."
@@ -73,13 +75,15 @@ const YOUR_TEAM := "Your team"
 const OPPONENTS := "Opponents"
 const ADD_ALLY := "+ Add ally bot"
 const ADD_ENEMY := "+ Add enemy bot"
-const ALLY := "Ally"
-const ENEMY := "Enemy"
-const TO_YOUR_TEAM := "Move this bot to your team"
-const TO_OPPONENTS := "Move this bot to the opponents"
+const ADD_FRIEND := "+ Add a second friend"
+const MOVE_TO_OTHER_TEAM := "Move to other team"
+const REMOVE_BOT := "Remove bot"
+const REMOVE_SLOT := "Remove this friend’s slot"
 const FRIEND_WAIT := "Start match unlocks when your friend joins"
+const SEATS_WAIT := "Start match unlocks when %s"
 const READY := "Everyone is here. Start when you are ready"
 const WAITING_FOR_HOST := "Waiting for the host to start"
+const WAITING_FOR_SEATS := "Waiting for %s to join · then the host starts"
 const STARTING := "Starting…"
 const CLOCK := " · room closes in %d:%02d"
 # The clock shows only when it matters, so the footer does not tick for 15 minutes.
@@ -93,11 +97,13 @@ const UNREACHABLE := "Can't reach the relay (%s). Check your connection and try 
 const CUE_MSEC := 5000
 # Under the relay's settings refill of 2/s with margin, so a steady sender never drains its burst of 10 (relay/limits.go).
 const SETTINGS_GAP_MSEC := 750
-# The tested 2v2 layout; Palette.team_colours colours only two bots.
-const HOST_BOTS := 2
+# You and two friends against three; Palette.team_colours colours three bots.
+const HOST_BOTS := 3
 const PICKS_AT_START := "Picks at start"
 const FRIEND_JOINED := "Your friend joined"
 const FRIEND_LEFT := "Your friend left"
+const SEAT_JOINED := "%s joined"
+const SEAT_LEFT := "%s left"
 const MAP_CHANGED := "Host changed the map to %s"
 const BOT_ADDED := "Host added a bot"
 const BOT_REMOVED := "Host removed a bot"
@@ -107,6 +113,8 @@ const HOST_PICKED := "Host picked %s"
 const HOST_GONE := "The host stopped hosting. Ask them for a new code."
 const INVITE_TIP := "Send this code to your friend. They enter it under Join game."
 const INVITE_TIP_WEB := "Send this link to your friend."
+const INVITE_TIP_FRIENDS := "Send this code to your friends. They enter it under Join game."
+const INVITE_TIP_WEB_FRIENDS := "Send this link to your friends."
 const VERSION_MISMATCH := "Your game is v%s; your friend’s is different. Both of you need the same version."
 const OLD_RELAY := "The relay runs a different version. Try again later, or update Wargrid."
 const RELAY_BUSY := "The relay is busy. Try again in a minute."
@@ -154,9 +162,12 @@ var _settings: Dictionary = {}
 # Random bots roll here, outside the simulation, so both windows seat the same faction.
 var _roll: Callable = func() -> String: return _resolve(RANDOM)
 var _dirty: bool = false
-var _friend: bool = false
+# The room's present seats, the host's included; the guest's welcome lists them, joined and left keep them.
+var _present: Array[int] = [1]
 var _asked: bool = false
 var _cue: String = ""
+# A join or leave cue clears itself; other cues stay until replaced.
+var _fading_cue: String = ""
 var _cue_msec: int = 0
 # Display only: the guests' picks by seat as the host heard them; factions still go in-band at the start.
 var _picks: Dictionary = {}
@@ -270,7 +281,7 @@ func _apply_page() -> void:
 	if not relay.is_empty(): _set_relay(relay)
 	# A friend's code link means the default relay unless it names another; a saved test relay must not hijack it.
 	elif not link_code.is_empty(): _set_relay(JoinLink.DEFAULT_RELAY)
-	for path: String in ["/Invite/Box", "/Invite/Box/Copy"]: get_node(MODE_BAR + path).tooltip_text = INVITE_TIP_WEB if not page.is_empty() else INVITE_TIP
+	_set_invite_tips()
 
 func _save_relay(text: String) -> void:
 	if prerelease: LauncherSettings.save_relay(text.strip_edges())
@@ -285,6 +296,8 @@ func _relay_url() -> String:
 func set_mode(kind: String) -> void:
 	# Bot player numbers differ between Skirmish and Host game, so only the own start carries over.
 	if kind != mode: _spots = {1: _spots[1]} if _spots.has(1) else {}
+	# Host game opens with one friend slot (question 2 b).
+	if kind != mode: _capacity = 2
 	mode = kind
 	_fit_bots()
 	_play_error = false
@@ -317,19 +330,31 @@ func _bot_cap() -> int:
 	return _cap_for(_start_count(_map_id()))
 
 func _cap_for(starts: int) -> int:
-	return mini(HOST_BOTS, starts - 2) if mode == "host" else starts - 1
+	return mini(HOST_BOTS, starts - _reserved_seats().size()) if mode == "host" else starts - 1
 
 func _is_guest() -> bool:
 	return _seat > 1
 
-func _friend_in() -> bool:
-	return _seat == 1 and _friend
+func _someone_in() -> bool:
+	return _seat == 1 and _present.size() > 1
+
+func _missing_seats() -> Array[int]:
+	var missing: Array[int] = []
+	missing.assign(_reserved_seats().filter(func(seat: int) -> bool: return not _present.has(seat)))
+	return missing
+
+# Three humans, or seats [1, 3], need a bot: a free-for-all is not offered, and player 2 must be someone.
+func _needs_bot() -> bool:
+	return _reserved_seats() != ([1, 2] as Array[int])
+
+func _can_start() -> bool:
+	return _seat == 1 and _missing_seats().is_empty() and (not lobby_bots.is_empty() or not _needs_bot())
 
 func _used() -> int:
-	return 1 + lobby_bots.size() + (1 if _friend_in() else 0)
+	return (_present.size() if mode == "host" else 1) + lobby_bots.size()
 
 func _kept() -> int:
-	return 1 if mode == "host" and not _friend_in() else 0
+	return _missing_seats().size() if mode == "host" else 0
 
 func _shown_map() -> String:
 	return _settings.map if _is_guest() else _map_id()
@@ -362,7 +387,7 @@ func _refresh_play() -> void:
 func _refresh_count(starts: int) -> void:
 	var full: bool = lobby_bots.size() >= _bot_cap()
 	var line: String = "%d of %d starts used" % [_used(), starts]
-	if _kept() > 0: line += " · 1 kept for your friend"
+	if _kept() > 0: line += " · %d kept for your friend%s" % [_kept(), "" if _kept() == 1 else "s"]
 	if full: line += " · " + _full_reason(starts)
 	$Pages/Play/Body/Players/Count/Line.text = line
 	var add: Button = $Pages/Play/Body/Players/Count/AddBot
@@ -375,15 +400,25 @@ func _refresh_count(starts: int) -> void:
 		if team_add != null:
 			team_add.visible = not full
 			team_add.disabled = _asked
+	var add_friend: Button = get_node_or_null(TEAMS + "/Team1/AddFriend")
+	if add_friend != null:
+		add_friend.visible = _used() + _kept() < starts
+		add_friend.disabled = _asked
 
 func _full_reason(starts: int) -> String:
-	return ONLINE_BOTS % HOST_BOTS if mode == "host" and HOST_BOTS < starts - 2 else BIGGER_MAP
+	return ONLINE_BOTS % HOST_BOTS if mode == "host" and HOST_BOTS < starts - _reserved_seats().size() else BIGGER_MAP
 
 func _refresh_mode_bar(guest: bool) -> void:
 	for kind: String in MODES: (get_node(MODE_BAR + "/" + MODES[kind]) as Button).set_pressed_no_signal(mode == kind)
 	get_node(MODE_BAR + "/Invite").visible = not _code.is_empty()
 	get_node(MODE_BAR + "/Invite/Box/Copy").visible = not guest
 	get_node(MODE_BAR + "/Invite/Box/Code").text = _code.left(3) + " " + _code.right(3) if not _code.is_empty() else ""
+	_set_invite_tips()
+
+func _set_invite_tips() -> void:
+	var friends: bool = mode == "host" and _capacity > 2
+	var tip: String = (INVITE_TIP_WEB_FRIENDS if friends else INVITE_TIP_WEB) if not page.is_empty() else (INVITE_TIP_FRIENDS if friends else INVITE_TIP)
+	for path: String in ["/Invite/Box", "/Invite/Box/Copy"]: get_node(MODE_BAR + path).tooltip_text = tip
 
 func _refresh_starts(guest: bool) -> void:
 	var spots: Dictionary = _guest_spots() if guest else _spots
@@ -409,7 +444,8 @@ func _start_tip(seat: int, spots: Dictionary, guest: bool) -> String:
 	var here: int = spots.find_key(seat) if spots.values().has(seat) else 0
 	if here == (_seat if guest else 1): return TIP_YOURS
 	if _bot_players().has(here): return (TIP_BOT if guest else TIP_BOT_HOST) % _bot_name(here)
-	if here != 0: return TIP_HOSTS if guest else TIP_FRIENDS
+	if here == 1: return TIP_HOSTS
+	if here != 0: return TIP_FRIENDS if not guest and _capacity <= 2 else TIP_BOT % ResultPanel.player_name(here, "")
 	var next: int = 0 if guest else _next_placed()
 	return TIP_FREE_BOT % _bot_name(next) if next > 1 else TIP_FREE
 
@@ -468,7 +504,7 @@ func _placement() -> Dictionary:
 func _refresh_footer(guest: bool) -> void:
 	var start: Button = $Pages/Play/Footer/Start
 	start.visible = not guest
-	start.disabled = not _has_opponent() if mode == "skirmish" else not _friend_in() or _asked
+	start.disabled = not _has_opponent() if mode == "skirmish" else not _can_start() or _asked
 	$Pages/Play/Footer/CancelConnect.visible = _transport != null and _origin == "Play" and _code.is_empty()
 	$Pages/Play/Footer/TryAgain.visible = mode == "host" and _transport == null
 	$Pages/Play/Footer/Leave.visible = guest or (mode == "host" and not _code.is_empty())
@@ -478,14 +514,26 @@ func _refresh_footer(guest: bool) -> void:
 
 # Empty while connecting: the ticking line owns the footer then.
 func _play_status(guest: bool) -> String:
-	if guest: return WAITING_FOR_HOST if _room_msec < 0 else _timed(WAITING_FOR_HOST, _room_deadline(), _now_msec())
+	if guest:
+		var waiting: String = WAITING_FOR_HOST if _missing_seats().is_empty() else WAITING_FOR_SEATS % _seat_names(_missing_seats())
+		return waiting if _room_msec < 0 else _timed(waiting, _room_deadline(), _now_msec())
 	if mode == "join": return ""
 	if mode == "skirmish": return _summary() if _has_opponent() else _no_opponent()
 	if _code.is_empty(): return ""
 	if _asked: return STARTING
-	return _timed(READY if _friend_in() else FRIEND_WAIT, _room_deadline(), _now_msec())
+	return _timed(_host_wait(), _room_deadline(), _now_msec())
 
-# A full map hides the add buttons, so only the row's side toggle is left.
+# Question 16 C: a missing seat is named as its row names it; one friend slot keeps today's line.
+func _host_wait() -> String:
+	var missing: Array[int] = _missing_seats()
+	if missing.is_empty(): return READY if _can_start() else NO_BOT
+	if _capacity <= 2: return FRIEND_WAIT
+	return SEATS_WAIT % (_seat_names(missing) + (" joins" if missing.size() == 1 else " join"))
+
+static func _seat_names(seats: Array[int]) -> String:
+	return " and ".join(PackedStringArray(seats.map(func(seat: int) -> String: return ResultPanel.player_name(seat, ""))))
+
+# A full map hides the add buttons, so only the row menu's move is left.
 func _no_opponent() -> String:
 	return MOVE_BOT if lobby_bots.size() >= _bot_cap() else NO_BOT
 
@@ -511,16 +559,18 @@ func _build_rows() -> void:
 		(box.get_node("Head") as Label).text = ([YOUR_TEAM, OPPONENTS] if offline else ["Team 1", "Team 2"])[team - 1]
 	for entry: Dictionary in entries: get_node(TEAMS + "/Team%d" % entry.team).add_child(_make_row(entry))
 	if offline:
-		get_node(TEAMS + "/Team1").add_child(_team_add_button("AddAlly", ADD_ALLY, 1))
-		get_node(TEAMS + "/Team2").add_child(_team_add_button("AddEnemy", ADD_ENEMY, 2))
+		get_node(TEAMS + "/Team1").add_child(_team_add_button("AddAlly", ADD_ALLY, _add_bot.bind(1)))
+		get_node(TEAMS + "/Team2").add_child(_team_add_button("AddEnemy", ADD_ENEMY, _add_bot.bind(2)))
+	elif mode == "host" and not _is_guest() and _capacity < 3:
+		get_node(TEAMS + "/Team1").add_child(_team_add_button("AddFriend", ADD_FRIEND, _set_capacity.bind(3)))
 	_fit_teams()
 
-func _team_add_button(button_name: String, text: String, team: int) -> Button:
+func _team_add_button(button_name: String, text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.name = button_name
 	button.text = text
 	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	button.pressed.connect(_add_bot.bind(team))
+	button.pressed.connect(action)
 	return button
 
 # The list takes the window height the rest of the page leaves, and scrolls only past it.
@@ -535,26 +585,39 @@ func _fit_teams() -> void:
 
 func _lobby_entries() -> Array[Dictionary]:
 	var host: bool = mode == "host"
-	var entries: Array[Dictionary] = [{"name": "You", "title": "You", "meta": "Host" if host else "", "player": 1, "team": 1, "own": true}]
+	var entries: Array[Dictionary] = [{"name": "You", "title": _titled(1, "You") if host else "You", "meta": "Host" if host else "", "player": 1, "team": 1, "own": true}]
 	if host:
-		var friend: Dictionary = {"name": "Friend", "player": 2, "team": 1 if not lobby_bots.is_empty() else 2}
-		if _friend_in(): friend.merge({"title": "Your friend", "meta": "Player", "text": _faction_name(_picks[2]) if _picks.has(2) else PICKS_AT_START})
-		else: friend.merge({"title": "Open", "meta": "Waiting for your friend…" if not _code.is_empty() else "Your friend joins with the code", "open": true})
-		entries.append(friend)
+		for seat: int in _reserved_seats().slice(1): entries.append(_friend_entry(seat, _picks.get(seat, "")))
+	var players: Array[int] = _bot_players()
 	for i in lobby_bots.size():
-		entries.append({"name": "Bot%d" % (i + 1), "title": ResultPanel.bot_name(i + 1, lobby_bots[i]), "meta": "Computer player", "player": (3 if host else 2) + i, "team": _bot_teams()[i], "bot": i})
+		entries.append({"name": "Bot%d" % (i + 1), "title": ResultPanel.bot_name(i + 1, lobby_bots[i]), "meta": "Computer player", "player": players[i], "team": _bot_teams()[i], "bot": i})
 	return entries
 
+# Question 14 B: the match name first on every human row.
+static func _titled(seat: int, word: String) -> String:
+	return "%s · %s" % [ResultPanel.player_name(seat, ""), word]
+
+# Humans split into two teams only in today's 1v1.
+func _friends_team() -> int:
+	return 2 if _bot_players().is_empty() and not _needs_bot() else 1
+
+func _friend_entry(seat: int, pick: String) -> Dictionary:
+	var entry: Dictionary = {"name": "Friend%d" % seat, "player": seat, "team": _friends_team()}
+	if _present.has(seat): return entry.merged({"title": _titled(seat, "Friend"), "meta": "Player", "text": PICKS_AT_START if pick.is_empty() else _faction_name(pick)})
+	var waiting: String = "Waiting to join…" if _is_guest() else "Waiting for your friend…" if not _code.is_empty() else "Your friend joins with the code"
+	return entry.merged({"title": _titled(seat, "Open"), "meta": waiting, "open": true})
+
 func _guest_entries() -> Array[Dictionary]:
-	var bots: Array = _settings.get("bots", [])
-	var teams: Array[int] = MatchSettings.teams(2, bots.size())
 	var entries: Array[Dictionary] = []
-	var host_pick: String = _host_pick(_settings)
-	entries.append({"name": "Host", "title": "Host", "meta": "Sets up the match", "player": 1, "team": teams[0], "text": PICKS_AT_START if host_pick.is_empty() else _faction_name(host_pick)})
-	entries.append({"name": "You", "title": "You", "meta": "", "player": _seat, "team": teams[1], "own": true})
+	var host_pick: String = _player_pick(_settings, 1)
+	entries.append({"name": "Host", "title": _titled(1, "Host"), "meta": "Sets up the match", "player": 1, "team": 1, "text": PICKS_AT_START if host_pick.is_empty() else _faction_name(host_pick)})
+	for seat: int in _reserved_seats().slice(1):
+		if seat == _seat: entries.append({"name": "You", "title": _titled(seat, "You"), "meta": "", "player": seat, "team": _friends_team(), "own": true})
+		else: entries.append(_friend_entry(seat, _player_pick(_settings, seat)))
+	var bots: Array = _settings.get("bots", [])
 	for i in bots.size():
 		var faction: String = RANDOM if bots[i].get("random", false) else bots[i].faction
-		entries.append({"name": "Bot%d" % (i + 1), "title": ResultPanel.bot_name(i + 1, faction), "meta": "Computer player", "player": int(bots[i].player), "team": teams[2 + i], "text": _faction_name(faction)})
+		entries.append({"name": "Bot%d" % (i + 1), "title": ResultPanel.bot_name(i + 1, faction), "meta": "Computer player", "player": int(bots[i].player), "team": 2, "text": _faction_name(faction)})
 	return entries
 
 func _make_row(entry: Dictionary) -> PanelContainer:
@@ -576,14 +639,44 @@ func _make_row(entry: Dictionary) -> PanelContainer:
 	swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(swatch)
 	row.add_child(_who(entry.title, entry.meta))
-	if entry.has("bot") and mode == "skirmish": row.add_child(_side_toggle(entry.bot))
 	if entry.get("own", false): row.add_child(_own_row_selector())
 	elif entry.has("bot"): row.add_child(_bot_selector(entry.bot))
 	elif entry.has("text"): row.add_child(_text_cell(entry.text))
-	if entry.has("bot"): row.add_child(_action_space(ACTION_COLUMN - ACTION_WIDTH - row.get_theme_constant("separation"), "Gap"))
+	var items: Dictionary = _row_items(entry)
+	if not items.is_empty(): row.add_child(_action_space(ACTION_COLUMN - ACTION_WIDTH - row.get_theme_constant("separation"), "Gap"))
 	if entry.get("own", false): row.add_child(_guide_button())
-	else: row.add_child(_remove_button(entry.bot) if entry.has("bot") else _action_space(ACTION_COLUMN))
+	else: row.add_child(_row_menu(items) if not items.is_empty() else _action_space(ACTION_COLUMN))
 	return panel
+
+# P38's row menu (user, 2026-12-05): Host game bots stay on team 2, so only Skirmish moves them; a filled friend row gets nothing (no kick).
+func _row_items(entry: Dictionary) -> Dictionary:
+	if _is_guest(): return {}
+	if entry.has("bot"):
+		var items: Dictionary = {MOVE_TO_OTHER_TEAM: _switch_side.bind(entry.bot)} if mode == "skirmish" else {}
+		items[REMOVE_BOT] = _remove_bot.bind(entry.bot)
+		return items
+	if entry.get("open", false) and _slot_removable(entry.player): return {REMOVE_SLOT: _set_capacity.bind(_capacity - 1)}
+	return {}
+
+# The round's rule: an Open slot while the other friend is in, else only the second.
+func _slot_removable(seat: int) -> bool:
+	return _capacity > 2 and (seat == _reserved_seats().back() or _missing_seats().size() == 1)
+
+func _row_menu(items: Dictionary) -> MenuButton:
+	var menu := MenuButton.new()
+	menu.name = "Menu"
+	menu.theme_type_variation = &"RemoveButton"
+	menu.flat = false
+	menu.icon = MENU_ICON
+	menu.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	menu.custom_minimum_size = Vector2(ACTION_WIDTH, ACTION_WIDTH)
+	menu.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	menu.focus_mode = Control.FOCUS_ALL
+	menu.disabled = _asked
+	var popup: PopupMenu = menu.get_popup()
+	for text: String in items: popup.add_item(text)
+	popup.id_pressed.connect(func(id: int) -> void: (items.values()[id] as Callable).call())
+	return menu
 
 func _dashed() -> PanelContainer:
 	var dashed: DashedPanel = DashedPanel.new()
@@ -637,38 +730,11 @@ func _bot_selector(index: int) -> OptionButton:
 		_focus_primary())
 	return selector
 
-# Pressed while the bot plays on your team; a click moves it to the other heading.
-func _side_toggle(index: int) -> Button:
-	var ally: bool = _bot_teams()[index] == 1
-	var button := Button.new()
-	button.name = "Side"
-	button.toggle_mode = true
-	button.button_pressed = ally
-	button.text = ALLY if ally else ENEMY
-	button.tooltip_text = TO_OPPONENTS if ally else TO_YOUR_TEAM
-	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	button.disabled = _asked
-	button.toggled.connect(func(_on: bool) -> void: _switch_side(index))
-	return button
-
 func _switch_side(index: int) -> void:
 	if _asked or index >= lobby_bots.size(): return
 	bot_teams = _stored_teams()
 	bot_teams[index] = 3 - bot_teams[index]
 	_changed()
-
-func _remove_button(index: int) -> Button:
-	var button := Button.new()
-	button.name = "Remove"
-	button.theme_type_variation = &"RemoveButton"
-	button.icon = REMOVE_ICON
-	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	button.custom_minimum_size = Vector2(ACTION_WIDTH, ACTION_WIDTH)
-	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	button.tooltip_text = "Remove bot"
-	button.disabled = _asked
-	button.pressed.connect(_remove_bot.bind(index))
-	return button
 
 func _action_space(width: float, space_name: String = "Action") -> Control:
 	var space := Control.new()
@@ -686,15 +752,33 @@ func _add_bot(team: int = 2) -> void:
 
 func _remove_bot(index: int) -> void:
 	if _asked or index >= lobby_bots.size(): return
-	var gone: int = _bot_players()[index]
-	var spots: Dictionary = {}
-	for player: int in _spots:
-		if player != gone: spots[player - 1 if player > gone else player] = _spots[player]
-	_spots = spots
+	var before: Array[int] = _bot_players()
+	_spots.erase(before[index])
+	before.remove_at(index)
 	bot_teams = _stored_teams()
 	lobby_bots.remove_at(index)
 	bot_teams.remove_at(index)
+	_carry_bot_spots(before)
 	_changed()
+
+# A friend slot added or removed renumbers the bots; each keeps its start.
+func _set_capacity(capacity: int) -> void:
+	# A Remove picked from a menu opened before that friend joined is stale.
+	if _asked or capacity < _present.size(): return
+	var before: Array[int] = _bot_players()
+	_capacity = capacity
+	_carry_bot_spots(before)
+	_changed()
+
+# before[i] is bot i's old number; its start moves to the number it has now.
+func _carry_bot_spots(before: Array[int]) -> void:
+	var after: Array[int] = _bot_players()
+	var spots: Dictionary = {}
+	for player: int in _spots:
+		if not before.has(player): spots[player] = _spots[player]
+	for i in mini(before.size(), after.size()):
+		if _spots.has(before[i]): spots[after[i]] = _spots[before[i]]
+	_spots = spots
 
 func _changed() -> void:
 	_dirty = true
@@ -706,7 +790,7 @@ func _changed() -> void:
 func _hue(player: int) -> Color:
 	var neon: bool = GraphicsSettings.load_neon()
 	var online: bool = mode == "host" or _is_guest()
-	var team: Dictionary = Palette.team_colours(_bot_players()) if online and not _bot_players().is_empty() else {}
+	var team: Dictionary = Palette.team_colours(_bot_players()) if online and (not _bot_players().is_empty() or _needs_bot()) else {}
 	if not online and (lobby_bots.size() > 1 or _bot_teams().has(1)): team = Palette.relation_colours(1, _offline_teams())
 	if team.has(player): return team[player][1 if neon else 0]
 	return (Palette.OWNER_BRIGHT if neon else Palette.OWNER_BASE)[player - 1]
@@ -719,9 +803,7 @@ func _bot_players() -> Array[int]:
 	return MatchSettings.bot_numbers(_reserved_seats() if mode == "host" else [1], lobby_bots.size())
 
 func _reserved_seats() -> Array[int]:
-	var present: Array[int] = [1]
-	if _friend: present.append(2)
-	return MatchSettings.reserved_seats(present, _capacity)
+	return MatchSettings.reserved_seats(_present, _room_capacity if _is_guest() else _capacity)
 
 func _own_selector() -> OptionButton:
 	var row: Node = get_node(PLAYERS).find_child("You", true, false)
@@ -804,7 +886,7 @@ func _leave_for(kind: String) -> void:
 # With a friend in, leaving drops them, so it asks first.
 func _ask_stop() -> void:
 	_refresh_play()
-	if _friend_in(): _ask(STOP_TITLE, STOP_TEXT, "Stop hosting")
+	if _someone_in(): _ask(STOP_TITLE, STOP_TEXT if _present.size() == 2 else STOP_TEXT_FRIENDS, "Stop hosting")
 	else: _stop_hosting()
 
 func _ask_leave() -> void:
@@ -857,7 +939,9 @@ func _play_focus() -> Control:
 	if _is_guest(): return _own_selector()
 	if mode == "join": return _join_focus()
 	if mode == "skirmish" and not _has_opponent(): return _opponent_way()
-	if mode == "skirmish" or _friend_in(): return $Pages/Play/Footer/Start
+	if mode == "skirmish" or _can_start(): return $Pages/Play/Footer/Start
+	# Every friend is in but Start waits for a bot (user, 2026-12-13): Enter adds the bot the footer asks for.
+	if _seat == 1 and _missing_seats().is_empty(): return $Pages/Play/Body/Players/Count/AddBot
 	if not _code.is_empty(): return get_node(MODE_BAR + "/Invite/Box/Copy")
 	return $Pages/Play/Footer/CancelConnect if _transport != null else $Pages/Play/Footer/TryAgain
 
@@ -866,8 +950,8 @@ func _opponent_way() -> Control:
 	var add: Control = get_node_or_null(TEAMS + "/Team2/AddEnemy")
 	if add != null and add.visible: return add
 	# Before the first rows are built there is nothing else to hold the focus.
-	var side: Control = get_node_or_null(TEAMS + "/Team1/Bot1/Row/Side")
-	return side if side != null else $Pages/Play/Footer/Start
+	var menu: Control = get_node_or_null(TEAMS + "/Team1/Bot1/Row/Menu")
+	return menu if menu != null else $Pages/Play/Footer/Start
 
 func _join_focus() -> Control:
 	var code: LineEdit = get_node(JOIN + "/Row/Code")
@@ -1104,7 +1188,7 @@ func _lobby_picks(id: String) -> Dictionary:
 func _on_start() -> void:
 	if mode == "skirmish":
 		if _offline_setup(): get_tree().change_scene_to_file(OFFLINE_SCENE)
-	elif _friend_in() and not _asked:
+	elif _can_start() and not _asked:
 		_send_setup(true)
 		_asked = true
 		_transport.send_text(Wire.encode({"type": "start_request"}))
@@ -1227,6 +1311,9 @@ func _lock(button: BaseButton, busy: bool) -> void:
 	else: button.remove_theme_stylebox_override("disabled")
 
 func _reset_room() -> void:
+	var bots: Array[int] = _bot_players()
+	if mode == "host":
+		for seat: int in _present.slice(1): _spots.erase(seat)
 	_lockstep = null
 	_settings = {}
 	_sent_capacity = 0
@@ -1234,14 +1321,14 @@ func _reset_room() -> void:
 	_code = ""
 	_seat = 0
 	_dirty = false
-	_friend = false
+	_present = [1]
 	_asked = false
 	_cue = ""
 	_picks.clear()
 	_pick_dirty = false
 	_sent_pick = {}
 	_own_start = 0
-	if mode == "host": _spots.erase(2)
+	if mode == "host": _carry_bot_spots(bots)
 	get_node(MODE_BAR + "/Invite/CopyReset").stop()
 	_copy_reset()
 
@@ -1334,9 +1421,8 @@ func _send_pick(force: bool = false) -> void:
 	_transport.send_text(Wire.encode({"type": "pick", "pick": pick}))
 
 func _take_pick(message: Dictionary) -> void:
-	# The launcher's room holds one friend, on seat 2.
-	if message.get("seat") != 2: return
-	var seat: int = int(message.seat)
+	var seat: int = int(message.get("seat", 0))
+	if seat == 1 or not _present.has(seat): return
 	var faction: Variant = message.pick.get("faction")
 	if faction is String and (Registry.Factions.FACTIONS.has(faction) or faction == RANDOM): _picks[seat] = faction
 	if not _asked and (not message.pick.has("start") or message.pick.get("map") == _map_id()): _take_guest_start(seat, message.pick.get("start", 0))
@@ -1350,16 +1436,16 @@ func _take_guest_start(seat: int, start: Variant) -> void:
 	if wanted == 0: _spots.erase(seat)
 	elif _start_seats(_map_id()).has(wanted) and _free(wanted, seat): _spots[seat] = wanted
 
-static func _host_pick(settings: Dictionary) -> String:
+static func _player_pick(settings: Dictionary, player: int) -> String:
 	for row: Variant in settings.get("players", []):
-		if row is Dictionary and row.get("player") == 1 and row.get("faction") is String: return row.faction
+		if row is Dictionary and row.get("player") == player and row.get("faction") is String: return row.faction
 	return ""
 
 func _show_status_if_changed(label: Label, text: String) -> void:
 	if label.text != text: _show_status(label, text)
 
 func _show_ticking() -> void:
-	if _cue in [FRIEND_JOINED, FRIEND_LEFT] and _now_msec() - _cue_msec >= CUE_MSEC:
+	if _cue == _fading_cue and not _cue.is_empty() and _now_msec() - _cue_msec >= CUE_MSEC:
 		_cue = ""
 		$Pages/Play/Body/Players/Cue.visible = false
 	if _seat == 0: _show_connecting(_now_msec())
@@ -1371,13 +1457,13 @@ func _handle(text: String) -> bool:
 	var message: Dictionary = decoded.message
 	match message.type:
 		"welcome": return _welcome(message)
-		"joined": _set_friend(true, FRIEND_JOINED)
+		"joined": _set_present(int(message.seat), true)
 		"left":
 			if message.seat == 1: return _refuse(HOST_GONE)
-			_picks.erase(message.seat)
+			_picks.erase(int(message.seat))
 			_spots.erase(int(message.seat))
 			_dirty = true
-			_set_friend(false, FRIEND_LEFT)
+			_set_present(int(message.seat), false)
 		"pick" when _seat == 1: _take_pick(message)
 		"settings" when _is_guest():
 			if not message.has("capacity"): return _refuse("Protocol error: settings without capacity")
@@ -1403,6 +1489,7 @@ func _welcome(message: Dictionary) -> bool:
 	_created_msec = _room_msec
 	if _is_guest():
 		_room_capacity = message.capacity
+		_present.assign(message.seats.map(func(seat: Variant) -> int: return int(seat)))
 		if not _take_settings(message.get("settings", {})): return false
 		_pick_dirty = true
 		_send_pick(true)
@@ -1410,31 +1497,49 @@ func _welcome(message: Dictionary) -> bool:
 	_focus_primary()
 	return true
 
-func _set_friend(present: bool, cue: String) -> void:
-	if _seat != 1: return
-	_friend = present
-	# The relay ignores a start_request sent before the room is full, so a leave lets the host ask again.
-	if not present: _asked = false
-	_cue = cue
+func _set_present(seat: int, present: bool) -> void:
+	var bots: Array[int] = _bot_players()
+	if present and not _present.has(seat): _present.append(seat)
+	if not present: _present.erase(seat)
+	_present.sort()
+	if _seat == 1:
+		if _present.size() > _capacity: _reconcile()
+		_carry_bot_spots(bots)
+		# The relay ignores a start_request sent before the room is full, so a leave lets the host ask again.
+		if not present: _asked = false
+	_cue = _presence_cue(seat, present)
+	_fading_cue = _cue
 	_cue_msec = _now_msec()
 	_refresh_live()
-	if present: _hand_start()
+	if present and _seat == 1: _hand_start()
 
-# The friend arriving moves the focus to Start match unless the player is busy elsewhere, and asks for the window.
+# A lowering the relay ignored (or still in the coalesce window) left this join outside the host's capacity: restore it and send again.
+func _reconcile() -> void:
+	_capacity = _present.size()
+	_fit_bots()
+	_settings = {}
+	_asked = false
+	_dirty = true
+
+func _presence_cue(seat: int, present: bool) -> String:
+	if _seat == 1 and _capacity <= 2: return FRIEND_JOINED if present else FRIEND_LEFT
+	return (SEAT_JOINED if present else SEAT_LEFT) % ResultPanel.player_name(seat, "")
+
+# A friend arriving moves the focus to the next step unless the player is busy elsewhere, and asks for the window.
 func _hand_start() -> void:
 	var focused: Control = get_viewport().gui_get_focus_owner()
 	var idle: bool = focused == null or focused == get_node(MODE_BAR + "/Invite/Box/Copy") or focused.get_parent() == get_node(MODE_BAR)
-	if idle and current_page == "Play": $Pages/Play/Footer/Start.grab_focus()
+	if idle and current_page == "Play": _play_focus().grab_focus()
 	_request_attention()
 
 func _request_attention() -> void:
 	if DisplayServer.get_name() != "headless": DisplayServer.window_request_attention()
 
 func _take_settings(settings: Dictionary) -> bool:
-	var reason: String = MatchSettings.refusal(settings, MatchSettings.reserved_seats([1, _seat] as Array[int], _room_capacity))
+	var reason: String = MatchSettings.refusal(settings, _reserved_seats())
 	if not reason.is_empty(): return _refuse(reason)
 	var first: bool = _settings.is_empty()
-	var line: String = "" if first else _change_line(_settings, settings)
+	var line: String = "" if first else _change_line(_settings, settings, not _needs_bot())
 	if not line.is_empty(): _cue = line
 	var new_map: bool = _settings.get("map") != settings.get("map")
 	_settings = settings
@@ -1462,18 +1567,21 @@ func _refresh_live() -> void:
 func _open_list() -> PopupMenu:
 	for selector: Node in get_node(PLAYERS).find_children("Faction", "OptionButton", true, false):
 		if (selector as OptionButton).get_popup().visible: return (selector as OptionButton).get_popup()
+	for menu: Node in get_node(PLAYERS).find_children("Menu", "MenuButton", true, false):
+		if (menu as MenuButton).get_popup().visible: return (menu as MenuButton).get_popup()
 	return null
 
 # One change is named; several at once read as one line.
-static func _change_line(before: Dictionary, after: Dictionary) -> String:
+# pair: the room is a 1v1 without bots, so a bot moves the guest to the host's team.
+static func _change_line(before: Dictionary, after: Dictionary, pair: bool = true) -> String:
 	var changes: Array[String] = []
 	if before.get("map") != after.get("map"): changes.append(MAP_CHANGED % MatchSettings.PLAY_MAPS.get(after.map, after.map))
 	var old_bots: Array = before.get("bots", [])
 	var new_bots: Array = after.get("bots", [])
 	var faction := func(row: Dictionary) -> String: return RANDOM if row.get("random", false) else row.faction
-	var team_line: String = "" if old_bots.is_empty() == new_bots.is_empty() else (TEAM_SPLIT if new_bots.is_empty() else TEAM_JOINED)
-	var picked: String = _host_pick(after)
-	if picked != _host_pick(before) and not picked.is_empty(): changes.append(HOST_PICKED % _faction_name(picked))
+	var team_line: String = "" if not pair or old_bots.is_empty() == new_bots.is_empty() else (TEAM_SPLIT if new_bots.is_empty() else TEAM_JOINED)
+	var picked: String = _player_pick(after, 1)
+	if picked != _player_pick(before, 1) and not picked.is_empty(): changes.append(HOST_PICKED % _faction_name(picked))
 	if new_bots.size() > old_bots.size(): changes.append(BOT_ADDED)
 	elif new_bots.size() < old_bots.size(): changes.append(BOT_REMOVED)
 	elif old_bots.map(faction) != new_bots.map(faction): changes.append(BOT_FACTION)
@@ -1496,7 +1604,8 @@ func _relay_reason(reason: String) -> String:
 		"lobby expired":
 			var closed: String = ROOM_GONE if _capped() else ROOM_CLOSED
 			if _is_guest(): return closed
-			return closed + NEW_CODE if _friend_in() else DID_NOT_JOIN
+			if _someone_in(): return closed + NEW_CODE
+			return DID_NOT_JOIN if _capacity <= 2 else FRIENDS_DID_NOT_JOIN
 		"host left": return HOST_GONE
 		"build mismatch": return VERSION_MISMATCH % _build()
 		"unknown match": return NO_GAME % _match

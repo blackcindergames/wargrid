@@ -63,7 +63,8 @@ class FakeTransport extends RefCounted:
 		for text in out:
 			var type: String = Wire.decode(text).message.get("type", "")
 			if type == "start": order.rematch()
-			elif type == "left": order.seat_left()
+			# relay/room.go ignores an ask while the room is short, so one that crossed a join or a leave may be sent again.
+			elif type == "left" or type == "joined": order.seat_left()
 		return out
 	func send_text(text: String) -> void:
 		sent.append(text)
