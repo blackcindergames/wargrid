@@ -181,6 +181,7 @@ Each lobby capture is taken at 1280x720 and 1920x1080 at the picked pictures' sc
 
 - Before the match, `sh tools/warroom_open.sh` shows no unrecorded round.
 - The relay (question 12): an experimental relay on its own Fly app, performance-1x 2 GB like production (user, 2026-12-13), which `relay/fly.toml:24-26` already selects, so the deploy below changes no size. The owner creates the app. Once the owner names the app, deploy the branch sha from the repo root as the release does (`.github/workflows/release.yml:129`), so the build context is `relay/` (`relay/Dockerfile:5-7`) and rooms, which live in one process, stay on one machine (`docs/development.md:161`): `flyctl deploy "$PWD/relay" -c "$PWD/relay/fly.toml" -a <owner-named app> --ha=false`. Then `fly machine list -a <app>` shows one machine, `/health` answers on its hostname, and a protocol 4 create, two joins and a start go through that hostname before the match.
+- Created 2026-12-13 on the owner's word: app `wargrid-relay-p9` (`wss://wargrid-relay-p9.fly.dev/ws`), `fra`, one performance-1x 2 GB machine, relay deployed from `91b47163` (its relay equals task 3's `be174616`); `/health` 200, and a three-socket protocol 4 probe at capacity 3 got a start with seats `[1,2,3]`. Redeploy only if a later task changes `relay/`.
 - The match brief gives:
   - the build sha;
   - the relay's hostname; the clients reach it through the prerelease relay setting;
