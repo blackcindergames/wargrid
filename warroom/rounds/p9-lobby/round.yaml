@@ -1,5 +1,6 @@
 # yaml-language-server: $schema=../round.schema.json
 title: 'P9 lobby: a second friend slot, a no-show turned bot, three humans'
+closed: 2026-12-13
 intro: >-
   This round blocks P9's lobby build and is the one place that answers the one page's owner questions
   13 to 16 (docs/superpowers/specs/2026-12-13-p9-three-friends-one-page.md): step 2 is question 13, step
