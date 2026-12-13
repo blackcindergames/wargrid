@@ -11,6 +11,8 @@ const (
 	startRequest  = `{"type":"start_request"}`
 )
 
+func startSeats(seats string) string { return `{"type":"start_request","seats":[` + seats + `]}` }
+
 func settingsCap(capacity, raw string) string {
 	return `{"type":"settings","capacity":` + capacity + `,"settings":` + raw + `}`
 }
@@ -106,7 +108,7 @@ func seatsCases() []tcase {
 			third := seatsGuest(url, code, 3, 3, "1,2,3", host, second)
 			defer third.close()
 			quiet(host, 300*time.Millisecond)
-			check(host.say(startRequest) == nil, "send")
+			check(host.say(startSeats("1,2,3")) == nil, "send")
 			seed := expectStart(host, 3, lobbySettings)
 			check(expectStart(second, 3, lobbySettings) == seed && expectStart(third, 3, lobbySettings) == seed, "seats got different seeds")
 		}},
@@ -170,7 +172,7 @@ func seatsCases() []tcase {
 			expect(second, settingsCap("3", lobbySettings))
 			third := seatsGuest(url, code, 3, 3, "1,2,3", host, second)
 			defer third.close()
-			check(host.say(startRequest) == nil, "send")
+			check(host.say(startSeats("1,2,3")) == nil, "send")
 			expectStart(host, 3, lobbySettings)
 		}},
 		{"lobby4_lowering_below_present_waits_for_new_settings", func(url string) {
@@ -181,14 +183,14 @@ func seatsCases() []tcase {
 			third := seatsGuest(url, code, 3, 3, "1,2,3", host, second)
 			defer third.close()
 			check(host.say(settingsCap("2", lobbySettings)) == nil, "send")
-			check(host.say(startRequest) == nil, "send")
+			check(host.say(startSeats("1,2,3")) == nil, "send")
 			for _, cl := range []*client{host, second, third} {
 				quiet(cl, 300*time.Millisecond)
 			}
 			check(host.say(settingsCap("3", lobbySettings)) == nil, "send")
 			expect(second, settingsCap("3", lobbySettings))
 			expect(third, settingsCap("3", lobbySettings))
-			check(host.say(startRequest) == nil, "send")
+			check(host.say(startSeats("1,2,3")) == nil, "send")
 			expectStart(host, 3, lobbySettings)
 		}},
 		{"lobby4_settings_capacity_rules", func(url string) {
@@ -208,6 +210,42 @@ func seatsCases() []tcase {
 			host, _ := lobbyHost(url, lobbySettings)
 			defer host.close()
 			check(host.say(settingsCap("3", lobbySettings)) == nil, "send")
+			expectErrorClosed(host, "invalid message")
+		}},
+		{"lobby4_start_request_for_other_seats_is_ignored", func(url string) {
+			host, code := seatsHost(url, 2)
+			defer host.close()
+			guest := seatsGuest(url, code, 2, 2, "1,2", host)
+			defer guest.close()
+			check(host.say(startSeats("1,3")) == nil, "send")
+			quiet(host, 300*time.Millisecond)
+			quiet(guest, 100*time.Millisecond)
+			check(host.say(startSeats("1,2")) == nil, "send")
+			seed := expectStart(host, 2, lobbySettings)
+			check(expectStart(guest, 2, lobbySettings) == seed, "seats got different seeds")
+		}},
+		{"lobby4_start_request_seats_rules", func(url string) {
+			for _, text := range []string{
+				startRequest,
+				startSeats(""),
+				startSeats("2,1"),
+				startSeats("1,1"),
+				startSeats("0,1"),
+				startSeats("1,9"),
+				startSeats("1.5"),
+				`{"type":"start_request","seats":"1,2"}`,
+			} {
+				host, code := seatsHost(url, 2)
+				guest := seatsGuest(url, code, 2, 2, "1,2", host)
+				check(host.say(text) == nil, "send")
+				expectErrorClosed(host, "invalid message")
+				host.close()
+				guest.close()
+			}
+			host, guest, _ := lobbyRoom(url)
+			defer host.close()
+			defer guest.close()
+			check(host.say(startSeats("1,2")) == nil, "send")
 			expectErrorClosed(host, "invalid message")
 		}},
 		{"lobby_legacy_room_admits_the_process_seat_count", func(url string) {

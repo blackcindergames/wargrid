@@ -211,7 +211,7 @@ func (h *relay) OnMessage(s *gws.Conn, msg *gws.Message) {
 	case "pick":
 		c.room.post(pickMsg{c.seat, e.raw})
 	case "start_request":
-		c.room.post(startRequestMsg{c.seat})
+		c.room.post(startRequestMsg{c.seat, e.seats})
 	case "ping":
 		c.send([]byte(`{"type":"pong","t":`+e.t+`}`), 0)
 	}

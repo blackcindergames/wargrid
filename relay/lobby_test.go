@@ -171,7 +171,7 @@ func TestHostLeavingClosesRoom(t *testing.T) {
 
 func TestHostLeavingAfterStartKeepsPlainLeft(t *testing.T) {
 	a, _, fa, fb := lobbyPair(t, testConfig())
-	a.room.post(startRequestMsg{a.seat})
+	a.room.post(startRequestMsg{s: a.seat})
 	eventually(t, "no start", func() bool { return fa.has(`"type":"start"`) })
 	a.close()
 	eventually(t, "no left", func() bool { return fb.has(`{"type":"left","seat":1,"after_tick":3}`) })
@@ -280,6 +280,16 @@ func TestParseLobbyMessages(t *testing.T) {
 		`{"type":"settings","settings":{"k":"` + fmt.Sprintf("%4091s", "") + `"}}`:    false,
 		`{"type":"start_request"}`:                                                    true,
 		`{"type":"start_request"} x`:                                                  false,
+		`{"type":"start_request","seats":[1,3]}`:                                      true,
+		`{"type":"start_request","seats":[1.0,2]}`:                                    true,
+		`{"type":"start_request","seats":[]}`:                                         false,
+		`{"type":"start_request","seats":[1,1]}`:                                      false,
+		`{"type":"start_request","seats":[2,1]}`:                                      false,
+		`{"type":"start_request","seats":[0,1]}`:                                      false,
+		`{"type":"start_request","seats":[1,9]}`:                                      false,
+		`{"type":"start_request","seats":[1.5]}`:                                      false,
+		`{"type":"start_request","seats":"1,3"}`:                                      false,
+		`{"type":"start_request","seats":null}`:                                       false,
 		`{"type":"joined","seat":2}`:                                                  false,
 		`{"type":"hello","protocol":3,"build":"a","match":"","settings":{"map":"x"}}`: true,
 	}
@@ -362,7 +372,7 @@ func TestRoomsOfDifferentCapacitySideBySide(t *testing.T) {
 	if fs[0].has(`"type":"start"`) {
 		t.Fatal("a protocol 4 room started on fill, before start_request")
 	}
-	three.room.post(startRequestMsg{three.seat})
+	three.room.post(startRequestMsg{three.seat, []int{1, 2, 3}})
 	for i, f := range fs {
 		eventually(t, fmt.Sprintf("seat %d: no start of three", i+1), func() bool { return f.has(`"type":"start","seats":[1,2,3],`) })
 	}
@@ -474,13 +484,13 @@ func TestStartWaitsForRoomCapacity(t *testing.T) {
 	fa, fb, fc := &frames{}, &frames{}, &frames{}
 	a := seatedCapacity(t, g, "", fa.write, 3)
 	b := seatedCapacity(t, g, a.room.code, fb.write, 0)
-	a.room.post(startRequestMsg{a.seat})
+	a.room.post(startRequestMsg{a.seat, []int{1, 2}})
 	hostHears(t, b, fa)
 	if startCount(fa, fb) != 0 {
 		t.Fatal("two seats started a capacity 3 room")
 	}
 	seatedCapacity(t, g, a.room.code, fc.write, 0)
-	a.room.post(startRequestMsg{a.seat})
+	a.room.post(startRequestMsg{a.seat, []int{1, 2, 3}})
 	for i, f := range []*frames{fa, fb, fc} {
 		eventually(t, fmt.Sprintf("seat %d: no start of three", i+1), func() bool { return f.has(`"type":"start","seats":[1,2,3],`) })
 	}
@@ -509,13 +519,13 @@ func TestIgnoredLoweringBlocksStart(t *testing.T) {
 	b := seatedCapacity(t, g, a.room.code, fb.write, 0)
 	seatedCapacity(t, g, a.room.code, fc.write, 0)
 	sendCapacity(a, 2, `{"map":"low"}`)
-	a.room.post(startRequestMsg{a.seat})
+	a.room.post(startRequestMsg{a.seat, []int{1, 2, 3}})
 	hostHears(t, b, fa)
 	if startCount(fa, fb, fc) != 0 {
 		t.Fatal("a start followed an ignored lowering")
 	}
 	sendCapacity(a, 3, `{"map":"again"}`)
-	a.room.post(startRequestMsg{a.seat})
+	a.room.post(startRequestMsg{a.seat, []int{1, 2, 3}})
 	for i, f := range []*frames{fa, fb, fc} {
 		eventually(t, fmt.Sprintf("seat %d: no start frame with both the seats and the settings", i+1), func() bool {
 			return f.hasAll(`"type":"start","seats":[1,2,3],"delay":4,"seed":`, `"map":"again"`)
@@ -544,14 +554,14 @@ func TestRefusedGuestBlocksStartUntilReplaced(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			r, fs := lobbyRoom(t)
 			refuse(r)
-			r.onStartRequest(r.seats[1])
+			r.onStartRequest(r.seats[1], []int{1, 2, 3})
 			if startCount(fs...) != 0 {
 				t.Fatal("a refused guest still held its seat and the room started")
 			}
 			r.leave(r.seats[3])
 			fd := &frames{}
 			r.admit(&conn{sender: sender{write: fd.write, shut: func() {}}})
-			r.onStartRequest(r.seats[1])
+			r.onStartRequest(r.seats[1], []int{1, 2, 3})
 			for i, f := range append(fs[:2:2], fd) {
 				if n := f.count(`"type":"start","seats":[1,2,3],`); n != 1 {
 					t.Fatalf("seat %d got %d starts with [1,2,3], want 1", i+1, n)
@@ -570,6 +580,57 @@ func TestCapacityRefusedOnProtocol3AndRequiredOnProtocol4(t *testing.T) {
 	a4 := seatedCapacity(t, g, "", f4.write, 3)
 	send(a4, `{"map":"x"}`)
 	rejectedWith(t, "protocol 4 settings without capacity", f4, "invalid message")
+}
+
+func TestStartRequestSeatsRefusedOnProtocol3AndRequiredOnProtocol4(t *testing.T) {
+	g := newRegistry(testConfig())
+	f3, f4 := &frames{}, &frames{}
+	a3, _ := seatedLobby(t, g, "", f3.write, nil)
+	a3.room.post(startRequestMsg{a3.seat, []int{1}})
+	rejectedWith(t, "protocol 3 start_request with seats", f3, "invalid message")
+	a4 := seatedCapacity(t, g, "", f4.write, 2)
+	a4.room.post(startRequestMsg{s: a4.seat})
+	rejectedWith(t, "protocol 4 start_request without seats", f4, "invalid message")
+}
+
+func TestStartRequestForOtherSeatsIsIgnoredUntilTheSeatsMatch(t *testing.T) {
+	g := newRegistry(testConfig())
+	fa, fb := &frames{}, &frames{}
+	a := seatedCapacity(t, g, "", fa.write, 2)
+	b := seatedCapacity(t, g, a.room.code, fb.write, 0)
+	a.room.post(startRequestMsg{a.seat, []int{1, 3}})
+	hostHears(t, b, fa)
+	if startCount(fa, fb) != 0 || fa.has(`"type":"error"`) {
+		t.Fatal("a start_request for other seats started the room or was refused")
+	}
+	a.room.post(startRequestMsg{a.seat, []int{1, 2}})
+	eventually(t, "no start with the matching seats", func() bool {
+		return fa.count(`"type":"start","seats":[1,2],`) == 1 && fb.count(`"type":"start","seats":[1,2],`) == 1
+	})
+}
+
+// The host sent settings for capacity 2 and seats [1,3]; a replacement took seat 2 before the relay read them.
+func TestStartRequestOrderedBeforeReplacementStartsNothing(t *testing.T) {
+	r, fs := lobbyRoom(t)
+	r.created, r.expiresAt, r.expiry = time.Now(), time.Now().Add(time.Hour), time.NewTimer(time.Hour)
+	defer r.expiry.Stop()
+	raw := []byte(`{"map":"a"}`)
+	r.leave(r.seats[2])
+	r.leave(r.seats[3])
+	fd := &frames{}
+	r.admit(&conn{sender: sender{write: fd.write, shut: func() {}}})
+	r.onSettings(r.seats[1], raw, 2)
+	r.onStartRequest(r.seats[1], []int{1, 3})
+	if startCount(append(fs[:1:1], fd)...) != 0 {
+		t.Fatal("a start_request for seats [1,3] started a room holding [1,2]")
+	}
+	r.onSettings(r.seats[1], raw, 2)
+	r.onStartRequest(r.seats[1], []int{1, 2})
+	for i, f := range []*frames{fs[0], fd} {
+		if n := f.count(`"type":"start","seats":[1,2],`); n != 1 {
+			t.Fatalf("seat %d got %d starts with [1,2], want 1", i+1, n)
+		}
+	}
 }
 
 func TestCapacityChangeLetsAThirdJoin(t *testing.T) {
@@ -604,7 +665,7 @@ func TestStartAfterLoweringListsOnlyPresentSeats(t *testing.T) {
 	b.close()
 	eventually(t, "no left", func() bool { return fa.has(`"type":"left","seat":2`) && fc.has(`"type":"left","seat":2`) })
 	sendCapacity(a, 2, `{"map":"x"}`)
-	a.room.post(startRequestMsg{a.seat})
+	a.room.post(startRequestMsg{a.seat, []int{1, 3}})
 	eventually(t, "no start of seats 1 and 3", func() bool { return fa.has(`"seats":[1,3],`) && fc.has(`"seats":[1,3],`) })
 }
 

@@ -12,6 +12,7 @@ const (
 	maxMessageBytes  = 65536
 	maxSettingsBytes = 4096
 	maxPickBytes     = 512
+	maxSeatNumber    = 8 // MAX_SEATS in game/scripts/net/wire.gd
 )
 
 var hashRe = regexp.MustCompile(`^[0-9a-f]{16}$`)
@@ -26,6 +27,7 @@ type envelope struct {
 	match       string
 	capacity    int // a creating hello or a settings message; 0 when none
 	hasCapacity bool
+	seats       []int  // a start_request's human seats; nil when none
 	t           string // raw JSON number token, echoed byte-exact
 	raw         []byte // raw JSON object of a hello, settings or pick; nil when absent
 	// badSettings is kept off the parse so join can answer protocol mismatch first.
@@ -42,6 +44,23 @@ func asInt(v any) (int, bool) {
 		return 0, false
 	}
 	return int(f), true
+}
+
+// asSeats: a non-empty ascending list of distinct seat numbers.
+func asSeats(v any) ([]int, bool) {
+	list, ok := v.([]any)
+	if !ok || len(list) == 0 {
+		return nil, false
+	}
+	seats := make([]int, len(list))
+	for i, item := range list {
+		n, ok := asInt(item)
+		if !ok || n < 1 || n > maxSeatNumber || (i > 0 && n <= seats[i-1]) {
+			return nil, false
+		}
+		seats[i] = n
+	}
+	return seats, true
 }
 
 func asString(v any) (string, bool) { s, ok := v.(string); return s, ok }
@@ -118,8 +137,15 @@ func parseEnvelope(text []byte) *envelope {
 		if h, ok4 := parseHash(o); ok1 && ok2 && ok3 && ok4 {
 			return &envelope{typ: typ, seat: s, tick: t, hash: h}
 		}
-	case "over", "again", "start_request":
+	case "over", "again":
 		return &envelope{typ: typ}
+	case "start_request":
+		seats, has := o["seats"]
+		list, ok := asSeats(seats)
+		if has && !ok {
+			return nil
+		}
+		return &envelope{typ: typ, seats: list}
 	case "settings":
 		n, ok := 0, true
 		if c, has := o["capacity"]; has {

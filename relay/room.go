@@ -77,7 +77,10 @@ type settingsMsg struct {
 	capacity int // 0: none sent
 }
 
-type startRequestMsg struct{ s *seat }
+type startRequestMsg struct {
+	s     *seat
+	seats []int // the human seats the host's settings assumed; nil on protocol 3
+}
 
 type pickMsg struct {
 	s   *seat
@@ -169,7 +172,7 @@ func (r *room) run() {
 			case pickMsg:
 				r.onPick(ev.s, ev.raw)
 			case startRequestMsg:
-				r.onStartRequest(ev.s)
+				r.onStartRequest(ev.s, ev.seats)
 			case leaveMsg:
 				if r.leave(ev.s) {
 					return
@@ -291,11 +294,13 @@ func (r *room) admit(c *conn) *seat {
 
 func (r *room) seatList() string {
 	var list []string
-	for _, n := range slices.Sorted(maps.Keys(r.seats)) {
+	for _, n := range r.seatNumbers() {
 		list = append(list, fmt.Sprint(n))
 	}
 	return strings.Join(list, ",")
 }
+
+func (r *room) seatNumbers() []int { return slices.Sorted(maps.Keys(r.seats)) }
 
 func (r *room) start() {
 	r.started = true
@@ -387,12 +392,16 @@ func (r *room) extendLobby() {
 	}
 }
 
-func (r *room) onStartRequest(s *seat) {
+// onStartRequest: protocol 4 names the seats the host's settings assumed; a request for other seats is ignored like an early one, so the host clicks again.
+func (r *room) onStartRequest(s *seat, seats []int) {
 	if s.dead || r.expired {
 		return
 	}
-	if !r.hasLobby() || s.n != 1 || r.started {
+	if !r.hasLobby() || s.n != 1 || r.started || (r.protocol == seatProtocol) != (seats != nil) {
 		r.refuse(s)
+		return
+	}
+	if seats != nil && !slices.Equal(seats, r.seatNumbers()) {
 		return
 	}
 	if len(r.seats) == r.capacity && !r.staleSettings && !r.anyRefused() { // a guest's left may still be in flight; the host clicks again

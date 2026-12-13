@@ -1200,7 +1200,7 @@ func _on_start() -> void:
 	elif _can_start() and not _asked:
 		_send_setup(true)
 		_asked = true
-		_transport.send_text(Wire.encode({"type": "start_request"}))
+		_transport.send_text(Wire.encode({"type": "start_request", "seats": _present}))
 		_refresh_play()
 
 func _join() -> void:
@@ -1514,8 +1514,8 @@ func _set_present(seat: int, present: bool) -> void:
 	if _seat == 1:
 		if _present.size() > _capacity: _reconcile()
 		_carry_bot_spots(bots)
-		# The relay ignores a start_request sent before the room is full, so a leave lets the host ask again.
-		if not present: _asked = false
+		# The relay ignores a start_request sent before the room is full or for other seats, so any join or leave lets the host ask again.
+		_asked = false
 	_cue = _presence_cue(seat, present)
 	_fading_cue = _cue
 	_cue_msec = _now_msec()
@@ -1652,6 +1652,7 @@ func _bot_rows(reroll: bool = false) -> Array:
 	return rows
 
 func _start(message: Dictionary) -> bool:
+	if not Wire.start_seats_ok(message.seats, _seat): return _refuse("Protocol error: start with invalid seats")
 	var reason: String = MatchSettings.refusal(message.settings, message.seats)
 	if not reason.is_empty(): return _refuse(reason)
 	if MatchSettings.seat_without_player(message.seats, message.settings): return _refuse(MatchSettings.NO_PLAYER)

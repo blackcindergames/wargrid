@@ -22,7 +22,7 @@ var _transport: RefCounted
 var _lockstep: RefCounted
 var _driver: OnlineDriver
 var _hooked_tick: int = -1
-var _present: int = 1
+var _present: Array[int] = [1]
 var _joins: int = 0
 var _asked: bool = false
 var _picked: Dictionary = {}
@@ -118,6 +118,10 @@ func _receive(frames: PackedStringArray) -> void:
 			_finish("ended_protocol", decoded.error)
 			return
 		var message: Dictionary = decoded.message
+		var shape: String = _room_shape_error(message)
+		if not shape.is_empty():
+			_finish("ended_protocol", shape)
+			return
 		match message.type:
 			"welcome": _welcome(message)
 			"joined": _seat_change(message.seat, 1)
@@ -127,6 +131,12 @@ func _receive(frames: PackedStringArray) -> void:
 			"start": _start(message)
 			"error": _finish("ended_relay", message.reason)
 			_: _finish("ended_protocol", "unexpected " + message.type)
+
+# Protocol 4 sends the room's capacity and seats with the welcome, and its capacity with every settings.
+func _room_shape_error(message: Dictionary) -> String:
+	if message.type == "welcome" and not (message.has("capacity") and message.has("seats")): return "welcome without capacity and seats"
+	if message.type == "settings" and not message.has("capacity"): return "settings without capacity"
+	return ""
 
 func _welcome(message: Dictionary) -> void:
 	_seat = message.seat
@@ -179,10 +189,13 @@ func _room_map(settings: Dictionary) -> void:
 func _seat_change(seat: int, step: int) -> void:
 	print("NETCLIENT ", "JOINED" if step > 0 else "LEFT", " SEAT ", seat)
 	if _seat != 1: return
-	_present += step
-	if step > 0: _joins += 1
+	_asked = false # the relay ignores an ask sent before the room was full or for other seats
+	if step > 0:
+		_joins += 1
+		_present.append(seat)
+		_present.sort()
 	else:
-		_asked = false # the relay ignored an ask sent before the room was full
+		_present.erase(seat)
 		_picked.erase(seat)
 		_picked_starts.erase(seat)
 	_try_start()
@@ -197,16 +210,19 @@ func _take_pick(message: Dictionary) -> void:
 # the relay refuses a pick after the start, and each guest sends one on its welcome.
 func _try_start() -> void:
 	var seats: int = _int_arg_or("seats", 2)
-	if _asked or _present < seats or _joins < _int_arg_or("joins", seats - 1) or _picked.size() < _present - 1: return
+	if _asked or _present.size() < seats or _joins < _int_arg_or("joins", seats - 1) or _picked.size() < _present.size() - 1: return
 	_asked = true
 	if _lobby_maps().size() > 1: _send_settings(_lobby_maps()[1])
 	elif not _placement().is_empty(): _send_settings(_lobby_maps()[0] if not _lobby_maps().is_empty() else _map_id())
-	_transport.send_text(Wire.encode({"type": "start_request"}))
+	_transport.send_text(Wire.encode({"type": "start_request", "seats": _present}))
 
 func _map_id() -> String:
 	return _args.get("map", MatchSettings.TEST_MAP)
 
 func _start(message: Dictionary) -> void:
+	if not Wire.start_seats_ok(message.seats, _seat):
+		_finish("ended_protocol", "start with invalid seats")
+		return
 	var settings: Dictionary = message.settings.duplicate()
 	if _args.has("perturb-map-hash") and _seat == 2: settings["map_hash"] = str(settings.get("map_hash", "")) + "x"
 	var reason: String = MatchSettings.refusal(settings, message.seats)

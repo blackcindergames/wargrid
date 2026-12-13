@@ -6,7 +6,7 @@ const Simulation = preload("res://scripts/simulation/simulation.gd")
 const COMMAND_TYPES: Array[String] = ["move", "stop", "build", "resume_build", "cancel_build", "produce", "cancel_production", "set_rally", "gather", "attack", "attack_move", "choose_faction", "defence_attack", "ping"]
 
 func cases() -> Array[Callable]:
-	return [test_round_trip_every_command, test_decode_rejects, test_settings_capacity_decodes, test_again_decodes, test_vectors, test_command_list_matches_simulation]
+	return [test_round_trip_every_command, test_decode_rejects, test_settings_capacity_decodes, test_again_decodes, test_start_request_seats, test_start_seats_ok, test_vectors, test_command_list_matches_simulation]
 
 func _command(type: String, sim: RefCounted) -> Dictionary:
 	var command := {"tick": 12, "player": 2, "sequence": 7, "type": type}
@@ -117,11 +117,25 @@ func test_again_decodes(runner) -> bool:
 	runner.check(Wire.decode('{"type":"again"}').ok and Wire.decode('{"type":"over"}').ok, "W4 bare again and over decode")
 	return true
 
+func test_start_request_seats(runner) -> bool:
+	var decoded: Dictionary = Wire.decode('{"type":"start_request","seats":[1,3.0]}')
+	runner.check(decoded.ok and decoded.message.seats == [1, 3] and typeof(decoded.message.seats[1]) == TYPE_INT, "W6 start_request seats decode as ints")
+	runner.check(Wire.decode('{"type":"start_request"}').ok, "W6 a protocol 3 start_request without seats still decodes")
+	for seats: String in ["[]", "[3,1]", "[1,1]", "[0,1]", "[1,9]", "[1.5]", '"1,3"', "null"]:
+		runner.check(not Wire.decode('{"type":"start_request","seats":%s}' % seats).ok, "W6 start_request rejects seats " + seats)
+	return true
+
+func test_start_seats_ok(runner) -> bool:
+	runner.check(Wire.start_seats_ok([1, 2], 2) and Wire.start_seats_ok([1, 3], 3) and Wire.start_seats_ok([1, 2, 3], 1), "W7 a start with the host and the local seat is accepted")
+	for case: Array in [[[1, 1], 1], [[2, 1], 1], [[1, 9], 1], [[2, 3], 2], [[1, 2], 3], [[], 1]]:
+		runner.check(not Wire.start_seats_ok(case[0], case[1]), "W7 start seats %s for seat %d are refused" % [case[0], case[1]])
+	return true
+
 func test_vectors(runner) -> bool:
 	# Exports have no ../protocol next to res://, so CI points the exported suite at the checkout.
 	var dir: String = OS.get_environment("WARGRID_VECTORS") if OS.has_environment("WARGRID_VECTORS") else ProjectSettings.globalize_path("res://").path_join("../protocol/vectors")
 	var files: PackedStringArray = DirAccess.get_files_at(dir)
-	runner.check(files.size() == 44, "W3 vector files found, got %d" % files.size())
+	runner.check(files.size() == 50, "W3 vector files found, got %d" % files.size())
 	for file in files:
 		var vector: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join(file)))
 		runner.check(vector is Dictionary and vector.has("text"), "W3 vector parses " + file)

@@ -136,7 +136,7 @@ func test_lobby_start_keeps_the_lobby_map(runner) -> bool:
 	client._args = {"map": "broken_crown", "lobby-maps": "ashfall", "start": "4"}
 	client._transport = OnlineTests.FakeTransport.new()
 	client._seat = 1
-	client._present = 2
+	client._present.assign([1, 2])
 	client._joins = 1
 	client._picked = {2: "usa"}
 	client._try_start()

@@ -1,6 +1,6 @@
 extends RefCounted
 
-# Mirrors relay/room.go forward, onOver, onAgain, rematch at 6ae89cd, and onSettings, onStartRequest (P20), for one seat.
+# Mirrors relay/room.go forward, onOver, onAgain, rematch at 6ae89cd, and onSettings, onStartRequest (P20; protocol 4 names its seats), for one seat.
 const Wire = preload("res://scripts/net/wire.gd")
 
 var delay: int = 4
@@ -20,7 +20,7 @@ func accepts(text: String) -> bool:
 		"over": ok = not _over and _last != 0
 		"again": ok = _over and not _again
 		"settings", "pick": ok = not _started
-		"start_request": ok = not _started and not _requested
+		"start_request": ok = not _started and not _requested and message.has("seats")
 	if not ok:
 		refusals.append("%s %s refused" % [type, str(message.tick) if type == "tick" else ""])
 		return false

@@ -1,0 +1,10 @@
+{
+ "text": "{\"type\":\"start_request\",\"seats\":[1,3]}",
+ "message": {
+  "type": "start_request",
+  "seats": [
+   1,
+   3
+  ]
+ }
+}
