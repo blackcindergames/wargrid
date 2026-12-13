@@ -11,8 +11,8 @@ const SimSettings = preload("res://scripts/presentation/sim_settings.gd")
 const ResultPanel = preload("res://scripts/match/result_panel.gd")
 const CATCH_UP_STEPS: int = 2
 const MAX_CATCH_UP_CREDIT: int = 4
-const DESYNC_DIR: String = "user://desync"
-const LATENCY_FILE: String = "user://netplay-latency.txt"
+static var desync_dir: String = "user://desync"
+static var latency_file: String = "user://netplay-latency.txt"
 const TOO_MANY_ORDERS: String = "Too many orders at once; wait a moment"
 const START_LINE_TICKS: int = 150
 const HOST_LEFT: String = "The host left. The match is over."
@@ -411,8 +411,8 @@ func _write_report() -> String:
 	if web:
 		download.call(JSON.stringify(report, "", true, true).to_utf8_buffer(), file_name, "application/json")
 		return file_name
-	DirAccess.make_dir_recursive_absolute(DESYNC_DIR)
-	var path: String = "%s/%s" % [DESYNC_DIR, file_name]
+	DirAccess.make_dir_recursive_absolute(desync_dir)
+	var path: String = "%s/%s" % [desync_dir, file_name]
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null: return ""
 	file.store_string(JSON.stringify(report, "", true, true))
@@ -440,7 +440,7 @@ func net_line() -> String:
 func _write_latency() -> void:
 	var line: String = latency_line()
 	print(line)
-	var file := FileAccess.open(LATENCY_FILE, FileAccess.WRITE)
+	var file := FileAccess.open(latency_file, FileAccess.WRITE)
 	if file == null: return
 	file.store_string(line + "\n")
 	file.close()

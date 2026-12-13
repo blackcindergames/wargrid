@@ -2,6 +2,7 @@
 class_name WargridTestRunner
 extends SceneTree
 
+const OnlineDriver = preload("res://scripts/match/online_driver.gd")
 const AudioSettings = preload("res://scripts/presentation/audio_settings.gd")
 const SimPump = preload("res://scripts/match/sim_pump.gd")
 const MatchScreen = preload("res://scripts/match/match_screen.gd")
@@ -123,6 +124,8 @@ func _run() -> void:
 	var scratch_at_start: PackedStringArray = leftover_scratch(OS.get_process_id()) # a reused pid must not blame an older run's files
 	AudioSettings.path = settings_scratch() # a developer machine's real volumes must not reach the suite
 	PlaytestSession.dir = "user://test-runner-playtests-%d" % OS.get_process_id() # scene tests resume and write sittings; the player's real one must stay untouched
+	OnlineDriver.desync_dir = "user://test-runner-desync-%d" % OS.get_process_id() # forced desyncs must never overwrite or delete a player's real report
+	OnlineDriver.latency_file = "user://test-runner-latency-%d.txt" % OS.get_process_id()
 	SimSettings.platform_in_tests = "none" # cases opt into a stored request; the rest keep the environment switch
 	root.size = Vector2i(1280, 720) # the headless root starts at 64x64, which the match's stretch caps would read as a 1:1 window
 	if current_scene != null: # exported builds also load the main scene (the launcher), whose UI swallows test clicks
@@ -190,6 +193,8 @@ func _run() -> void:
 		failures += 1
 		print("FAIL: zero tests/checks")
 	remove_dir(PlaytestSession.dir)
+	remove_dir(OnlineDriver.desync_dir)
+	DirAccess.remove_absolute(OnlineDriver.latency_file)
 	DirAccess.remove_absolute(settings_scratch())
 	var left: PackedStringArray = leftover_scratch(OS.get_process_id())
 	for old in scratch_at_start: left.erase(old)
@@ -239,5 +244,7 @@ func _watch() -> void:
 		return
 	print("FAIL: watchdog timeout in ", active)
 	remove_dir(PlaytestSession.dir)
+	remove_dir(OnlineDriver.desync_dir)
+	DirAccess.remove_absolute(OnlineDriver.latency_file)
 	DirAccess.remove_absolute(settings_scratch())
 	OS.kill(OS.get_process_id())

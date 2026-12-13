@@ -218,6 +218,9 @@ func _start(message: Dictionary) -> void:
 	_sim = _match_sim(id, _chosen, count, bots)
 	_lockstep = Lockstep.for_start(_seat, message)
 	if _args.has("pump"):
+		if _args.has("report-dir"): # a scenario must never write into the developer's real desync folder
+			OnlineDriver.desync_dir = "%s/pump" % _args["report-dir"]
+			OnlineDriver.latency_file = "%s/latency-seat%d.txt" % [_args["report-dir"], _seat]
 		_driver = OnlineDriver.new(_transport, _lockstep, _args.get("faction", Skirmish.default_faction()), _seat)
 		_driver.adopt(_sim)
 		_driver.start()
