@@ -44,7 +44,7 @@ const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1920, 1080), Vecto
 const STRETCHED: Array[Array] = [[Vector2i(1920, 1080), Vector2i(1280, 720)], [Vector2i(2576, 1145), Vector2i(1620, 720)]]
 
 func cases() -> Array[Callable]:
-	return [test_picks_defaults, test_picks_fallback_per_field, test_picks_keep_other_sections, test_picks_bot_list_and_old_files, test_fullscreen_target, test_fullscreen_switch, test_this_build_line, test_graphics_group, test_launcher_worker_row, test_graphics_shows_stored, test_graphics_mirror_esc_menu, test_no_selection_colour_on_switches, test_primary_button_is_amber_with_dark_ink, test_mute_is_a_switch, test_public_sans_font, test_launcher_effective_sizes, test_font_rendering, test_dropdown_arrow, test_control_heights, test_round4_minors, test_long_dropdown_text_keeps_a_gap, test_footer_error_hugs_text, test_waiting_bold_codes_and_dashed_slots, test_sidebar_switches_pages, test_aspect_expand_and_restore, test_layout_every_page, test_opens_on_bot_with_picks, test_toggle_friend, test_map_info_and_summary, test_own_faction_shared, test_start_saves_picks, test_offline_setup_seats_extra_bots, test_relay_in_settings, test_link_opens_join, test_lock_while_connecting, test_waiting_view, test_join_error_footer, test_join_takes_a_pasted_line, test_join_needs_code, test_relay_fields_follow, test_column_widths, test_player_rows_padded, test_footer_status_style, test_vertical_rhythm, test_waiting_two_columns, test_enter_submits_join_code, test_enter_joins_after_link, test_connecting_footers_fit, test_connecting_elapsed_and_cancel, test_lobby_countdown_and_expiry, test_hidden_host_survives_lobby, test_ticking_texts_through_process, test_default_focus, test_stray_enter_does_nothing, test_enter_after_faction_pick, test_click_targets_32, test_quit_button, test_invite_label, test_focus_differs_from_hover, test_focus_ring_fits, test_mode_row_two_modes, test_team_mode_shows_bot_rows, test_team_bot_factions_remembered, test_team_hello_carries_bots, test_team_changes_while_connecting, test_waiting_lists_bot_slots, test_waiting_edges_neon, test_start_sets_bot_factions_and_teams, test_version_mismatch_plain_line, test_team_layout_hud_sizes, test_guest_start_matches_host, test_lobby_one_click_bot_match, test_lobby_add_bot_up_to_starts, test_lobby_host_caps_bots, test_lobby_remove_bot, test_lobby_guide, test_lobby_random_faction, test_lobby_code_at_host_game, test_lobby_settings_coalesced, test_lobby_friend_joins_and_leaves, test_lobby_start_request_when_full, test_lobby_guest_live_view, test_lobby_guest_change_lines, test_lobby_host_left, test_lobby_stop_hosting, test_lobby_countdown_resets, test_lobby_hour_cap, test_lobby_expiry_texts, test_lobby_changes_wait_for_open_lists, test_lobby_picks_both_ways, test_relay_reasons, test_prerelease_build_in_hello, test_join_lookalike_letters, test_lobby_guest_team_move_line, test_lobby_small_px, test_lobby_guest_random_resolved, test_lobby_copy_turns_copied, test_launcher_theme_stays_in_the_launcher, test_lobby_layout_sizes, test_join_card_placement, test_lobby_look_lines_up, test_start_pick_offline, test_start_pick_host_folds_guest, test_start_pick_guest_view, test_start_pick_guest_repicks, test_start_pick_bots_stay_in_skirmish, test_start_pick_host_removes_bot, test_start_pick_rejoin_adopts_nothing, test_start_pick_offline_refuses_overflow, test_start_pick_hint, test_start_pick_hover, test_every_mode_leaves, test_start_pick_ask_follows_the_room, test_host_trusts_only_the_guest_seat, test_own_faction_before_welcome, test_lobby_ally_bots, test_lobby_full_map_without_opponent, test_lobby_ally_picks_kept, test_lobby_mode_round_trip_keeps_an_opponent, test_lobby_maps_name_player_counts, test_lobby_colours_by_family, test_preview_draws_water, test_preview_projections, test_maps_listed_smallest_first, test_hover_pressed_keeps_margins, test_lobby_team_list_fits, test_lobby_bot_names_carry_the_faction, test_lobby_third_human_seat_fits, test_lobby_capacity_goes_out_with_settings, test_lobby_guest_stores_the_settings_capacity, test_lobby_guest_capacity_stays_off_the_host_hello, test_lobby_row_menu, test_lobby_row_menu_acts, test_lobby_row_menu_keys_and_fit, test_lobby_row_menu_disabled_while_asked, test_lobby_three_humans_host, test_lobby_three_humans_guest, test_lobby_full_room_needs_a_bot, test_lobby_open_slot_removed_keeps_p3, test_lobby_second_friend_fits_the_map, test_lobby_reconciles_an_ignored_lowering, test_lobby_reconcile_restores_prior_map, test_lobby_trio_layout, test_lobby_guest_three_with_a_gap, test_lobby_start_request_names_the_seats, test_lobby_six_rows_fit_with_helper_and_cue, test_lobby_guest_cue_in_footer, test_lobby_row_menu_opens_under_its_button, test_lobby_row_menus_say_row_menu, test_lobby_left_moves_focus_off_start]
+	return [test_picks_defaults, test_picks_fallback_per_field, test_picks_keep_other_sections, test_picks_bot_list_and_old_files, test_fullscreen_target, test_fullscreen_switch, test_this_build_line, test_graphics_group, test_launcher_worker_row, test_graphics_shows_stored, test_graphics_mirror_esc_menu, test_no_selection_colour_on_switches, test_primary_button_is_amber_with_dark_ink, test_mute_is_a_switch, test_public_sans_font, test_launcher_effective_sizes, test_font_rendering, test_dropdown_arrow, test_control_heights, test_round4_minors, test_long_dropdown_text_keeps_a_gap, test_footer_error_hugs_text, test_waiting_bold_codes_and_dashed_slots, test_sidebar_switches_pages, test_aspect_expand_and_restore, test_layout_every_page, test_opens_on_bot_with_picks, test_toggle_friend, test_map_info_and_summary, test_own_faction_shared, test_start_saves_picks, test_offline_setup_seats_extra_bots, test_relay_in_settings, test_link_opens_join, test_lock_while_connecting, test_waiting_view, test_join_error_footer, test_join_takes_a_pasted_line, test_join_needs_code, test_relay_fields_follow, test_column_widths, test_player_rows_padded, test_footer_status_style, test_vertical_rhythm, test_waiting_two_columns, test_enter_submits_join_code, test_enter_joins_after_link, test_connecting_footers_fit, test_connecting_elapsed_and_cancel, test_lobby_countdown_and_expiry, test_hidden_host_survives_lobby, test_ticking_texts_through_process, test_default_focus, test_stray_enter_does_nothing, test_enter_after_faction_pick, test_click_targets_32, test_quit_button, test_invite_label, test_focus_differs_from_hover, test_focus_ring_fits, test_mode_row_two_modes, test_team_mode_shows_bot_rows, test_team_bot_factions_remembered, test_team_hello_carries_bots, test_team_changes_while_connecting, test_waiting_lists_bot_slots, test_waiting_edges_neon, test_start_sets_bot_factions_and_teams, test_version_mismatch_plain_line, test_team_layout_hud_sizes, test_guest_start_matches_host, test_lobby_one_click_bot_match, test_lobby_add_bot_up_to_starts, test_lobby_host_caps_bots, test_lobby_remove_bot, test_lobby_guide, test_lobby_random_faction, test_lobby_code_at_host_game, test_lobby_settings_coalesced, test_lobby_friend_joins_and_leaves, test_lobby_start_request_when_full, test_lobby_guest_live_view, test_lobby_guest_change_lines, test_lobby_host_left, test_lobby_stop_hosting, test_lobby_countdown_resets, test_lobby_hour_cap, test_lobby_expiry_texts, test_lobby_changes_wait_for_open_lists, test_lobby_picks_both_ways, test_relay_reasons, test_prerelease_build_in_hello, test_join_lookalike_letters, test_lobby_guest_team_move_line, test_lobby_small_px, test_lobby_guest_random_resolved, test_lobby_copy_turns_copied, test_launcher_theme_stays_in_the_launcher, test_lobby_layout_sizes, test_join_card_placement, test_lobby_look_lines_up, test_start_pick_offline, test_start_pick_host_folds_guest, test_start_pick_guest_view, test_start_pick_guest_repicks, test_start_pick_bots_stay_in_skirmish, test_start_pick_host_removes_bot, test_start_pick_rejoin_adopts_nothing, test_start_pick_offline_refuses_overflow, test_start_pick_hint, test_start_pick_hover, test_every_mode_leaves, test_start_pick_ask_follows_the_room, test_host_trusts_only_the_guest_seat, test_own_faction_before_welcome, test_lobby_ally_bots, test_lobby_full_map_without_opponent, test_lobby_ally_picks_kept, test_lobby_mode_round_trip_keeps_an_opponent, test_lobby_maps_name_player_counts, test_lobby_colours_by_family, test_preview_draws_water, test_preview_projections, test_maps_listed_smallest_first, test_hover_pressed_keeps_margins, test_lobby_team_list_fits, test_lobby_bot_names_carry_the_faction, test_lobby_third_human_seat_fits, test_lobby_capacity_goes_out_with_settings, test_lobby_guest_stores_the_settings_capacity, test_lobby_guest_capacity_stays_off_the_host_hello, test_lobby_row_menu, test_lobby_row_menu_acts, test_lobby_row_menu_keys_and_fit, test_lobby_row_menu_disabled_while_asked, test_lobby_three_humans_host, test_lobby_three_humans_guest, test_lobby_full_room_needs_a_bot, test_lobby_open_slot_removed_keeps_p3, test_lobby_empty_slot_to_bot, test_lobby_remove_converted_bot, test_lobby_join_undoes_conversion, test_lobby_leave_undoes_conversion, test_lobby_stop_hosting_undoes_conversion, test_lobby_one_friend_slot_is_not_made_a_bot, test_lobby_second_friend_fits_the_map, test_lobby_reconciles_an_ignored_lowering, test_lobby_reconcile_restores_prior_map, test_lobby_trio_layout, test_lobby_guest_three_with_a_gap, test_lobby_start_request_names_the_seats, test_lobby_six_rows_fit_with_helper_and_cue, test_lobby_guest_cue_in_footer, test_lobby_row_menu_opens_under_its_button, test_lobby_row_menus_say_row_menu, test_lobby_left_moves_focus_off_start]
 
 func _picked(selector: OptionButton) -> String:
 	return selector.get_item_metadata(selector.selected)
@@ -3702,6 +3702,7 @@ func test_lobby_guest_capacity_stays_off_the_host_hello(runner) -> bool:
 const MOVE_BOT := "Move to other team"
 const REMOVE_BOT := "Remove bot"
 const REMOVE_SLOT := "Remove this friend’s slot"
+const MAKE_BOT := "Make it a bot"
 
 func _menu(row: Control) -> MenuButton:
 	return row.get_node_or_null("Menu") as MenuButton
@@ -3977,7 +3978,7 @@ func test_lobby_open_slot_removed_keeps_p3(runner) -> bool:
 	var transport = made[1]
 	var start: Button = launcher.get_node("Pages/Play/Footer/Start")
 	runner.check(launcher._spots == {1: 1, 4: 2, 5: 3, 3: 5}, "P9R1 fixture: you, both bots and P3 placed, got %s" % [launcher._spots])
-	runner.check(_menu_items(_menu(_row(launcher, 1, "Friend2"))) == [REMOVE_SLOT] and _menu(_row(launcher, 1, "Friend3")) == null, "P9R1 P2's open row offers its removal; P3's filled row has no menu")
+	runner.check(_menu_items(_menu(_row(launcher, 1, "Friend2"))) == [MAKE_BOT, REMOVE_SLOT] and _menu(_row(launcher, 1, "Friend3")) == null, "P9R1 P2's open row offers a bot and its removal; P3's filled row has no menu")
 	runner.check(_menu_pick(_row(launcher, 1, "Friend2"), REMOVE_SLOT), "P9R1 the slot is removed through the row menu")
 	runner.check(launcher._capacity == 2 and _rows(launcher, 1) == ["You", "Friend3"] and _name_of(launcher, 1, "Friend3") == "P3 · Friend", "P9R1 P3 keeps its number, got %s" % [_rows(launcher, 1)])
 	runner.check(launcher._bot_players() == ([2, 4] as Array[int]) and launcher._picks.get(3) == "frc" and launcher._spots == {1: 1, 2: 2, 4: 3, 3: 5}, "P9R1 the bots take 2 and 4 with their starts; P3 keeps its pick and start, got %s %s" % [launcher._bot_players(), launcher._spots])
@@ -4025,6 +4026,146 @@ func _p3_guest(runner, name: String) -> Array:
 	var transport = _lobby_guest(guest, MatchSettings.for_map("ashfall"), 3)
 	_leaves(guest, 2)
 	return [guest, transport]
+
+func _swatch(launcher, team: int, row_name: String) -> Color:
+	return (_row(launcher, team, row_name).get_node("Swatch") as ColorRect).color
+
+# P3 in, P2's slot open; then P2's slot made a bot through its row menu (task 8, pick to-bot F).
+func _p2_slot_to_bot(runner, name: String) -> Array:
+	var made: Array = await _trio_with_p3_left_for_two(runner, name, ["china", "frc"])
+	_flush(made[0], made[2])
+	var frames: int = _sent(made[1], "settings").size()
+	_menu_pick(_row(made[0], 1, "Friend2"), MAKE_BOT)
+	_flush(made[0], made[2])
+	runner.check(_sent(made[1], "settings").size() == frames + 1 and _sent(made[1], "settings")[-1].capacity == 2, "P9B fixture: the conversion went out with capacity 2")
+	return made
+
+# Question 6b a: the bot keeps the empty slot's number on the humans' team; the enemy bots keep theirs.
+func test_lobby_empty_slot_to_bot(runner) -> bool:
+	var made: Array = await _p2_slot_to_bot(runner, "to-bot-p2")
+	var launcher = made[0]
+	var start: Button = launcher.get_node("Pages/Play/Footer/Start")
+	runner.check(launcher._capacity == 2 and launcher._bot_players() == ([2, 4, 5] as Array[int]) and launcher._spots == {1: 1, 4: 2, 5: 3, 3: 5}, "P9B1 P2's slot becomes bot 2; bots 4 and 5 and every start stay, got %d %s %s" % [launcher._capacity, launcher._bot_players(), launcher._spots])
+	runner.check(_rows(launcher, 1) == ["You", "Bot1", "Friend3"] and _rows(launcher, 2) == ["Bot2", "Bot3"], "P9B1 the bot joins Team 1 in P2's place, got %s %s" % [_rows(launcher, 1), _rows(launcher, 2)])
+	runner.check(_add_friend(launcher) == null, "P9B1 no second friend slot is offered while the bot holds it; removing the bot reopens it")
+	if _rows(launcher, 1).has("Bot1"):
+		runner.check(Palette.team_colours([] as Array[int])[2].has(_swatch(launcher, 1, "Bot1")) and Palette.team_colours([4, 5] as Array[int])[4].has(_swatch(launcher, 2, "Bot2")), "P9B1 bot 2 keeps P2's cool hue, bot 4 the first warm one")
+	_flush(launcher, made[2])
+	var sent: Dictionary = _sent(made[1], "settings")[-1]
+	runner.check(sent.capacity == 2 and MatchSettings.bot_players(sent.settings) == [2, 4, 5] and MatchSettings.bots_teams(sent.settings) == [1, 2, 2] and MatchSettings.refusal(sent.settings, [1, 3]).is_empty(), "P9B1 the settings go out with capacity 2 and bot 2 on team 1, got %s" % [sent])
+	runner.check(not start.disabled and _status_text(launcher).begins_with("P2 left · " + LauncherScript.READY), "P9B1 with enemy bots the room is ready, got '%s'" % _status_text(launcher))
+	var picks: Dictionary = launcher._lobby_picks("ashfall")
+	runner.check(picks.bots == ["china", "frc"] and picks.bot_teams == [2, 2], "P9B1 the next Skirmish keeps the enemy bots, not the room's converted slot, got %s" % [picks])
+	_add_bot(launcher).pressed.emit()
+	runner.check(launcher.lobby_bots.size() == 4 and _add_bot(launcher).disabled, "P9B2 the converted bot is not one of the three enemy bots, got %d bots" % launcher.lobby_bots.size())
+	var guest: Array = await _p3_guest(runner, "to-bot-p2-guest")
+	guest[0]._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": sent.settings}))
+	runner.check(guest[1].close_calls == 0 and _rows(guest[0], 1) == ["Host", "Bot1", "You"] and _rows(guest[0], 2) == ["Bot2", "Bot3"], "P9B3 P3 sees bot 2 on its team in P2's place, got %s %s" % [_rows(guest[0], 1), _rows(guest[0], 2)])
+	if _rows(guest[0], 1).has("Bot1"): runner.check(_swatch(guest[0], 1, "Bot1") == _swatch(launcher, 1, "Bot1"), "P9B3 in the host's colour")
+	guest[0]._transport = null
+	guest[0].free()
+	launcher._transport = null
+	launcher.free()
+	var saved: String = AudioSettings.path
+	launcher = await _launcher_with(runner, "to-bot-p3", {"map": "ashfall", "faction": "usa", "bots": []})
+	_restore(saved)
+	var clock := FakeClock.new()
+	launcher.lobby_bots.clear()
+	var host_transport = _trio_host(launcher, "ashfall", [], clock)
+	start = launcher.get_node("Pages/Play/Footer/Start")
+	runner.check(_menu_items(_menu(_row(launcher, 1, "Friend3"))) == [REMOVE_SLOT], "P9B4 with both slots open no slot is made a bot (question 6a)")
+	_joins(launcher, 2)
+	runner.check(_menu_pick(_row(launcher, 1, "Friend3"), MAKE_BOT) and launcher._capacity == 2 and launcher._bot_players() == ([3] as Array[int]) and _rows(launcher, 1) == ["You", "Friend2", "Bot1"], "P9B4 P3's slot becomes bot 3 on Team 1, got %s %s" % [launcher._bot_players(), _rows(launcher, 1)])
+	if _rows(launcher, 1).has("Bot1"): runner.check(Palette.team_colours([] as Array[int])[3].has(_swatch(launcher, 1, "Bot1")), "P9B4 bot 3 keeps P3's green")
+	runner.check(start.disabled and _status_text(launcher).ends_with(LauncherScript.NO_BOT), "P9B5 Start needs an enemy bot besides it, got '%s'" % _status_text(launcher))
+	_flush(launcher, clock)
+	var p2 = await _launcher_with(runner, "to-bot-p3-guest", {})
+	_restore(saved)
+	_join_with(p2, "ABC234")
+	p2._transport = OpenTransport.new()
+	p2._hello_sent = true
+	var converted: Dictionary = _sent(host_transport, "settings")[-1].settings
+	var before: Dictionary = converted.duplicate()
+	before.erase("bots")
+	p2._handle(Wire.encode({"type": "welcome", "seat": 2, "match": "ABC234", "settings": before, "capacity": 3, "seats": [1, 2]}))
+	p2._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": converted}))
+	runner.check(_cue(p2).text == "Host added a bot" and _rows(p2, 1) == ["Host", "You", "Bot1"], "P9B4 P2 was on the host's team already, so its cue says no more than the bot, got '%s' %s" % [_cue(p2).text, _rows(p2, 1)])
+	p2._transport = null
+	p2.free()
+	_add_bot(launcher).pressed.emit()
+	runner.check(not start.disabled and launcher._bot_players() == ([3, 4] as Array[int]) and _rows(launcher, 2) == ["Bot2"], "P9B5 one enemy bot unlocks Start, got %s" % [launcher._bot_players()])
+	launcher._transport = null
+	launcher.free()
+	return true
+
+func test_lobby_remove_converted_bot(runner) -> bool:
+	var made: Array = await _p2_slot_to_bot(runner, "to-bot-remove")
+	var launcher = made[0]
+	var reopen: String = "Remove bot: P2’s slot opens again"
+	var items: Array[String] = _menu_items(_menu(_row(launcher, 1, "Bot1")))
+	runner.check(items == [reopen] and _menu_pick(_row(launcher, 1, "Bot1"), reopen), "P9B6 the converted bot's menu says the slot opens again, got %s" % [items])
+	runner.check(launcher._capacity == 3 and _rows(launcher, 1) == ["You", "Friend2", "Friend3"] and _name_of(launcher, 1, "Friend2") == "P2 · Open", "P9B6 P2's slot opens again at its number, got %d %s" % [launcher._capacity, _rows(launcher, 1)])
+	runner.check(launcher._bot_players() == ([4, 5] as Array[int]) and launcher._spots == {1: 1, 4: 2, 5: 3, 3: 5} and launcher._picks.get(3) == "frc", "P9B6 the other players and their starts stay, got %s %s" % [launcher._bot_players(), launcher._spots])
+	_flush(launcher, made[2])
+	var sent: Dictionary = _sent(made[1], "settings")[-1]
+	runner.check(sent.capacity == 3 and MatchSettings.bot_players(sent.settings) == [4, 5], "P9B6 the next settings carry capacity 3 and bots 4 and 5, got %s" % [sent])
+	launcher._transport = null
+	launcher.free()
+	return true
+
+# A friend arriving as the host converts: the relay admitted P3 before it heard capacity 2 (task 6's reconciliation).
+func test_lobby_join_undoes_conversion(runner) -> bool:
+	var saved: String = AudioSettings.path
+	var launcher = await _launcher_with(runner, "to-bot-join", {"map": "ashfall", "faction": "usa", "bots": ["china", "frc"]})
+	_restore(saved)
+	var clock := FakeClock.new()
+	var transport = _trio_host(launcher, "ashfall", ["china", "frc"], clock)
+	_joins(launcher, 2)
+	_flush(launcher, clock)
+	runner.check(_menu_pick(_row(launcher, 1, "Friend3"), MAKE_BOT) and launcher._bot_players() == ([3, 4, 5] as Array[int]), "P9B7 fixture: P3's slot made bot 3, got %s" % [launcher._bot_players()])
+	_joins(launcher, 3)
+	_flush(launcher, clock)
+	var sent: Dictionary = _sent(transport, "settings")[-1]
+	runner.check(sent.capacity == 3 and not MatchSettings.bot_players(sent.settings).has(3) and MatchSettings.bot_players(sent.settings) == [4, 5], "P9B7 the next settings carry capacity 3 and no bot on player 3, got %s" % [sent])
+	runner.check(_name_of(launcher, 1, "Friend3") == "P3 · Friend" and _rows(launcher, 2) == ["Bot1", "Bot2"], "P9B7 P3 takes its row, got %s %s" % [_rows(launcher, 1), _rows(launcher, 2)])
+	launcher._transport = null
+	launcher.free()
+	return true
+
+func test_lobby_leave_undoes_conversion(runner) -> bool:
+	var made: Array = await _p2_slot_to_bot(runner, "to-bot-leave")
+	var launcher = made[0]
+	_leaves(launcher, 3)
+	_flush(launcher, made[2])
+	var sent: Dictionary = _sent(made[1], "settings")[-1]
+	runner.check(sent.capacity == 3 and MatchSettings.bot_players(sent.settings) == [4, 5], "P9B8 P3 leaving undoes the conversion: capacity 3 and no bot on 2, got %s" % [sent])
+	runner.check(launcher._spots == {1: 1, 4: 2, 5: 3}, "P9B8 the bots keep their starts, got %s" % [launcher._spots])
+	_joins(launcher, 2)
+	runner.check(_name_of(launcher, 1, "Friend2") == "P2 · Friend" and _name_of(launcher, 1, "Friend3") == "P3 · Open", "P9B8 a join takes seat 2 as a friend, got %s" % [_rows(launcher, 1)])
+	launcher._transport = null
+	launcher.free()
+	return true
+
+func test_lobby_stop_hosting_undoes_conversion(runner) -> bool:
+	var made: Array = await _p2_slot_to_bot(runner, "to-bot-stop")
+	var launcher = made[0]
+	launcher._leave_room()
+	runner.check(not launcher._converted and launcher.mode == "skirmish" and launcher.lobby_bots.size() == 2 and launcher._bot_teams() == ([2, 2] as Array[int]), "P9B9 Stop hosting drops the converted bot: Skirmish keeps the two enemies, got %s %s" % [launcher.lobby_bots, launcher._bot_teams()])
+	_host_team(launcher, launcher.lobby_bots.duplicate())
+	runner.check(_add_friend(launcher) != null and _add_friend(launcher).visible, "P9B9 Host game again offers a second friend slot")
+	launcher._transport = null
+	launcher.free()
+	return true
+
+func test_lobby_one_friend_slot_is_not_made_a_bot(runner) -> bool:
+	var saved: String = AudioSettings.path
+	var launcher = await _launcher_with(runner, "to-bot-one-slot", {"map": "ashfall", "bots": ["china"]})
+	_restore(saved)
+	_lobby_host(launcher, "ashfall")
+	runner.check(_rows(launcher, 1).has("Friend2") and _menu(_row(launcher, 1, "Friend2")) == null, "P9B10 a 1v1 room's open slot has no menu: the friend slot is never a bot")
+	launcher._transport = null
+	launcher.free()
+	return true
 
 func _bot_starts(launcher) -> Array:
 	return launcher._bot_players().map(func(player: int) -> int: return launcher._spots.get(player, 0))

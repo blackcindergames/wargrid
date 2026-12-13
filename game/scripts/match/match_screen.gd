@@ -264,9 +264,16 @@ func _reset_camera() -> void:
 func _create_world() -> void:
 	driver.create(map_path, starts, factions, match_seed)
 	_log_sim_mode()
-	if not driver.teammates().is_empty(): Palette.set_team_colours(driver.bot_players())
+	if not driver.teammates().is_empty(): Palette.set_team_colours(_enemy_bots())
 	elif driver.teams().size() > 2: Palette.set_relation_colours(local_player, driver.teams())
 	else: Palette.clear_team_colours()
+
+# An ally bot keeps the cool hue of the slot it fills, so only the enemies take the warm bot slots.
+func _enemy_bots() -> Array[int]:
+	var by_player: Array[int] = driver.teams()
+	var enemies: Array[int] = []
+	enemies.assign(driver.bot_players().filter(func(bot: int) -> bool: return by_player[bot - 1] != by_player[local_player - 1]))
+	return enemies
 
 func playtest_context() -> Dictionary:
 	var camera: Vector2 = Iso.plane_to_world(_camera.position)

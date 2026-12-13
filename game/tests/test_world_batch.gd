@@ -11,13 +11,18 @@ const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const ViewRows = preload("res://scripts/simulation/view_rows.gd")
 const Palette = preload("res://scripts/presentation/palette.gd")
 const View = preload("res://scripts/presentation/world_view.gd")
+const OnlineTests = preload("res://tests/test_online_scene.gd")
+const OnlineScene = preload("res://scenes/skirmish.tscn")
+const SkirmishMain = preload("res://scripts/match/match_screen.gd")
+const MatchSettings = preload("res://scripts/match_settings.gd")
+const Lockstep = preload("res://scripts/net/lockstep.gd")
 const ALLY := Color("69ceaa")
 # Machado 2009, severity 1, applied in linear light.
 const DEUTAN: Array = [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]]
 const MIN_DELTA_E: float = 20.0
 
 func cases() -> Array[Callable]:
-	return [test_sort_key_orders_layers_then_depth, test_unit_in_front_of_factory_draws_later, test_unit_behind_factory_draws_earlier, test_air_kind_draws_above_ground, test_build_one_submission, test_empty_state, test_rise_from_work, test_damage_stage_edges, test_building_rises_with_work, test_supply_stack_shrinks, test_small_pile_inside_footprint, test_shadow_only_with_flag, test_hull_shadow_reaches_the_hull, test_hull_shadow_fixed_to_the_grid, test_hull_shadow_at_every_quality, test_shadows_draw_before_rings, test_lab_roles_mapped, test_back_to_front_across_objects, test_lifts_clear_unit_height, test_top_lift_by_role, test_golden_output, test_shot_dash, test_rocket_streak, test_shot_tracer_and_rocket, test_hit_flash_waits_for_the_impact, test_ground_burst, test_laser_beam, test_depth_order_matches_sorted, test_unit_item_rewrite_leaves_nothing_stale, test_structure_items_follow_units, test_scrap_tier_picks_the_turret, test_unit_item_carries_the_tier, test_sapper_core_glow, test_team_colours_by_player, test_team_colours_delta_e, test_colour_remap_reset_between_matches, test_one_v_one_colours_unchanged, test_relation_colours_by_family, test_relation_colours_delta_e, test_salvage_crate_heap, test_crate_ring_counts_down, test_salvage_flash_and_chevron]
+	return [test_sort_key_orders_layers_then_depth, test_unit_in_front_of_factory_draws_later, test_unit_behind_factory_draws_earlier, test_air_kind_draws_above_ground, test_build_one_submission, test_empty_state, test_rise_from_work, test_damage_stage_edges, test_building_rises_with_work, test_supply_stack_shrinks, test_small_pile_inside_footprint, test_shadow_only_with_flag, test_hull_shadow_reaches_the_hull, test_hull_shadow_fixed_to_the_grid, test_hull_shadow_at_every_quality, test_shadows_draw_before_rings, test_lab_roles_mapped, test_back_to_front_across_objects, test_lifts_clear_unit_height, test_top_lift_by_role, test_golden_output, test_shot_dash, test_rocket_streak, test_shot_tracer_and_rocket, test_hit_flash_waits_for_the_impact, test_ground_burst, test_laser_beam, test_depth_order_matches_sorted, test_unit_item_rewrite_leaves_nothing_stale, test_structure_items_follow_units, test_scrap_tier_picks_the_turret, test_unit_item_carries_the_tier, test_sapper_core_glow, test_team_colours_by_player, test_ally_bot_keeps_the_slot_hue, test_team_colours_delta_e, test_colour_remap_reset_between_matches, test_one_v_one_colours_unchanged, test_relation_colours_by_family, test_relation_colours_delta_e, test_salvage_crate_heap, test_crate_ring_counts_down, test_salvage_flash_and_chevron]
 
 func _find(items: Array[Dictionary], id: int) -> Dictionary:
 	for item in items:
@@ -694,6 +699,29 @@ func test_team_colours_by_player(runner) -> bool:
 		var got: Array = [1, 2, 3, 4, 5, 6].map(func(owner: int) -> String: return View.owner_color(owner, bright).to_html(false))
 		runner.check(got == trio[bright], "TC1 Neon %s: three humans and three bots are %s, got %s" % [bright, trio[bright], got])
 	Palette.clear_team_colours()
+	return true
+
+# Task 8: P2's slot became an ally bot, so it keeps P2's teal; the three enemy bots take the warm slots.
+func test_ally_bot_keeps_the_slot_hue(runner) -> bool:
+	var before: Array = OnlineTests._statics()
+	var teams: Array[int] = [1, 1, 1, 2, 2, 2]
+	SkirmishMain.map_path = MatchSettings.map_path("ashfall")
+	SkirmishMain.starts = MatchSettings.starts("ashfall", 7, teams)
+	SkirmishMain.factions = {2: "china", 4: "frc", 5: "usa", 6: "china"}
+	var seats: Array[int] = [1, 3]
+	var lockstep = Lockstep.new(1, seats, 4, 30, Time.get_ticks_usec, {1: [1, 2, 4, 5, 6]})
+	var main = OnlineScene.instantiate()
+	main.setup(OnlineTests.FakeTransport.new(), lockstep, 1, "usa", teams)
+	runner.root.add_child(main)
+	main.set_physics_process(false)
+	main.set_process(false)
+	await runner.process_frame
+	var want := {false: ["628ffa", "0e92a7", "4ad49b", "d6120c", "ec8600", "f8e425"], true: ["2f7bff", "00d8e8", "3cf0b4", "ff2f45", "ff7a00", "ffe100"]}
+	for bright: bool in [false, true]:
+		var got: Array = [1, 2, 3, 4, 5, 6].map(func(owner: int) -> String: return View.owner_color(owner, bright).to_html(false))
+		runner.check(got == want[bright], "TC6 Neon %s: host blue, ally bot 2 teal, P3 green, enemy bots red, orange, yellow, got %s" % [bright, got])
+	main.free()
+	OnlineTests._restore_statics(before)
 	return true
 
 func test_team_colours_delta_e(runner) -> bool:

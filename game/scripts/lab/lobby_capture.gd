@@ -205,7 +205,7 @@ func _open_menu(row: Control, wanted: Array[String]) -> void:
 
 func _hover() -> void:
 	await _host_room(2, [2], [], true)
-	var wanted: Array[String] = [LauncherScript.REMOVE_SLOT]
+	var wanted: Array[String] = [LauncherScript.MAKE_BOT, LauncherScript.REMOVE_SLOT]
 	await _open_menu(_tests._row(_launcher, 1, "Friend3"), wanted)
 
 func _skirmish() -> void:

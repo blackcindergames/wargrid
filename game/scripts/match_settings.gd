@@ -13,6 +13,7 @@ const TOO_SMALL := "The host's map has too few starting places for this match"
 const BAD_STARTS := "The host's start setup is not valid"
 const BAD_PLAYERS := "The host's player setup is not valid"
 const NO_PLAYER := "Protocol error: a start seat has no player"
+const NO_ENEMY := "Protocol error: no bot plays against the humans"
 # Picked when the match starts, so the lobby shows it as Random.
 const RANDOM := "random"
 
@@ -44,10 +45,17 @@ static func teams(seats: int, bot_count: int = 0, bot_teams: Array[int] = []) ->
 		for i in bot_count: result[seats + i] = bot_teams[i]
 	return result
 
-# Human players by number, then the bots: `Skirmish.create` reads teams[player - 1].
-static func player_teams(seats: Array[int], bots: Array[int]) -> Array[int]:
+# Human players by number, then the bots: `Skirmish.create` reads teams[player - 1]. A bot without a team is an enemy.
+static func player_teams(seats: Array[int], bots: Array[int], bot_teams: Array[int] = []) -> Array[int]:
 	var result: Array[int] = []
 	for player in range(1, seats.size() + bots.size() + 1): result.append(player if bots.is_empty() else (1 if seats.has(player) else 2))
+	for i in mini(bots.size(), bot_teams.size()): result[bots[i] - 1] = bot_teams[i]
+	return result
+
+# Validated settings only: one per bot row, 2 where the row names no team (rows from older builds).
+static func bots_teams(settings: Dictionary) -> Array[int]:
+	var result: Array[int] = []
+	for row: Dictionary in settings.get("bots", []): result.append(int(row.get("team", 2)))
 	return result
 
 # The seats a room holds: those present plus the lowest free numbers up to its capacity, as the relay admits them.
@@ -79,6 +87,10 @@ static func seat_without_player(seats: Array, settings: Dictionary) -> bool:
 	var players: int = seats.size() + bot_players(settings).size()
 	return seats.any(func(seat: int) -> bool: return seat > players)
 
+# Not part of `refusal`: in the lobby, a converted slot's bot before any enemy bot is a legal waiting state.
+static func no_enemy(settings: Dictionary) -> bool:
+	return settings.has("bots") and not bots_teams(settings).has(2)
+
 # Bots take the lowest numbers that are not seats.
 static func bot_numbers(seats: Array, count: int) -> Array[int]:
 	var result: Array[int] = []
@@ -96,6 +108,8 @@ static func _bots_refusal(rows: Variant, seats: Array) -> String:
 		if row is not Dictionary or not Factions.FACTIONS.has(row.get("faction")): return BAD_BOTS
 		var player: Variant = row.get("player")
 		if typeof(player) not in [TYPE_INT, TYPE_FLOAT] or player != free[i]: return BAD_BOTS
+		var team: Variant = row.get("team", 2)
+		if typeof(team) not in [TYPE_INT, TYPE_FLOAT] or (team != 1 and team != 2): return BAD_BOTS
 	return ""
 
 # Display rows, one per human seat at most; a bad faction would crash the guest's row text.

@@ -232,12 +232,15 @@ func _start(message: Dictionary) -> void:
 	if MatchSettings.seat_without_player(message.seats, settings):
 		_finish("ended_settings", MatchSettings.NO_PLAYER)
 		return
+	if MatchSettings.no_enemy(settings):
+		_finish("ended_settings", MatchSettings.NO_ENEMY)
+		return
 	var id: String = message.settings.map
 	_match_map = id
 	_match_seed = _int_arg("seed") if _args.has("seed") else message.seed
 	var bots: Dictionary = _bot_factions(settings.get("bots", []))
 	_lockstep = Lockstep.for_start(_seat, message)
-	var teams: Array[int] = MatchSettings.player_teams(_lockstep.seat_ids(), MatchSettings.bot_players(settings))
+	var teams: Array[int] = MatchSettings.player_teams(_lockstep.seat_ids(), MatchSettings.bot_players(settings), MatchSettings.bots_teams(settings))
 	_remember_setup(teams, settings)
 	_chosen = MatchSettings.starts(id, _match_seed, teams, settings)
 	print("NETCLIENT MAP ", id, " SEED ", _match_seed, " STARTS ", ",".join(_chosen.map(str)) if not _chosen.is_empty() else "-")

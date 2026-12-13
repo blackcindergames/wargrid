@@ -79,6 +79,8 @@ const ADD_FRIEND := "+ Add a second friend"
 const MOVE_TO_OTHER_TEAM := "Move to other team"
 const REMOVE_BOT := "Remove bot"
 const REMOVE_SLOT := "Remove this friend’s slot"
+const MAKE_BOT := "Make it a bot"
+const REOPEN_SLOT := "Remove bot: %s’s slot opens again"
 const FRIEND_WAIT := "Start match unlocks when your friend joins"
 const SEATS_WAIT := "Start match unlocks when %s"
 const READY := "Everyone is here. Start when you are ready"
@@ -141,6 +143,8 @@ var mode: String = "skirmish"
 var lobby_bots: Array[String] = []
 # Offline only, one per bot: 1 plays with you, 2 against you; a bot without an entry is an enemy.
 var bot_teams: Array[int] = []
+# Host game: an empty friend slot became lobby_bots[0], on the humans' team with the slot's number (question 6b a).
+var _converted: bool = false
 var _own_pick: String = Registry.Factions.DEFAULT_FACTION
 var _confirm: ConfirmationDialog
 # The mode a Mode row click asked for while hosting or joined, taken once the room is left.
@@ -321,10 +325,12 @@ func _stored_teams() -> Array[int]:
 	for i in lobby_bots.size(): teams.append(bot_teams[i] if i < bot_teams.size() else 2)
 	return teams
 
-# Host game keeps its bots on team 2 (P7); the Skirmish picks wait for the way back.
+# Host game keeps its bots on team 2 (P7) but a converted slot's; the Skirmish picks wait for the way back.
 func _bot_teams() -> Array[int]:
+	if _is_guest(): return MatchSettings.bots_teams(_settings)
 	var teams: Array[int] = _stored_teams()
 	if mode != "skirmish": teams.fill(2)
+	if _converted: teams[0] = 1
 	return teams
 
 func _has_opponent() -> bool:
@@ -334,7 +340,11 @@ func _bot_cap() -> int:
 	return _cap_for(_start_count(_map_id()))
 
 func _cap_for(starts: int) -> int:
-	return mini(HOST_BOTS, starts - _reserved_seats().size()) if mode == "host" else starts - 1
+	return mini(_online_cap(), starts - _reserved_seats().size()) if mode == "host" else starts - 1
+
+# The converted slot's bot is not one of the enemy bots (question 6a a).
+func _online_cap() -> int:
+	return HOST_BOTS + (1 if _converted else 0)
 
 func _is_guest() -> bool:
 	return _seat > 1
@@ -347,12 +357,12 @@ func _missing_seats() -> Array[int]:
 	missing.assign(_reserved_seats().filter(func(seat: int) -> bool: return not _present.has(seat)))
 	return missing
 
-# Three humans, or seats [1, 3], need a bot: a free-for-all is not offered, and player 2 must be someone.
+# Three humans, seats [1, 3] or a converted slot need an enemy bot: a free-for-all is not offered, and player 2 must be someone.
 func _needs_bot() -> bool:
-	return _reserved_seats() != ([1, 2] as Array[int])
+	return _reserved_seats() != ([1, 2] as Array[int]) or _converted
 
 func _can_start() -> bool:
-	return _seat == 1 and _missing_seats().is_empty() and (not lobby_bots.is_empty() or not _needs_bot())
+	return _seat == 1 and _missing_seats().is_empty() and (_has_opponent() or not _needs_bot())
 
 func _used() -> int:
 	return (_present.size() if mode == "host" else 1) + lobby_bots.size()
@@ -360,9 +370,9 @@ func _used() -> int:
 func _kept() -> int:
 	return _missing_seats().size() if mode == "host" else 0
 
-# Humans and their kept starts, plus the opponent a room of three humans or seats [1, 3] must hold.
+# Humans and their kept starts, plus the opponent a room of three humans, seats [1, 3] or a converted slot's bot must hold.
 func _needed_starts(bots: int = lobby_bots.size()) -> int:
-	return _used() - lobby_bots.size() + _kept() + maxi(bots, 1 if _needs_bot() else 0)
+	return _used() - lobby_bots.size() + _kept() + maxi(bots, (1 if _needs_bot() else 0) + (1 if _converted else 0))
 
 func _shown_map() -> String:
 	return _settings.map if _is_guest() else _map_id()
@@ -416,7 +426,7 @@ func _refresh_count(starts: int) -> void:
 		add_friend.disabled = _asked
 
 func _full_reason(starts: int) -> String:
-	return ONLINE_BOTS % HOST_BOTS if mode == "host" and HOST_BOTS < starts - _reserved_seats().size() else BIGGER_MAP
+	return ONLINE_BOTS % HOST_BOTS if mode == "host" and _online_cap() < starts - _reserved_seats().size() else BIGGER_MAP
 
 func _refresh_mode_bar(guest: bool) -> void:
 	for kind: String in MODES: (get_node(MODE_BAR + "/" + MODES[kind]) as Button).set_pressed_no_signal(mode == kind)
@@ -580,7 +590,7 @@ func _build_rows() -> void:
 	if offline:
 		get_node(TEAMS + "/Team1").add_child(_team_add_button("AddAlly", ADD_ALLY, _add_bot.bind(1)))
 		get_node(TEAMS + "/Team2").add_child(_team_add_button("AddEnemy", ADD_ENEMY, _add_bot.bind(2)))
-	elif mode == "host" and not _is_guest() and _capacity < 3:
+	elif mode == "host" and not _is_guest() and _capacity < 3 and not _converted:
 		get_node(TEAMS + "/Team1").add_child(_team_add_button("AddFriend", ADD_FRIEND, _set_capacity.bind(3)))
 	_fit_teams()
 
@@ -610,6 +620,11 @@ func _lobby_entries() -> Array[Dictionary]:
 	var players: Array[int] = _bot_players()
 	for i in lobby_bots.size():
 		entries.append({"name": "Bot%d" % (i + 1), "title": ResultPanel.bot_name(i + 1, lobby_bots[i]), "meta": "Computer player", "player": players[i], "team": _bot_teams()[i], "bot": i})
+	return _by_player(entries)
+
+# A converted slot's bot sits in that slot's place.
+static func _by_player(entries: Array[Dictionary]) -> Array[Dictionary]:
+	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.player < b.player)
 	return entries
 
 # Question 14 B: the match name first on every human row.
@@ -634,10 +649,11 @@ func _guest_entries() -> Array[Dictionary]:
 		if seat == _seat: entries.append({"name": "You", "title": _titled(seat, "You"), "meta": "", "player": seat, "team": _friends_team(), "own": true})
 		else: entries.append(_friend_entry(seat, _player_pick(_settings, seat)))
 	var bots: Array = _settings.get("bots", [])
+	var teams: Array[int] = _bot_teams()
 	for i in bots.size():
 		var faction: String = RANDOM if bots[i].get("random", false) else bots[i].faction
-		entries.append({"name": "Bot%d" % (i + 1), "title": ResultPanel.bot_name(i + 1, faction), "meta": "Computer player", "player": int(bots[i].player), "team": 2, "text": _faction_name(faction)})
-	return entries
+		entries.append({"name": "Bot%d" % (i + 1), "title": ResultPanel.bot_name(i + 1, faction), "meta": "Computer player", "player": int(bots[i].player), "team": teams[i], "text": _faction_name(faction)})
+	return _by_player(entries)
 
 func _make_row(entry: Dictionary) -> PanelContainer:
 	var open: bool = entry.get("open", false)
@@ -672,10 +688,16 @@ func _row_items(entry: Dictionary) -> Dictionary:
 	if _is_guest(): return {}
 	if entry.has("bot"):
 		var items: Dictionary = {MOVE_TO_OTHER_TEAM: _switch_side.bind(entry.bot)} if mode == "skirmish" else {}
-		items[REMOVE_BOT] = _remove_bot.bind(entry.bot)
+		items[REOPEN_SLOT % ResultPanel.player_name(entry.player, "") if _converted and entry.bot == 0 else REMOVE_BOT] = _remove_bot.bind(entry.bot)
 		return items
-	if entry.get("open", false) and _slot_removable(entry.player): return {REMOVE_SLOT: _set_capacity.bind(_capacity - 1)}
-	return {}
+	if not entry.get("open", false): return {}
+	var items: Dictionary = {MAKE_BOT: _make_bot} if _convertible() else {}
+	if _slot_removable(entry.player): items[REMOVE_SLOT] = _set_capacity.bind(_capacity - 1)
+	return items
+
+# Question 6a: one slot, only while the other friend is in.
+func _convertible() -> bool:
+	return _capacity > 2 and _missing_seats().size() == 1
 
 # The round's rule: an Open slot while the other friend is in, else only the second.
 func _slot_removable(seat: int) -> bool:
@@ -781,13 +803,31 @@ func _add_bot(team: int = 2) -> void:
 
 func _remove_bot(index: int) -> void:
 	if _asked or index >= lobby_bots.size(): return
+	_drop_bot(index)
+	_changed()
+
+# The converted slot's bot gives the slot back at its number, so no other player or start moves.
+func _drop_bot(index: int) -> void:
 	var before: Array[int] = _bot_players()
 	_spots.erase(before[index])
 	before.remove_at(index)
 	bot_teams = _stored_teams()
 	lobby_bots.remove_at(index)
 	bot_teams.remove_at(index)
+	if _converted and index == 0:
+		_converted = false
+		_capacity += 1
 	_carry_bot_spots(before)
+
+# The bot takes the lowest free number, which is the open slot's, so no other player or start moves.
+func _make_bot() -> void:
+	# A menu opened before that friend joined, or the other left, is stale.
+	if _asked or _converted or not _convertible(): return
+	bot_teams = _stored_teams()
+	lobby_bots.insert(0, RANDOM)
+	bot_teams.insert(0, 1)
+	_converted = true
+	_capacity -= 1
 	_changed()
 
 # A friend slot added or removed renumbers the bots; each keeps its start.
@@ -819,10 +859,19 @@ func _changed() -> void:
 func _hue(player: int) -> Color:
 	var neon: bool = GraphicsSettings.load_neon()
 	var online: bool = mode == "host" or _is_guest()
-	var team: Dictionary = Palette.team_colours(_bot_players()) if online and (not _bot_players().is_empty() or _needs_bot()) else {}
+	var team: Dictionary = Palette.team_colours(_enemy_bots()) if online and (not _bot_players().is_empty() or _needs_bot()) else {}
 	if not online and (lobby_bots.size() > 1 or _bot_teams().has(1)): team = Palette.relation_colours(1, _offline_teams())
 	if team.has(player): return team[player][1 if neon else 0]
 	return (Palette.OWNER_BRIGHT if neon else Palette.OWNER_BASE)[player - 1]
+
+# An ally bot keeps the cool hue of the slot it fills.
+func _enemy_bots() -> Array[int]:
+	var teams: Array[int] = _bot_teams()
+	var players: Array[int] = _bot_players()
+	var enemies: Array[int] = []
+	for i in players.size():
+		if teams[i] == 2: enemies.append(players[i])
+	return enemies
 
 func _offline_teams() -> Array[int]:
 	return MatchSettings.teams(1, lobby_bots.size(), _bot_teams())
@@ -1211,8 +1260,10 @@ func _offline_setup() -> bool:
 # A host's 1v1 has no bots; the next Skirmish keeps the last bots instead of opening empty.
 func _lobby_picks(id: String) -> Dictionary:
 	var picks: Dictionary = {"map": id}
-	if not lobby_bots.is_empty(): picks["bots"] = lobby_bots.duplicate()
-	if not lobby_bots.is_empty(): picks["bot_teams"] = _stored_teams()
+	# The converted slot's bot belongs to this room only.
+	var first: int = 1 if _converted else 0
+	if lobby_bots.size() > first: picks["bots"] = lobby_bots.slice(first)
+	if lobby_bots.size() > first: picks["bot_teams"] = _stored_teams().slice(first)
 	return picks
 
 func _on_start() -> void:
@@ -1341,6 +1392,7 @@ func _lock(button: BaseButton, busy: bool) -> void:
 	else: button.remove_theme_stylebox_override("disabled")
 
 func _reset_room() -> void:
+	if _converted: _drop_bot(0)
 	var bots: Array[int] = _bot_players()
 	if mode == "host":
 		for seat: int in _present.slice(1): _spots.erase(seat)
@@ -1526,6 +1578,8 @@ func _welcome(message: Dictionary) -> bool:
 	return true
 
 func _set_present(seat: int, present: bool) -> void:
+	# A friend arriving or leaving gives a converted slot back before the next send.
+	if _seat == 1 and _converted: _drop_bot(0)
 	var bots: Array[int] = _bot_players()
 	if present and not _present.has(seat): _present.append(seat)
 	if not present: _present.erase(seat)
@@ -1577,7 +1631,8 @@ func _take_settings(settings: Dictionary) -> bool:
 	var reason: String = MatchSettings.refusal(settings, _reserved_seats())
 	if not reason.is_empty(): return _refuse(reason)
 	var first: bool = _settings.is_empty()
-	var line: String = "" if first else _change_line(_settings, settings, not _needs_bot())
+	# A converted slot's bot joins a team the guest was already on.
+	var line: String = "" if first else _change_line(_settings, settings, not _needs_bot() and not MatchSettings.bots_teams(settings).has(1))
 	if not line.is_empty(): _cue = line
 	var new_map: bool = _settings.get("map") != settings.get("map")
 	_settings = settings
@@ -1661,8 +1716,10 @@ func _bot_rows(reroll: bool = false) -> Array:
 	var sent: Array = _settings.get("bots", [])
 	var rows: Array = []
 	var numbers: Array[int] = MatchSettings.bot_numbers(_reserved_seats(), lobby_bots.size())
+	var teams: Array[int] = _bot_teams()
 	for i in lobby_bots.size():
 		var row: Dictionary = {"player": numbers[i], "faction": lobby_bots[i]}
+		if teams[i] == 1: row["team"] = 1
 		if lobby_bots[i] == RANDOM:
 			var kept: bool = not reroll and i < sent.size() and sent[i].get("random", false)
 			row.faction = sent[i].faction if kept else _roll.call()
@@ -1675,6 +1732,7 @@ func _start(message: Dictionary) -> bool:
 	var reason: String = MatchSettings.refusal(message.settings, message.seats)
 	if not reason.is_empty(): return _refuse(reason)
 	if MatchSettings.seat_without_player(message.seats, message.settings): return _refuse(MatchSettings.NO_PLAYER)
+	if MatchSettings.no_enemy(message.settings): return _refuse(MatchSettings.NO_ENEMY)
 	_lockstep = Lockstep.for_start(_seat, message)
 	_open_match(message)
 	return true
@@ -1694,7 +1752,7 @@ func _open_match(start: Dictionary) -> void:
 	SkirmishMain.map_path = MatchSettings.map_path(id)
 	SkirmishMain.match_seed = start.seed
 	SkirmishMain.placement = settings
-	var team_ids: Array[int] = MatchSettings.player_teams(_lockstep.seat_ids(), bots)
+	var team_ids: Array[int] = MatchSettings.player_teams(_lockstep.seat_ids(), bots, MatchSettings.bots_teams(settings))
 	SkirmishMain.starts = MatchSettings.starts(id, start.seed, team_ids, settings)
 	set_process(false)
 	var game: Node = OnlineScene.instantiate()

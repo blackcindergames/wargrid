@@ -10,7 +10,7 @@ const StateHash = preload("res://scripts/simulation/state_hash.gd")
 const JoinLink = preload("res://scripts/join_link.gd")
 
 func cases() -> Array[Callable]:
-	return [test_names, test_line_endings, test_refusals, test_test_map, test_seeded_starts, test_bots_round_trip, test_refusal_rejects_bad_bots, test_teams_from_bots, test_teams_from_bot_teams, test_team_starts_side_by_side, test_invite_link_carries_no_settings, test_chosen_start_honoured, test_bot_start_placed, test_starts_same_through_the_wire, test_refusal_rejects_bad_starts, test_refusal_checks_starts_against_the_seats, test_chosen_starts_pinned_trace, test_refusal_rejects_bad_players, test_refusal_counts_seats_without_bots, test_bots_fill_the_missing_seat, test_reserved_seats, test_report_fields_carry_the_setup]
+	return [test_names, test_line_endings, test_refusals, test_test_map, test_seeded_starts, test_bots_round_trip, test_refusal_rejects_bad_bots, test_refusal_reads_bot_teams, test_teams_from_bots, test_teams_from_bot_teams, test_team_starts_side_by_side, test_invite_link_carries_no_settings, test_chosen_start_honoured, test_bot_start_placed, test_starts_same_through_the_wire, test_refusal_rejects_bad_starts, test_refusal_checks_starts_against_the_seats, test_chosen_starts_pinned_trace, test_refusal_rejects_bad_players, test_refusal_counts_seats_without_bots, test_bots_fill_the_missing_seat, test_reserved_seats, test_report_fields_carry_the_setup]
 
 func test_names(runner) -> bool:
 	for id: String in MatchSettings.PLAY_MAPS:
@@ -81,6 +81,16 @@ func test_refusal_rejects_bad_bots(runner) -> bool:
 		runner.check(not MatchSettings.refusal(MatchSettings.for_map(id, _bots()), [1, 2]).is_empty(), "MS7 refused: four players on %s, which has two starts" % id)
 	for id: String in ["broken_crown", "ashfall"]:
 		runner.check(MatchSettings.refusal(MatchSettings.for_map(id, _bots()), [1, 2]).is_empty(), "MS7 accepted: two seats and two bots on %s" % id)
+	return true
+
+# Task 8: a converted slot's bot plays on the humans' team; a row without a team stays on team 2.
+func test_refusal_reads_bot_teams(runner) -> bool:
+	var ally: Array = [{"player": 2, "faction": "china", "team": 1}, {"player": 4, "faction": "frc"}]
+	runner.check(MatchSettings.refusal(MatchSettings.for_map("ashfall", ally), [1, 3]).is_empty(), "P9T1 accepted: bot 2 on team 1 beside an enemy bot")
+	runner.check(MatchSettings.refusal(MatchSettings.for_map("ashfall", [ally[0].merged({"team": 2}, true), ally[1]]), [1, 3]).is_empty(), "P9T1 accepted: team 2 written out")
+	for team: Variant in [3, 0, -1, 1.5, "1", null]:
+		var rows: Array = [ally[0].merged({"team": team}, true), ally[1]]
+		runner.check(MatchSettings.refusal(MatchSettings.for_map("ashfall", rows), [1, 3]) == MatchSettings.BAD_BOTS, "P9T1 refused: a bot on team %s" % [team])
 	return true
 
 func test_teams_from_bots(runner) -> bool:

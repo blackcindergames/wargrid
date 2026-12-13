@@ -539,9 +539,12 @@ func _left_before_start_line() -> String:
 func _start_line() -> String:
 	if _start_tick < 0 or current().tick >= _start_tick + START_LINE_TICKS: return ""
 	var bots: Array[int] = bot_players()
-	var names := PackedStringArray(bots.map(func(bot: int) -> String: return ResultPanel.bot_name(bots.find(bot) + 1, _faction(bot))))
+	var by_player: Array[int] = teams()
+	var name := func(bot: int) -> String: return ResultPanel.bot_name(bots.find(bot) + 1, _faction(bot))
+	var ally := func(bot: int) -> bool: return by_player[bot - 1] == by_player[_seat - 1]
 	var friends: Array = teammates().map(func(seat: int) -> String: return ResultPanel.player_name(seat, _faction(seat)))
-	return "%s vs %s" % [_join(["You"] + friends), ", ".join(names)]
+	var enemies := PackedStringArray(bots.filter(func(bot: int) -> bool: return not ally.call(bot)).map(name))
+	return "%s vs %s" % [_join(["You"] + friends + bots.filter(ally).map(name)), ", ".join(enemies)]
 
 func _faction(player: int) -> String:
 	for row: Dictionary in current().view.players:
