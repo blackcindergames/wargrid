@@ -10,7 +10,7 @@ const StateHash = preload("res://scripts/simulation/state_hash.gd")
 const JoinLink = preload("res://scripts/join_link.gd")
 
 func cases() -> Array[Callable]:
-	return [test_names, test_line_endings, test_refusals, test_test_map, test_seeded_starts, test_bots_round_trip, test_refusal_rejects_bad_bots, test_teams_from_bots, test_teams_from_bot_teams, test_team_starts_side_by_side, test_invite_link_carries_no_settings, test_chosen_start_honoured, test_bot_start_placed, test_starts_same_through_the_wire, test_refusal_rejects_bad_starts, test_chosen_starts_pinned_trace, test_refusal_rejects_bad_players, test_refusal_counts_seats_without_bots, test_bots_fill_the_missing_seat, test_reserved_seats, test_report_fields_carry_the_setup]
+	return [test_names, test_line_endings, test_refusals, test_test_map, test_seeded_starts, test_bots_round_trip, test_refusal_rejects_bad_bots, test_teams_from_bots, test_teams_from_bot_teams, test_team_starts_side_by_side, test_invite_link_carries_no_settings, test_chosen_start_honoured, test_bot_start_placed, test_starts_same_through_the_wire, test_refusal_rejects_bad_starts, test_refusal_checks_starts_against_the_seats, test_chosen_starts_pinned_trace, test_refusal_rejects_bad_players, test_refusal_counts_seats_without_bots, test_bots_fill_the_missing_seat, test_reserved_seats, test_report_fields_carry_the_setup]
 
 func test_names(runner) -> bool:
 	for id: String in MatchSettings.PLAY_MAPS:
@@ -158,6 +158,17 @@ func test_refusal_rejects_bad_starts(runner) -> bool:
 		runner.check(MatchSettings.refusal(base.merged(bad[what]), [1, 2]) == MatchSettings.BAD_STARTS, "MS14 refused: %s, got '%s'" % [what, MatchSettings.refusal(base.merged(bad[what]), [1, 2])])
 	runner.check(MatchSettings.refusal(MatchSettings.for_map("broken_crown").merged(_placed([[3, 2]])), [1, 2]) == MatchSettings.BAD_STARTS, "MS14 refused: a bot's start without bots")
 	runner.check(MatchSettings.refusal(base.merged(_placed([[1, 2], [2, 4], [3, 1]])), [1, 2]).is_empty(), "MS14 accepted: two picks and the bot's start")
+	return true
+
+func test_refusal_checks_starts_against_the_seats(runner) -> bool:
+	var base: Dictionary = MatchSettings.for_map("ashfall")
+	var seats: Array[int] = [1, 3]
+	runner.check(MatchSettings.refusal(base.merged(_placed([[3, 5]])), seats).is_empty(), "MS14b seats [1, 3] without a bot accept P3's start")
+	runner.check(MatchSettings.refusal(base.merged(_placed([[2, 5]])), seats) == MatchSettings.BAD_STARTS, "MS14b seats [1, 3] without a bot refuse a start for the empty player 2")
+	runner.check(MatchSettings.refusal(base.merged(_placed([[4, 5]])), seats) == MatchSettings.BAD_STARTS, "MS14b a player outside the seats and bots is refused")
+	var with_bot: Dictionary = MatchSettings.for_map("ashfall", _bots(2, ["china"]))
+	runner.check(MatchSettings.refusal(with_bot.merged(_placed([[3, 5], [2, 4]])), seats).is_empty(), "MS14b with bot 2, P3 and the bot keep their starts")
+	runner.check(MatchSettings.refusal(with_bot.merged(_placed([[4, 5]])), seats) == MatchSettings.BAD_STARTS, "MS14b with bot 2, player 4 is still outside")
 	return true
 
 const MS15_STARTS: Array[int] = [6, 1]

@@ -3982,10 +3982,37 @@ func test_lobby_open_slot_removed_keeps_p3(runner) -> bool:
 	runner.check(_menu_pick(_row(launcher, 1, "Friend2"), REMOVE_SLOT) and launcher._capacity == 2, "P9R2 fixture: P2's slot removed without bots")
 	start = launcher.get_node("Pages/Play/Footer/Start")
 	runner.check(start.disabled and _status_text(launcher).begins_with(LauncherScript.NO_BOT), "P9R2 without a bot nobody would hold player 2, so Start waits for one, got '%s'" % _status_text(launcher))
+	var dry: int = _index_where(launcher.get_node(MAP_COLUMN + "/Map"), func(item: String) -> bool: return item == "dry_wells")
+	runner.check(launcher.get_node(MAP_COLUMN + "/Map").is_item_disabled(dry) and not _add_bot(launcher).disabled, "P9R2 seats [1, 3] need a start for the bot too, so Dry Wells is greyed and Add stays usable")
+	var guest: Array = await _p3_guest(runner, "remove-p2-no-bot-guest")
+	_flush(launcher, made[2])
+	var gap: Dictionary = _sent(made[1], "settings")[-1]
+	guest[0]._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": gap.settings}))
+	runner.check(not gap.settings.has("bots") and guest[0]._spots_of(gap.settings).get(3) == 5 and guest[1].close_calls == 0 and guest[0]._spots_of(guest[0]._settings).get(3) == 5, "P9R3 P3 accepts the host's [1, 3] settings with its start and no bot, got %s closed %d" % [gap.settings.get("chosen"), guest[1].close_calls])
+	_add_bot(launcher).pressed.emit()
+	_flush(launcher, made[2])
+	var with_bot: Dictionary = _sent(made[1], "settings")[-1]
+	guest[0]._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": with_bot.settings}))
+	runner.check(MatchSettings.bot_players(with_bot.settings) == ([2] as Array[int]) and guest[1].close_calls == 0 and guest[0]._spots_of(guest[0]._settings).get(3) == 5, "P9R3 adding bot 2 leaves P3 in the room with start 5, got %s closed %d" % [with_bot.settings, guest[1].close_calls])
+	guest[0]._transport = null
+	guest[0].free()
 	launcher._transport = null
 	launcher.free()
 	OnlineTests._restore_statics(before)
 	return true
+
+# A guest in P3's seat, welcomed when P2 and P3 were both in and then told P2 left.
+func _p3_guest(runner, name: String) -> Array:
+	var saved: String = AudioSettings.path
+	var guest = await _launcher_with(runner, name, {})
+	_restore(saved)
+	_join_with(guest, "ABC234")
+	var transport := OpenTransport.new()
+	guest._transport = transport
+	guest._hello_sent = true
+	guest._handle(Wire.encode({"type": "welcome", "seat": 3, "match": "ABC234", "settings": MatchSettings.for_map("ashfall"), "capacity": 3, "seats": [1, 2, 3]}))
+	_leaves(guest, 2)
+	return [guest, transport]
 
 func _bot_starts(launcher) -> Array:
 	return launcher._bot_players().map(func(player: int) -> int: return launcher._spots.get(player, 0))
@@ -4052,7 +4079,8 @@ func test_lobby_reconciles_an_ignored_lowering(runner) -> bool:
 	_menu_pick(_row(launcher, 1, "Friend3"), REMOVE_SLOT)
 	_joins(launcher, 3)
 	_flush(launcher, made[2])
-	runner.check(launcher._capacity == 3 and not _capacities(made[1]).has(2) and _capacities(made[1]).back() == 3, "P9C2 a lowering still in the coalesce window never goes out, and the next settings carry 3, got %s" % [_capacities(made[1])])
+	var repaired: Dictionary = _sent(made[1], "settings")[-1]
+	runner.check(launcher._capacity == 3 and _capacities(made[1]) == [3, 3] and MatchSettings.bot_players(repaired.settings) == ([4] as Array[int]) and MatchSettings.refusal(repaired.settings, [1, 2, 3]).is_empty(), "P9C2 a lowering still in the coalesce window never goes out, and the next settings carry 3 with the bot back on 4, got %s %s" % [_capacities(made[1]), MatchSettings.bot_players(repaired.settings)])
 	launcher._transport = null
 	launcher.free()
 	made = await _trio_with_p2(runner, "reconcile-start")
@@ -4084,6 +4112,33 @@ func test_lobby_reconciles_an_ignored_lowering(runner) -> bool:
 	_flush(launcher, clock)
 	var last: Dictionary = _sent(transport, "settings")[-1].settings
 	runner.check(launcher.lobby_bots.size() == 1 and MatchSettings.refusal(last, [1, 2, 3]).is_empty(), "P9C4 restoring capacity 3 on Broken Crown drops the bot that no longer fits, got %s / '%s'" % [launcher.lobby_bots, MatchSettings.refusal(last, [1, 2, 3])])
+	launcher._transport = null
+	launcher.free()
+	saved = AudioSettings.path
+	launcher = await _launcher_with(runner, "reconcile-map", {"map": "broken_crown", "faction": "usa", "bots": []})
+	_restore(saved)
+	clock = FakeClock.new()
+	transport = _trio_host(launcher, "broken_crown", [], clock)
+	_joins(launcher, 2)
+	_flush(launcher, clock)
+	_menu_pick(_row(launcher, 1, "Friend3"), REMOVE_SLOT)
+	_pick(launcher.get_node(MAP_COLUMN + "/Map"), "dry_wells")
+	_flush(launcher, clock)
+	runner.check(_capacities(transport) == [3, 2] and _sent(transport, "settings")[-1].settings.map == "dry_wells", "P9C5 fixture: the lowering and Dry Wells went out, got %s" % [_capacities(transport)])
+	launcher._spots[1] = 2
+	_joins(launcher, 3)
+	_flush(launcher, clock)
+	var repaired_map: Dictionary = _sent(transport, "settings")[-1]
+	runner.check(repaired_map.settings.get("chosen", []).is_empty(), "P9C5 a start placed on Dry Wells does not carry over to the restored map, got %s" % [repaired_map.settings.get("chosen")])
+	runner.check(repaired_map.capacity == 3 and repaired_map.settings.map == "broken_crown" and launcher._map_id() == "broken_crown" and MatchSettings.refusal(repaired_map.settings, [1, 2, 3]).is_empty(), "P9C5 the restored room of three gets the last map that fits it, not Dry Wells, got %s" % [repaired_map])
+	for seat: int in [2, 3]:
+		var guest = await _launcher_with(runner, "reconcile-map-guest%d" % seat, {})
+		_restore(saved)
+		var guest_transport: Object = _lobby_guest(guest, MatchSettings.for_map("broken_crown"), seat)
+		guest._handle(Wire.encode({"type": "settings", "capacity": 3, "settings": repaired_map.settings}))
+		runner.check(guest_transport.close_calls == 0 and guest._settings.map == "broken_crown", "P9C5 P%d keeps the room on the repaired settings" % seat)
+		guest._transport = null
+		guest.free()
 	launcher._transport = null
 	launcher.free()
 	return true

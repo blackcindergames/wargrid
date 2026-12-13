@@ -176,6 +176,9 @@ var _pick_msec: int = 0
 var _sent_pick: Dictionary = {}
 # Start seats by player (1 is you, offline and hosting); unpicked players are placed by the rule at the start.
 var _spots: Dictionary = {}
+# The map shown after the last refresh and the one the host last picked away from, so a reconciliation can go back to it.
+var _shown_id: String = ""
+var _prior_map: String = ""
 # The guest's own start as last asked of the host; the settings show where it stands.
 var _own_start: int = 0
 var _lockstep: RefCounted
@@ -356,6 +359,10 @@ func _used() -> int:
 func _kept() -> int:
 	return _missing_seats().size() if mode == "host" else 0
 
+# Humans and their kept starts, plus the opponent a room of three humans or seats [1, 3] must hold.
+func _needed_starts(bots: int = lobby_bots.size()) -> int:
+	return _used() - lobby_bots.size() + _kept() + maxi(bots, 1 if _needs_bot() else 0)
+
 func _shown_map() -> String:
 	return _settings.map if _is_guest() else _map_id()
 
@@ -382,6 +389,7 @@ func _refresh_play() -> void:
 	$Pages/Play/Body/MapColumn/MapInfo.text = _map_info(id)
 	_grey_maps()
 	_refresh_footer(guest)
+	_shown_id = _map_id()
 
 # The count line names what greys Host game's add button, and its tooltip says the same; Skirmish hides its two when full.
 func _refresh_count(starts: int) -> void:
@@ -539,7 +547,7 @@ func _no_opponent() -> String:
 
 func _grey_maps() -> void:
 	var map: OptionButton = $Pages/Play/Body/MapColumn/Map
-	var need: int = _used() + _kept()
+	var need: int = _needed_starts()
 	for index in map.item_count:
 		var starts: int = _start_count(map.get_item_metadata(index))
 		map.set_item_disabled(index, starts < need)
@@ -845,6 +853,7 @@ func _connect_play_controls() -> void:
 		if not _is_guest(): _ask_stop()
 		elif _transport != null: _refuse(LEFT_GAME))
 	$Pages/Play/Body/MapColumn/Map.item_selected.connect(func(_index: int) -> void:
+		if _map_id() != _shown_id: _prior_map = _shown_id
 		_spots.clear()
 		_changed())
 	$Pages/Play/Body/MapColumn/Preview.start_pressed.connect(_on_start_pressed)
@@ -1516,10 +1525,20 @@ func _set_present(seat: int, present: bool) -> void:
 # A lowering the relay ignored (or still in the coalesce window) left this join outside the host's capacity: restore it and send again.
 func _reconcile() -> void:
 	_capacity = _present.size()
+	_restore_fitting_map()
 	_fit_bots()
 	_settings = {}
 	_asked = false
 	_dirty = true
+
+# A map picked for the lowered room may not hold everyone who joined; go back to the one before it, or the first that fits.
+func _restore_fitting_map() -> void:
+	var need: int = _needed_starts(0)
+	if _start_count(_map_id()) >= need: return
+	var fits: Array = MatchSettings.PLAY_MAPS.keys().filter(func(id: String) -> bool: return _start_count(id) >= need)
+	if fits.is_empty(): return
+	_select_id($Pages/Play/Body/MapColumn/Map, _prior_map if fits.has(_prior_map) else fits[0])
+	_spots.clear()
 
 func _presence_cue(seat: int, present: bool) -> String:
 	if _seat == 1 and _capacity <= 2: return FRIEND_JOINED if present else FRIEND_LEFT

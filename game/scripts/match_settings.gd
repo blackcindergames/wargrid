@@ -68,7 +68,7 @@ static func refusal(settings: Dictionary, seats: Array = [1, 2]) -> String:
 	# Key presence, not a null value: a crafted "bots": null would pass and break the start.
 	var spots: Array = MapData.load(map_path(id)).starts.map(func(start: Dictionary) -> int: return int(start.seat))
 	var reason: String = _bots_refusal(settings.bots, seats) if settings.has("bots") else ""
-	if reason.is_empty() and settings.has("chosen"): reason = _starts_refusal(settings.chosen, seats.size() + settings.get("bots", []).size(), spots)
+	if reason.is_empty() and settings.has("chosen"): reason = _starts_refusal(settings.chosen, seats + bot_numbers(seats, settings.get("bots", []).size()), spots)
 	if reason.is_empty() and settings.has("players"): reason = _players_refusal(settings.players, seats)
 	if not reason.is_empty(): return reason
 	if seats.size() + settings.get("bots", []).size() > spots.size(): return TOO_SMALL
@@ -109,12 +109,12 @@ static func _players_refusal(rows: Variant, seats: Array) -> String:
 	return ""
 
 # Players and the host's bots choose; a start is chosen at most once.
-static func _starts_refusal(chosen: Variant, player_count: int, seats: Array) -> String:
+static func _starts_refusal(chosen: Variant, allowed: Array, seats: Array) -> String:
 	if chosen is not Array: return BAD_STARTS
 	var used: Dictionary = {}
 	var players: Dictionary = {}
 	for row: Variant in chosen:
-		if row is not Dictionary or not _taken(players, row.get("player"), range(1, player_count + 1)) or not _taken(used, row.get("start"), seats): return BAD_STARTS
+		if row is not Dictionary or not _taken(players, row.get("player"), allowed) or not _taken(used, row.get("start"), seats): return BAD_STARTS
 	return ""
 
 static func _taken(used: Dictionary, value: Variant, allowed: Array) -> bool:
