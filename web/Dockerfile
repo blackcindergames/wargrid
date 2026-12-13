@@ -1,5 +1,5 @@
 # Multi-arch index digests (linux/amd64 for fly, linux/arm64 for local builds), resolved 2026-11-28.
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS compress
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS compress
 RUN apk add --no-cache brotli
 WORKDIR /site
 # Precompress once at build time: the 40 MB wasm would otherwise be recompressed on every request.
