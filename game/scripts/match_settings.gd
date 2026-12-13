@@ -12,6 +12,7 @@ const BAD_BOTS := "The host's bot setup is not valid"
 const TOO_SMALL := "The host's map has too few starting places for this match"
 const BAD_STARTS := "The host's start setup is not valid"
 const BAD_PLAYERS := "The host's player setup is not valid"
+const NO_PLAYER := "Protocol error: a start seat has no player"
 # Picked when the match starts, so the lobby shows it as Random.
 const RANDOM := "random"
 
@@ -43,35 +44,66 @@ static func teams(seats: int, bot_count: int = 0, bot_teams: Array[int] = []) ->
 		for i in bot_count: result[seats + i] = bot_teams[i]
 	return result
 
-static func refusal(settings: Dictionary, seat_count: int = 2) -> String:
+# Human players by number, then the bots: `Skirmish.create` reads teams[player - 1].
+static func player_teams(seats: Array[int], bots: Array[int]) -> Array[int]:
+	var result: Array[int] = []
+	for player in range(1, seats.size() + bots.size() + 1): result.append(player if bots.is_empty() else (1 if seats.has(player) else 2))
+	return result
+
+# The seats a room holds: those present plus the lowest free numbers up to its capacity, as the relay admits them.
+static func reserved_seats(present: Array[int], capacity: int) -> Array[int]:
+	var result: Array[int] = present.duplicate()
+	var next: int = 1
+	while result.size() < capacity:
+		if not result.has(next): result.append(next)
+		next += 1
+	result.sort()
+	return result
+
+static func refusal(settings: Dictionary, seats: Array = [1, 2]) -> String:
 	var id: Variant = settings.get("map")
 	if not id is String or not _valid_id(id) or not FileAccess.file_exists(map_path(id)): return NOT_IN_BUILD
 	var theirs: Variant = settings.get("map_hash")
 	if not theirs is String or theirs != map_hash(map_path(id)): return "Your copy of %s differs from the host's" % PLAY_MAPS.get(id, id)
 	# Key presence, not a null value: a crafted "bots": null would pass and break the start.
-	var seats: Array = MapData.load(map_path(id)).starts.map(func(start: Dictionary) -> int: return int(start.seat))
-	var reason: String = _bots_refusal(settings.bots, seat_count) if settings.has("bots") else ""
-	if reason.is_empty() and settings.has("chosen"): reason = _starts_refusal(settings.chosen, seat_count + settings.get("bots", []).size(), seats)
-	if reason.is_empty() and settings.has("players"): reason = _players_refusal(settings.players, seat_count)
+	var spots: Array = MapData.load(map_path(id)).starts.map(func(start: Dictionary) -> int: return int(start.seat))
+	var reason: String = _bots_refusal(settings.bots, seats) if settings.has("bots") else ""
+	if reason.is_empty() and settings.has("chosen"): reason = _starts_refusal(settings.chosen, seats.size() + settings.get("bots", []).size(), spots)
+	if reason.is_empty() and settings.has("players"): reason = _players_refusal(settings.players, seats)
 	if not reason.is_empty(): return reason
-	if seat_count + settings.get("bots", []).size() > seats.size(): return TOO_SMALL
+	if seats.size() + settings.get("bots", []).size() > spots.size(): return TOO_SMALL
 	return ""
 
-static func _bots_refusal(rows: Variant, seat_count: int) -> String:
+# Not part of `refusal`: in the lobby, seats [1, 3] without a bot are a legal waiting state.
+static func seat_without_player(seats: Array, settings: Dictionary) -> bool:
+	var players: int = seats.size() + bot_players(settings).size()
+	return seats.any(func(seat: int) -> bool: return seat > players)
+
+# Bots take the lowest numbers that are not seats.
+static func bot_numbers(seats: Array, count: int) -> Array[int]:
+	var result: Array[int] = []
+	var next: int = 1
+	while result.size() < count:
+		if not seats.has(next): result.append(next)
+		next += 1
+	return result
+
+static func _bots_refusal(rows: Variant, seats: Array) -> String:
 	if rows is not Array or rows.is_empty(): return BAD_BOTS
+	var free: Array[int] = bot_numbers(seats, rows.size())
 	for i: int in rows.size():
 		var row: Variant = rows[i]
 		if row is not Dictionary or not Factions.FACTIONS.has(row.get("faction")): return BAD_BOTS
 		var player: Variant = row.get("player")
-		if typeof(player) not in [TYPE_INT, TYPE_FLOAT] or player != seat_count + 1 + i: return BAD_BOTS
+		if typeof(player) not in [TYPE_INT, TYPE_FLOAT] or player != free[i]: return BAD_BOTS
 	return ""
 
 # Display rows, one per human seat at most; a bad faction would crash the guest's row text.
-static func _players_refusal(rows: Variant, seat_count: int) -> String:
+static func _players_refusal(rows: Variant, seats: Array) -> String:
 	if rows is not Array: return BAD_PLAYERS
 	var players: Dictionary = {}
 	for row: Variant in rows:
-		if row is not Dictionary or not _taken(players, row.get("player"), range(1, seat_count + 1)): return BAD_PLAYERS
+		if row is not Dictionary or not _taken(players, row.get("player"), seats): return BAD_PLAYERS
 		var faction: Variant = row.get("faction")
 		if faction is not String or not (Factions.FACTIONS.has(faction) or faction == RANDOM): return BAD_PLAYERS
 	return ""

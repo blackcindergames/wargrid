@@ -45,6 +45,7 @@ var _preview_answer: Dictionary = {}
 var _check_request: Dictionary = {}
 var _check_answer: Dictionary = {}
 var _seat: int
+var _team_ids: Array[int] = []
 var _phase: String = "playing"
 var _friend_again: bool = false
 var _rematch_seed: int = -1
@@ -53,10 +54,11 @@ var _next_tick: int = 0
 var _start_tick: int = -1
 var _failure_ended: bool = false
 
-func _init(transport: RefCounted, lockstep: RefCounted, faction: String, seat: int) -> void:
+func _init(transport: RefCounted, lockstep: RefCounted, faction: String, seat: int, team_ids: Array[int] = []) -> void:
 	_transport = transport
 	_own_faction = faction
 	_seat = seat
+	_team_ids = team_ids.duplicate()
 	_own(lockstep)
 
 func _own(lockstep: RefCounted) -> void:
@@ -364,6 +366,7 @@ func bot_players() -> Array[int]:
 	return _lockstep.bots()
 
 func teams() -> Array[int]:
+	if not _team_ids.is_empty(): return _team_ids.duplicate()
 	return MatchSettings.teams(_lockstep.seat_ids().size(), _lockstep.bots().size())
 
 func take_rematch() -> int:

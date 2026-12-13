@@ -206,24 +206,27 @@ func _map_id() -> String:
 func _start(message: Dictionary) -> void:
 	var settings: Dictionary = message.settings.duplicate()
 	if _args.has("perturb-map-hash") and _seat == 2: settings["map_hash"] = str(settings.get("map_hash", "")) + "x"
-	var reason: String = MatchSettings.refusal(settings, message.seats.size())
+	var reason: String = MatchSettings.refusal(settings, message.seats)
 	if not reason.is_empty():
 		_finish("ended_settings", reason)
+		return
+	if MatchSettings.seat_without_player(message.seats, settings):
+		_finish("ended_settings", MatchSettings.NO_PLAYER)
 		return
 	var id: String = message.settings.map
 	_match_map = id
 	_match_seed = _int_arg("seed") if _args.has("seed") else message.seed
-	var count: int = message.seats.size()
 	var bots: Dictionary = _bot_factions(settings.get("bots", []))
-	_chosen = MatchSettings.starts(id, _match_seed, MatchSettings.teams(count, bots.size()), settings)
-	print("NETCLIENT MAP ", id, " SEED ", _match_seed, " STARTS ", ",".join(_chosen.map(str)) if not _chosen.is_empty() else "-")
-	_sim = _match_sim(id, _chosen, count, bots)
 	_lockstep = Lockstep.for_start(_seat, message)
+	var teams: Array[int] = MatchSettings.player_teams(_lockstep.seat_ids(), MatchSettings.bot_players(settings))
+	_chosen = MatchSettings.starts(id, _match_seed, teams, settings)
+	print("NETCLIENT MAP ", id, " SEED ", _match_seed, " STARTS ", ",".join(_chosen.map(str)) if not _chosen.is_empty() else "-")
+	_sim = _match_sim(id, _chosen, _lockstep.seat_ids().size(), bots, teams)
 	if _args.has("pump"):
 		if _args.has("report-dir"): # a scenario must never write into the developer's real desync folder
 			OnlineDriver.desync_dir = "%s/pump" % _args["report-dir"]
 			OnlineDriver.latency_file = "%s/latency-seat%d.txt" % [_args["report-dir"], _seat]
-		_driver = OnlineDriver.new(_transport, _lockstep, _args.get("faction", Skirmish.default_faction()), _seat)
+		_driver = OnlineDriver.new(_transport, _lockstep, _args.get("faction", Skirmish.default_faction()), _seat, teams)
 		_driver.adopt(_sim)
 		_driver.start()
 		return
@@ -241,8 +244,9 @@ func _on_session(message: Dictionary) -> bool:
 	_start(message) # swap now so the peer's tick 4 in the same poll batch reaches the new lockstep
 	return true
 
-func _match_sim(id: String, chosen: Array[int], count: int = 2, bots: Dictionary = {}) -> Simulation:
-	return Skirmish.create(true, "human", bots, MatchSettings.map_path(id), chosen, count + bots.size(), MatchSettings.teams(count, bots.size()))
+func _match_sim(id: String, chosen: Array[int], count: int = 2, bots: Dictionary = {}, teams: Array[int] = []) -> Simulation:
+	var by_player: Array[int] = teams if not teams.is_empty() else MatchSettings.teams(count, bots.size())
+	return Skirmish.create(true, "human", bots, MatchSettings.map_path(id), chosen, count + bots.size(), by_player)
 
 func _bot_factions(rows: Array) -> Dictionary:
 	var factions: Dictionary = {}

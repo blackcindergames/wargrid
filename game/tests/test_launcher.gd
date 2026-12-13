@@ -2954,7 +2954,7 @@ func test_start_pick_host_folds_guest(runner) -> bool:
 	clock.usec += 1_000_000
 	launcher._process(0.0)
 	var sent: Array[Dictionary] = _sent(transport, "settings")
-	runner.check(_chosen(sent[-1].settings) == [[1, 1], [2, 3], [3, 4]] and MatchSettings.refusal(Wire.decode(Wire.encode(sent[-1])).message.settings, 2).is_empty(), "SP2 the host folds the guest's start into valid settings, got %s" % [sent[-1].settings])
+	runner.check(_chosen(sent[-1].settings) == [[1, 1], [2, 3], [3, 4]] and MatchSettings.refusal(Wire.decode(Wire.encode(sent[-1])).message.settings, [1, 2]).is_empty(), "SP2 the host folds the guest's start into valid settings, got %s" % [sent[-1].settings])
 	launcher._handle('{"type":"pick","seat":2,"pick":{"faction":"china","map":"broken_crown","start":4}}')
 	runner.check(launcher._spots == {1: 1, 2: 3, 3: 4}, "SP2 the bot's start is refused")
 	launcher._handle('{"type":"pick","seat":2,"pick":{"faction":"china"}}')
@@ -3075,7 +3075,7 @@ func test_start_pick_bots_stay_in_skirmish(runner) -> bool:
 	runner.check(launcher._spots == {1: 1, 2: 2}, "SP5 fixture: Skirmish places you and the bot")
 	var transport = _host_team(launcher, [])
 	var settings: Dictionary = Wire.decode(Wire.encode({"type": "settings", "settings": _hello(transport).get("settings", {})})).message.settings
-	runner.check(launcher._spots == {1: 1} and MatchSettings.refusal(settings, 2).is_empty(), "SP5 Host game keeps your start, drops the Skirmish bot's and sends settings a guest accepts, got %s" % [settings])
+	runner.check(launcher._spots == {1: 1} and MatchSettings.refusal(settings, [1, 2]).is_empty(), "SP5 Host game keeps your start, drops the Skirmish bot's and sends settings a guest accepts, got %s" % [settings])
 	launcher._transport = null
 	launcher.free()
 	return true

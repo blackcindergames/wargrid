@@ -125,8 +125,8 @@ var _pointer: Vector2 = Vector2.ZERO
 var _pointer_in: bool = false
 var _focused: bool = true
 
-func setup(transport: RefCounted, lockstep: RefCounted, seat: int, faction: String = Skirmish.default_faction()) -> void:
-	driver = OnlineDriver.new(transport, lockstep, faction, seat)
+func setup(transport: RefCounted, lockstep: RefCounted, seat: int, faction: String = Skirmish.default_faction(), team_ids: Array[int] = []) -> void:
+	driver = OnlineDriver.new(transport, lockstep, faction, seat, team_ids)
 	local_player = seat
 	view_player = seat
 

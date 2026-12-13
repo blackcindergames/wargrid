@@ -29,6 +29,7 @@ const SimPump = preload("res://scripts/match/sim_pump.gd")
 const FailingPump = preload("res://tests/failing_pump.gd")
 const PumpTests = preload("res://tests/test_sim_pump.gd")
 const OnlineDriver = preload("res://scripts/match/online_driver.gd")
+const HeadlessClient = preload("res://scripts/net/headless_client.gd")
 const ViewCaps = preload("res://scripts/presentation/view_caps.gd")
 const ReplayTests = preload("res://tests/test_playtest_replay.gd")
 const PEER_TICKS: int = 60
@@ -79,7 +80,7 @@ class FakeTransport extends RefCounted:
 	func rtt_samples() -> PackedInt64Array: return PackedInt64Array([40000])
 
 func cases() -> Array[Callable]:
-	return [test_seat_two_controls_player_two, test_status_lines_and_layout, test_rejection_line, test_funds_rejection_is_announced, test_blocked_press_sounds_while_waiting, test_overlay_net_line, test_match_end_sends_over_and_keeps_socket, test_abnormal_end_closes_without_rematch, test_play_again_sends_once, test_friend_again_before_own_end, test_friend_left_after_end, test_accept_rematch_ends_with_the_friend, test_panel_follows_again_while_processing, test_leave_ends_the_phase, test_room_closed_after_end, test_room_gone_on_the_ending_frame, test_abnormal_end_after_friend_again, test_create_resets_catch_up_credit, test_rematch_builds_new_match, test_rematch_start_after_quit_stays_stopped, test_start_while_playing_is_protocol_error, test_patient_holds_on_result_panel, test_start_then_left_same_batch, test_patient_until_first_peer_tick, test_runs_at_tick_rate, test_catch_up_is_bounded, test_two_tick_frame_keeps_earlier_results, test_sb1_online_snapshot_per_hash_tick, test_stall_frames_are_not_step_frames, test_notices_reach_the_hud_while_processing, test_launcher_sections, test_launcher_faction_rows, test_plays_dry_wells_from_each_seat, test_offline_uses_chosen_map, test_online_start_saves_picks, test_restart_keeps_map_and_starts, test_restart_drops_old_stepped_results, test_joiner_refuses_other_map, test_joiner_counts_bots_from_the_seat_count, test_old_relay_mismatch_is_shown, test_cancel_and_copy_while_waiting, test_start_without_settings_is_a_protocol_error, test_welcome_without_capacity_or_seats_is_a_protocol_error, test_both_seats_share_map_and_starts, test_host_told_opponent_left_before_start, test_opponent_left_mid_match, test_cursor_after_the_opponent_left, test_leave_panel_focus_after_pause, test_leave_panel_yields_focus, test_back_to_menu_once, test_space_never_leaves_the_result_card, test_pause_leave_mid_match_with_the_helper_on, test_back_to_menu_after_the_review_files_the_match, test_credits_panel_layout, test_online_playtest_record, test_launcher_release_hides_relay, test_launcher_prefills_from_page, test_launcher_relay_help, test_copy_link_on_web, test_launcher_reads_no_page_off_web, test_input_script_online, test_sb2_online_placement_closes_and_reopens, test_hint_outlives_an_earlier_order, test_sb2_online_refusal_keeps_new_gesture, test_sb2_online_refusal_after_a_later_gesture, test_online_builder_lost_in_the_click_step, test_online_builder_lost_in_the_drained_tick,test_sb2_online_preview_waits_for_step, test_sb2_preview_after_catch_up, test_sb2_rematch_drops_pending_preview, test_sb3_online_two_notes, test_too_many_orders_note, test_refused_cancel_marks_nothing, test_sb4_take_ahead_past_end, test_sb4_leave_on_end_tick_catch_up, test_sb4_no_waiting_after_end, test_sb4_three_callbacks_one_drain, test_sb4_publish_is_not_a_tick, test_sb4_rematch_starts_from_new_pump, test_sb4_desync_report_ring, test_sb4_no_send_after_end, test_sb4_foreign_note_ends_match, test_sb4_refused_post_ends_match, test_sb4_protocol_end_after_win_logs_once, test_sb4_step_after_close_takes_no_tick, test_ph_peer_command_without_sequence_refused, test_ph_fake_relay_frame_order, test_ph_receive_ends_lockstep_with_undrained_job, test_ph_frame_order_through_end_and_rematch, test_ph_preview_on_last_job_of_catch_up, test_f33_online_red_ghost_refused_after_two_callbacks, test_ph_preview_on_single_job_when_next_tick_waits, test_ph_preview_on_steady_step, test_view_player_after_the_online_seat, test_pal_two_seat_create_unchanged, test_pal_three_seat_create, test_pal_three_seat_starts, test_match_starts_with_builder_selected, test_four_seat_create_teams, test_default_create_with_teams_unchanged, test_2v2_rematch_keeps_bots_teams_and_allowed, test_rematch_keeps_picked_starts, test_2v2_desync_report_names_bots, test_2v2_create_sets_player_colours, test_right_click_teammate_moves, test_online_2v2_record_replays, test_host_left_panel, test_teammate_quit_panel, test_leave_line_once, test_one_v_one_leave_line_under_victory, test_ended_send_status_and_line, test_rows_mark_bot_and_teammate_grouped, test_stall_line_teammate, test_start_line_five_seconds, test_defeated_guest_notice, test_2v2_end_texts_layout, test_sb5a_online_header_and_report_name_mode, test_sb5a_online_start_digest_equals_inline_in_worker_mode, test_sb5a_online_failure_keeps_selection, test_sb5a_worker_peer_against_inline_peer, test_sb5b_unsettled_worker_peer_against_inline_peer, test_sb5b_start_fallback_seat_against_peer, test_sb5a_catch_up_bound_per_frame, test_sb5a_waiting_line_after_drain]
+	return [test_seat_two_controls_player_two, test_status_lines_and_layout, test_rejection_line, test_funds_rejection_is_announced, test_blocked_press_sounds_while_waiting, test_overlay_net_line, test_match_end_sends_over_and_keeps_socket, test_abnormal_end_closes_without_rematch, test_play_again_sends_once, test_friend_again_before_own_end, test_friend_left_after_end, test_accept_rematch_ends_with_the_friend, test_panel_follows_again_while_processing, test_leave_ends_the_phase, test_room_closed_after_end, test_room_gone_on_the_ending_frame, test_abnormal_end_after_friend_again, test_create_resets_catch_up_credit, test_rematch_builds_new_match, test_rematch_start_after_quit_stays_stopped, test_start_while_playing_is_protocol_error, test_patient_holds_on_result_panel, test_start_then_left_same_batch, test_patient_until_first_peer_tick, test_runs_at_tick_rate, test_catch_up_is_bounded, test_two_tick_frame_keeps_earlier_results, test_sb1_online_snapshot_per_hash_tick, test_stall_frames_are_not_step_frames, test_notices_reach_the_hud_while_processing, test_launcher_sections, test_launcher_faction_rows, test_plays_dry_wells_from_each_seat, test_offline_uses_chosen_map, test_online_start_saves_picks, test_restart_keeps_map_and_starts, test_restart_drops_old_stepped_results, test_joiner_refuses_other_map, test_joiner_counts_bots_from_the_seat_count, test_old_relay_mismatch_is_shown, test_cancel_and_copy_while_waiting, test_start_without_settings_is_a_protocol_error, test_welcome_without_capacity_or_seats_is_a_protocol_error, test_both_seats_share_map_and_starts, test_host_told_opponent_left_before_start, test_opponent_left_mid_match, test_cursor_after_the_opponent_left, test_leave_panel_focus_after_pause, test_leave_panel_yields_focus, test_back_to_menu_once, test_space_never_leaves_the_result_card, test_pause_leave_mid_match_with_the_helper_on, test_back_to_menu_after_the_review_files_the_match, test_credits_panel_layout, test_online_playtest_record, test_launcher_release_hides_relay, test_launcher_prefills_from_page, test_launcher_relay_help, test_copy_link_on_web, test_launcher_reads_no_page_off_web, test_input_script_online, test_sb2_online_placement_closes_and_reopens, test_hint_outlives_an_earlier_order, test_sb2_online_refusal_keeps_new_gesture, test_sb2_online_refusal_after_a_later_gesture, test_online_builder_lost_in_the_click_step, test_online_builder_lost_in_the_drained_tick,test_sb2_online_preview_waits_for_step, test_sb2_preview_after_catch_up, test_sb2_rematch_drops_pending_preview, test_sb3_online_two_notes, test_too_many_orders_note, test_refused_cancel_marks_nothing, test_sb4_take_ahead_past_end, test_sb4_leave_on_end_tick_catch_up, test_sb4_no_waiting_after_end, test_sb4_three_callbacks_one_drain, test_sb4_publish_is_not_a_tick, test_sb4_rematch_starts_from_new_pump, test_sb4_desync_report_ring, test_sb4_no_send_after_end, test_sb4_foreign_note_ends_match, test_sb4_refused_post_ends_match, test_sb4_protocol_end_after_win_logs_once, test_sb4_step_after_close_takes_no_tick, test_ph_peer_command_without_sequence_refused, test_ph_fake_relay_frame_order, test_ph_receive_ends_lockstep_with_undrained_job, test_ph_frame_order_through_end_and_rematch, test_ph_preview_on_last_job_of_catch_up, test_f33_online_red_ghost_refused_after_two_callbacks, test_ph_preview_on_single_job_when_next_tick_waits, test_ph_preview_on_steady_step, test_view_player_after_the_online_seat, test_pal_two_seat_create_unchanged, test_pal_three_seat_create, test_pal_three_seat_starts, test_match_starts_with_builder_selected, test_four_seat_create_teams, test_default_create_with_teams_unchanged, test_2v2_rematch_keeps_bots_teams_and_allowed, test_sparse_seats_keep_their_teams_through_start_and_rematch, test_launcher_refuses_a_start_with_a_seat_nobody_plays, test_headless_refuses_a_start_with_a_seat_nobody_plays, test_headless_sparse_start_keeps_its_teams, test_rematch_keeps_picked_starts, test_2v2_desync_report_names_bots, test_2v2_create_sets_player_colours, test_right_click_teammate_moves, test_online_2v2_record_replays, test_host_left_panel, test_teammate_quit_panel, test_leave_line_once, test_one_v_one_leave_line_under_victory, test_ended_send_status_and_line, test_rows_mark_bot_and_teammate_grouped, test_stall_line_teammate, test_start_line_five_seconds, test_defeated_guest_notice, test_2v2_end_texts_layout, test_sb5a_online_header_and_report_name_mode, test_sb5a_online_start_digest_equals_inline_in_worker_mode, test_sb5a_online_failure_keeps_selection, test_sb5a_worker_peer_against_inline_peer, test_sb5b_unsettled_worker_peer_against_inline_peer, test_sb5b_start_fallback_seat_against_peer, test_sb5a_catch_up_bound_per_frame, test_sb5a_waiting_line_after_drain]
 
 func _online(runner, seat: int, with_bots: bool = false, parent: Node = null) -> Dictionary:
 	var transport := FakeTransport.new()
@@ -2570,6 +2571,88 @@ func test_default_create_with_teams_unchanged(runner) -> bool:
 	var explicit: RefCounted = Skirmish.create(true, "human", Skirmish.Registry.Factions.DEFAULT_SKIRMISH, Skirmish.MAP_PATH, [] as Array[int], 2, [1, 2] as Array[int])
 	runner.check(plain.tick_hash() == explicit.tick_hash() and plain.snapshot() == explicit.snapshot(), "T23 an explicit default team list changes nothing")
 	runner.check(plain.snapshot().match.status == "ongoing", "T23 the default skirmish still starts ongoing")
+	return true
+
+func _start_message_sparse(match_seed: int) -> Dictionary:
+	var bots: Array = [{"player": 2, "faction": "china"}, {"player": 4, "faction": "frc"}]
+	return {"type": "start", "seats": [1, 3], "delay": 4, "seed": match_seed, "settings": MatchSettings.for_map("broken_crown", bots)}
+
+func _sim_teams(main) -> Array:
+	return main.driver.pump.live().snapshot().players.map(func(player: Dictionary) -> int: return player.team)
+
+class OpenTransport extends FakeTransport:
+	func is_open() -> bool: return true
+
+func _start_message_no_bots(seats: Array) -> Dictionary:
+	return {"type": "start", "seats": seats, "delay": 4, "seed": 5, "settings": MatchSettings.for_map("broken_crown")}
+
+func test_launcher_refuses_a_start_with_a_seat_nobody_plays(runner) -> bool:
+	var launcher = Launcher.instantiate()
+	runner.root.add_child(launcher)
+	await runner.process_frame
+	var transport := FakeTransport.new()
+	launcher._transport = transport
+	launcher._set_busy(true)
+	runner.check(not launcher._handle(Wire.encode(_start_message_no_bots([1, 3]))), "T25 seats 1 and 3 without a bot are not accepted")
+	runner.check(launcher.get_node("Pages/Play/Footer/Status").text.begins_with("Protocol error") and transport.close_calls == 1, "T25 the launcher shows a protocol error and closes once")
+	launcher.free()
+	return true
+
+func test_headless_refuses_a_start_with_a_seat_nobody_plays(runner) -> bool:
+	var client = HeadlessClient.new()
+	client._transport = OpenTransport.new()
+	client._seat = 3
+	client._start(_start_message_no_bots([1, 3]))
+	runner.check(client._status == "ended_settings" and client._reason == MatchSettings.NO_PLAYER and client._sim == null, "T25 the headless client ends on a seat nobody plays, got %s '%s'" % [client._status, client._reason])
+	client.free()
+	return true
+
+func test_headless_sparse_start_keeps_its_teams(runner) -> bool:
+	var want: Array[int] = [1, 2, 1, 2]
+	for pump in [false, true]:
+		var client = HeadlessClient.new()
+		client._transport = OpenTransport.new()
+		client._seat = 3
+		client._args = {"pump": ""} if pump else {}
+		client._start(_start_message_sparse(7))
+		var teams: Array = client._sim.snapshot().players.map(func(player: Dictionary) -> int: return player.team)
+		runner.check(teams == want and client._chosen == MatchSettings.starts("broken_crown", 7, want), "T26 the headless start (pump %s) keeps the sparse teams, got %s %s" % [pump, teams, client._chosen])
+		if pump:
+			runner.check(client._driver.teams() == want, "T26 the --pump driver gets the teams too, got %s" % [client._driver.teams()])
+			client._driver.pump.stop()
+		client.free()
+	return true
+
+func test_sparse_seats_keep_their_teams_through_start_and_rematch(runner) -> bool:
+	var before: Array = _statics()
+	var launcher = Launcher.instantiate()
+	runner.root.add_child(launcher)
+	await runner.process_frame
+	var transport := FakeTransport.new()
+	launcher._transport = transport
+	launcher._seat = 3
+	launcher._start(_start_message_sparse(7))
+	var main = runner.root.get_tree().current_scene
+	main.set_physics_process(false)
+	main.set_process(false)
+	var want: Array[int] = [1, 2, 1, 2]
+	runner.check(_sim_teams(main) == want and main.driver.teams() == want, "T24 seats 1 and 3 with bots 2 and 4 start as human, bot, human, bot, got %s" % [_sim_teams(main)])
+	runner.check(SkirmishMain.starts == MatchSettings.starts("broken_crown", 7, want), "T24 the first start places the starts by those teams, got %s" % [SkirmishMain.starts])
+	_peer_packets(transport, 1, 4, PEER_TICKS)
+	_run(main, 8)
+	for _pass in 2:
+		for bot: int in [2, 4]: SeatFixture.defeat(main.driver.pump.live(), bot)
+	_run(main, 2)
+	transport.frames.append(Wire.encode({"type": "again", "seat": 1}))
+	_play_again_button(main).pressed.emit()
+	_run(main, 1)
+	transport.frames.append(Wire.encode(_start_message_sparse(99)))
+	_peer_packets(transport, 1, 4, 4)
+	_run(main, 1)
+	runner.check(_sim_teams(main) == want and main.driver.teams() == want, "T24 the rematch keeps the same teams, got %s" % [_sim_teams(main)])
+	runner.check(SkirmishMain.starts == MatchSettings.starts("broken_crown", 99, want), "T24 the rematch places the starts by those teams, got %s" % [SkirmishMain.starts])
+	main.free()
+	_restore_statics(before)
 	return true
 
 func test_2v2_rematch_keeps_bots_teams_and_allowed(runner) -> bool:

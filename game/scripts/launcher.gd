@@ -716,10 +716,12 @@ func _offline_teams() -> Array[int]:
 
 func _bot_players() -> Array[int]:
 	if _is_guest(): return MatchSettings.bot_players(_settings)
-	var first: int = 3 if mode == "host" else 2
-	var players: Array[int] = []
-	for i in lobby_bots.size(): players.append(first + i)
-	return players
+	return MatchSettings.bot_numbers(_reserved_seats() if mode == "host" else [1], lobby_bots.size())
+
+func _reserved_seats() -> Array[int]:
+	var present: Array[int] = [1]
+	if _friend: present.append(2)
+	return MatchSettings.reserved_seats(present, _capacity)
 
 func _own_selector() -> OptionButton:
 	var row: Node = get_node(PLAYERS).find_child("You", true, false)
@@ -1429,7 +1431,7 @@ func _request_attention() -> void:
 	if DisplayServer.get_name() != "headless": DisplayServer.window_request_attention()
 
 func _take_settings(settings: Dictionary) -> bool:
-	var reason: String = MatchSettings.refusal(settings, _room_capacity)
+	var reason: String = MatchSettings.refusal(settings, MatchSettings.reserved_seats([1, _seat] as Array[int], _room_capacity))
 	if not reason.is_empty(): return _refuse(reason)
 	var first: bool = _settings.is_empty()
 	var line: String = "" if first else _change_line(_settings, settings)
@@ -1507,12 +1509,13 @@ func _relay_reason(reason: String) -> String:
 func _build() -> String:
 	return PlaytestSettings.hello_build() if prerelease else str(ProjectSettings.get_setting("application/config/version"))
 
-# Bot players follow the two relay seats; a Random bot keeps its roll until it changes or reroll is asked, and is marked so the guest reads Random.
+# Bot players take the numbers the room's seats leave; a Random bot keeps its roll until it changes or reroll is asked, and is marked so the guest reads Random.
 func _bot_rows(reroll: bool = false) -> Array:
 	var sent: Array = _settings.get("bots", [])
 	var rows: Array = []
+	var numbers: Array[int] = MatchSettings.bot_numbers(_reserved_seats(), lobby_bots.size())
 	for i in lobby_bots.size():
-		var row: Dictionary = {"player": 3 + i, "faction": lobby_bots[i]}
+		var row: Dictionary = {"player": numbers[i], "faction": lobby_bots[i]}
 		if lobby_bots[i] == RANDOM:
 			var kept: bool = not reroll and i < sent.size() and sent[i].get("random", false)
 			row.faction = sent[i].faction if kept else _roll.call()
@@ -1521,8 +1524,9 @@ func _bot_rows(reroll: bool = false) -> Array:
 	return rows
 
 func _start(message: Dictionary) -> bool:
-	var reason: String = MatchSettings.refusal(message.settings, message.seats.size())
+	var reason: String = MatchSettings.refusal(message.settings, message.seats)
 	if not reason.is_empty(): return _refuse(reason)
+	if MatchSettings.seat_without_player(message.seats, message.settings): return _refuse(MatchSettings.NO_PLAYER)
 	_lockstep = Lockstep.for_start(_seat, message)
 	_open_match(message)
 	return true
@@ -1542,10 +1546,11 @@ func _open_match(start: Dictionary) -> void:
 	SkirmishMain.map_path = MatchSettings.map_path(id)
 	SkirmishMain.match_seed = start.seed
 	SkirmishMain.placement = settings
-	SkirmishMain.starts = MatchSettings.starts(id, start.seed, MatchSettings.teams(start.seats.size(), bots.size()), settings)
+	var team_ids: Array[int] = MatchSettings.player_teams(_lockstep.seat_ids(), bots)
+	SkirmishMain.starts = MatchSettings.starts(id, start.seed, team_ids, settings)
 	set_process(false)
 	var game: Node = OnlineScene.instantiate()
-	game.setup(_transport, _lockstep, _seat, _resolve(_own_pick))
+	game.setup(_transport, _lockstep, _seat, _resolve(_own_pick), team_ids)
 	get_tree().root.add_child(game)
 	get_tree().current_scene = game
 	queue_free()
