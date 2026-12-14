@@ -13,3 +13,4 @@ steps: [whole, name, texts]
 earlier: [p9-lobby, p9-pair-look]
 controls:
   fit: true
+closed: 2026-12-14

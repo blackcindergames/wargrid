@@ -5,7 +5,7 @@ const Shared = preload("res://scripts/simulation/definitions/shared.gd")
 
 const LICENSED_DIR := "res://audio/licensed/sfx/"
 # War Room p9-defeat-tone's recommendation (a fifth below the ping) until the owner picks by ear.
-const DEFEAT_PITCH := 0.67
+const DEFEAT_PITCH := 0.8
 
 # `sound` is the free file and the fallback; `licensed` names a gitignored pack file (tools/audio/licensed.py)
 # with level and pitch baked in; `shares`: the cue it splits from, whose voice limit it counts against. `hold`: a licensed burst file replays at most once per that many ticks per shooter.
