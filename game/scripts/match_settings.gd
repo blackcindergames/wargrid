@@ -52,6 +52,14 @@ static func player_teams(seats: Array[int], bots: Array[int], bot_teams: Array[i
 	for i in mini(bots.size(), bot_teams.size()): result[bots[i] - 1] = bot_teams[i]
 	return result
 
+# Online, the enemy bots number first, so a friend's slot made a bot renames none of them (user, 2026-12-14).
+static func bot_order(bots: Array[int], bot_teams: Array[int]) -> Array[int]:
+	var enemies: Array[int] = []
+	var allies: Array[int] = []
+	for i in bots.size(): (allies if bot_teams[i] == 1 else enemies).append(bots[i])
+	enemies.append_array(allies)
+	return enemies
+
 # Validated settings only: one per bot row, 2 where the row names no team (rows from older builds).
 static func bots_teams(settings: Dictionary) -> Array[int]:
 	var result: Array[int] = []

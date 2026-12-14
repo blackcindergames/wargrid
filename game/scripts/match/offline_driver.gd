@@ -304,6 +304,9 @@ func take_pings() -> Array[Dictionary]:
 func bot_players() -> Array[int]:
 	return bots
 
+func named_bots() -> Array[int]:
+	return bots
+
 func teams() -> Array[int]:
 	return _team_ids.duplicate() if _team_ids.size() == bots.size() + 1 else MatchSettings.teams(1, bots.size())
 

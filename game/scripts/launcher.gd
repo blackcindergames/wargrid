@@ -66,9 +66,9 @@ const NEED_CODE := "Enter the 6-character invite code."
 const FROM_LINK := "Filled in from your friend’s link."
 # The relay also says "unknown match" for an expired or crashed room, and "match full" for a started one.
 const NO_GAME := "No open game with code %s. Check the code, or ask your friend for a new one."
-const GAME_FULL := "That game is full or has already started. Ask your friend to host a new one."
+const GAME_FULL := "That game is full or has already started. Ask the host to open a slot, or to host a new one."
 const BIGGER_MAP := "a bigger map fits more bots"
-const ONLINE_BOTS := "online games take up to %d bots"
+const ONLINE_BOTS := "online games take up to %d enemy bots"
 const NO_BOT := "Add a bot to play against."
 const MOVE_BOT := "Move a bot to the opponents to play."
 const YOUR_TEAM := "Your team"
@@ -110,6 +110,9 @@ const SEAT_LEFT := "%s left"
 const MAP_CHANGED := "Host changed the map to %s"
 const BOT_ADDED := "Host added a bot"
 const BOT_REMOVED := "Host removed a bot"
+const BOT_MADE := "Host made %s's slot an ally bot"
+const SLOT_OPENED := "Host opened %s's slot again"
+const BOT_DROPPED := " · bot removed"
 const BOT_FACTION := "Host changed a bot's faction"
 const SETUP_CHANGED := "Host changed the setup"
 const HOST_PICKED := "Host picked %s"
@@ -470,7 +473,11 @@ func _start_tip(seat: int, spots: Dictionary, guest: bool) -> String:
 	return TIP_FREE_BOT % _bot_name(next) if next > 1 else TIP_FREE
 
 func _bot_name(player: int) -> String:
-	return "Bot %d" % (_bot_players().find(player) + 1)
+	return "Bot %d" % _bot_number(player)
+
+func _bot_number(player: int) -> int:
+	var named: Array[int] = _bot_players() if mode == "skirmish" else MatchSettings.bot_order(_bot_players(), _bot_teams())
+	return named.find(player) + 1
 
 static func _spots_of(settings: Dictionary) -> Dictionary:
 	var spots: Dictionary = {}
@@ -619,7 +626,8 @@ func _lobby_entries() -> Array[Dictionary]:
 		for seat: int in _reserved_seats().slice(1): entries.append(_friend_entry(seat, _picks.get(seat, "")))
 	var players: Array[int] = _bot_players()
 	for i in lobby_bots.size():
-		entries.append({"name": "Bot%d" % (i + 1), "title": ResultPanel.bot_name(i + 1, lobby_bots[i]), "meta": "Computer player", "player": players[i], "team": _bot_teams()[i], "bot": i})
+		var number: int = _bot_number(players[i])
+		entries.append({"name": "Bot%d" % number, "title": ResultPanel.bot_name(number, lobby_bots[i]), "meta": "Computer player", "player": players[i], "team": _bot_teams()[i], "bot": i})
 	return _by_player(entries)
 
 # A converted slot's bot sits in that slot's place.
@@ -652,7 +660,8 @@ func _guest_entries() -> Array[Dictionary]:
 	var teams: Array[int] = _bot_teams()
 	for i in bots.size():
 		var faction: String = RANDOM if bots[i].get("random", false) else bots[i].faction
-		entries.append({"name": "Bot%d" % (i + 1), "title": ResultPanel.bot_name(i + 1, faction), "meta": "Computer player", "player": int(bots[i].player), "team": teams[i], "text": _faction_name(faction)})
+		var number: int = _bot_number(int(bots[i].player))
+		entries.append({"name": "Bot%d" % number, "title": ResultPanel.bot_name(number, faction), "meta": "Computer player", "player": int(bots[i].player), "team": teams[i], "text": _faction_name(faction)})
 	return _by_player(entries)
 
 func _make_row(entry: Dictionary) -> PanelContainer:
@@ -774,7 +783,7 @@ func _bot_selector(index: int) -> OptionButton:
 	selector.item_selected.connect(func(item: int) -> void:
 		if _asked: return
 		lobby_bots[index] = selector.get_item_metadata(item)
-		(selector.get_parent().get_node("Who/Name") as Label).text = ResultPanel.bot_name(index + 1, lobby_bots[index])
+		(selector.get_parent().get_node("Who/Name") as Label).text = ResultPanel.bot_name(_bot_number(_bot_players()[index]), lobby_bots[index])
 		_dirty = true
 		_play_error = false
 		_refresh_footer(false)
@@ -1579,7 +1588,8 @@ func _welcome(message: Dictionary) -> bool:
 
 func _set_present(seat: int, present: bool) -> void:
 	# A friend arriving or leaving gives a converted slot back before the next send.
-	if _seat == 1 and _converted: _drop_bot(0)
+	var dropped: bool = _seat == 1 and _converted
+	if dropped: _drop_bot(0)
 	var bots: Array[int] = _bot_players()
 	if present and not _present.has(seat): _present.append(seat)
 	if not present: _present.erase(seat)
@@ -1589,7 +1599,7 @@ func _set_present(seat: int, present: bool) -> void:
 		_carry_bot_spots(bots)
 		# The relay ignores a start_request sent before the room is full or for other seats, so any join or leave lets the host ask again.
 		_asked = false
-	_cue = _presence_cue(seat, present)
+	_cue = _presence_cue(seat, present) + (BOT_DROPPED if dropped and not present else "")
 	_fading_cue = _cue
 	_cue_msec = _now_msec()
 	_refresh_live()
@@ -1675,12 +1685,23 @@ static func _change_line(before: Dictionary, after: Dictionary, pair: bool = tru
 	var team_line: String = "" if not pair or old_bots.is_empty() == new_bots.is_empty() else (TEAM_SPLIT if new_bots.is_empty() else TEAM_JOINED)
 	var picked: String = _player_pick(after, 1)
 	if picked != _player_pick(before, 1) and not picked.is_empty(): changes.append(HOST_PICKED % _faction_name(picked))
-	if new_bots.size() > old_bots.size(): changes.append(BOT_ADDED)
-	elif new_bots.size() < old_bots.size(): changes.append(BOT_REMOVED)
-	elif old_bots.map(faction) != new_bots.map(faction): changes.append(BOT_FACTION)
+	var made: int = _made_bot(after)
+	var unmade: int = _made_bot(before)
+	var shift: int = 1 if made > 0 and unmade == 0 else -1 if unmade > 0 and made == 0 else 0
+	if shift > 0: changes.append(BOT_MADE % ResultPanel.player_name(made, ""))
+	if shift < 0: changes.append(SLOT_OPENED % ResultPanel.player_name(unmade, ""))
+	var enemies: int = new_bots.size() - old_bots.size() - shift
+	if enemies > 0: changes.append(BOT_ADDED)
+	elif enemies < 0: changes.append(BOT_REMOVED)
+	elif shift == 0 and old_bots.map(faction) != new_bots.map(faction): changes.append(BOT_FACTION)
 	if before.get("map") == after.get("map"): changes.append_array(_start_changes(before, after))
 	if changes.is_empty(): return ""
 	return (SETUP_CHANGED if changes.size() > 1 else changes[0]) + team_line
+
+# Online, only a friend's slot made a bot plays on the humans' team.
+static func _made_bot(settings: Dictionary) -> int:
+	var teams: Array[int] = MatchSettings.bots_teams(settings)
+	return MatchSettings.bot_players(settings)[teams.find(1)] if teams.has(1) else 0
 
 static func _start_changes(before: Dictionary, after: Dictionary) -> Array[String]:
 	var changes: Array[String] = []
@@ -1689,7 +1710,7 @@ static func _start_changes(before: Dictionary, after: Dictionary) -> Array[Strin
 	var bots: Array[int] = MatchSettings.bot_players(after)
 	if bots != MatchSettings.bot_players(before): return changes
 	var moved: Array[int] = bots.filter(func(player: int) -> bool: return _spots_of(before).get(player) != _spots_of(after).get(player))
-	for player: int in moved: changes.append((HOST_PLACED if _spots_of(after).has(player) else HOST_FREED) % ("Bot %d" % (bots.find(player) + 1)))
+	for player: int in moved: changes.append((HOST_PLACED if _spots_of(after).has(player) else HOST_FREED) % ("Bot %d" % (MatchSettings.bot_order(bots, MatchSettings.bots_teams(after)).find(player) + 1)))
 	return changes
 
 func _relay_reason(reason: String) -> String:

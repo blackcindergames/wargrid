@@ -428,6 +428,14 @@ func _ally_bots_in() -> int:
 func bot_players() -> Array[int]:
 	return _lockstep.bots()
 
+# Numbered as the lobby numbers them.
+func named_bots() -> Array[int]:
+	var by_player: Array[int] = teams()
+	var bots: Array[int] = bot_players()
+	var bot_teams: Array[int] = []
+	for bot: int in bots: bot_teams.append(by_player[bot - 1])
+	return MatchSettings.bot_order(bots, bot_teams)
+
 func teams() -> Array[int]:
 	if not _team_ids.is_empty(): return _team_ids.duplicate()
 	return MatchSettings.teams(_lockstep.seat_ids().size(), _lockstep.bots().size())
@@ -559,7 +567,8 @@ func _start_line() -> String:
 	if _start_tick < 0 or current().tick >= _start_tick + START_LINE_TICKS: return ""
 	var bots: Array[int] = bot_players()
 	var by_player: Array[int] = teams()
-	var name := func(bot: int) -> String: return ResultPanel.bot_name(bots.find(bot) + 1, _faction(bot))
+	var named: Array[int] = named_bots()
+	var name := func(bot: int) -> String: return ResultPanel.bot_name(named.find(bot) + 1, _faction(bot))
 	var ally := func(bot: int) -> bool: return by_player[bot - 1] == by_player[_seat - 1]
 	var friends: Array = teammates().map(func(seat: int) -> String: return ResultPanel.player_name(seat, _faction(seat)))
 	var enemies := PackedStringArray(bots.filter(func(bot: int) -> bool: return not ally.call(bot)).map(name))

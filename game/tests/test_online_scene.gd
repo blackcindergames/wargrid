@@ -2788,7 +2788,7 @@ func test_converted_ally_start_reads_the_bot_teams(runner) -> bool:
 	runner.check(_sim_teams(main) == want and main.driver.teams() == want, "P9T2 the launcher's start puts bot 2 on the humans' team, got %s %s" % [_sim_teams(main), main.driver.teams()])
 	runner.check(SkirmishMain.starts == MatchSettings.starts("broken_crown", 7, want), "P9T2 and places the starts by those teams, got %s" % [SkirmishMain.starts])
 	main.driver._start_tick = main.driver.current().tick
-	runner.check(main.driver._start_line() == "You, P1 and Bot 1 (China) vs Bot 2 (FRC)", "P9T3 the start line names the ally bot beside you, got '%s'" % main.driver._start_line())
+	runner.check(main.driver._start_line() == "You, P1 and Bot 2 (China) vs Bot 1 (FRC)", "P9T3 the start line names the ally bot beside you, numbered after the enemy bot, got '%s'" % main.driver._start_line())
 	main.free()
 	_restore_statics(before)
 	var client = HeadlessClient.new()
@@ -3177,7 +3177,6 @@ func test_defeated_host_lines_follow_the_humans_in(runner) -> bool:
 	_restore_statics(before)
 	return true
 
-# The converted ally bot's number waits for War Room p9-tobot-pair-look, so its name is read, never written.
 func test_converted_ally_defeat_lines(runner) -> bool:
 	var before: Array = _statics()
 	var main = await _ally_match(runner, 1)
@@ -3185,7 +3184,7 @@ func test_converted_ally_defeat_lines(runner) -> bool:
 	for _pass in 2: SeatFixture.defeat(main.driver.pump.live(), 2)
 	_run(main, 2)
 	var names: RichTextLabel = main.get_node("HUD/Hud/AlertLine/Row/Names")
-	runner.check(names.visible and names.get_parsed_text() == main._row_name({"id": 2}) + " has been defeated", "Q10 the converted ally bot's defeat line, got '%s'" % names.get_parsed_text())
+	runner.check(names.visible and names.get_parsed_text() == "Bot 2 has been defeated", "Q10 the converted ally bot's defeat line, numbered after the enemy bot, got '%s'" % names.get_parsed_text())
 	for seat: int in [1, 3]: SeatFixture.defeat(main.driver.pump.live(), seat)
 	_run(main, 2)
 	var reason: Label = main.get_node("HUD/ResultPanel/Center/Card/Box/Reason")

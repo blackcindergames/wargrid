@@ -547,7 +547,7 @@ func test_join_error_footer(runner) -> bool:
 	launcher._transport = OnlineTests.FakeTransport.new()
 	launcher._fail("Cannot connect to relay")
 	runner.check(launcher.mode == "join" and _message(launcher).text == "Cannot connect to relay" and _message(launcher).theme_type_variation == &"JoinError" and _nav_disabled(launcher) == [false, false, false], "L14 the error shows under the code field, nav unlocked")
-	for reason: Array in [["unknown match", LauncherScript.NO_GAME % "ABC234"], ["match full", LauncherScript.GAME_FULL]]:
+	for reason: Array in [["unknown match", LauncherScript.NO_GAME % "ABC234"], ["match full", "That game is full or has already started. Ask the host to open a slot, or to host a new one."]]:
 		_join_with(launcher, "ABC234")
 		launcher._transport = OnlineTests.FakeTransport.new()
 		launcher._handle(Wire.encode({"type": "error", "reason": reason[0]}))
@@ -1955,7 +1955,7 @@ func test_lobby_host_caps_bots(runner) -> bool:
 	for i in 4: _add_bot(launcher).pressed.emit()
 	runner.check(launcher.lobby_bots.size() == 5 and not _add_bot(launcher).disabled, "LL2b fixture: Skirmish on Ashfall holds five bots with room for more")
 	_host(launcher)
-	var line: String = "4 of 8 starts used · 1 kept for your friend · online games take up to 3 bots"
+	var line: String = "4 of 8 starts used · 1 kept for your friend · online games take up to 3 enemy bots"
 	runner.check(launcher.lobby_bots.size() == 3 and _add_bot(launcher).disabled and _count_line(launcher) == line and _add_bot(launcher).tooltip_text == line, "LL2b Host game drops bots past three and says online games take three, got %s '%s'" % [launcher.lobby_bots, _count_line(launcher)])
 	launcher._add_bot()
 	runner.check(launcher.lobby_bots.size() == 3, "LL2b no fourth bot online")
@@ -2713,8 +2713,9 @@ func test_lobby_layout_sizes(runner) -> bool:
 	AudioSettings.path = scratch_for("lobby-layout")
 	LauncherSettings.save_picks({"map": "broken_crown", "faction": "frc"})
 	for pair: Array in BaseScene.HUD_SIZES.slice(0, 3):
-		var states: Array[String] = ["skirmish picked", "guest picked", "skirmish 1 bot", "skirmish 3 bots", "skirmish 5 bots ashfall", "skirmish 7 bots ashfall", "skirmish 1v3", "skirmish 3v1", "skirmish 3v3 ashfall", "skirmish no opponent", "host connecting", "host waiting", "friend in", "friend left", "host crown full", "host ashfall full", "host unreachable", "host unreachable default", "host closed", "join card", "join error", "guest view", "guest change"]
+		var states: Array[String] = ["skirmish picked", "guest picked", "skirmish 1 bot", "skirmish 3 bots", "skirmish 5 bots ashfall", "skirmish 7 bots ashfall", "skirmish 1v3", "skirmish 3v1", "skirmish 3v3 ashfall", "skirmish no opponent", "host connecting", "host waiting", "friend in", "friend left", "host crown full", "host ashfall full", "host unreachable", "host unreachable default", "host closed", "join card", "join error", "join full", "guest view", "guest change", "guest made", "made bot left"]
 		var invite_rects: Array[Rect2] = []
+		var clock := FakeClock.new()
 		for state: String in states:
 			var port := SubViewport.new()
 			port.size = pair[0]
@@ -2772,6 +2773,19 @@ func test_lobby_layout_sizes(runner) -> bool:
 					_join_with(launcher, "ABC234")
 					launcher._transport = OnlineTests.FakeTransport.new()
 					launcher._handle(Wire.encode({"type": "error", "reason": "unknown match"}))
+				"join full":
+					_join_with(launcher, "ABC234")
+					launcher._transport = OnlineTests.FakeTransport.new()
+					launcher._handle(Wire.encode({"type": "error", "reason": "match full"}))
+				"guest made":
+					_lobby_guest(launcher, _team_settings("ashfall", ["china", "frc", "usa"]))
+					var made: Array = [{"player": 3, "faction": "usa", "team": 1}, {"player": 4, "faction": "china"}, {"player": 5, "faction": "frc"}, {"player": 6, "faction": "usa"}]
+					launcher._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": MatchSettings.for_map("ashfall", made)}))
+				"made bot left":
+					_trio_host(launcher, "ashfall", ["china", "frc", "usa"], clock)
+					_joins(launcher, 2)
+					_menu_pick(_row(launcher, 1, "Friend3"), MAKE_BOT)
+					_leaves(launcher, 2)
 				"guest view": _lobby_guest(launcher, _team_settings("broken_crown", ["china", "frc"]))
 				"guest change":
 					_lobby_guest(launcher, _team_settings("broken_crown", ["china", "frc"]))
@@ -2793,7 +2807,10 @@ func test_lobby_layout_sizes(runner) -> bool:
 			if state == "skirmish no opponent": wanted.append_array([PLAYERS + "/Teams/List/Team1/AddAlly", PLAYERS + "/Teams/List/Team2/AddEnemy"])
 			if state == "host connecting": wanted.append("Pages/Play/Footer/CancelConnect")
 			if state in ["host waiting", "friend in", "friend left", "host crown full", "host ashfall full", "guest view", "guest change"]: wanted.append(MODE_BAR + "/Invite")
-			if state == "guest change": wanted.append(PLAYERS + "/Cue")
+			if state in ["guest change", "guest made"]: wanted.append(PLAYERS + "/Cue")
+			if state == "join full": runner.check(_message(launcher).text == LauncherScript.GAME_FULL, "LL12 fixture: the full-room refusal, got '%s'" % _message(launcher).text)
+			if state == "guest made": runner.check(_cue(launcher).text == "Host made P3's slot an ally bot", "LL12 fixture: the made-bot cue, got '%s'" % _cue(launcher).text)
+			if state == "made bot left": runner.check(_status_text(launcher).begins_with("P2 left · bot removed · Start match unlocks when P2 and P3 join"), "LL12 fixture: the made bot's leave line, got '%s'" % _status_text(launcher))
 			if state in ["host waiting", "friend in", "friend left"]: invite_rects.append(launcher.get_node(MODE_BAR + "/Invite").get_global_rect())
 			for path: String in wanted:
 				var rect: Rect2 = launcher.get_node(path).get_global_rect()
@@ -2822,7 +2839,7 @@ func test_lobby_layout_sizes(runner) -> bool:
 						preview.show_map(launcher._map_data(id))
 						runner.check(preview.hit_radius() * 2.0 >= 32.0, "LL12 %s's start targets are at least 32 px across, %s, got %.1f" % [id, label, preview.hit_radius() * 2.0])
 			if state == "host crown full": runner.check(_count_line(launcher).ends_with("a bigger map fits more bots"), "LL12 fixture: the long count line, got '%s'" % _count_line(launcher))
-			if state == "host ashfall full": runner.check(_count_line(launcher).ends_with("online games take up to 3 bots"), "LL12 fixture: the online cap line, got '%s'" % _count_line(launcher))
+			if state == "host ashfall full": runner.check(_count_line(launcher).ends_with("online games take up to 3 enemy bots"), "LL12 fixture: the online cap line, got '%s'" % _count_line(launcher))
 			if state.ends_with("bots ashfall"): runner.check(launcher.lobby_bots.size() == int(state.get_slice(" ", 1)), "LL12 fixture: %s, got %d bots" % [state, launcher.lobby_bots.size()])
 			if state.begins_with("host unreachable"): runner.check(launcher.get_node("Pages/Play/Footer/TryAgain").is_visible_in_tree(), "LL12 fixture: Try again shows")
 			if state == "host closed": runner.check(launcher.get_node("Pages/Play/Footer/Status").text == LauncherScript.ROOM_CLOSED_HOST, "LL12 fixture: the host's closed-room line")
@@ -4046,10 +4063,11 @@ func test_lobby_empty_slot_to_bot(runner) -> bool:
 	var launcher = made[0]
 	var start: Button = launcher.get_node("Pages/Play/Footer/Start")
 	runner.check(launcher._capacity == 2 and launcher._bot_players() == ([2, 4, 5] as Array[int]) and launcher._spots == {1: 1, 4: 2, 5: 3, 3: 5}, "P9B1 P2's slot becomes bot 2; bots 4 and 5 and every start stay, got %d %s %s" % [launcher._capacity, launcher._bot_players(), launcher._spots])
-	runner.check(_rows(launcher, 1) == ["You", "Bot1", "Friend3"] and _rows(launcher, 2) == ["Bot2", "Bot3"], "P9B1 the bot joins Team 1 in P2's place, got %s %s" % [_rows(launcher, 1), _rows(launcher, 2)])
+	runner.check(_rows(launcher, 1) == ["You", "Bot3", "Friend3"] and _rows(launcher, 2) == ["Bot1", "Bot2"], "P9B1 the bot joins Team 1 in P2's place as the next bot number, the enemies keep theirs, got %s %s" % [_rows(launcher, 1), _rows(launcher, 2)])
+	if _rows(launcher, 1).has("Bot3"): runner.check(_name_of(launcher, 1, "Bot3") == "Bot 3", "P9B1 the made bot reads Bot 3, got '%s'" % _name_of(launcher, 1, "Bot3"))
 	runner.check(_add_friend(launcher) == null, "P9B1 no second friend slot is offered while the bot holds it; removing the bot reopens it")
-	if _rows(launcher, 1).has("Bot1"):
-		runner.check(Palette.team_colours([] as Array[int])[2].has(_swatch(launcher, 1, "Bot1")) and Palette.team_colours([4, 5] as Array[int])[4].has(_swatch(launcher, 2, "Bot2")), "P9B1 bot 2 keeps P2's cool hue, bot 4 the first warm one")
+	if _rows(launcher, 1).has("Bot3"):
+		runner.check(Palette.team_colours([] as Array[int])[2].has(_swatch(launcher, 1, "Bot3")) and Palette.team_colours([4, 5] as Array[int])[4].has(_swatch(launcher, 2, "Bot1")), "P9B1 bot 2 keeps P2's cool hue, bot 4 the first warm one")
 	_flush(launcher, made[2])
 	var sent: Dictionary = _sent(made[1], "settings")[-1]
 	runner.check(sent.capacity == 2 and MatchSettings.bot_players(sent.settings) == [2, 4, 5] and MatchSettings.bots_teams(sent.settings) == [1, 2, 2] and MatchSettings.refusal(sent.settings, [1, 3]).is_empty(), "P9B1 the settings go out with capacity 2 and bot 2 on team 1, got %s" % [sent])
@@ -4060,8 +4078,11 @@ func test_lobby_empty_slot_to_bot(runner) -> bool:
 	runner.check(launcher.lobby_bots.size() == 4 and _add_bot(launcher).disabled, "P9B2 the converted bot is not one of the three enemy bots, got %d bots" % launcher.lobby_bots.size())
 	var guest: Array = await _p3_guest(runner, "to-bot-p2-guest")
 	guest[0]._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": sent.settings}))
-	runner.check(guest[1].close_calls == 0 and _rows(guest[0], 1) == ["Host", "Bot1", "You"] and _rows(guest[0], 2) == ["Bot2", "Bot3"], "P9B3 P3 sees bot 2 on its team in P2's place, got %s %s" % [_rows(guest[0], 1), _rows(guest[0], 2)])
-	if _rows(guest[0], 1).has("Bot1"): runner.check(_swatch(guest[0], 1, "Bot1") == _swatch(launcher, 1, "Bot1"), "P9B3 in the host's colour")
+	runner.check(guest[1].close_calls == 0 and _rows(guest[0], 1) == ["Host", "Bot3", "You"] and _rows(guest[0], 2) == ["Bot1", "Bot2"], "P9B3 P3 sees bot 2 on its team in P2's place under the host's numbers, got %s %s" % [_rows(guest[0], 1), _rows(guest[0], 2)])
+	if _rows(guest[0], 1).has("Bot3"): runner.check(_swatch(guest[0], 1, "Bot3") == _swatch(launcher, 1, "Bot4"), "P9B3 in the host's colour")
+	var freed: Dictionary = sent.settings.duplicate(true)
+	freed.chosen = freed.chosen.filter(func(row: Dictionary) -> bool: return row.player != 4)
+	runner.check(LauncherScript._start_changes(sent.settings, freed) == ["Bot 1's start is open again"], "P9B3 the guest's start cue names the enemy bot as its row does, got %s" % [LauncherScript._start_changes(sent.settings, freed)])
 	guest[0]._transport = null
 	guest[0].free()
 	launcher._transport = null
@@ -4089,11 +4110,11 @@ func test_lobby_empty_slot_to_bot(runner) -> bool:
 	before.erase("bots")
 	p2._handle(Wire.encode({"type": "welcome", "seat": 2, "match": "ABC234", "settings": before, "capacity": 3, "seats": [1, 2]}))
 	p2._handle(Wire.encode({"type": "settings", "capacity": 2, "settings": converted}))
-	runner.check(_cue(p2).text == "Host added a bot" and _rows(p2, 1) == ["Host", "You", "Bot1"], "P9B4 P2 was on the host's team already, so its cue says no more than the bot, got '%s' %s" % [_cue(p2).text, _rows(p2, 1)])
+	runner.check(_cue(p2).text == "Host made P3's slot an ally bot" and _rows(p2, 1) == ["Host", "You", "Bot1"], "P9B4 P2's cue names the ally bot and its slot, got '%s' %s" % [_cue(p2).text, _rows(p2, 1)])
 	p2._transport = null
 	p2.free()
 	_add_bot(launcher).pressed.emit()
-	runner.check(not start.disabled and launcher._bot_players() == ([3, 4] as Array[int]) and _rows(launcher, 2) == ["Bot2"], "P9B5 one enemy bot unlocks Start, got %s" % [launcher._bot_players()])
+	runner.check(not start.disabled and launcher._bot_players() == ([3, 4] as Array[int]) and _rows(launcher, 2) == ["Bot1"] and _rows(launcher, 1) == ["You", "Friend2", "Bot2"], "P9B5 one enemy bot unlocks Start and numbers first, got %s" % [launcher._bot_players()])
 	launcher._transport = null
 	launcher.free()
 	return true
@@ -4102,13 +4123,19 @@ func test_lobby_remove_converted_bot(runner) -> bool:
 	var made: Array = await _p2_slot_to_bot(runner, "to-bot-remove")
 	var launcher = made[0]
 	var reopen: String = "Remove bot: P2’s slot opens again"
-	var items: Array[String] = _menu_items(_menu(_row(launcher, 1, "Bot1")))
-	runner.check(items == [reopen] and _menu_pick(_row(launcher, 1, "Bot1"), reopen), "P9B6 the converted bot's menu says the slot opens again, got %s" % [items])
+	var converted: Dictionary = _sent(made[1], "settings")[-1].settings
+	var items: Array[String] = _menu_items(_menu(_row(launcher, 1, "Bot3")))
+	runner.check(items == [reopen] and _menu_pick(_row(launcher, 1, "Bot3"), reopen), "P9B6 the converted bot's menu says the slot opens again, got %s" % [items])
 	runner.check(launcher._capacity == 3 and _rows(launcher, 1) == ["You", "Friend2", "Friend3"] and _name_of(launcher, 1, "Friend2") == "P2 · Open", "P9B6 P2's slot opens again at its number, got %d %s" % [launcher._capacity, _rows(launcher, 1)])
 	runner.check(launcher._bot_players() == ([4, 5] as Array[int]) and launcher._spots == {1: 1, 4: 2, 5: 3, 3: 5} and launcher._picks.get(3) == "frc", "P9B6 the other players and their starts stay, got %s %s" % [launcher._bot_players(), launcher._spots])
 	_flush(launcher, made[2])
 	var sent: Dictionary = _sent(made[1], "settings")[-1]
 	runner.check(sent.capacity == 3 and MatchSettings.bot_players(sent.settings) == [4, 5], "P9B6 the next settings carry capacity 3 and bots 4 and 5, got %s" % [sent])
+	var two: Array = [{"player": 4, "faction": "china"}, {"player": 5, "faction": "frc"}]
+	var both: Array = [{"player": 2, "faction": "usa", "team": 1}] + two + [{"player": 6, "faction": "usa"}]
+	var lines: Array = [LauncherScript._change_line(MatchSettings.for_map("ashfall", two), MatchSettings.for_map("ashfall", both), false), LauncherScript._change_line(MatchSettings.for_map("ashfall", both), MatchSettings.for_map("ashfall", two), false)]
+	runner.check(lines == [LauncherScript.SETUP_CHANGED, LauncherScript.SETUP_CHANGED], "P9B6 a slot made a bot or opened again with an enemy bot in the same settings reads as the setup changing, got %s" % [lines])
+	runner.check(LauncherScript._change_line(converted, sent.settings, false) == "Host opened P2's slot again", "P9B6 the guest reads that the slot opened again, got '%s'" % LauncherScript._change_line(converted, sent.settings, false))
 	launcher._transport = null
 	launcher.free()
 	return true
@@ -4140,6 +4167,7 @@ func test_lobby_leave_undoes_conversion(runner) -> bool:
 	var sent: Dictionary = _sent(made[1], "settings")[-1]
 	runner.check(sent.capacity == 3 and MatchSettings.bot_players(sent.settings) == [4, 5], "P9B8 P3 leaving undoes the conversion: capacity 3 and no bot on 2, got %s" % [sent])
 	runner.check(launcher._spots == {1: 1, 4: 2, 5: 3}, "P9B8 the bots keep their starts, got %s" % [launcher._spots])
+	runner.check(_status_text(launcher).begins_with("P3 left · bot removed · "), "P9B8 the host reads that the leave removed the bot, got '%s'" % _status_text(launcher))
 	_joins(launcher, 2)
 	runner.check(_name_of(launcher, 1, "Friend2") == "P2 · Friend" and _name_of(launcher, 1, "Friend3") == "P3 · Open", "P9B8 a join takes seat 2 as a friend, got %s" % [_rows(launcher, 1)])
 	launcher._transport = null

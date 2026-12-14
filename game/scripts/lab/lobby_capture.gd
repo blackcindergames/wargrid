@@ -59,13 +59,13 @@ func shots() -> Array[Dictionary]:
 		_shot("waiting", _host_room.bind(2, [2], [], true), ["P2 · Friend", "P3 · Open", CLOCK], []),
 		_shot("hover", _hover, ["P3 · Open", CLOCK], []),
 		_shot("left", _host_room.bind(2, [2, 3], [2], true), ["P2 · Open", "P3 · Friend", CLOCK], []),
-		_shot("after", _after.bind(3, [2], []), ["P2 · Friend"], ["P3 · Open"]),
-		_shot("after-p2", _after.bind(2, [2, 3], [2]), ["P3 · Friend"], ["P2 · Open"]),
+		_shot("after", _after.bind(3, [2], []), ["P2 · Friend", "Bot 4"], ["P3 · Open"]),
+		_shot("after-p2", _after.bind(2, [2, 3], [2]), ["P3 · Friend", "Bot 4"], ["P2 · Open"]),
 		_shot("host", _host_room.bind(2, [2, 3], [], false), ["P2 · Friend", "P3 · Friend", "Bot 3", "Free Resistance Coalition", LauncherScript.READY], [CLOCK]),
 		_shot("host-nohelper", _host_room.bind(2, [2, 3], [], false), ["P2 · Friend", "P3 · Friend", "Bot 3", LauncherScript.READY], [CLOCK, "This build"], false),
 		_shot("guest", _guest.bind(3, [1, 2, 3], false), ["P1 · Host", "P2 · Friend", "P3 · You", "China", LauncherScript.WAITING_FOR_HOST], [CLOCK]),
 		_shot("gwait", _guest.bind(2, [1, 2], true), ["P1 · Host", "P2 · You", "P3 · Open", "Waiting for P3 to join", CLOCK], []),
-		_shot("guest-after", _guest_after, ["P1 · Host", "P2 · You", "Bot 1", LauncherScript.BOT_ADDED], ["P3 · Open"]),
+		_shot("guest-after", _guest_after, ["P1 · Host", "P2 · You", "Bot 4", LauncherScript.BOT_MADE % "P3"], ["P3 · Open"]),
 		_shot("skirmish", _skirmish, ["Bot 3"], []),
 		_shot("match-start", _match_start, [OnlineTests.TRIO_START_LINE], []),
 		_shot("match-stall", _match_stall, [OnlineTests.TRIO_STALL_LINE], []),
@@ -219,7 +219,8 @@ func _after(seat: int, joined: Array, left: Array) -> void:
 	check(_tests._menu_pick(_tests._row(_launcher, 1, "Friend%d" % seat), LauncherScript.MAKE_BOT), "P%d's slot offers Make it a bot" % seat)
 	_tests._flush(_launcher, _clock)
 	var wanted: Array[String] = [LauncherScript.REOPEN_SLOT % ("P%d" % seat)]
-	await _open_menu(_tests._row(_launcher, 1, "Bot1"), wanted)
+	var made: int = _launcher.call("_bot_number", seat)
+	await _open_menu(_tests._row(_launcher, 1, "Bot%d" % made), wanted)
 
 func _skirmish() -> void:
 	await _mount_launcher()

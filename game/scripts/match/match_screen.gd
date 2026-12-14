@@ -929,7 +929,7 @@ func _has_teammate(state: Dictionary) -> bool:
 
 # Without a faction the name has no tag: "P2", "Bot 2".
 func _row_name(player: Dictionary) -> String:
-	var bot: int = driver.bot_players().find(player.id)
+	var bot: int = driver.named_bots().find(player.id)
 	if bot < 0: return ResultPanel.player_name(player.id, player.get("faction", ""))
 	return ResultPanel.bot_name(bot + 1, player.get("faction", ""))
 
