@@ -37,7 +37,7 @@ Current setup lives in the [development notes](docs/development.md); package sta
 
 ## Working agreement
 
-For every agent product; it replaces the pointers to personal instructions (first step of the knowledge audit's plan, started by the user 2026-12-10). The autonomy rules are the 2026-12-07 policy on trial, reviewed about 2026-12-14.
+For every agent product; it replaces the pointers to personal instructions (first step of the knowledge audit's plan, started by the user 2026-12-10). The autonomy rules are the 2026-12-07 policy, adopted after its one-week check (user, 2026-12-14).
 
 - **Routine engineering needs no question; report it:** branches, commits, worktrees, rebases, force-with-lease on non-default branches, merges and pushes to `main` once the task's own gate passed, tags, branch cleanup, tests, builds, test deploys, refactors in scope, fixing your own mistakes. Starting a task authorizes its mechanics. Before pushing a branch another session left, read its handoff: one said "never push".
 - **Ask the owner only for:** taste and player experience, play results, scope, architecture with long consequences, trade-offs without a clear winner, money beyond known credits, credentials or private data, changes to these limits, and destroying work that exists nowhere else (tag it `archive/<branch>` instead). Never ask twice for one decision.
