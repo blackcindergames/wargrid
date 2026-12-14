@@ -1196,14 +1196,20 @@ func replace_blocked_cells(cells: Array[Vector2i]) -> Dictionary:
 	return _replace_union(_union_cells())
 
 func _replace_union(cells: Array[Vector2i], prebuilt: RefCounted = null) -> Dictionary:
-	var map: Dictionary = _navigation.snapshot()
 	if prebuilt != null:
+		var map: Dictionary = _navigation.snapshot()
 		_navigation = prebuilt
-	else:
-		var how: String = _navigation.replace_blocked_cells(cells)
-		if how == "full": _navigation_builds += 1
-		elif how == "local": _navigation_local += 1
-	if _navigation.snapshot() == map:
+		return _navigation_replaced(_navigation.snapshot() != map)
+	return _navigation_replaced(_count_update(_navigation.replace_blocked_cells(cells)))
+
+func _count_update(how: String) -> bool:
+	if how == "full": _navigation_builds += 1
+	elif how == "local": _navigation_local += 1
+	return how != "none"
+
+# The map snapshot is a function of the blocked cells alone, so "none" means nothing moved.
+func _navigation_replaced(changed: bool) -> Dictionary:
+	if not changed:
 		return {"ok": true, "error": ""}
 	_navigation_version += 1
 	_standing_grid = {}
@@ -1356,7 +1362,21 @@ func _remove_building(id: int) -> void:
 			_stop_unit(builder)
 	_buildings.erase(id)
 	Combat.object_removed(self,id)
-	Construction.rebuild_navigation(self)
+	_unblock_footprint(building)
+
+# A footprint no other building shares is the only thing the union loses.
+func _unblock_footprint(building: Dictionary) -> void:
+	var rect: Rect2i = _footprint_rect(building)
+	for other: Dictionary in _buildings.values():
+		if _footprint_rect(other).intersects(rect):
+			Construction.rebuild_navigation(self)
+			return
+	var cells: Array[Vector2i] = Construction.cells(building.kind,rect.position)
+	assert(cells.all(func(cell: Vector2i) -> bool: return not _terrain_cells.has(cell)) and _sources.values().all(func(source: Dictionary) -> bool: return not Construction.block(Registry.source_footprint(source),Vector2i(source.origin[0],source.origin[1])).any(cells.has)), "a removed building's cells are shared with terrain or a source")
+	_navigation_replaced(_count_update(_navigation.unblock_rect(cells)))
+
+func _footprint_rect(building: Dictionary) -> Rect2i:
+	return Rect2i(Vector2i(building.origin[0],building.origin[1]),Definitions.building(building.kind).footprint)
 
 # shortcut: the free unit is lost when every exit cell is occupied; upgrade if a playtest shows it.
 func _spawn_on_complete(building: Dictionary) -> void:

@@ -35,7 +35,7 @@ class SlowHud extends Hud:
 		super(view, selection, view_player, seat)
 
 func cases() -> Array[Callable]:
-	return [test_statistics, test_fixtures, test_progression, test_rendered_probe_ticks, test_snapshot_size_ceiling, test_combat_fixtures, test_transports_fixture, test_defences_fixture, test_skirmish3v3_fixture, test_combat_work_ceiling, test_volley_retaliation_work, test_horde_render_layout, test_horde_render_500_counts, test_workload_asserts_pure, test_settled_matches_snapshot_predicate, test_gate_values, test_draw_call_ceiling, test_cpu_frame_pairs_draw_with_its_tick, test_web_run_is_report_only, test_interpolation_arg, test_benchmark_runs_without_interpolation, test_units_reported_are_units_run, test_horde_camera_follows_army_when_zoomed, test_worst_tick, test_stats_mean, test_over_budget_line, test_late_game_layout, test_team2v2_workload, test_team2v2_layout_selected, test_team2v2_layout_in_the_window, test_team2v2_failure, test_hud_flag_runs_one_layout, test_hud_layout_in_the_window, test_hud_update_sits_inside_the_timed_tick, test_window_mismatch_fails, test_rendered_arm, test_pumped_leg_matches_the_direct_leg, test_leg_waits_for_the_last_one, test_pump_sits_inside_the_timed_tick, test_leg_reaches_the_simulation_through_the_pump, test_stale_settled_view_waits, test_fog_stays_on_team2v2, test_first_failure_stands, test_fallback_pump_fails_at_once, test_failure_stops_the_layout, test_idle_frame_keeps_the_view, test_behind_simulation_fails, test_refused_posts_fail, test_guard_definitions, test_guard_gates, test_ashfall_line_carries_the_guards, test_guards_record_inside_the_timed_window]
+	return [test_statistics, test_fixtures, test_progression, test_rendered_probe_ticks, test_snapshot_size_ceiling, test_combat_fixtures, test_transports_fixture, test_defences_fixture, test_skirmish3v3_fixture, test_combat_work_ceiling, test_volley_retaliation_work, test_horde_render_layout, test_horde_render_500_counts, test_workload_asserts_pure, test_settled_matches_snapshot_predicate, test_gate_values, test_draw_call_ceiling, test_cpu_frame_pairs_draw_with_its_tick, test_web_run_is_report_only, test_interpolation_arg, test_benchmark_runs_without_interpolation, test_units_reported_are_units_run, test_horde_camera_follows_army_when_zoomed, test_worst_tick, test_stats_mean, test_over_budget_line, test_late_game_layout, test_team2v2_workload, test_defeat_layout, test_team2v2_layout_selected, test_team2v2_layout_in_the_window, test_team2v2_failure, test_hud_flag_runs_one_layout, test_hud_layout_in_the_window, test_hud_update_sits_inside_the_timed_tick, test_window_mismatch_fails, test_rendered_arm, test_pumped_leg_matches_the_direct_leg, test_leg_waits_for_the_last_one, test_pump_sits_inside_the_timed_tick, test_leg_reaches_the_simulation_through_the_pump, test_stale_settled_view_waits, test_fog_stays_on_team2v2, test_first_failure_stands, test_fallback_pump_fails_at_once, test_failure_stops_the_layout, test_idle_frame_keeps_the_view, test_behind_simulation_fails, test_refused_posts_fail, test_guard_definitions, test_guard_gates, test_ashfall_line_carries_the_guards, test_guards_record_inside_the_timed_window]
 
 func test_statistics(runner) -> bool:
 	runner.check(Stats.summary(PackedFloat64Array()) == {"n": 0, "p50": 0.0, "p95": 0.0, "p99": 0.0, "max": 0.0}, "BM1 empty")
@@ -442,6 +442,21 @@ func test_late_game_layout(runner) -> bool:
 		TeamMatch.step(sim)
 		shots += sim.combat_events().filter(func(event: Dictionary) -> bool: return event.type == "shot").size()
 	runner.check(shots > 0, "BM22 shots land inside 60 ticks")
+	return true
+
+func test_defeat_layout(runner) -> bool:
+	var sim: RefCounted = CombatWorkload.create("late_game_3v3_defeat")
+	var defences := {}
+	for building: Dictionary in sim.snapshot().buildings:
+		if building.kind.ends_with("_defence"): defences[building.owner] = defences.get(building.owner, 0) + 1
+	for seat: int in CombatWorkload.DEFEAT_SEATS:
+		runner.check(defences.get(seat, 0) >= CombatWorkload.DEFEAT_BASE_DEFENCES, "BD1 seat %d has a 30-defence base, got %s" % [seat, defences])
+	CombatWorkload.destroy_victory_buildings(sim, CombatWorkload.DEFEAT_SEATS)
+	runner.check(sim.snapshot().match.get("defeated", []).is_empty(), "BD1 nobody is defeated before the next step")
+	sim.step()
+	var left: int = (sim.snapshot().entities + sim.snapshot().buildings).filter(func(object: Dictionary) -> bool: return CombatWorkload.DEFEAT_SEATS.has(object.owner)).size()
+	runner.check(sim.snapshot().match.defeated == CombatWorkload.DEFEAT_SEATS, "BD1 both seats are defeated in the same step")
+	runner.check(left == 0 and not sim.match_over(), "BD1 the defeated seats own nothing and their team-mate plays on")
 	return true
 
 func test_team2v2_workload(runner) -> bool:
