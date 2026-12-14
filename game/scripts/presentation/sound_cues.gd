@@ -4,6 +4,8 @@ const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Shared = preload("res://scripts/simulation/definitions/shared.gd")
 
 const LICENSED_DIR := "res://audio/licensed/sfx/"
+# War Room p9-defeat-tone's recommendation (a fifth below the ping) until the owner picks by ear.
+const DEFEAT_PITCH := 0.67
 
 # `sound` is the free file and the fallback; `licensed` names a gitignored pack file (tools/audio/licensed.py)
 # with level and pitch baked in; `shares`: the cue it splits from, whose voice limit it counts against. `hold`: a licensed burst file replays at most once per that many ticks per shooter.
@@ -36,6 +38,8 @@ const CUES := {
 	"error": {"sound": "error", "limit": 2, "pitch": 1.0, "jitter": 0.0, "gain_db": 10.0, "ui": true},
 	# Zero Hour's disabled click (HotKey.cpp:174-190); the click sped up, so it reads shorter.
 	"disabled": {"sound": "click", "limit": 2, "pitch": 1.5, "jitter": 0.0, "gain_db": 0.0, "ui": true},
+	# The ping tone, lowered (Q10); -3 dB matches the ping's loudness on Voice (sound_player.gd ANNOUNCER_DB).
+	"defeated": {"sound": "ping", "limit": 1, "pitch": DEFEAT_PITCH, "jitter": 0.0, "gain_db": -3.0, "ui": true},
 }
 
 # No catch-all: a new weapon needs a row (spec section 2).

@@ -63,6 +63,7 @@ const UnitGlyphs = preload("res://scripts/presentation/unit_glyphs.gd")
 const DashedPanel = preload("res://scripts/presentation/dashed_panel.gd")
 const ProductionStrip = preload("res://scripts/match/production_strip.gd")
 const Minimap = preload("res://scripts/presentation/minimap.gd")
+const Announcer = preload("res://scripts/presentation/announcer.gd")
 # hud-v5-layout "Selection panel": 8 right of the minimap.
 const PANEL_LEFT: float = Minimap.SLOT + 8.0
 const PANEL_WIDTH: float = 408.0
@@ -107,6 +108,8 @@ var _grouped_at: int = 0
 var _note_msec: int = 2000
 var _alert_line: PanelContainer
 var _alert_text: Label
+var _alert_names: RichTextLabel
+var _defeated: Array[Dictionary] = []
 var _alert_key: Label
 var _alert_priority: int = 0
 var _alerted_at: int = 0
@@ -406,6 +409,18 @@ func _build_alert_line() -> void:
 	_flat(_alert_line, 28)
 	var row: BoxContainer = _box(_alert_line, "Row", HBoxContainer.new(), 8)
 	_alert_text = _label(row, "Text", &"HudRow")
+	_alert_names = RichTextLabel.new()
+	_alert_names.name = "Names"
+	_alert_names.theme_type_variation = &"HudRowRich"
+	_alert_names.bbcode_enabled = true
+	_alert_names.fit_content = true
+	_alert_names.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_alert_names.scroll_active = false
+	# A RichTextLabel stops the mouse by default; a Label, like the rest of the line, does not.
+	_alert_names.mouse_filter = MOUSE_FILTER_IGNORE
+	_alert_names.size_flags_vertical = SIZE_SHRINK_CENTER
+	_alert_names.visible = false
+	row.add_child(_alert_names)
 	_alert_key = _label(row, "Key", &"HudKey", HudModel.key_label(KEY_SPACE))
 	_alert_key.custom_minimum_size.y = 18
 	_alert_key.size_flags_vertical = SIZE_SHRINK_CENTER
@@ -449,10 +464,26 @@ func alert(caption: Dictionary) -> void:
 	_alerted_at = now_msec.call()
 	_alert_priority = caption.priority
 	_alert_text.text = caption.text
+	_alert_text.visible = caption.line != "defeated"
+	_alert_names.visible = not _alert_text.visible
 	_alert_text.add_theme_color_override("font_color", get_theme_color("warn" if WARN_CAPTIONS.has(caption.line) else "text", &"Tokens"))
 	_alert_key.visible = caption.spot != null
 	_alert_line.visible = true
 	if caption.spot != null: space_alert = caption
+
+# Defeats close together join while the line holds (user, 2026-12-14); ranked as Structure lost, so a later one replaces it.
+func defeated(names: Array[Dictionary]) -> void:
+	if not (_alert_line.visible and _alert_names.visible): _defeated.clear()
+	_defeated.append_array(names)
+	_alert_names.text = defeat_line(_defeated.filter(func(entry: Dictionary) -> bool: return entry.you) + _defeated.filter(func(entry: Dictionary) -> bool: return not entry.you))
+	alert({"line": "defeated", "text": _alert_names.get_parsed_text(), "priority": Announcer.PRIORITY.building_lost, "spot": null})
+
+# Each name in its owner colour; the rest takes the row's text colour.
+static func defeat_line(names: Array) -> String:
+	var shown: PackedStringArray = []
+	for entry: Dictionary in names: shown.append("[color=#%s]%s[/color]" % [(entry.colour as Color).to_html(false), entry.name])
+	var joined: String = shown[0] if shown.size() == 1 else ", ".join(shown.slice(0, -1)) + " and " + shown[-1]
+	return joined + (" has been defeated" if names.size() == 1 and not names[0].you else " have been defeated")
 
 func group_saved(slot: int, count: int) -> void:
 	show_note("Group %d · %d unit%s" % [slot, count, "" if count == 1 else "s"])

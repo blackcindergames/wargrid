@@ -16,6 +16,7 @@ var yields_to: Control:
 # Set by the match screen: the playtest form and text fields keep the focus too.
 var yields_when: Callable
 var _outcome: Label
+var _reason: Label
 var _status: Label
 var _length: Label
 var _table: GridContainer
@@ -63,6 +64,10 @@ func _init() -> void:
 	card.add_child(box)
 	_outcome = _label(box, "Outcome")
 	_outcome.add_theme_font_size_override("font_size", 30)
+	_reason = _label(box, "Reason")
+	_reason.add_theme_font_size_override("font_size", 16)
+	_reason.add_theme_color_override("font_color", Color("#d4d4d4"))
+	_reason.visible = false
 	_status = _label(box, "Status")
 	_status.add_theme_font_size_override("font_size", 16)
 	_status.add_theme_color_override("font_color", Color("#d4d4d4"))
@@ -173,9 +178,11 @@ static func _pad(style: StyleBox, horizontal: float, vertical: float) -> void:
 	style.content_margin_top = vertical
 	style.content_margin_bottom = vertical
 
-func show_result(outcome: String, status: String, can_play: bool, rows: Array[Dictionary] = [], length: String = "", waiting: bool = false, accept: bool = false) -> void:
+func show_result(outcome: String, status: String, can_play: bool, rows: Array[Dictionary] = [], length: String = "", waiting: bool = false, accept: bool = false, reason: String = "") -> void:
 	_set_freeze(false)
 	_outcome.text = outcome
+	_reason.text = reason
+	_reason.visible = not reason.is_empty()
 	_status.text = status
 	_play_again.disabled = not can_play
 	_play_again.text = "Accept rematch" if accept and can_play else "Play again"
@@ -211,6 +218,7 @@ func _set_freeze(on: bool) -> void:
 	_frozen = on
 	for part: Control in [_mark, _body, _divider, _footer, _copy]: part.visible = on
 	for part: Control in [_status, _play_again]: part.visible = not on
+	if on: _reason.visible = false
 	_outcome.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if on else HORIZONTAL_ALIGNMENT_CENTER
 	if on:
 		_length.visible = false

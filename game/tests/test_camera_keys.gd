@@ -454,6 +454,19 @@ func test_alert_line_layout(runner) -> bool:
 		runner.check(text.text.ends_with(_longest_building()) and named.size.y == 28.0 and named.end.x <= size.x - 8 and text.get_minimum_size().x <= text.size.x, "CK9 the longest named caption fits whole on one line%s, got %s '%s'" % [at, named, text.text])
 		for path: String in panels:
 			if path != LINE: runner.check(not named.intersects(panels[path]), "CK9 the longest named caption clears %s%s" % [path, at])
+		for defeats: Array in [[1, 2, 8], [1, 2, 6, 7]]:
+			main.hud.reset()
+			var entries: Array[Dictionary] = []
+			for id: int in defeats: entries.append({"name": "You" if id == 1 else ("P2" if id == 2 else "Bot %d" % (id - 2)), "colour": View.owner_color(id), "you": id == 1})
+			main.hud.defeated(entries)
+			await HudTests._frames(runner)
+			var want: String = "You, P2 and Bot 6 have been defeated" if defeats.size() == 3 else "You, P2, Bot 4 and Bot 5 have been defeated"
+			var joined: Rect2 = HudTests._rect(main, LINE)
+			var names: RichTextLabel = main.get_node(LINE).find_child("Names", true, false)
+			runner.check(names.get_parsed_text() == want and not text.visible and joined.position.is_equal_approx(Vector2(8, 48)) and joined.size.y == 28.0 and joined.end.x <= size.x - 8 and names.get_minimum_size().x <= names.size.x and names.size.x > 0.0, "CK9 '%s' fits whole on one line%s, got %s '%s' %s in %s" % [want, at, joined, names.get_parsed_text(), names.get_minimum_size(), names.size])
+			runner.check(names.mouse_filter == Control.MOUSE_FILTER_IGNORE, "CK9 the defeat line lets clicks through to the map%s" % at)
+			for path: String in panels:
+				if path != LINE: runner.check(not joined.intersects(panels[path]), "CK9 '%s' clears %s%s" % [want, path, at])
 		port.free()
 	return true
 

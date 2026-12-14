@@ -109,6 +109,7 @@ var _auto_tick_usec: int = 0
 var _visuals := VisualDirector.new()
 var _pings: PingMarks
 var _whole_map: bool = false
+var _defeats_shown: int = 0
 var _playtest: PlaytestOverlay
 var _leaving: bool = false
 var _unanswered: int = 0
@@ -790,14 +791,32 @@ func _show(state: Dictionary, fresh: bool = true) -> void:
 	if frozen(): _show_freeze()
 	else: _show_result(state)
 	if fresh:
+		var defeats: Array[Dictionary] = _new_defeats(state)
+		if not defeats.is_empty(): _sound.director.defeat_tone()
 		_sound.update(state)
 		var alert: Dictionary = _sound.director.take_alert()
 		if not alert.is_empty(): hud.alert(alert)
+		# After the alert, so a Structure lost of the same refresh cannot replace it.
+		if not defeats.is_empty(): hud.defeated(defeats)
 	Profiler.end(&"refresh.hud", zone)
 	if fresh:
 		stepped_results.clear()
 		# Units move under a still pointer; an input's repaint has already refreshed it.
 		orders.refresh_cursor()
+
+# The end tick has the result card and its voice instead.
+func _new_defeats(state: Dictionary) -> Array[Dictionary]:
+	var match_state: Variant = state.get("match")
+	if not match_state is Dictionary: return []
+	var defeated: Array = match_state.get("defeated", [])
+	var latest: Array = defeated.slice(_defeats_shown)
+	_defeats_shown = defeated.size()
+	var names: Array[Dictionary] = []
+	if match_state.status in ["won", "draw"]: return names
+	for id: int in latest:
+		var you: bool = id == local_player
+		names.append({"name": "You" if you else _row_name({"id": id}), "colour": Palette.owner_colors(id, _view.bright_owners())[0], "you": you})
+	return names
 
 func _take_results(state: Dictionary) -> void:
 	for result: Dictionary in stepped_results + state.command_results:
@@ -873,7 +892,12 @@ func _show_result(state: Dictionary) -> void:
 	var rows: Array[Dictionary] = []
 	if not result.is_empty(): rows = _result_rows(state)
 	var length: String = ResultPanel.length_text(state.tick, Engine.physics_ticks_per_second) + ResultPanel.lost_text(_enemy_units_lost()) if not result.is_empty() else ""
-	_result_panel.show_result(result, driver.rematch_line(), driver.can_play_again(), rows, length, driver.rematch_pending(), driver.friend_wants_rematch())
+	_result_panel.show_result(result, driver.rematch_line(), driver.can_play_again(), rows, length, driver.rematch_pending(), driver.friend_wants_rematch(), _reason(state, result))
+
+# Alone on your team is singular, whatever the number of bots against you (user, 2026-12-14).
+func _reason(state: Dictionary, result: String) -> String:
+	if result != "Defeat": return ""
+	return "Your team lost its last base building" if _has_teammate(state) else "You lost your last base building"
 
 func _show_freeze() -> void:
 	var build: String = PlaytestSettings.build_id()
@@ -885,7 +909,7 @@ func _result_rows(state: Dictionary) -> Array[Dictionary]:
 	var ours: Array[Dictionary] = [{"group": "Your team"}]
 	var stats: Array[Dictionary] = driver.match_stats()
 	var own: int = _local_team()
-	var grouped: bool = state.players.any(func(player: Dictionary) -> bool: return player.id != local_player and player.team == own)
+	var grouped: bool = _has_teammate(state)
 	for player: Dictionary in state.players:
 		var row: Dictionary = stats.filter(func(entry: Dictionary) -> bool: return entry.player == player.id)[0]
 		var you: bool = player.id == local_player
@@ -899,6 +923,11 @@ func _result_rows(state: Dictionary) -> Array[Dictionary]:
 	ours.append_array(rows)
 	return ours
 
+func _has_teammate(state: Dictionary) -> bool:
+	var own: int = _local_team()
+	return state.players.any(func(player: Dictionary) -> bool: return player.id != local_player and player.team == own)
+
+# Without a faction the name has no tag: "P2", "Bot 2".
 func _row_name(player: Dictionary) -> String:
 	var bot: int = driver.bot_players().find(player.id)
 	if bot < 0: return ResultPanel.player_name(player.id, player.get("faction", ""))
@@ -1023,6 +1052,7 @@ func _restart_world() -> void:
 	_visuals.reset()
 	_pings.clear()
 	_whole_map = false
+	_defeats_shown = 0
 	orders.reset()
 	hud.reset()
 	_unanswered = 0

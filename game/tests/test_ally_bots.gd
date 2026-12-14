@@ -12,10 +12,13 @@ const BaseScene = preload("res://tests/test_base_scene.gd")
 const SeatFixture = preload("res://tests/seat_fixture.gd")
 const TABLE: String = "HUD/ResultPanel/Center/Card/Box/Table"
 const LENGTH: String = "HUD/ResultPanel/Center/Card/Box/Length"
+const ALERT_NAMES: String = "HUD/Hud/AlertLine/Row/Names"
+const REASON: String = "HUD/ResultPanel/Center/Card/Box/Reason"
 const TWO_V_TWO: Dictionary = {1: "usa", 2: "china", 3: "frc", 4: "usa"}
+const SIX: Dictionary = {1: "china", 2: "china", 3: "china", 4: "china", 5: "china", 6: "china"}
 
 func cases() -> Array[Callable]:
-	return [test_allies_drawn_in_cool_hues, test_one_v_one_keeps_slot_colours, test_rows_grouped_by_side, test_enemy_units_lost_sums_the_other_team, test_start_line_in_the_match, test_out_line_while_an_ally_plays_on, test_defeated_player_sees_the_whole_map, test_ally_view_keeps_its_fog, test_rematch_after_defeat_keeps_fog, test_fog_key_shows_the_enemy_team, test_no_pings_offline, test_team_lines_and_panel_fit]
+	return [test_allies_drawn_in_cool_hues, test_one_v_one_keeps_slot_colours, test_rows_grouped_by_side, test_enemy_units_lost_sums_the_other_team, test_start_line_in_the_match, test_out_line_while_an_ally_plays_on, test_defeated_player_sees_the_whole_map, test_ally_view_keeps_its_fog, test_rematch_after_defeat_keeps_fog, test_fog_key_shows_the_enemy_team, test_no_pings_offline, test_team_lines_and_panel_fit, test_enemy_bot_defeat_line_and_sound, test_defeat_line_once_across_a_catch_up, test_defeats_join_while_the_line_holds, test_defeat_line_beside_an_own_building_loss, test_no_defeat_tone_on_the_end_tick, test_team_defeat_reason_line, test_one_v_one_defeat_reason_line]
 
 func _statics() -> Array:
 	return [SkirmishMain.factions, SkirmishMain.map_path, SkirmishMain.starts, SkirmishMain.match_seed, SkirmishMain.teams]
@@ -49,10 +52,24 @@ func _cells(main) -> Array:
 	return names
 
 # An FRC building leaves a rebuild hole that keeps its owner in, so the holes go in a second pass.
-func _defeat_seats(main, seats: Array) -> void:
+func _remove_seats(main, seats: Array) -> void:
 	for _pass in 2:
 		for seat: int in seats: SeatFixture.defeat(main.driver.pump.live(), seat)
+
+func _defeat_seats(main, seats: Array) -> void:
+	_remove_seats(main, seats)
 	BaseScene.tick(main)
+
+func _defeat_line(main) -> String:
+	var names: RichTextLabel = main.get_node(ALERT_NAMES)
+	return names.get_parsed_text() if main.get_node("HUD/Hud/AlertLine").visible and names.visible else ""
+
+func _tones(main) -> int:
+	return main._sound.last_requests().filter(func(request: Dictionary) -> bool: return request.cue == "defeated").size()
+
+func _reason(main) -> String:
+	var label: Label = main.get_node(REASON)
+	return label.text if label.visible else ""
 
 func test_allies_drawn_in_cool_hues(runner) -> bool:
 	var before: Array = _statics()
@@ -250,3 +267,129 @@ func _notice_fits(runner, main, line: String, label: String) -> void:
 	runner.check(main.get_viewport().get_visible_rect().encloses(rect), "AY14 %s: the notice inside the view, rect %s" % [label, rect])
 	for path: String in panels:
 		if path != "HUD/Hud/Notice": runner.check(not rect.intersects(panels[path]), "AY14 %s: the notice clear of %s" % [label, path])
+
+func _name_colour(main, id: int) -> String:
+	return "[color=#%s]%s[/color]" % [View.owner_color(id, main._view.bright_owners()).to_html(false), main._row_name({"id": id})]
+
+func test_enemy_bot_defeat_line_and_sound(runner) -> bool:
+	var before: Array = _statics()
+	var main = await _scene(runner, TWO_V_TWO, [1, 1, 2, 2] as Array[int])
+	main.hud.now_msec = func() -> int: return 0
+	BaseScene.tick(main)
+	_defeat_seats(main, [3])
+	var want: String = main._row_name({"id": 3}) + " has been defeated"
+	runner.check(want == "Bot 2 has been defeated" and _defeat_line(main) == want and _tones(main) == 1, "DL1 the enemy bot's defeat shows '%s' once with one tone, got '%s', %d tones" % [want, _defeat_line(main), _tones(main)])
+	var names: RichTextLabel = main.get_node(ALERT_NAMES)
+	runner.check(names.text.begins_with(_name_colour(main, 3)), "DL1 the name is drawn in its owner colour, got '%s'" % names.text)
+	runner.check(names.get_theme_color("default_color") == main.hud.get_theme_color("text", &"Tokens"), "DL1 the rest of the line takes the feed's text colour")
+	BaseScene.tick(main)
+	runner.check(_defeat_line(main) == want and _tones(main) == 0, "DL1 a second refresh repeats neither, got '%s', %d tones" % [_defeat_line(main), _tones(main)])
+	main.free()
+	_restore(before)
+	return true
+
+func test_defeat_line_once_across_a_catch_up(runner) -> bool:
+	var before: Array = _statics()
+	var main = await _scene(runner, TWO_V_TWO, [1, 1, 2, 2] as Array[int])
+	main.hud.now_msec = func() -> int: return 0
+	BaseScene.tick(main)
+	var first: int = main.shown_state.tick
+	for i in 2: main._physics_process(1.0 / 30.0)
+	BaseScene.settle(main)
+	_remove_seats(main, [3])
+	for i in 3: main._physics_process(1.0 / 30.0)
+	BaseScene.settle(main)
+	main._drain_notes()
+	runner.check(main.shown_state.tick - first == 5 and main.shown_state.match.status == "ongoing", "DL2 fixture: one drain over five ticks, the defeat on the third, got %d ticks" % (main.shown_state.tick - first))
+	runner.check(_defeat_line(main) == main._row_name({"id": 3}) + " has been defeated" and _tones(main) == 1, "DL2 a defeat mid-drain shows one line and one tone, got '%s', %d tones" % [_defeat_line(main), _tones(main)])
+	main.free()
+	_restore(before)
+	return true
+
+func test_defeats_join_while_the_line_holds(runner) -> bool:
+	var before: Array = _statics()
+	var main = await _scene(runner, TWO_V_TWO, [1, 1, 2, 2] as Array[int])
+	var now: Array = [0]
+	main.hud.now_msec = func() -> int: return now[0]
+	BaseScene.tick(main)
+	_defeat_seats(main, [3])
+	for i in 30: BaseScene.tick(main)
+	now[0] = 1000
+	_defeat_seats(main, [2])
+	var want: String = "%s and %s have been defeated" % [main._row_name({"id": 3}), main._row_name({"id": 2})]
+	runner.check(_defeat_line(main) == want and _tones(main) == 1, "DL3 a defeat 30 ticks later joins the line: '%s', got '%s'" % [want, _defeat_line(main)])
+	main.free()
+	main = await _scene(runner, SIX, [1, 1, 1, 2, 2, 2] as Array[int], "ashfall")
+	main.hud.now_msec = func() -> int: return now[0]
+	BaseScene.tick(main)
+	_defeat_seats(main, [1])
+	runner.check(_defeat_line(main) == "You have been defeated", "DL3 your own line, got '%s'" % _defeat_line(main))
+	now[0] = 6000
+	main.hud._process(0.0)
+	_defeat_seats(main, [4, 2])
+	runner.check(_defeat_line(main) == "%s and %s have been defeated" % [main._row_name({"id": 2}), main._row_name({"id": 4})], "DL3 once the line is gone a new line starts, ascending within a tick, got '%s'" % _defeat_line(main))
+	main.free()
+	main = await _scene(runner, SIX, [1, 1, 1, 2, 2, 2] as Array[int], "ashfall")
+	main.hud.now_msec = func() -> int: return now[0]
+	BaseScene.tick(main)
+	_defeat_seats(main, [4])
+	_defeat_seats(main, [1, 2])
+	want = "You, %s and %s have been defeated" % [main._row_name({"id": 4}), main._row_name({"id": 2})]
+	runner.check(_defeat_line(main) == want, "DL3 three join, you first: '%s', got '%s'" % [want, _defeat_line(main)])
+	main.free()
+	_restore(before)
+	return true
+
+func test_defeat_line_beside_an_own_building_loss(runner) -> bool:
+	var before: Array = _statics()
+	var main = await _scene(runner, TWO_V_TWO, [1, 1, 2, 2] as Array[int])
+	main.hud.now_msec = func() -> int: return 0
+	BaseScene.tick(main)
+	_remove_seats(main, [3])
+	main._sound.director._announce("building_lost", main.shown_state.tick, Vector2(3, 3), "usa_barracks")
+	BaseScene.tick(main)
+	runner.check(_defeat_line(main) == main._row_name({"id": 3}) + " has been defeated", "DL4 a Structure lost from the same refresh leaves the defeat line, got '%s' / '%s'" % [_defeat_line(main), BaseScene.hud_text(main)])
+	main.free()
+	_restore(before)
+	return true
+
+func test_no_defeat_tone_on_the_end_tick(runner) -> bool:
+	var before: Array = _statics()
+	var main = await _scene(runner, TWO_V_TWO, [1, 1, 2, 2] as Array[int])
+	main.hud.now_msec = func() -> int: return 0
+	BaseScene.tick(main)
+	_defeat_seats(main, [3, 4])
+	runner.check(main.shown_state.match.status == "won" and _tones(main) == 0 and _defeat_line(main).is_empty(), "DL5 the end tick has no defeat tone or line, got %s, %d tones, '%s'" % [main.shown_state.match.status, _tones(main), _defeat_line(main)])
+	main.free()
+	_restore(before)
+	return true
+
+func test_team_defeat_reason_line(runner) -> bool:
+	var before: Array = _statics()
+	var main = await _scene(runner, TWO_V_TWO, [1, 1, 2, 2] as Array[int])
+	BaseScene.tick(main)
+	_defeat_seats(main, [1, 2])
+	runner.check(main.get_node("HUD/ResultPanel/Center/Card/Box/Outcome").text == "Defeat" and _reason(main) == "Your team lost its last base building", "DL6 a team's defeat names the team, got '%s'" % _reason(main))
+	main.free()
+	main = await _scene(runner, TWO_V_TWO, [1, 1, 2, 2] as Array[int])
+	BaseScene.tick(main)
+	_defeat_seats(main, [3, 4])
+	runner.check(main.get_node("HUD/ResultPanel/Center/Card/Box/Outcome").text == "Victory" and _reason(main).is_empty(), "DL6 no reason line under Victory, got '%s'" % _reason(main))
+	main.free()
+	_restore(before)
+	return true
+
+func test_one_v_one_defeat_reason_line(runner) -> bool:
+	var before: Array = _statics()
+	var main = await _scene(runner, {1: "usa", 2: "china"}, [1, 2] as Array[int], "dry_wells")
+	BaseScene.tick(main)
+	_defeat_seats(main, [1])
+	runner.check(_reason(main) == "You lost your last base building", "DL7 a 1v1 defeat says you, got '%s'" % _reason(main))
+	main.free()
+	main = await _scene(runner, {1: "usa", 2: "china", 3: "frc"}, [1, 2, 2] as Array[int])
+	BaseScene.tick(main)
+	_defeat_seats(main, [1])
+	runner.check(_reason(main) == "You lost your last base building", "DL7 alone against two bots says you too, got '%s'" % _reason(main))
+	main.free()
+	_restore(before)
+	return true

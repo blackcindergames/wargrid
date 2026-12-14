@@ -65,6 +65,9 @@ func rejected(sound: String) -> void:
 	if sound in ["error", "disabled"]: _queued.append(ui_request(sound))
 	if sound in ["funds", "disabled"]: _funds_rejected = true
 
+func defeat_tone() -> void:
+	_queued.append(ui_request("defeated"))
+
 func update(state: Dictionary) -> Array[Dictionary]:
 	var requests: Array[Dictionary] = _queued.duplicate()
 	_queued.clear()
