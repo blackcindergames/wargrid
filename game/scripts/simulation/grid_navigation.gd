@@ -301,12 +301,7 @@ func replace_blocked_cells(cells: Array[Vector2i]) -> String:
 	elif added.is_empty() and _is_rectangle(removed):
 		var label: int = _single_neighbor_label(removed)
 		if label >= 0:
-			for cell in removed:
-				_mark(cell, false)
-				_forget_clearance(cell)
-				_components[_index(cell)] = label
-				var list: Array = _component_cells[label]
-				list.insert(list.bsearch_custom(cell, _cell_before), cell)
+			_open_cells(removed, label)
 			local = true
 	if local:
 		_blocked = normalized
@@ -315,6 +310,39 @@ func replace_blocked_cells(cells: Array[Vector2i]) -> String:
 		_apply_blocked(normalized)
 	Profiler.end(&"navigation.replace", zone)
 	return "local" if local else "full"
+
+# Frees a rectangle of blocked cells without the caller's full cell list; the result and the state equal replace_blocked_cells on the remaining cells.
+func unblock_rect(cells: Array[Vector2i]) -> String:
+	var positions: Array[int] = _blocked_positions(cells)
+	var label: int = _single_neighbor_label(cells) if positions.size() == cells.size() and _is_rectangle(cells) else -1
+	if label < 0:
+		var rest: Array[Vector2i] = []
+		rest.assign(_blocked.filter(func(cell: Vector2i) -> bool: return not cells.has(cell)))
+		return replace_blocked_cells(rest)
+	var zone: int = Profiler.begin()
+	_open_cells(cells, label)
+	positions.sort()
+	positions.reverse()
+	for position in positions: _blocked.remove_at(position)
+	_snapshot_cache = {}
+	Profiler.end(&"navigation.replace", zone)
+	return "local"
+
+func _open_cells(cells: Array[Vector2i], label: int) -> void:
+	for cell in cells:
+		_mark(cell, false)
+		_forget_clearance(cell)
+		_components[_index(cell)] = label
+		var list: Array = _component_cells[label]
+		list.insert(list.bsearch_custom(cell, _cell_before), cell)
+
+# Index in _blocked of each of the cells that is blocked.
+func _blocked_positions(cells: Array[Vector2i]) -> Array[int]:
+	var found: Array[int] = []
+	for cell in cells:
+		var position: int = _blocked.bsearch_custom(cell, _cell_before)
+		if position < _blocked.size() and _blocked[position] == cell: found.append(position)
+	return found
 
 # Both lists are in row-major order, so one merge pass on integer keys finds the changed cells.
 func _diff(normalized: Array[Vector2i], added: Array[Vector2i], removed: Array[Vector2i]) -> void:
