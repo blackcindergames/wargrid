@@ -17,7 +17,13 @@ Who builds:
 
 Test output goes to a file and is judged by its exit code. Every suite, netplay, conformance and lint call takes `timeout: 600000`.
 
-**Nothing here is built before the owner approves the plan and answers the owner questions at the end.** Where an answer is still open, the plan is written to the recommended option.
+**Approved by the owner 2026-12-14: tasks 1-3 build now; tasks 4 and 5 later, their relay redeploy after the solo check.** Owner question answers (user, 2026-12-14), the recommendation unless noted:
+
+- 1 a, 2 a, 3 a, 5 d, 6 b, 7 b, 8 a, 9 both proposed wordings, 10 a, 12 a, 13 b, 14 b, 16 a, 17 a, 18 a, 19 all three recommendations, 20 a.
+- **4 a, not b:** no pings once defeated. Zero Hour, OpenRA (team chat moves to the spectator channel, `IngameChatLogic.cs:155` @ `b70cab2b43`) and Recoil (spectator marks reach spectators only, `InMapDrawModel.cpp:53,69` @ `ddb8fcce4d`) all cut a whole-map viewer's line to the living team.
+- **11: generated at export, not a, b or c.** Exports pack scripts as binary tokens without their source (Godot's default `script_export_mode`, which no preset sets), so a runtime source hash cannot work there. One function hashes the sorted simulation scripts with `\r` removed plus `Engine.get_version_info()`; source runs call it live, `export_build.sh` writes its value into the pack as it writes `build_commit.txt`, and exports read that file. An export without the file sends no fingerprint and shows question 13's line.
+- **15: the guest's web line asks both players to reload,** since the guest cannot tell whose copy is stale: "Your copies of Wargrid don't match. Both of you reload Wargrid, then rejoin." The relay telling the host waits for G8.
+- **16 a, for another reason:** GDScript ints wrap, so FNV-64 would work; SHA-256 is built in, about 3x cheaper per tick in a headless 4.8 run, and already used (`match_settings.gd:25`).
 
 ## Before the build: owner answers
 
@@ -163,7 +169,7 @@ No task adds a simulation command, so the same-tick command tests (AGENTS.md "Ve
   - `0` is the unfiltered view (`sim_pump.gd:97`; [sim interface](../../reference/sim-interface.md) "Fog").
   - `OnlineDriver` gains `set_view_team` and `view_team`, as `OfflineDriver` has them (`offline_driver.gd:149-153`). The online driver sets the team view only at creation (`online_driver.gd:103`).
   - The minimap already lifts its radar reason for an out seat (`minimap.gd:279-280`, Zero Hour's `forceOn`) and hides its fog when the view has none (`:249-251`).
-- **Pings stay** under question 4 b. Online, a team exists only against bots (`match_settings.gd:41-46`), so a defeated friend's ping wrongs nobody. Today a defeated guest can already ping (`online_driver.gd:302-303`).
+- **No pings once defeated** (question 4 a). Today a defeated guest can still ping (`online_driver.gd:302-303`); the ping key and the minimap ping do nothing for a seat in `match.defeated`. Test `test_defeated_player_cannot_ping`: red until the guard.
 - **Out lines (question 9; Opus builder):**
   - the lines mention that the whole map is shown;
   - a variant covers every human of the team being out while the ally bot fights on. "Your teammates play on" and "it runs the bots for your teammates" (`online_driver.gd:520-526`) are wrong there.
@@ -243,7 +249,7 @@ No task adds a simulation command, so the same-tick command tests (AGENTS.md "Ve
 ### 5. Fingerprint and the mismatch line (G7) [relay, protocol; launcher on Opus]
 
 - **New `game/scripts/net/fingerprint.gd`:**
-  - `const RULES_SOURCE`: the SHA-256 of every `game/scripts/simulation/**/*.gd` in sorted path order, with `\r` removed (question 11 a);
+  - the rules part (question 11, generated at export): the SHA-256 of every `game/scripts/simulation/**/*.gd` in sorted path order, with `\r` removed, plus `Engine.get_version_info()`; computed live in source runs, written by `tools/export_build.sh` into a packed file beside `build_commit.txt` (same `include_filter`, same cleanup trap) and read from that file in exports;
   - `definitions/` holds the unit, building and weapon tables as constants (`Usa.KINDS`, `China.KINDS`, `Frc.KINDS`, `Factions.FACTIONS`, `Shared.WEAPONS`), so one value covers rules and tables;
   - `static func value() -> String` returns it.
 - **Both hellos send it:** `Launcher._send_hello` (`launcher.gd:1457-1467`) and `headless_client.gd` `_hello` (`:104-109`). An empty value means the client sends no hello and shows the line of question 13.
@@ -264,7 +270,7 @@ No task adds a simulation command, so the same-tick command tests (AGENTS.md "Ve
     - `TestProtocol4HelloNeedsAFingerprint` (missing, malformed, all zeros; create and join);
     - the room stays open for another guest after a refusal.
   - in `protocol/conformance/lobby.go` `lobbyCases()`: the same, black-box, plus "protocol mismatch" for an unsupported protocol with a malformed fingerprint. Valid `hello_fingerprint.json` and `hello_join_fingerprint.json` go in; the refusals stay registry tests, as for `capacity`.
-  - `test_rules_source_is_current` (`game/tests/test_wire.gd`): recomputes `RULES_SOURCE` from the files, asserts that the hashed list includes `definitions/usa.gd` and `definitions/shared.gd`, and fails with the new value when stale.
+  - `test_rules_hash_covers_the_tables` (`game/tests/test_wire.gd`): the hashed list includes `definitions/usa.gd` and `definitions/shared.gd`, and a changed source line changes the value; `test_export_packs_the_fingerprint`: an `export_build.sh` pack holds a 64-hex fingerprint file.
   - in `game/tests/test_online_scene.gd`, beside `test_old_relay_mismatch_is_shown` (`:1118`):
     - `test_mismatch_line_per_device` (web and desktop, fingerprint and build);
     - `test_no_fingerprint_sends_no_hello`.
