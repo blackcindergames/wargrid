@@ -713,8 +713,8 @@ func test_controls_list_keys_work(runner) -> bool:
 	main.free()
 	return true
 
-const HOST_LEAVE: String = "Leave the match? You run the bots. Leaving ends the match for your friend."
-const HOST_QUIT: String = "Quit the game? You run the bots. Quitting ends the match for your friend."
+const HOST_LEAVE: String = "Leave the match? Leaving ends the match for your friend."
+const HOST_QUIT: String = "Quit the game? Quitting ends the match for your friend."
 const GUEST_LEAVE: String = "Leave the match? The match ends for your friend too."
 const GUEST_QUIT: String = "Quit the game? The match ends for your friend too."
 const OUT_LEAVE: String = "Leave the match? Your friend plays on against the bots."
@@ -1075,7 +1075,7 @@ func test_trio_questions_layout(runner) -> bool:
 	var online_tests = OnlineTests.new()
 	var before: Array = online_tests._statics()
 	var want := {
-		1: ["Leave the match? You run the bots. Leaving ends the match for your friends.", "Quit the game? You run the bots. Quitting ends the match for your friends."],
+		1: ["Leave the match? Leaving ends the match for your friends.", "Quit the game? Quitting ends the match for your friends."],
 		2: ["Leave the match? The match ends for your friends too.", "Quit the game? The match ends for your friends too."],
 		3: ["Leave the match? Your friends play on against the bots.", "Quit the game? Your friends play on against the bots."],
 	}

@@ -9,8 +9,8 @@ const MatchSettings = preload("res://scripts/match_settings.gd")
 const ResultPanel = preload("res://scripts/match/result_panel.gd")
 const FREEZE_NOTICE := "Match stopped"
 const START_LINE_TICKS: int = 150
-const OUT_LINE := "You are out. Your ally plays on: watch, or leave from the menu (Esc)."
-const OUT_LINE_ALLIES := "You are out. Your allies play on: watch, or leave from the menu (Esc)."
+const OUT_LINE := "You are out. Your ally plays on: watch the whole map, or leave from the menu (Esc)."
+const OUT_LINE_ALLIES := "You are out. Your allies play on: watch the whole map, or leave from the menu (Esc)."
 const HASH_EVERY: int = 30
 const BOT_LINES_EVERY: int = 30
 

@@ -441,16 +441,18 @@ PY
     ! grep -q ' DESYNC ' "$out/relay.log" || fail "relay logged a DESYNC"
     echo "lobby terminal tick $(end_tick s1)" ;;
   trio-bot-swap)
-    # P9 task 8: seat 2 leaves once seat 3 is in, the host turns its slot into an allied bot, seats 1 and 3 play on.
+    # P9 task 8: seat 2 leaves once seat 3 is in, the host turns its slot into an allied bot, seats 1 and 3 play on; both humans fall at 600 and bot 2 plays on.
     start_relay
-    start_trio "--seed 7 --bots 4:frc --convert-on-left 2:china --pump --stop-at-tick 900" "--seed 7 --leave-after-joined 3" "--seed 7 --stop-at-tick 900"
+    start_trio "--seed 7 --bots 4:frc --convert-on-left 2:china --pump --stop-at-tick 900 --defeat 1@600,3@600" "--seed 7 --leave-after-joined 3" "--seed 7 --stop-at-tick 900 --defeat 1@600,3@600"
     wait_exit "$pid2" 30; expect_end s2 left
     wait_exit "$pid1" "$match_wait"; wait_exit "$pid3" "$match_wait"
     for name in s1 s3; do
       expect_end "$name" stopped
       [ "$(end_tick "$name")" = 900 ] || fail "$name stopped at $(end_tick "$name"), expected 900"
       grep -q '^NETCLIENT ROSTER SEATS 1,3 BOTS 2,4 TEAMS 1,1,1,2$' "$out/$name.log" || fail "$name: no sparse roster with bot 2 on team 1"
+      grep -q '^NETCLIENT DEFEAT 3 AT 600$' "$out/$name.log" || fail "$name: no DEFEAT 3 AT 600"
     done
+    grep -qF 'NETCLIENT NOTICE You are out. Your ally bot plays on: watch the whole map, or leave from the menu (Esc).' "$out/s1.log" || fail "s1: no ally-bot out line: $(grep '^NETCLIENT NOTICE' "$out/s1.log")"
     ${PYTHON:-python3} - "$out/s3.cmd" <<'PY' || fail "s3 received no order of bot player 2 from the host"
 import json
 import sys
@@ -461,7 +463,7 @@ PY
     ! grep -q 'lead bound' "$out/relay.log" || fail "relay refused a frame as too far ahead"
     client_mode
     # shellcheck disable=SC2086
-    $client -- --netclient --replay-log "$out/s1.cmd" --map broken_crown --seed 7 --seats 1,3 --bots 2:china,4:frc --teams 1,1,1,2 --oracle-ticks 900 --hash-log "$out/oracle.tsv" >"$out/oracle.log" 2>&1 || fail "oracle failed"
+    $client -- --netclient --replay-log "$out/s1.cmd" --map broken_crown --seed 7 --seats 1,3 --bots 2:china,4:frc --teams 1,1,1,2 --defeat 1@600,3@600 --oracle-ticks 900 --hash-log "$out/oracle.tsv" >"$out/oracle.log" 2>&1 || fail "oracle failed"
     expect_end oracle oracle_overrun
     same_hashes "$out/s1.tsv" "$out/s3.tsv" "$out/oracle.tsv" ;;
   lobby-left)

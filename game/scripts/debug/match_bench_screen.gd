@@ -120,6 +120,10 @@ func _create_world() -> void:
 	driver.adopt(bench_sim)
 	bench_sim = null
 
+# Seat 1 is a bot here, so its defeat must not change the measured view.
+func _watch_whole_map(_state: Dictionary) -> void:
+	pass
+
 func _plan_inputs() -> void:
 	for entity: Dictionary in bench_sim.snapshot().entities:
 		if entity.owner != 1: continue

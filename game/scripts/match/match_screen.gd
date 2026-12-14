@@ -108,6 +108,7 @@ var _auto_frame: int = 0
 var _auto_tick_usec: int = 0
 var _visuals := VisualDirector.new()
 var _pings: PingMarks
+var _whole_map: bool = false
 var _playtest: PlaytestOverlay
 var _leaving: bool = false
 var _unanswered: int = 0
@@ -343,8 +344,19 @@ func _take_pings() -> void:
 		_sound.director.ping(ping.target, ping.tick)
 
 # Pings go to a human teammate, so the chip and the input exist only with one (Q7).
+# Zero Hour cuts a defeated player's line to its allies (VictoryConditions.cpp:237).
 func can_ping() -> bool:
-	return driver.can_ping() and not input_over()
+	return driver.can_ping() and not input_over() and not _defeated(shown_state)
+
+func _defeated(state: Dictionary) -> bool:
+	var match_state: Variant = state.get("match")
+	return match_state is Dictionary and match_state.get("defeated", []).has(local_player)
+
+# Presentation only: the team's fog in the simulation stays, so the teammates and ally bots see as before.
+func _watch_whole_map(state: Dictionary) -> void:
+	if _whole_map or not _defeated(state): return
+	_whole_map = true
+	driver.set_view_team(0)
 
 func menu_open() -> bool:
 	return _pause.visible or _playtest.holds_match()
@@ -770,6 +782,7 @@ func _show(state: Dictionary, fresh: bool = true) -> void:
 	if fresh:
 		_take_results(state)
 		_check_unreachable(state)
+		_watch_whole_map(state)
 	hud.update_hud(state, _hud_selection(), view_player, local_player)
 	hud.show_ping(can_ping(), orders.ping_armed)
 	_place_floor()
@@ -1009,6 +1022,7 @@ func _restart_world() -> void:
 	_sound._unit_voice.stop()
 	_visuals.reset()
 	_pings.clear()
+	_whole_map = false
 	orders.reset()
 	hud.reset()
 	_unanswered = 0

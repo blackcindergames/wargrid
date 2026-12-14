@@ -15,7 +15,7 @@ const LENGTH: String = "HUD/ResultPanel/Center/Card/Box/Length"
 const TWO_V_TWO: Dictionary = {1: "usa", 2: "china", 3: "frc", 4: "usa"}
 
 func cases() -> Array[Callable]:
-	return [test_allies_drawn_in_cool_hues, test_one_v_one_keeps_slot_colours, test_rows_grouped_by_side, test_enemy_units_lost_sums_the_other_team, test_start_line_in_the_match, test_out_line_while_an_ally_plays_on, test_fog_key_shows_the_enemy_team, test_no_pings_offline, test_team_lines_and_panel_fit]
+	return [test_allies_drawn_in_cool_hues, test_one_v_one_keeps_slot_colours, test_rows_grouped_by_side, test_enemy_units_lost_sums_the_other_team, test_start_line_in_the_match, test_out_line_while_an_ally_plays_on, test_defeated_player_sees_the_whole_map, test_ally_view_keeps_its_fog, test_rematch_after_defeat_keeps_fog, test_fog_key_shows_the_enemy_team, test_no_pings_offline, test_team_lines_and_panel_fit]
 
 func _statics() -> Array:
 	return [SkirmishMain.factions, SkirmishMain.map_path, SkirmishMain.starts, SkirmishMain.match_seed, SkirmishMain.teams]
@@ -49,7 +49,7 @@ func _cells(main) -> Array:
 	return names
 
 # An FRC building leaves a rebuild hole that keeps its owner in, so the holes go in a second pass.
-func _defeat(main, seats: Array) -> void:
+func _defeat_seats(main, seats: Array) -> void:
 	for _pass in 2:
 		for seat: int in seats: SeatFixture.defeat(main.driver.pump.live(), seat)
 	BaseScene.tick(main)
@@ -82,7 +82,7 @@ func test_rows_grouped_by_side(runner) -> bool:
 	var before: Array = _statics()
 	var main = await _scene(runner, TWO_V_TWO, [1, 1, 2, 2] as Array[int])
 	BaseScene.tick(main)
-	_defeat(main, [3, 4])
+	_defeat_seats(main, [3, 4])
 	var want: Array = ["", "Your team", "P1 USA (you)", "Bot 1 (China)", "Enemy bots", "Bot 2 (FRC)", "Bot 3 (USA)"]
 	runner.check(main.get_node("HUD/ResultPanel/Center/Card/Box/Outcome").text == "Victory" and _cells(main) == want, "AY8 grouped rows, you first, the ally bot under Your team with its lobby name, got %s" % [_cells(main)])
 	var colours: Array = main._result_rows(main.shown_state).filter(func(row: Dictionary) -> bool: return row.has("colour")).map(func(row: Dictionary) -> Color: return row.colour)
@@ -90,7 +90,7 @@ func test_rows_grouped_by_side(runner) -> bool:
 	main.free()
 	main = await _scene(runner, {1: "usa", 2: "china", 3: "frc"}, [1, 2, 2] as Array[int])
 	BaseScene.tick(main)
-	_defeat(main, [2, 3])
+	_defeat_seats(main, [2, 3])
 	runner.check(_cells(main) == ["", "P1 USA (you)", "Bot 1 (China)", "Bot 2 (FRC)"], "AY8 without an ally the table keeps one row per player, got %s" % [_cells(main)])
 	main.free()
 	_restore(before)
@@ -112,7 +112,7 @@ func test_enemy_units_lost_sums_the_other_team(runner) -> bool:
 		BaseScene.tick(main)
 	var lost: Array = main.driver.pump.live().match_stats().map(func(row: Dictionary) -> int: return row.units_lost)
 	runner.check(lost[1] > 0 and lost[2] > 0 and lost[3] > 0, "AY9 fixture: the ally and both enemies lost units, got %s" % [lost])
-	_defeat(main, [3, 4])
+	_defeat_seats(main, [3, 4])
 	var want: String = ResultPanel.length_text(main.shown_state.tick, 30) + ResultPanel.lost_text(lost[2] + lost[3])
 	runner.check(main.get_node(LENGTH).text == want and want.ends_with("Enemy units lost %d" % (lost[2] + lost[3])), "AY9 the panel says '%s', got '%s'" % [want, main.get_node(LENGTH).text])
 	main.free()
@@ -135,9 +135,57 @@ func test_out_line_while_an_ally_plays_on(runner) -> bool:
 	var before: Array = _statics()
 	var main = await _scene(runner, TWO_V_TWO, [1, 1, 2, 2] as Array[int])
 	BaseScene.tick(main)
-	_defeat(main, [1])
+	_defeat_seats(main, [1])
 	BaseScene.tick(main)
 	runner.check(not main.get_node("HUD/ResultPanel").visible and BaseScene.hud_text(main).contains(OfflineDriver.OUT_LINE), "AY11 no result card; the match says your ally plays on, got %s" % BaseScene.hud_text(main))
+	main.free()
+	_restore(before)
+	return true
+
+func _hidden_enemies(main) -> Array:
+	var view: Dictionary = main.driver.current().view
+	var rows: Array = main.driver.pump.live().snapshot().entities.filter(func(row: Dictionary) -> bool: return row.owner in [3, 4] and view.units.index_of(row.id) == -1)
+	return rows.map(func(row: Dictionary) -> int: return row.id)
+
+func test_defeated_player_sees_the_whole_map(runner) -> bool:
+	var before: Array = _statics()
+	var main = await _scene(runner, TWO_V_TWO, [1, 1, 2, 2] as Array[int])
+	BaseScene.tick(main)
+	var hidden: Array = _hidden_enemies(main)
+	runner.check(not hidden.is_empty() and main.driver.current().view.has("fog"), "AY15 fixture: the team's view has fog and hides an enemy unit")
+	_defeat_seats(main, [1])
+	BaseScene.tick(main)
+	var view: Dictionary = main.driver.current().view
+	runner.check(main.driver.view_team() == 0 and not view.has("fog"), "AY15 a defeated player's view is unfiltered, got team %d, fog %s" % [main.driver.view_team(), view.has("fog")])
+	runner.check(not hidden.is_empty() and view.units.index_of(hidden[0]) != -1, "AY15 the enemy unit outside the team's sight is in the view")
+	main.free()
+	_restore(before)
+	return true
+
+func test_ally_view_keeps_its_fog(runner) -> bool:
+	var before: Array = _statics()
+	var main = await _scene(runner, TWO_V_TWO, [1, 1, 2, 2] as Array[int])
+	BaseScene.tick(main)
+	_defeat_seats(main, [1])
+	BaseScene.tick(main)
+	var fog: Variant = main.driver.pump.live().bot_state(2).get("fog")
+	runner.check(fog is PackedByteArray and (fog as PackedByteArray).has(0), "AY16 the ally bot still sees through the team's fog, with grey cells")
+	main.free()
+	_restore(before)
+	return true
+
+func test_rematch_after_defeat_keeps_fog(runner) -> bool:
+	var before: Array = _statics()
+	var main = await _scene(runner, TWO_V_TWO, [1, 1, 2, 2] as Array[int])
+	BaseScene.tick(main)
+	_defeat_seats(main, [1])
+	BaseScene.tick(main)
+	main._restart()
+	BaseScene.tick(main)
+	runner.check(main.driver.view_team() == 1 and main.driver.current().view.has("fog"), "AY17 Play again shows the team's fog again, got team %d" % main.driver.view_team())
+	_defeat_seats(main, [1])
+	BaseScene.tick(main)
+	runner.check(main.driver.view_team() == 0, "AY17 a defeat in the new match shows the whole map again, got team %d" % main.driver.view_team())
 	main.free()
 	_restore(before)
 	return true
@@ -172,10 +220,10 @@ func test_team_lines_and_panel_fit(runner) -> bool:
 		BaseScene.tick(main)
 		await runner.process_frame
 		_notice_fits(runner, main, "You, Bot 1 (China) and Bot 2 (China) vs Bot 3 (China), Bot 4 (China), Bot 5 (China)", "start at %s" % size)
-		_defeat(main, [1])
+		_defeat_seats(main, [1])
 		await runner.process_frame
 		_notice_fits(runner, main, OfflineDriver.OUT_LINE_ALLIES, "out at %s" % size)
-		_defeat(main, [4, 5, 6])
+		_defeat_seats(main, [4, 5, 6])
 		await runner.process_frame
 		await runner.process_frame
 		var card: Rect2 = main.get_node("HUD/ResultPanel/Center/Card").get_global_rect()

@@ -108,7 +108,8 @@ PUMP_COUNTS: dict[str, int] = {
     # +2 offline: stop reads failure() and drains the stopped pump's hash rows; -1: match_log reads record() (SB6 Task 5b).
     "game/scripts/match/offline_driver.gd": 17,
     # -1 online: start() reads job zero's digest from first_note, no pump.query (SB5b Task 4).
-    "game/scripts/match/online_driver.gd": 17,
+    # +2 online: a defeated player's whole-map view sets and reads it, as the offline fog key does (P9 Q8).
+    "game/scripts/match/online_driver.gd": 19,
 }
 
 

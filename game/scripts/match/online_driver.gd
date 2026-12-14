@@ -298,6 +298,12 @@ func _new_pings(notes: Array[SimPump.Note]) -> Array[Dictionary]:
 			pings.append({"player": command.player, "target": Vector2(command.target[0], command.target[1]), "tick": command.tick})
 	return pings
 
+func set_view_team(team: int) -> void:
+	pump.view_team = team
+
+func view_team() -> int:
+	return pump.view_team
+
 # Not teammates() itself: the leave lines and result rows still name a teammate who left.
 func can_ping() -> bool:
 	return not _teammates_here().is_empty()
@@ -342,8 +348,12 @@ func _team_question(ask: String, doing: String) -> String:
 	if here.is_empty(): return ask + (" Your friend already left." if friends.size() == 1 else " Your friends already left.")
 	var several: bool = _several_friends()
 	var who: String = "friends" if several else "friend"
-	if _lockstep.allowed(_seat).size() > 1: return "%s You run the bots. %s ends the match for your %s." % [ask, doing, who]
-	return ask + (" The match ends for your %s too." % who if _last.survivors.has(_seat) else " Your %s %s on against the bots." % [who, "play" if several else "plays"])
+	var out: bool = not _last.survivors.has(_seat)
+	var ally_bots: int = _ally_bots_in()
+	var bots_only: bool = out and ally_bots > 0 and _humans_in().is_empty()
+	if _lockstep.allowed(_seat).size() > 1: return ask + (" The match ends for everyone still watching." if bots_only else " %s ends the match for your %s." % [doing, who])
+	if bots_only: return ask + (" Your ally bots play on against the bots." if ally_bots > 1 else " Your ally bot plays on against the bots.")
+	return ask + (" Your %s %s on against the bots." % [who, "play" if several else "plays"] if out else " The match ends for your %s too." % who)
 
 func rematch_pending() -> bool:
 	return _phase == "again"
@@ -410,6 +420,10 @@ func _several_friends() -> bool:
 	var here: Array[int] = _teammates_here()
 	var playing: Array[int] = here.filter(func(seat: int) -> bool: return _last.survivors.has(seat))
 	return (playing if not playing.is_empty() else here).size() > 1
+
+func _ally_bots_in() -> int:
+	var by_player: Array[int] = teams()
+	return bot_players().filter(func(bot: int) -> bool: return by_player[bot - 1] == by_player[_seat - 1] and _last.survivors.has(bot)).size()
 
 func bot_players() -> Array[int]:
 	return _lockstep.bots()
@@ -519,12 +533,17 @@ func notice() -> String:
 		"ended_protocol": return "Match stopped: game error. Please report it."
 	if teammates().is_empty(): return ""
 	var out: bool = not _last.over and not _last.survivors.has(_seat)
-	var here: Array[int] = _teammates_here()
 	var plural: bool = _several_friends()
-	if out and _lockstep.allowed(_seat).size() == 1: return "You are out. Your %s: watch, or leave from the menu (Esc)." % ("teammates play on" if plural else "teammate plays on")
-	# The host runs the bots, so its leave would end the friend's match.
-	if out and not here.is_empty(): return "You are out. Keep this window open: it runs the bots for your %s." % ("teammates" if plural else "teammate")
+	var ally_bots: int = _ally_bots_in()
+	if out and ally_bots > 0 and _humans_in().is_empty(): return "You are out. Your %s: watch the whole map, or leave from the menu (Esc)." % ("ally bots play on" if ally_bots > 1 else "ally bot plays on")
+	if out and _lockstep.allowed(_seat).size() == 1: return "You are out. Your %s: watch the whole map, or leave from the menu (Esc)." % ("teammates play on" if plural else "teammate plays on")
+	# The host runs the bots and the room, so its leave ends the match for the humans still playing (user, 2026-12-14).
+	if out and not _humans_in().is_empty(): return "You are out. Your %s: watch the whole map, and stay, since leaving ends the match for everyone." % ("teammates play on" if plural else "teammate plays on")
 	return _start_line()
+
+# Other human seats still connected and not defeated.
+func _humans_in() -> Array[int]:
+	return _others().filter(func(seat: int) -> bool: return not _lockstep.has_left(seat) and _last.survivors.has(seat))
 
 func _waiting_line() -> String:
 	var waiting: Array[int] = _lockstep.waiting_for()

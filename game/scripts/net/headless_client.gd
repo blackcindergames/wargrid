@@ -63,10 +63,10 @@ func _ready() -> void:
 		printerr(arg_error)
 		get_tree().quit(2)
 		return
+	_defeats = _parse_defeats(str(_args.get("defeat", "")))
 	if _args.has("replay-log"):
 		_replay_oracle()
 		return
-	_defeats = _parse_defeats(str(_args.get("defeat", "")))
 	_transport = RelayTransport.new()
 	var url: String = _args.get("relay", _args.get("probe-relay", ""))
 	_connect_msec = Time.get_ticks_msec()
@@ -447,6 +447,7 @@ func _finish(status: String, reason: String) -> void:
 	_status = status
 	_reason = reason
 	if _lockstep != null and _lockstep.opponent_left(): print("NETCLIENT VICTORY left")
+	if _driver != null and _driver.notice() != "": print("NETCLIENT NOTICE ", _driver.notice())
 	if _lockstep != null:
 		_write_logs()
 		_lockstep.send = Callable()
@@ -499,6 +500,7 @@ func _replay_oracle() -> void:
 	var state_ticks: PackedStringArray = str(_args.get("state-ticks", "")).split(",", false)
 	while not sim.match_over() and sim.tick() < max_ticks:
 		if state_ticks.has(str(sim.tick())): _state_row(sim)
+		_apply_defeats(sim.tick())
 		for command: Variant in by_tick.get(sim.tick(), []): sim.issue_command(command)
 		sim.step()
 		if _args.has("ring-log"): ring_rows.append(sim.hash_ring()[-1])
