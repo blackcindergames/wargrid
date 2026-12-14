@@ -10,9 +10,10 @@ const StateHash = preload("res://scripts/simulation/state_hash.gd")
 const PINNED_DEFEAT: String = "b66f67048691611c"
 const PINNED_DEFEAT_UPDATES: Array[int] = [1, 11]
 const PINNED_DEFEAT_VERSION: int = 12
+const PINNED_POCKET: Array[String] = ["c8a087a601757417", "7d5177c701757417", "965a9358aa4ccea9"]
 
 func cases() -> Array[Callable]:
-	return [test_map_lists_shared_read_only, test_incremental_matches_rebuild, test_unblock_rect_cases, test_defeat_removals_exact, test_site_removal_keeps_hole_blocked, test_rect_open_across_words, test_pinch_build_falls_back, test_death_updates_locally]
+	return [test_map_lists_shared_read_only, test_incremental_matches_rebuild, test_unblock_rect_cases, test_defeat_removals_exact, test_defeat_gates_exact, test_site_removal_keeps_hole_blocked, test_rect_open_across_words, test_pinch_build_falls_back, test_death_updates_locally]
 
 func test_incremental_matches_rebuild(runner) -> bool:
 	var rng := RandomNumberGenerator.new()
@@ -132,6 +133,50 @@ func test_defeat_removals_exact(runner) -> bool:
 	runner.check(digest == PINNED_DEFEAT, "NI5 state after the defeat as before the change (%s)" % digest)
 	runner.check(sim._navigation_version - version == PINNED_DEFEAT_VERSION, "NI5 every changed removal bumps the navigation version (%d)" % (sim._navigation_version - version))
 	runner.check(updates == PINNED_DEFEAT_UPDATES, "NI5 full and local updates as before the change %s" % [updates])
+	return true
+
+func _pocket_world() -> RefCounted:
+	var sim = Fixture.make_world(0, Vector2i(48, 48))
+	sim.add_player(2, 0)
+	sim.add_player(3, 0)
+	var wall: Array[Vector2i] = []
+	for y in range(48):
+		if y != 10:
+			wall.append(Vector2i(20, y))
+			wall.append(Vector2i(24, y))
+	sim.replace_blocked_cells(wall)
+	Fixture.add_completed(sim, 1, "usa_command_center", Vector2i(2, 2))
+	Fixture.add_completed(sim, 2, "usa_command_center", Vector2i(40, 40))
+	Fixture.add_completed(sim, 3, "usa_command_center", Vector2i(40, 2))
+	var low: int = Fixture.add_completed(sim, 1, "usa_defence", Vector2i(30, 12))
+	Fixture.add_completed(sim, 1, "usa_defence", Vector2i(20, 10))
+	Fixture.add_completed(sim, 1, "usa_defence", Vector2i(24, 10))
+	var high: int = Fixture.add_completed(sim, 1, "usa_defence", Vector2i(30, 6))
+	var late: int = sim.spawn(2, Vector2(27.5, 8.5), "usa_rifle_infantry")
+	var walker: int = sim.spawn(2, Vector2(35.5, 20.5), "usa_rifle_infantry")
+	var early: int = sim.spawn(2, Vector2(27.5, 11.5), "usa_rifle_infantry")
+	Fixture.send(sim, {"type": "move", "player": 2, "entity_ids": [walker], "target": [30.5, 25.5]})
+	for pair: Array in [[late, high], [early, low]]:
+		var combat: Dictionary = sim._entities[pair[0]].combat
+		combat.mode = "retaliate"
+		combat.target_id = pair[1]
+		combat.goal = [22.5, 10.5]
+		combat.until = 400
+	sim.start_match([1, 2, 3] as Array[int])
+	return sim
+
+# The guard `late` goes home across two defences that are removed after its target, `early` before them: only the later removal opens the way.
+func test_defeat_gates_exact(runner) -> bool:
+	var sim = _pocket_world()
+	Fixture.steps(sim, 3)
+	for building: Dictionary in sim.snapshot().buildings:
+		if building.owner == 1 and Registry.kind(building.kind).counts_for_victory: sim.remove_object(building.id)
+	var digests: Array[String] = []
+	for count: int in [1, 1, 28]:
+		Fixture.steps(sim, count)
+		digests.append(StateHash.digest(sim.snapshot()))
+	runner.check(sim.snapshot().match.defeated == [1] and sim.snapshot().buildings.all(func(b: Dictionary) -> bool: return b.owner != 1), "NI7 player 1 is defeated and owns nothing")
+	runner.check(digests == PINNED_POCKET, "NI7 state after the defeat as before the change %s" % [digests])
 	return true
 
 func test_site_removal_keeps_hole_blocked(runner) -> bool:

@@ -80,6 +80,10 @@ var _reservation_opens: int = 0
 var _reserved_allocations: int = 0
 var _navigation_builds: int = 0
 var _navigation_version: int = 0
+var _defeating: bool = false
+var _defeat_repathed: bool = false
+var _defeat_entity_id: int = 0
+var _defeat_positions: Dictionary = {}
 var _standing_grid: Dictionary = {}
 var _units_removed: bool = false
 var _crates: Array[Dictionary] = []
@@ -222,6 +226,9 @@ func _is_defeated(player: int) -> bool:
 
 # Zero Hour kills what a defeated player still owns (Player.cpp:2075) and zeroes its money (:2102); the kills are not scored.
 func _defeat(player: int) -> void:
+	_defeating = true
+	_defeat_repathed = false
+	assert(_note_defeat_start())
 	if not _match.has("defeated"): _match.defeated = []
 	_match.defeated.append(player)
 	var riders: Array[int] = []
@@ -242,6 +249,8 @@ func _defeat(player: int) -> void:
 			remove_object(id)
 	_projectiles = _projectiles.filter(func(row: Dictionary) -> bool: return row.owner != player)
 	_players[player].credits = 0
+	_defeating = false
+	assert(_defeat_repath_held())
 
 func match_over() -> bool:
 	return _match != null and _match.status in ["won","draw"]
@@ -615,6 +624,7 @@ func _assign_move(members: Array[Dictionary], target: Array) -> void:
 		zone = Profiler.begin()
 		goals = Allocation.assign(_navigation, ground, point, unavailable)
 		Profiler.end(&"allocation.assign", zone)
+	assert(not _defeating or _goals_in_own_component(ground, goals), "an allocated goal lies outside its unit's component")
 	for unit in members:
 		unit.route = []
 		if Registry.air_kinds.has(unit.kind):
@@ -1213,6 +1223,16 @@ func _navigation_replaced(changed: bool) -> Dictionary:
 		return {"ok": true, "error": ""}
 	_navigation_version += 1
 	_standing_grid = {}
+	# Later changes in one defeat only open the grid, so the first repath's verdicts stand and only the queue order is redone.
+	if _defeating and _defeat_repathed:
+		assert(_next_entity_id == _defeat_entity_id, "a defeat created an object, so its grid may have closed")
+		_path_queue.sort()
+	else:
+		_defeat_repathed = _defeating
+		_repath_moving_units()
+	return {"ok": true, "error": ""}
+
+func _repath_moving_units() -> void:
 	_path_queue.clear()
 	var ids: Array = _entities.keys()
 	ids.sort()
@@ -1232,7 +1252,36 @@ func _navigation_replaced(changed: bool) -> Dictionary:
 		else:
 			unit.status = "path_pending"
 			_path_queue.append(id)
-	return {"ok": true, "error": ""}
+
+func _note_defeat_start() -> bool:
+	_defeat_entity_id = _next_entity_id
+	_defeat_positions = {}
+	for id: int in _entities: _defeat_positions[id] = _entities[id].position.duplicate()
+	return true
+
+func _queued_still_reachable() -> bool:
+	for id: int in _path_queue:
+		var unit: Dictionary = _entities[id]
+		var position := Vector2(unit.position[0], unit.position[1])
+		var destination := Vector2(unit.destination[0], unit.destination[1])
+		if unit.status != "path_pending" or not _navigation.is_walkable(destination) or _navigation.component_at(position) != _navigation.component_at(destination): return false
+	return true
+
+func _goals_in_own_component(ground: Array[Dictionary], goals: Dictionary) -> bool:
+	for unit in ground:
+		var goal: Variant = goals[unit.id]
+		if goal != null and _navigation.component_at(goal) != _navigation.component_at(Vector2(unit.position[0], unit.position[1])): return false
+	return true
+
+# Moving ground units stood still, and after a repath exactly the path_pending ones are queued, all still reachable.
+func _defeat_repath_held() -> bool:
+	var pending: Array[int] = []
+	for id: int in _entities:
+		var unit: Dictionary = _entities[id]
+		if Registry.air_kinds.has(unit.kind) or (unit.status != "moving" and unit.status != "path_pending"): continue
+		if unit.position != _defeat_positions.get(id): return false
+		pending.append(id)
+	return not _defeat_repathed or (_queued_still_reachable() and pending.size() == _path_queue.size() and pending.all(func(id: int) -> bool: return _path_queue.has(id) and _entities[id].status == "path_pending"))
 
 func _sorted_copies(records: Dictionary) -> Array:
 	var result: Array = []
