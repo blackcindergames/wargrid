@@ -939,6 +939,7 @@ case "$*" in
 		;;
 	esac
 	;;
+*run_defeat*) cat "$STUB_DIR/defeat.out" ;;
 *run_lockstep*) cat "$STUB_DIR/lockstep.out" ;;
 *run_profile*) cat "$STUB_DIR/profile.out" ;;
 esac
@@ -956,6 +957,7 @@ def _stub_outputs() -> dict[str, str]:
         "ref_slow": combat.replace('"p95":1.866', '"p95":1.777', 1)
         + "COMBAT BUDGET PASS x\n" * 7
         + "WORST TICK combat open ms=1.000 tick=1\n" * 10,
+        "defeat": "WORST TICK defeat late_game_3v3_defeat ms=1.000 tick=1\nDEFEAT BENCHMARK DONE\n",
         "lockstep": "LOCKSTEP overhead_ms"
         + lock
         + "LOCKSTEP BUDGET PASS y\n"

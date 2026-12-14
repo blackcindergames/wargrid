@@ -27,6 +27,10 @@ run combat.log --script res://benchmarks/run_combat.gd
 grep -Eq '^COMBAT BENCHMARK PASSED 10$' "$log_dir/combat.log" || exit 1
 [ "$(grep -c '^COMBAT BUDGET PASS ' "$log_dir/combat.log")" -eq 7 ] || exit 1
 [ "$(grep -c '^WORST TICK ' "$log_dir/combat.log")" -eq 10 ] || exit 1
+# Report-only: a 3v3 late game where two seats are defeated in one tick; its p95 / p99 carry the late game's own load.
+run defeat.log --script res://benchmarks/run_defeat.gd
+grep -Eq '^DEFEAT BENCHMARK DONE$' "$log_dir/defeat.log" || exit 1
+[ "$(grep -c '^WORST TICK ' "$log_dir/defeat.log")" -eq 1 ] || exit 1
 sh "$repo_root/tools/run_bench_pairs.sh" || exit 1
 run lockstep.log --script res://benchmarks/run_lockstep.gd
 grep -Eq '^LOCKSTEP BENCHMARK PASSED 1$' "$log_dir/lockstep.log" || exit 1

@@ -8,7 +8,7 @@ const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Production = preload("res://scripts/simulation/production.gd")
 
 static func create(layout: String, per_side: int = 150) -> Simulation:
-	assert(layout == "open" or layout == "dense" or layout == "contact" or layout == "skirmish3v3" or layout == "transports" or layout == "defences" or layout == "docks" or layout == "hordes300" or layout == "horde_render" or layout == "horde_render_500" or layout == "ramp" or layout == "frc" or layout == "late_game_3v3" or layout == "late_game_2v2")
+	assert(layout == "open" or layout == "dense" or layout == "contact" or layout == "skirmish3v3" or layout == "transports" or layout == "defences" or layout == "docks" or layout == "hordes300" or layout == "horde_render" or layout == "horde_render_500" or layout == "ramp" or layout == "frc" or layout == "late_game_3v3" or layout == "late_game_2v2" or layout == "late_game_3v3_defeat")
 	if layout == "skirmish3v3": return _skirmish3v3()
 	if layout == "transports": return _transports()
 	if layout == "defences": return _defences()
@@ -20,6 +20,7 @@ static func create(layout: String, per_side: int = 150) -> Simulation:
 	if layout == "frc": return _frc()
 	if layout == "late_game_3v3": return _late_game(TeamMatch.SEATS)
 	if layout == "late_game_2v2": return _late_game(TeamMatch.SEATS_2V2)
+	if layout == "late_game_3v3_defeat": return _late_game_defeat()
 	var solids: Array[Vector2i] = []
 	if layout == "dense":
 		for x: int in [26, 34, 42]:
@@ -313,6 +314,38 @@ static func _late_game(seats: Array[Dictionary]) -> Simulation:
 		_late_attack(sim, entry, map, armies[entry.seat], seats)
 	assert(total == 35 * seats.size(), "army %d mid %s" % [total, middle])
 	return sim
+
+# Seats 1 and 2 (one team) get a 30-defence base on top of the late game; seat 8 keeps their team alive when both are defeated.
+const DEFEAT_SEATS: Array[int] = [1, 2]
+const DEFEAT_BASE_DEFENCES: int = 30
+
+static func _late_game_defeat(defences: int = DEFEAT_BASE_DEFENCES) -> Simulation:
+	var sim: Simulation = _late_game(TeamMatch.SEATS)
+	var map: Dictionary = MapData.load(TeamMatch.MAP_PATH)
+	for entry: Dictionary in TeamMatch.SEATS:
+		if not DEFEAT_SEATS.has(entry.seat): continue
+		var builder: int = sim.snapshot().entities.filter(func(unit: Dictionary) -> bool: return unit.owner == entry.seat and unit.kind.ends_with("_builder"))[0].id
+		_late_defences(sim, entry, MapData.start_cell(map, entry.seat), builder, defences)
+	return sim
+
+static func _late_defences(sim: Simulation, entry: Dictionary, start: Vector2i, builder: int, count: int) -> void:
+	var kind: String = entry.faction + "_defence"
+	var placed: int = 0
+	for radius in range(4, 25):
+		for dy in range(-radius, radius + 1):
+			for dx in range(-radius, radius + 1):
+				if placed == count: return
+				if maxi(absi(dx), absi(dy)) != radius or dx % 2 != 0 or dy % 2 != 0: continue
+				var origin: Vector2i = start + Vector2i(dx, dy)
+				if not sim.preview_build(entry.seat, builder, kind, origin).ok: continue
+				_building(sim, kind, origin, entry.seat)
+				placed += 1
+	assert(placed == count, "seat %d has room for %d of %d defences" % [entry.seat, placed, count])
+
+# The seats lose every victory building; the next step defeats them, the way the last kill of a fight would.
+static func destroy_victory_buildings(sim: Simulation, seats: Array[int]) -> void:
+	for building: Dictionary in sim.snapshot().buildings:
+		if seats.has(building.owner) and Registry.kind(building.kind).counts_for_victory: sim.remove_object(building.id)
 
 static func _team_centroid(map: Dictionary, team: int, seats: Array[Dictionary]) -> Vector2:
 	var sum := Vector2.ZERO
