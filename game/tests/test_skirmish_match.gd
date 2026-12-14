@@ -10,7 +10,7 @@ const TICK_LIMIT: int = 30000
 const TERMINAL_TICK: int = 29428
 const WINNER: int = 2
 
-const S1_CORE_SERIES: int = 7294081478752332032
+const S1_CORE_SERIES: int = 7294081480140597776
 
 func cases() -> Array[Callable]:
 	return [test_mirror_match_script, test_skirmish_core_series, test_china_skirmish_match, test_frc_skirmish_match]

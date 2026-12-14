@@ -10,9 +10,10 @@ const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const EconomyFixture = preload("res://tests/economy_fixture.gd")
 const MapData = preload("res://scripts/simulation/map_data.gd")
 const LockstepTests = preload("res://tests/test_lockstep.gd")
+const Projectiles = preload("res://scripts/simulation/projectiles.gd")
 
 func cases() -> Array[Callable]:
-	return [test_foundation_keeps_seat_alive, test_cancel_last_foundation_defeats, test_team_seat_rebuilds_and_returns, test_team_seat_with_only_a_site_stays_alive, test_choose_faction_online_same_hash, test_match_waits_for_all_factions, test_setup_rejects_commands_until_all_chose, test_choose_faction_same_tick_cases, test_capability_rules, test_start_has_command_center_and_builder, test_survival_counts_buildings_only, test_bot_trains_builder_without_one, test_bot_without_command_center, test_china_start, test_china_power_and_prerequisites, test_choose_faction_online_china_same_hash, test_choose_faction_online_frc_same_hash, test_frc_start, test_frc_needs_no_power, test_short_names]
+	return [test_foundation_keeps_seat_alive, test_cancel_last_foundation_defeats, test_team_seat_defeat_is_final, test_defeat_latches_and_destroys_leftovers, test_defeat_kills_passengers_first, test_defeat_kills_riders_of_a_tunnelled_transport, test_defeat_removes_projectiles_in_flight, test_two_defeats_in_one_tick, test_site_placed_on_the_last_buildings_tick_keeps_the_seat, test_last_defeat_ends_and_kills, test_converted_ally_bot_keeps_the_team_alive, test_no_defeated_key_without_a_defeat, test_team_seat_with_only_a_site_stays_alive, test_choose_faction_online_same_hash, test_match_waits_for_all_factions, test_setup_rejects_commands_until_all_chose, test_choose_faction_same_tick_cases, test_capability_rules, test_start_has_command_center_and_builder, test_survival_counts_buildings_only, test_bot_trains_builder_without_one, test_bot_without_command_center, test_china_start, test_china_power_and_prerequisites, test_choose_faction_online_china_same_hash, test_choose_faction_online_frc_same_hash, test_frc_start, test_frc_needs_no_power, test_short_names]
 
 func test_capability_rules(runner) -> bool:
 	Registry.add_test_kind("x_maker", {"class": "vehicle", "cost": 1, "ticks": 1, "speed": 1.0, "locomotor": "wheels", "max_hp": 1000, "armor": "builder_vehicle", "weapon": "", "builds": ["usa_barracks"]})
@@ -68,13 +69,129 @@ func _team_world() -> RefCounted:
 	sim.start_match([1, 2, 3] as Array[int])
 	return sim
 
-func test_team_seat_rebuilds_and_returns(runner) -> bool:
+func _deaths(sim) -> Array:
+	return sim.snapshot().combat_events.filter(func(event: Dictionary) -> bool: return event.type == "death").map(func(event: Dictionary) -> int: return event.object_id)
+
+func _owned(sim, seat: int) -> Array:
+	var state: Dictionary = sim.snapshot()
+	return state.entities.filter(func(o: Dictionary) -> bool: return o.owner == seat) + state.buildings.filter(func(o: Dictionary) -> bool: return o.owner == seat)
+
+func _credits(sim, seat: int) -> int:
+	return sim.snapshot().players.filter(func(p: Dictionary) -> bool: return p.id == seat)[0].credits
+
+func test_team_seat_defeat_is_final(runner) -> bool:
 	var sim = _team_world()
 	sim.remove_object(2)
 	EconomyFixture.steps(sim, 2)
 	runner.check(Array(sim.survivors()) == [2, 3] and sim.snapshot().match.status == "ongoing", "F3 a seat without a victory building is out while its team and the match go on")
-	var rebuilt: int = EconomyFixture.build(runner, sim, "usa_barracks", Vector2i(8, 20))
-	runner.check(rebuilt != -1 and Array(sim.survivors()) == [1, 2, 3] and sim.snapshot().match.status == "ongoing", "F3 the builder's new barracks brings the seat back")
+	EconomyFixture.add_completed(sim, 1, "usa_barracks", Vector2i(8, 20))
+	EconomyFixture.steps(sim, 2)
+	var seat: Array = sim.snapshot().players.filter(func(p: Dictionary) -> bool: return p.id == 1)
+	runner.check(Array(sim.survivors()) == [2, 3] and not seat[0].alive, "F3 a building the defeated seat gets later does not bring it back")
+	return true
+
+func test_defeat_latches_and_destroys_leftovers(runner) -> bool:
+	var sim = _team_world()
+	var tank: int = sim.spawn(1, Vector2(6.5, 8.5), "usa_tank")
+	Registry.add_test_kind("x_turret", {"cost": 1, "ticks": 1, "power": 0, "footprint": Vector2i(1, 1), "prerequisite": "", "max_hp": 1000, "armor": "structure", "weapon": "", "produces": [], "receives_supply": false, "counts_for_victory": false, "slot": "defence", "spawns_on_complete": []})
+	var third: int = EconomyFixture.add_completed(sim, 1, "x_turret", Vector2i(2, 20))
+	sim.remove_object(2)
+	EconomyFixture.steps(sim, 1)
+	var state: Dictionary = sim.snapshot()
+	runner.check(state.match.get("defeated") == [1], "F5 the seat is latched: " + str(state.match))
+	runner.check(_owned(sim, 1).is_empty() and _credits(sim, 1) == 0, "F5 the defeated seat owns nothing and holds no credits")
+	runner.check(_deaths(sim) == [1, tank, third], "F5 one death per destroyed object, units before buildings: " + str(_deaths(sim)))
+	runner.check(sim.match_stats().all(func(row: Dictionary) -> bool: return row.units_lost == 0 and row.buildings_lost == 0), "F5 the defeat kills are not counted as lost")
+	runner.check(not _owned(sim, 2).is_empty() and _credits(sim, 2) == 10000, "F5 the other seats keep their things")
+	Registry.clear_test_kinds()
+	return true
+
+func test_defeat_kills_passengers_first(runner) -> bool:
+	var sim = _team_world()
+	var car: int = sim.spawn(1, Vector2(6.5, 8.5), "usa_light_vehicle")
+	var rider: int = sim.spawn(1, Vector2(7.5, 8.5), "usa_rifle_infantry")
+	EconomyFixture.load_unit(runner, sim, rider, car)
+	sim.remove_object(2)
+	EconomyFixture.steps(sim, 1)
+	var deaths: Array = _deaths(sim)
+	runner.check(deaths == [rider, 1, car], "F6 the passenger dies first and is never released: " + str(deaths))
+	runner.check(sim.match_stats().all(func(row: Dictionary) -> bool: return row.units_lost == 0), "F6 no rider is counted as lost")
+	return true
+
+func test_defeat_kills_riders_of_a_tunnelled_transport(runner) -> bool:
+	var sim = _team_world()
+	var hub: int = EconomyFixture.add_completed(sim, 1, "frc_defence", Vector2i(2, 20))
+	var pickup: int = sim.spawn(1, Vector2(6.5, 8.5), "frc_light_vehicle")
+	var riders: Array[int] = [sim.spawn(1, Vector2(7.5, 8.5), "frc_rifle_infantry"), sim.spawn(1, Vector2(8.5, 8.5), "frc_rifle_infantry")]
+	for rider in riders: EconomyFixture.load_unit(runner, sim, rider, pickup)
+	EconomyFixture.load_unit(runner, sim, pickup, hub)
+	sim.remove_object(2)
+	EconomyFixture.steps(sim, 1)
+	runner.check(_deaths(sim) == [riders[0], riders[1], pickup, 1, hub], "F6 riders of a tunnelled transport die before it and are never released: " + str(_deaths(sim)))
+	runner.check(sim.match_stats().all(func(row: Dictionary) -> bool: return row.units_lost == 0), "F6 no rider of a tunnelled transport is counted as lost")
+	return true
+
+func test_defeat_removes_projectiles_in_flight(runner) -> bool:
+	var sim = _team_world()
+	for owner in [1, 2]: Projectiles.add(sim, {"owner": owner, "weapon": "cannon", "launcher_id": 900, "target_id": 901, "position": [10.5, 10.5], "end": [10.5, 16.5], "ticks_left": 10, "radius": 0.2, "bends": true})
+	sim.remove_object(2)
+	EconomyFixture.steps(sim, 1)
+	var state: Dictionary = sim.snapshot()
+	runner.check(state.projectiles.map(func(row: Dictionary) -> int: return row.owner) == [2], "F7 only the defeated seat's projectile is gone")
+	runner.check(state.combat_events.all(func(event: Dictionary) -> bool: return event.type != "impact"), "F7 the removed projectile lands nowhere")
+	return true
+
+func test_two_defeats_in_one_tick(runner) -> bool:
+	var sim = _team_world()
+	sim.remove_object(2)
+	sim.remove_object(6)
+	EconomyFixture.steps(sim, 1)
+	var state: Dictionary = sim.snapshot()
+	runner.check(state.match.get("defeated") == [1, 3] and state.match.status == "won" and state.match.winner == 1, "F8 two seats latch in id order on one tick: " + str(state.match))
+	return true
+
+func test_site_placed_on_the_last_buildings_tick_keeps_the_seat(runner) -> bool:
+	var sim = _team_world()
+	sim.remove_object(2)
+	var placed: Dictionary = EconomyFixture.send(sim, {"type": "build", "builder_id": 1, "building_kind": "usa_barracks", "origin": [8, 20]})
+	EconomyFixture.steps(sim, 1)
+	runner.check(placed.ok and not sim.snapshot().match.has("defeated") and Array(sim.survivors()) == [1, 2, 3], "F9 a site placed on the tick the last building falls keeps the seat")
+	return true
+
+func test_last_defeat_ends_and_kills(runner) -> bool:
+	var sim = EconomyFixture.reveal(Simulation.new([], Vector2i(32, 32)))
+	for seat in [1, 2]:
+		sim.add_player(seat, 500)
+		EconomyFixture.add_completed(sim, seat, "usa_barracks", Vector2i(seat * 8, 12))
+	var tank: int = sim.spawn(2, Vector2(20.5, 20.5), "usa_tank")
+	sim.start_match([1, 2] as Array[int])
+	sim.remove_object(2)
+	EconomyFixture.steps(sim, 1)
+	var state: Dictionary = sim.snapshot()
+	runner.check(state.match.status == "won" and state.match.winner == 1 and state.match.get("defeated") == [2], "F10 the last defeat ends the match: " + str(state.match))
+	runner.check(not _deaths(sim).is_empty() and _owned(sim, 2).is_empty(), "F10 the loser's units die on the end tick")
+	return tank > 0
+
+func test_converted_ally_bot_keeps_the_team_alive(runner) -> bool:
+	var sim = EconomyFixture.reveal(Simulation.new([], Vector2i(32, 32)))
+	for seat in [[1, "human", 1], [2, "ai", 1], [3, "human", 1], [4, "human", 2]]: sim.add_player(seat[0], 1000, seat[1], seat[2])
+	var barracks := {}
+	for seat in [1, 2, 3, 4]: barracks[seat] = EconomyFixture.add_completed(sim, seat, "usa_barracks", Vector2i(seat * 6, 12))
+	sim.start_match([1, 2, 3, 4] as Array[int])
+	sim.remove_object(barracks[1])
+	sim.remove_object(barracks[3])
+	EconomyFixture.steps(sim, 1)
+	runner.check(sim.snapshot().match.get("defeated") == [1, 3] and sim.snapshot().match.status == "ongoing", "F11 two defeated humans leave the team's bot playing")
+	sim.remove_object(barracks[2])
+	EconomyFixture.steps(sim, 1)
+	var state: Dictionary = sim.snapshot()
+	runner.check(state.match.status == "won" and state.match.winner == 2, "F11 the bot's defeat ends it for team 2: " + str(state.match))
+	return true
+
+func test_no_defeated_key_without_a_defeat(runner) -> bool:
+	var sim = _team_world()
+	EconomyFixture.steps(sim, 5)
+	runner.check(not sim.snapshot().match.has("defeated"), "F12 a match nobody lost has no defeated key")
 	return true
 
 func test_team_seat_with_only_a_site_stays_alive(runner) -> bool:
@@ -254,7 +371,7 @@ func _survival_world(extra_kind: String) -> RefCounted:
 func test_survival_counts_buildings_only(runner) -> bool:
 	Registry.add_test_kind("x_turret", {"cost": 1, "ticks": 1, "power": 0, "footprint": Vector2i(1, 1), "prerequisite": "", "max_hp": 1000, "armor": "structure", "weapon": "", "produces": [], "receives_supply": false, "counts_for_victory": false, "slot": "defence", "spawns_on_complete": []})
 	var builder_only = _survival_world("")
-	runner.check(builder_only.snapshot().match.status == "won" and builder_only.snapshot().entities.any(func(u: Dictionary) -> bool: return u.owner == 2 and u.kind == "usa_builder"), "S2 a living builder without buildings is defeated")
+	runner.check(builder_only.snapshot().match.status == "won" and not builder_only.snapshot().entities.any(func(u: Dictionary) -> bool: return u.owner == 2), "S2 a living builder without buildings is defeated and destroyed")
 	var turret_only = _survival_world("x_turret")
 	runner.check(turret_only.snapshot().match.status == "won", "S2 a building without counts_for_victory does not keep the seat alive")
 	var center_only = _survival_world("usa_command_center")

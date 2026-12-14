@@ -207,13 +207,41 @@ func _survives(player: int) -> bool:
 	return false
 
 func _evaluate_match() -> void:
+	for player: int in _match.players:
+		if not _is_defeated(player) and not _survives(player): _defeat(player)
 	var alive: Dictionary = {}
 	for player: int in _match.players:
-		if _survives(player): alive[team_of(player)] = true
+		if not _is_defeated(player): alive[team_of(player)] = true
 	if alive.size() > 1: return
 	_match.status = "draw" if alive.is_empty() else "won"
 	_match.winner = alive.keys()[0] if alive.size() == 1 else null
 	_match.ended_tick = _tick
+
+func _is_defeated(player: int) -> bool:
+	return _match != null and _match.get("defeated", []).has(player)
+
+# Zero Hour kills what a defeated player still owns (Player.cpp:2075) and zeroes its money (:2102); the kills are not scored.
+func _defeat(player: int) -> void:
+	if not _match.has("defeated"): _match.defeated = []
+	_match.defeated.append(player)
+	var riders: Array[int] = []
+	var tunnelled: Array[int] = []
+	var others: Array[int] = []
+	for id: int in _entities:
+		if _entities[id].owner != player: continue
+		if not _entities[id].has("container_id"): others.append(id)
+		else: (riders if _entities.has(_entities[id].container_id) else tunnelled).append(id)
+	var buildings: Array[int] = []
+	for id: int in _buildings:
+		if _buildings[id].owner == player: buildings.append(id)
+	for ids: Array[int] in [riders, tunnelled, others, buildings]:
+		ids.sort()
+		for id: int in ids:
+			if not _entities.has(id) and not _buildings.has(id): continue
+			_combat_events.append({"type": "death", "tick": _tick, "object_id": id})
+			remove_object(id)
+	_projectiles = _projectiles.filter(func(row: Dictionary) -> bool: return row.owner != player)
+	_players[player].credits = 0
 
 func match_over() -> bool:
 	return _match != null and _match.status in ["won","draw"]
@@ -226,7 +254,7 @@ func survivors() -> Array[int]:
 		found.assign(_match.players)
 		return found
 	for player: int in _match.players:
-		if _survives(player): found.append(player)
+		if not _is_defeated(player) and _survives(player): found.append(player)
 	return found
 
 func check_command(command: Dictionary) -> String:
@@ -1219,7 +1247,7 @@ func _player_snapshots(with_alive: bool = false) -> Array:
 			if power > 0: player.power_supply += power
 			else: player.power_demand -= power
 		player.work_rate = Definitions.work_rate(player.power_supply,player.power_demand)
-		if with_alive: player.alive = _survives(player.id)
+		if with_alive: player.alive = not _is_defeated(player.id) and _survives(player.id)
 	return result
 
 func _terrain_snapshot() -> Array:

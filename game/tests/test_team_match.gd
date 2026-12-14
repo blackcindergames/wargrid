@@ -12,13 +12,13 @@ const SeatFixture = preload("res://tests/seat_fixture.gd")
 const PREFIX_TICKS: int = 20000
 const PAIR_TICKS: int = 3000
 const TRACE_INTERVAL: int = 200
-const FINAL_DIGEST: String = "513bdfc76f997948"
+const FINAL_DIGEST: String = "aed4ae8d7f0cc777"
 const BUILD_CHECK_TICK: int = 3000
-const TEAM_CORE_SERIES: int = 5984661442827395484
+const TEAM_CORE_SERIES: int = 5041496517376273932
 const DUO_TICK_CAP: int = 45000
-const DUO_TERMINAL_TICK: int = 18527
+const DUO_TERMINAL_TICK: int = 18557
 const DUO_WINNER: int = 1
-const DUO_CORE_SERIES: int = 2042502721829499422
+const DUO_CORE_SERIES: int = 4114283909343270514
 
 func cases() -> Array[Callable]:
 	return [test_bot_never_targets_ally, test_dead_seat_bot_is_silent, test_team_match_prefix, test_team_match_pair, test_team2v2_trace]

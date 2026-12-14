@@ -928,9 +928,11 @@ func test_pal_removed_in_step_a_plays_on(runner) -> bool:
 	return true
 
 func test_pal_build_site_at_a_ends(runner) -> bool:
-	var net := _trio_net([40, 16, 40], 0, {}, 4)
-	net.clients[1].hook = func(c, tick: int) -> void:
-		if tick == 15: c.ls.submit({"type": "build", "builder_id": 3, "building_kind": "usa_power_plant", "origin": [88, 13]})
+	var net := _trio_net([40, 16, 40])
+	for client: Client in net.clients:
+		client.hook = func(c, tick: int) -> void:
+			if tick == 20: c.sim.remove_object(4)
+			if tick == 15 and c.seat == 2: c.ls.submit({"type": "build", "builder_id": 3, "building_kind": "usa_power_plant", "origin": [88, 13]})
 	_send_left(net, 2, 20)
 	net.run()
 	var a: Client = net.clients[0]
@@ -941,27 +943,33 @@ func test_pal_build_site_at_a_ends(runner) -> bool:
 	return true
 
 func test_pal_refused_build_at_a_plays_on(runner) -> bool:
-	var net := _trio_net([40, 16, 40], 0, {"credits": 0}, 4)
-	net.clients[1].hook = func(c, tick: int) -> void:
-		if tick == 15: c.ls.submit({"type": "build", "builder_id": 3, "building_kind": "usa_power_plant", "origin": [88, 13]})
+	var net := _trio_net([40, 16, 40], 0, {"credits": 0})
+	var reasons: Array[String] = []
+	var build := {"tick": 20, "player": 2, "sequence": 99, "type": "build", "builder_id": 3, "building_kind": "usa_power_plant", "origin": [88, 13]}
+	for client: Client in net.clients:
+		client.hook = func(c, tick: int) -> void:
+			if tick == 20: c.sim.remove_object(4)
+			if tick == 20 and c.seat == 1: reasons.append(c.sim.check_command(build))
+			if tick == 15 and c.seat == 2: c.ls.submit({"type": "build", "builder_id": 3, "building_kind": "usa_power_plant", "origin": [88, 13]})
 	_send_left(net, 2, 20)
 	net.run()
 	var a: Client = net.clients[0]
 	var c: Client = net.clients[2]
 	var builds: Array = a.ls.command_log().filter(func(m: Dictionary) -> bool: return m.player == 2 and m.type == "build" and m.tick == 20)
 	var owned: Array = a.sim.snapshot().buildings.filter(func(b: Dictionary) -> bool: return b.owner == 2)
-	runner.check(builds.size() == 1 and owned.is_empty(), "PAL the leaver's build at A reached the tick and was refused for credits (builds %d, buildings %d)" % [builds.size(), owned.size()])
+	runner.check(builds.size() == 1 and owned.is_empty() and reasons == ["Insufficient credits"], "PAL the leaver's build at A reached the tick and was refused for credits (builds %d, buildings %d, reasons %s)" % [builds.size(), owned.size(), reasons])
 	runner.check(a.ls.status() == "running" and c.ls.status() == "running" and a.sim.tick() == 40 and c.sim.tick() == 40 and a.ls.left_seat() == 2, "PAL a refused build leaves the leaver defeated: both others play on to 40 (seat 1 %s at %d, seat 3 %s at %d)" % [a.ls.status(), a.sim.tick(), c.ls.status(), c.sim.tick()])
 	return true
 
 func test_pal_cancel_last_site_at_a_plays_on(runner) -> bool:
-	var net := _trio_net([40, 16, 40], 0, {}, 4)
+	var net := _trio_net([40, 16, 40])
 	var counted: Array[bool] = []
-	net.clients[1].hook = func(c, tick: int) -> void:
-		if tick == 5: c.ls.submit({"type": "build", "builder_id": 3, "building_kind": "usa_power_plant", "origin": [88, 13]})
-		if tick == 15: c.ls.submit({"type": "cancel_build", "building_id": c.sim.snapshot().buildings.filter(func(b: Dictionary) -> bool: return b.owner == 2)[0].id})
-	net.clients[0].hook = func(c, tick: int) -> void:
-		if tick == 19: counted.append(c.sim.survivors().has(2))
+	for client: Client in net.clients:
+		client.hook = func(c, tick: int) -> void:
+			if tick == 10: c.sim.remove_object(4)
+			if tick == 5 and c.seat == 2: c.ls.submit({"type": "build", "builder_id": 3, "building_kind": "usa_power_plant", "origin": [88, 13]})
+			if tick == 15 and c.seat == 2: c.ls.submit({"type": "cancel_build", "building_id": c.sim.snapshot().buildings.filter(func(b: Dictionary) -> bool: return b.owner == 2 and not b.completed)[0].id})
+			if tick == 19 and c.seat == 1: counted.append(c.sim.survivors().has(2))
 	_send_left(net, 2, 20)
 	net.run()
 	var a: Client = net.clients[0]
@@ -974,14 +982,16 @@ func test_pal_cancel_last_site_at_a_plays_on(runner) -> bool:
 func test_pal_other_commands_keep_verdict(runner) -> bool:
 	var expected := {false: "running", true: "ended_left"}
 	for alive: bool in expected:
-		var net := _trio_net([40, 16, 40], 0, {}, 0 if alive else 4)
-		net.clients[1].hook = func(c, tick: int) -> void:
-			if tick != 15: return
-			var own: Dictionary = _own(c.sim.snapshot(), 2)
-			for type: String in ["move", "stop", "attack_move", "gather", "attack", "produce", "cancel_production", "set_rally", "resume_build"]: c.ls.submit(_make(type, own))
-			c.ls.submit({"type": "enter", "entity_ids": [3], "target_id": 4})
-			c.ls.submit({"type": "unload", "target_id": 4})
-			c.ls.submit({"type": "defence_attack", "building_id": 4, "target_id": 2})
+		var net := _trio_net([40, 16, 40])
+		for client: Client in net.clients:
+			client.hook = func(c, tick: int) -> void:
+				if tick == 20 and not alive: c.sim.remove_object(4)
+				if tick != 15 or c.seat != 2: return
+				var own: Dictionary = _own(c.sim.snapshot(), 2)
+				for type: String in ["move", "stop", "attack_move", "gather", "attack", "produce", "cancel_production", "set_rally", "resume_build"]: c.ls.submit(_make(type, own))
+				c.ls.submit({"type": "enter", "entity_ids": [3], "target_id": 4})
+				c.ls.submit({"type": "unload", "target_id": 4})
+				c.ls.submit({"type": "defence_attack", "building_id": 4, "target_id": 2})
 		_send_left(net, 2, 20)
 		net.run()
 		var a: Client = net.clients[0]

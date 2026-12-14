@@ -486,7 +486,7 @@ func test_match_lifecycle(runner) -> bool:
 	held.remove_object(foundation.id)
 	held.step()
 	var lost: Dictionary = held.snapshot()
-	runner.check(lost.match.status == "won" and lost.match.winner == 2 and lost.match.ended_tick == lost.tick - 1 and held.snapshot().entities.any(func(unit: Dictionary) -> bool: return unit.id == infantry), "M0 an army does not prevent defeat; ended_tick is the pre-increment tick")
+	runner.check(lost.match.status == "won" and lost.match.winner == 2 and lost.match.ended_tick == lost.tick - 1 and not held.snapshot().entities.any(func(unit: Dictionary) -> bool: return unit.id == infantry), "M0 defeat destroys the army; ended_tick is the pre-increment tick")
 	for tick in range(10): held.step()
 	runner.check(held.snapshot() == lost, "M0 terminal state is frozen")
 	var rejected: Dictionary = Economy.send(held, {"type": "move", "entity_ids": [infantry], "target": [22.5, 20.5]})
