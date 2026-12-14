@@ -195,7 +195,8 @@ No task adds a simulation command, so the same-tick command tests (AGENTS.md "Ve
   - a new cue in `sound_cues.gd`, reusing `ping` (`sfx/ping.wav`, today the announcer's tone, `announcer.gd:15`) at the owner's pitch, as `disabled` reuses the click at pitch 1.5 (`:38`);
   - it is queued through the director as `rejected` queues its beep (`sound_director.gd:64-66`);
   - no tone on the match's end tick, where the card and the voice already speak;
-  - the owner picks the pitch by ear in a War Room listening step before this task is built.
+  - the owner picks the pitch by ear in War Room round `p9-defeat-tone` before this task is built;
+  - the cue row carries `gain_db: -3.0`, so on the Effects bus it plays at the ping's loudness (the ping plays on Voice at -3 dB, `sound_player.gd:13-35`).
 - **Reason line:**
   - `ResultPanel` gains a line under the heading, set only when the heading is Defeat from a `won` match (`result_panel.gd:292-296`);
   - its look is question 19;

@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../round.schema.json
+title: 'P9 defeat tone: the tone of the "P2 has been defeated" line'
+intro: >-
+  When a player is defeated, everyone sees a line "P2 has been defeated" with a short tone. It plays for every
+  defeat, an enemy bot's as much as your friend's, so in a won match most of them are good news; the tone
+  should be neutral, just clearly not a ping. It reuses the teammate ping at another pitch: the game slows the
+  ping down or speeds it up, so a lower tone is also longer and a higher one shorter. Each clip is today's
+  teammate ping, 1 s of silence, then the candidate; the first sound is the ping you already know and is not
+  an option. In a match the tone follows the Effects volume at the ping's loudness. Headphones or speakers at
+  your normal level. "None of these" builds nothing until a re-pick with other pitches.
+steps: [pitch]
+advisory: false

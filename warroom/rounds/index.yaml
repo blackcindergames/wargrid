@@ -76,3 +76,5 @@
   title: 'P9 pair look: the three-friend lobby beside the picked pictures'
 - id: p9-tobot-pair-look
   title: 'P9 to-bot pair look: a friend slot nobody came to, made a bot'
+- id: p9-defeat-tone
+  title: 'P9 defeat tone: the pitch of the "P2 has been defeated" line'

@@ -50,8 +50,8 @@ func TestShippedRoundsLoadClean(t *testing.T) {
 	if len(c.Errors) > 0 {
 		t.Fatalf("errors:\n%s", strings.Join(c.Errors, "\n"))
 	}
-	if len(c.Index) != 38 || len(c.Rounds) != 38 {
-		t.Fatalf("index %d, rounds %d, want 38 and 38", len(c.Index), len(c.Rounds))
+	if len(c.Index) != 39 || len(c.Rounds) != 39 {
+		t.Fatalf("index %d, rounds %d, want 39 and 39", len(c.Index), len(c.Rounds))
 	}
 }
 

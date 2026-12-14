@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=../step.schema.json
+kind: audio
+question: Which tone for the defeat line?
+why: >-
+  In a match the defeat tone is heard on its own, often minutes after any ping, so it has to be told from a
+  ping without the ping just before it. Lengths: today's ping 0.21 s; the candidates 0.31, 0.26, 0.17 and
+  0.14 s.
+look: Play each clip, then replay only its second tone after a pause; would you know it is not a ping?
+rec: A
+recWhy: >-
+  Reasoned, not heard: the farthest step down (a fifth below the ping) is the one most likely to be told
+  from a ping on its own, while a third (B, C) is clear only right after the ping; the fifth up (D) is so
+  short it may pass for a UI click.
+neutral: None of these, try other pitches
+blind: true
+view: side
+options:
+  A:
+    name: Tone A
+    audio: docs/images/p9-defeat-tone-round/in-context-0.67.wav
+    level: ping, then candidate (0.31 s)
+    notes: Lower and longer than the ping.
+    reveal: Pitch 0.67, a fifth below the ping.
+  B:
+    name: Tone B
+    audio: docs/images/p9-defeat-tone-round/in-context-0.8.wav
+    level: ping, then candidate (0.26 s)
+    notes: A little lower and longer than the ping.
+    reveal: Pitch 0.8, a third below the ping.
+  C:
+    name: Tone C
+    audio: docs/images/p9-defeat-tone-round/in-context-1.25.wav
+    level: ping, then candidate (0.17 s)
+    notes: A little higher and shorter than the ping.
+    reveal: Pitch 1.25, a third above the ping.
+  D:
+    name: Tone D
+    audio: docs/images/p9-defeat-tone-round/in-context-1.5.wav
+    level: ping, then candidate (0.14 s)
+    notes: Higher and shorter than the ping.
+    reveal: Pitch 1.5, a fifth above the ping.
