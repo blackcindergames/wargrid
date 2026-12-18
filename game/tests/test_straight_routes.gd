@@ -12,7 +12,7 @@ const INFANTRY_RADIUS := 0.28
 const EPSILON := 1e-9
 
 func cases() -> Array[Callable]:
-	return [test_open_ground_diagonal, test_corner_segments_keep_radius, test_tank_keeps_grid_in_corridor, test_infantry_straightens_beside_wall, test_unchanged_results, test_charge_is_astar_count, test_terrain_reroute_straightens, test_tank_leaves_wall_for_clear_goal, test_probes_past_unseen_waypoint, test_matches_plain_capsule_scan]
+	return [test_p5_group, test_p5_cliff, test_open_ground_diagonal, test_corner_segments_keep_radius, test_tank_keeps_grid_in_corridor, test_infantry_straightens_beside_wall, test_unchanged_results, test_charge_is_astar_count, test_terrain_reroute_straightens, test_tank_leaves_wall_for_clear_goal, test_probes_past_unseen_waypoint, test_matches_plain_capsule_scan]
 
 func _building() -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
@@ -333,3 +333,57 @@ func _point_to_segment_squared(px: float, py: float, ax: float, ay: float, bx: f
 	var ex: float = ax + t * dx - px
 	var ey: float = ay + t * dy - py
 	return ex * ex + ey * ey
+
+func test_p5_group(runner) -> bool:
+	for mode: String in ["mesh", "grid"]:
+		var open := Simulation.new([], Vector2i(16, 16), mode)
+		var id := open.spawn(1, Vector2(2.5, 2.5), "usa_builder")
+		open.issue_command({"tick": 0, "player": 1, "sequence": 0, "type": "move", "entity_ids": [id], "target": [6.9, 5.5]})
+		open.step()
+		runner.check(_unit(open).destination == [Vector2(6.9, 5.5).x, 5.5], "%s keep a safe click near a cell edge" % mode)
+		var sim := Simulation.new(_wall_row(6, 4, 9), Vector2i(16, 16), mode)
+		var ids: Array[int] = []
+		for x in range(2, 8): ids.append(sim.spawn(1, Vector2(x + 0.5, 2.5), "usa_builder"))
+		sim.issue_command({"tick": 0, "player": 1, "sequence": 0, "type": "move", "entity_ids": ids, "target": [6.5, 5.5]})
+		sim.step()
+		var goals: Array = []
+		for unit: Dictionary in sim.snapshot().entities:
+			runner.check(unit.status == "moving" and unit.destination[1] <= 5.0 and not goals.has(unit.destination), "%s safe distinct slots %s" % [mode, unit.destination])
+			goals.append(unit.destination)
+	return true
+
+func test_p5_cliff(runner) -> bool:
+	const MapData = preload("res://scripts/simulation/map_data.gd")
+	var map := MapData.load("res://data/maps/ashfall.json")
+	var cells := MapData.blocked_cells(map)
+	var size := Vector2i(map.size[0], map.size[1])
+	for move: Array in [[Vector2(173.7, 17.3), Vector2(143.33, 44.71)], [Vector2(139.16, 9.5), Vector2(181.34, 7.32)]]:
+		for mode: String in ["old", "mesh", "grid"]:
+			var sim = Simulation.new(cells, size, mode)
+			var id: int = sim.spawn(1, move[0], "usa_builder")
+			sim.issue_command({"tick": 0, "player": 1, "sequence": 0, "type": "move", "entity_ids": [id], "target": [move[1].x, move[1].y]})
+			sim.step()
+			var unit := _unit(sim)
+			var planned := _cliff_gap(map.cells, unit.position, unit.route)
+			var driven := 2.0
+			while unit.status == "moving" and sim.tick() < 3000:
+				var previous: Array = unit.position
+				sim.step()
+				unit = _unit(sim)
+				driven = minf(driven, _cliff_gap(map.cells, previous, [unit.position]))
+			var detail := "%s %s planned %.5f driven %.5f tick %d" % [mode, move[1], planned, driven, sim.tick()]
+			runner.check(sim.movement_fallbacks() == 0, "F94 no fallback " + detail)
+			runner.check(unit.status == "arrived" and Vector2(unit.position[0], unit.position[1]).is_equal_approx(move[1]), detail)
+			runner.check(minf(planned, driven) >= TANK_RADIUS if mode != "old" else driven < TANK_RADIUS, detail)
+	return true
+
+func _cliff_gap(rows: Array, start: Array, route: Array) -> float:
+	var a := start
+	var gap := 2.0
+	for b: Array in route:
+		for y in range(floori(minf(a[1], b[1])) - 1, floori(maxf(a[1], b[1])) + 2):
+			for x in range(floori(minf(a[0], b[0])) - 1, floori(maxf(a[0], b[0])) + 2):
+				if rows[y][x] != ".":
+					gap = minf(gap, _distance_to_square(a[0], a[1], b[0], b[1], Vector2i(x, y)))
+		a = b
+	return gap

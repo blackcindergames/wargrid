@@ -15,6 +15,7 @@ const Salvage = preload("res://scripts/simulation/salvage.gd")
 const Locomotion = preload("res://scripts/simulation/locomotion.gd")
 const Allocation = preload("res://scripts/simulation/destination_allocation.gd")
 const Navigation = preload("res://scripts/simulation/grid_navigation.gd")
+const MovementLab = preload("res://scripts/simulation/movement_lab.gd")
 const RouteStraightener = preload("res://scripts/simulation/route_straightener.gd")
 const Profiler = preload("res://scripts/debug/profiler.gd")
 const ViewRows = preload("res://scripts/simulation/view_rows.gd")
@@ -90,7 +91,10 @@ var _rng: int = RNG_SEED
 var _hash_ring := PackedInt64Array()
 var _ring_on: bool = true
 
-func _init(blocked_cells: Array[Vector2i] = [], size: Vector2i = Navigation.SIZE) -> void:
+var _movement_lab: MovementLab
+
+func _init(blocked_cells: Array[Vector2i] = [], size: Vector2i = Navigation.SIZE, movement: String = "old") -> void:
+	if movement != "old": _movement_lab = MovementLab.new(movement)
 	_hash_ring.resize(HASH_RING_SIZE)
 	_navigation = Navigation.new(blocked_cells, size)
 	_fog = Fog.new(size, FOG_PERSIST_TICKS, FOG_ORDER_GRACE_TICKS)
@@ -575,7 +579,7 @@ func _assign_move(members: Array[Dictionary], target: Array) -> void:
 		var zone: int = Profiler.begin()
 		for unit in ground: _reserve(unit, "position", -1)
 		if _check_reservations: _cross_check(ground)
-		goals = Allocation.assign_excluding(_navigation, ground, point, _reserved)
+		goals = Allocation.assign_excluding(_navigation, ground, point, _reserved, _movement_lab)
 		for unit in ground:
 			_reserve(unit, "position", 1)
 			_reserve(unit, "destination", -1)
@@ -585,7 +589,7 @@ func _assign_move(members: Array[Dictionary], target: Array) -> void:
 		var unavailable: Array[Vector2i] = _unavailable_cells(ground)
 		Profiler.end(&"assign_move.unavailable", zone)
 		zone = Profiler.begin()
-		goals = Allocation.assign(_navigation, ground, point, unavailable)
+		goals = Allocation.assign(_navigation, ground, point, unavailable, _movement_lab)
 		Profiler.end(&"allocation.assign", zone)
 	for unit in members:
 		unit.route = []
@@ -671,6 +675,9 @@ func command_results() -> Array[Dictionary]:
 
 func allocation_calls() -> int:
 	return _allocation_calls
+
+func movement_fallbacks() -> int:
+	return _movement_lab.fallbacks if _movement_lab != null else 0
 
 func path_cells() -> int:
 	return _path_cells
@@ -832,11 +839,11 @@ func _assign_route(unit: Dictionary) -> int:
 	var from := Vector2(unit.position[0], unit.position[1])
 	var to := Vector2(unit.destination[0], unit.destination[1])
 	unit.route = []
-	var points: Array[Vector2] = _navigation.route(from, to)
+	var points: Array[Vector2] = _navigation.route(from, to) if _movement_lab == null else _movement_lab.route(_navigation, from, to, CombatDefinitions.radius(unit.kind))
 	for point: Vector2 in points:
 		unit.route.append(_frozen([point.x, point.y]))
-	if unit.route.size() > 1 and _behind(from, unit.route[0], unit.route[1]): unit.route.pop_front()
-	if unit.route.size() > 1: unit.route = RouteStraightener.straighten(_navigation, unit.position[0], unit.position[1], unit.route, CombatDefinitions.radius(unit.kind))
+	if _movement_lab == null and unit.route.size() > 1 and _behind(from, unit.route[0], unit.route[1]): unit.route.pop_front()
+	if _movement_lab == null and unit.route.size() > 1: unit.route = RouteStraightener.straighten(_navigation, unit.position[0], unit.position[1], unit.route, CombatDefinitions.radius(unit.kind))
 	unit.status = "blocked" if unit.route.is_empty() else "moving"
 	if unit.status == "moving" and unit.speed == 0.0: unit.move_after = _tick + START_DELAY_TICKS
 	if unit.status == "blocked":
@@ -1178,6 +1185,7 @@ func _replace_union(cells: Array[Vector2i], prebuilt: RefCounted = null) -> Dict
 	if _navigation.snapshot() == map:
 		return {"ok": true, "error": ""}
 	_navigation_version += 1
+	if _movement_lab != null: _movement_lab = MovementLab.new(_movement_lab.mode)
 	_standing_grid = {}
 	_path_queue.clear()
 	var ids: Array = _entities.keys()

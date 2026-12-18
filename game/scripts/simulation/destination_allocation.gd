@@ -1,15 +1,17 @@
 extends RefCounted
 
+const MovementLab = preload("res://scripts/simulation/movement_lab.gd")
+
 static var last_cells_examined: int = 0
 
-static func assign(navigation: RefCounted, units: Array[Dictionary], target: Vector2, unavailable: Array[Vector2i]) -> Dictionary:
+static func assign(navigation: RefCounted, units: Array[Dictionary], target: Vector2, unavailable: Array[Vector2i], lab: MovementLab = null) -> Dictionary:
 	var excluded: Dictionary = {}
 	for cell in unavailable:
 		excluded[cell] = true
-	return assign_excluding(navigation, units, target, excluded)
+	return assign_excluding(navigation, units, target, excluded, lab)
 
 # Reads `excluded` only through `has`, so a cell -> count map works while zero counts are erased.
-static func assign_excluding(navigation: RefCounted, units: Array[Dictionary], target: Vector2, excluded: Dictionary) -> Dictionary:
+static func assign_excluding(navigation: RefCounted, units: Array[Dictionary], target: Vector2, excluded: Dictionary, lab: MovementLab = null) -> Dictionary:
 	var ordered: Array[Dictionary] = units.duplicate()
 	ordered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.id < b.id)
 	var goals: Dictionary = {}
@@ -39,7 +41,9 @@ static func assign_excluding(navigation: RefCounted, units: Array[Dictionary], t
 				if occupants.has(cell) and (occupants[cell].size() != 1 or not occupants[cell].has(unit.id)):
 					index += 1
 				else:
-					chosen = cell
+					var point := target if cell == target_cell else Vector2(cell) + Vector2(0.5, 0.5)
+					chosen = point if lab == null else lab.slot(navigation, point, unit.kind)
+					if chosen == null: pool.remove_at(index)
 			elif radius < max_radius:
 				radius += 1
 				_add_ring(navigation, component, excluded, target_cell, radius, pool)
@@ -50,7 +54,7 @@ static func assign_excluding(navigation: RefCounted, units: Array[Dictionary], t
 		if chosen == null:
 			continue
 		pool.remove_at(index)
-		goals[unit.id] = target if chosen == target_cell else Vector2(chosen) + Vector2(0.5, 0.5)
+		goals[unit.id] = chosen
 	return goals
 
 # Every cell in Chebyshev ring r + 1 lies at least r + 0.5 from a target inside the target cell.
