@@ -44,4 +44,6 @@ Read [warroom/AGENTS.md](../warroom/AGENTS.md); its gate is `sh warroom/tools/qu
 
 ## RTS design research (`.claude/workflows/rts-research.js`)
 
+In Codex, invoke [`$rts-research`](../.agents/skills/rts-research/SKILL.md) with topic or scenario IDs, for example `$rts-research A05 quick fresh OpenRA 0ad`. The skill uses the same research method and private records as the Claude workflow.
+
 Method, registry, topics, findings and coverage live in the private notes repository under `docs/research/rts/` (its README and methodology); read them before changing the workflow or running research by hand. Coverage is per question and revision, never per repository; fresh mode keeps earlier notes away from discovery agents (user, 2026-12-06). Accepted ideas enter this repository as design answers, `docs/questions/later-ux-experiments.md` rows or packages.
