@@ -358,11 +358,13 @@ func test_p5_cliff(runner) -> bool:
 	var cells := MapData.blocked_cells(map)
 	var size := Vector2i(map.size[0], map.size[1])
 	for move: Array in [[Vector2(173.7, 17.3), Vector2(143.33, 44.71)], [Vector2(139.16, 9.5), Vector2(181.34, 7.32)]]:
-		for mode: String in ["old", "mesh", "grid"]:
-			var sim = Simulation.new(cells, size, mode)
+		for mode: String in ["old", "mesh", "grid", "trial"]:
+			const Trial = preload("res://scripts/simulation/movement_trial.gd")
+			var sim = Trial.new(cells, size) if mode == "trial" else Simulation.new(cells, size, mode)
 			var id: int = sim.spawn(1, move[0], "usa_builder")
 			sim.issue_command({"tick": 0, "player": 1, "sequence": 0, "type": "move", "entity_ids": [id], "target": [move[1].x, move[1].y]})
 			sim.step()
+			while _unit(sim).status == "path_pending" and sim.tick() < 30: sim.step()
 			var unit := _unit(sim)
 			var planned := _cliff_gap(map.cells, unit.position, unit.route)
 			var driven := 2.0

@@ -4,6 +4,7 @@ Status: describes the code at e3a4b2b plus the view rows change, task 2 (2026-11
 
 ## Construct and set up (before tick 0)
 - `Simulation.new(blocked_cells, size, movement = "old")` creates an empty world. The headless P5 comparison also accepts `"mesh"` or `"grid"` at construction. `movement_fallbacks()` counts mesh requests that tried the fine grid since the last navigation change. These diagnostic counts do not enter the state hash. `simulation.gd`
+- The [offline movement lab](../guide/06-movement.md#offline-p5-trial) uses `movement_trial.gd` with `new(blocked_cells, size)`. `waiting()` includes units on temporary legs, `path_cells()` counts rectangle expansions this tick and `snapshot().trial` includes the shared routes and pending search. Its `trial_planner.gd` accepts a navigation grid, `route(nav, start, goal, radius)` and `reset()`. Tests can limit `search.remaining` and inspect `search.paused` and `fallbacks`.
 - `MapData.create(map, seats) -> Simulation`: map, players, start units and supply sources in one call; the normal entry. `map_data.gd`
 - `Skirmish.create(with_match, second_controller, factions, map_path, starts, seat_count, teams) -> Simulation`: standard game on top of `MapData.create`, two seats unless `seat_count` says more (one team per seat unless `teams` gives one per seat; seats after the first take `second_controller`; a seat missing from `factions` waits for its `choose_faction`). `skirmish.gd`
 - `add_player(player, credits, controller, team) -> Dictionary`: register a seat. `simulation.gd`

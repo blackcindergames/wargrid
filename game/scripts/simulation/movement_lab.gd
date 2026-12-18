@@ -25,6 +25,9 @@ func route(nav: Navigation, start: Vector2, goal: Vector2, radius: float) -> Arr
 		var path := _checked(nav, start, goal, _crossings(a, b, radius), radius)
 		if not path.is_empty(): return path
 		fallbacks += 1
+	return _grid_route(nav, start, goal, radius, a, b)
+
+func _grid_route(nav: Navigation, start: Vector2, goal: Vector2, radius: float, a: Vector2i, b: Vector2i) -> Array[Vector2]:
 	_make_grid(nav)
 	var points: Array = []
 	for cell: Vector2i in _grid.get_id_path(a, b):

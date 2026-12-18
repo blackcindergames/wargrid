@@ -2332,6 +2332,10 @@ Keep body-safe straightening on throughout. Compare the rectangle mesh against t
 
 Use the [system shares](performance.md#p5-forward-budget) as planning guides. Keep existing pass/fail limits, including the P6 cap.
 
+## P5 offline movement (user, 2026-12-18)
+
+Try front-first slot assignment and sharing a checked middle section within one order on the rectangle mesh. Pause a search at the node limit and resume it next tick. Restarting from partial routes cycled on 7 of 200 paths at 64 nodes. A unit may start toward a known bend along a short, body-safe segment. Reaching that temporary point keeps the order pending. Compare offline against current movement. The default and online game stay together until the later rollout.
+
 ## P5 owner questions (user, 2026-12-13)
 
 Answered from the p9-prep-night morning summary (private) and the design refresh on `p5-find-their-way`:
