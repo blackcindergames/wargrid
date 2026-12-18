@@ -59,3 +59,22 @@ Same timing method, fresh baseline. The dense variant issued two legs versus thr
 | Dense | 0.799 (0.798–0.808) | 1.428 (1.421–1.432) | +0.629 | 1.423 (1.418–1.430) | +0.624 |
 
 Stopped before combat, browser, skirmish or playable integration. No change to the cap or merge gates.
+
+## Routing and traffic together, 2026-12-18
+
+**Keep the second opening. Lane following alone still lets vehicles overlap.** The dense movement workload sends 300 Scout Cars through three walls with aligned pairs of eight-cell openings. On the P5 mesh all 300 entered the first wall through its upper opening. A headless probe on `1414788b` split them 150 each way, assigned slots front first and tried slowing down near the preceding vehicle until leaving the gap. This probe hard-coded the middle segments through the openings and checked the approach and exit segments. Four Scouts kept the fallback route in the two-opening run.
+
+Each deep observation counts one pair closer than **one radius**, sampled every 30 ticks and at settlement, including parked vehicles. The same pair can count repeatedly. The three columns group observations by one vehicle's x coordinate (below 26, 26 to below 43, 43 and above). These are whole trips of different lengths. The first-600 column instead counts only moving pairs through tick 600 as above.
+
+| Scout routes | Arrival tick | Before | Inside | After | Whole trip | First 600 |
+|---|---:|---:|---:|---:|---:|---:|
+| P5 mesh | 928 | 2,958 | 12,971 | 2,253 | 18,182 | 16,178 |
+| Two openings, free speed | 939 | 1,317 | 1,625 | 2,142 | 5,084 | 3,111 |
+| Two openings, paced | 1,354 | 368 | 12 | 557 | 937 | 301 |
+| One opening, paced | 1,806 | 148 | 38 | 988 | 1,174 | 174 |
+
+The two-opening paced run still had centres just 0.040 cells apart. In the tank movement variant (same spawn centres, tank kind substituted), using both openings cut the paced trip from 3,929 to 2,861 ticks with 1,844 deep observations remaining. A separate local reservation probe got only 99 Scouts home by tick 2,400. A grid occupancy experiment finished with zero sampled deep pairs in 4,223 ticks. Combining occupancy with lanes took 4,582 ticks with 30 deep observations, or left 151 units short at the last sample (tick 4,980) under tighter admission and failed to finish by tick 5,000. A movement benchmark leg must finish within 3,000 ticks (`game/benchmarks/run_movement.gd`).
+
+Do not replace body checks with raw rectangle membership. Of 14,530 interior fine-grid points on this mesh, 600 in rectangles failed the stationary Scout clearance test. No prototype qualifies for a cost gate rerun. These are behavioural probes, with no combat, input or cross-platform claim. Scripts and logs are in `p6-corridors` (private).
+
+Next test the approaches and exits with ordinary units moving at native speed until another body obstructs them. Include repeated clicks, immediate splits, pulling back through allies, stationary shooters and enemy blocking. Avoid making a short order wait for a group to assemble.

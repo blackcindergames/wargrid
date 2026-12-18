@@ -2334,7 +2334,7 @@ Use the [system shares](performance.md#p5-forward-budget) as planning guides. Ke
 
 ## P6 early measurement (user, 2026-12-18)
 
-After the P5 mesh comparison, the owner prioritised units getting past each other. Judge avoidance by modern RTS movement quality. Zero Hour parity is unnecessary here. Start the P6 moving-unit cost check on the offline mesh before P5 closes. If it passes, compare movement with and without avoidance in the lab. After the first cost miss, the owner requested a second headless experiment to bypass crowded intermediate turns when safe and bound local collision work. Keep the +0.5 ms cap and existing package gates.
+After the P5 mesh comparison, the owner prioritised units getting past each other. Judge avoidance by modern RTS movement quality. Zero Hour parity is unnecessary here. Start the P6 moving-unit cost check on the offline mesh before P5 closes. If it passes, compare movement with and without avoidance in the lab. After the first cost miss, the owner requested a second headless experiment to bypass crowded intermediate turns when safe and bound local collision work. After the second miss, the owner authorised further headless experiments combining routing and avoidance. Keep the +0.5 ms cap and existing package gates.
 
 ## P5 offline movement (user, 2026-12-18)
 
