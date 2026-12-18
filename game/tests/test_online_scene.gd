@@ -192,11 +192,11 @@ func test_status_lines_and_layout(runner) -> bool:
 	desync.transport.frames.append(Wire.encode(Wire.tick_message(1, 4, [], {"tick": 0, "value": "0000000000000000"})))
 	_run(desync.main, 12)
 	var text: String = BaseScene.hud_text(desync.main)
-	runner.check(desync.lockstep.status() == "ended_desync" and text.contains("Desync — report saved to") and FileAccess.file_exists("user://desync/desync-seat2.json"), "N2 desync line and report file, got " + text)
-	var report = JSON.parse_string(FileAccess.get_file_as_string("user://desync/desync-seat2.json"))
+	runner.check(desync.lockstep.status() == "ended_desync" and text.contains("Desync — report saved to") and FileAccess.file_exists(OnlineDriver.desync_dir.path_join("desync-seat2.json")) and OnlineDriver.desync_dir != "user://desync", "N2 desync line and report file outside the player's real desync folder, got " + text)
+	var report = JSON.parse_string(FileAccess.get_file_as_string(OnlineDriver.desync_dir.path_join("desync-seat2.json")))
 	runner.check(report is Dictionary and report.get("seed") == 7 and report.get("map") == SkirmishMain.map_path.get_file().get_basename() and report.get("starts") == SkirmishMain.starts and not report.get("hash_ring", []).is_empty(), "N2 desync report carries the screen's seed, map, starts and the sim's hash ring, got " + str(report))
 	_layout_ok(runner, desync.main, "desync")
-	DirAccess.remove_absolute("user://desync/desync-seat2.json")
+	DirAccess.remove_absolute(OnlineDriver.desync_dir.path_join("desync-seat2.json"))
 	desync.main.free()
 
 	var web_desync: Dictionary = await _online(runner, 2)
@@ -206,7 +206,7 @@ func test_status_lines_and_layout(runner) -> bool:
 	web_desync.transport.frames.append(Wire.encode(Wire.tick_message(1, 4, [], {"tick": 0, "value": "0000000000000000"})))
 	_run(web_desync.main, 12)
 	var web_text: String = BaseScene.hud_text(web_desync.main)
-	runner.check(downloads.size() == 1 and downloads[0][0] > 0 and downloads[0][1] == "desync-seat2.json" and web_text.contains("report downloaded as desync-seat2.json") and not FileAccess.file_exists("user://desync/desync-seat2.json"), "N2w web desync downloads the report and writes no file, got " + web_text)
+	runner.check(downloads.size() == 1 and downloads[0][0] > 0 and downloads[0][1] == "desync-seat2.json" and web_text.contains("report downloaded as desync-seat2.json") and not FileAccess.file_exists(OnlineDriver.desync_dir.path_join("desync-seat2.json")), "N2w web desync downloads the report and writes no file, got " + web_text)
 	web_desync.main.free()
 	return true
 
@@ -254,7 +254,7 @@ func test_match_end_sends_over_and_keeps_socket(runner) -> bool:
 	_run(main, 2)
 	runner.check(online.transport.close_calls == 0, "N4 the socket stays open after a sim-decided end")
 	runner.check(main.driver.latency_line().contains("RTT n=1 p95=40.0 ms"), "N4 latency line carries RTT p95, got " + main.driver.latency_line())
-	runner.check(FileAccess.file_exists("user://netplay-latency.txt"), "N4 latency file written")
+	runner.check(FileAccess.file_exists(OnlineDriver.latency_file) and OnlineDriver.latency_file != "user://netplay-latency.txt", "N4 latency file written outside the player's real one")
 	_run(main, 4)
 	runner.check(_sent_types(online.transport, "over") == 1 and online.transport.close_calls == 0, "N4 exactly one over leaves, got %d" % _sent_types(online.transport, "over"))
 	runner.check(online.transport.patient, "N4 the result panel waits patiently")

@@ -49,14 +49,17 @@ Q7. Can an online match be paused?
 Q8. What does a defeated player see?
    a) The whole map, minimap on, as an observer — ZH default (VictoryConditions.cpp:195, 236)   b) Only what their team still sees   c) Nothing; the match ends for them
    Recommendation: a, because it is ZH and fun to watch; online the defeated player's client must keep stepping. Why it matters: the defeated player must not pass information to teammates; with a, they could over voice.
+   **Answered a (user, 2026-12-13, [P9 answers](../reference/design-answers-2026-11-08.md#p9-owner-questions-user-2026-12-13)):** after a research pass over six engines, all of which show a defeated player the whole map.
 
 Q9. When a player is defeated, what happens to their leftover units?
    a) They are destroyed at once — ZH default (VictoryConditions.cpp:220 `killPlayer`)   b) They stay and fight on with no owner control   c) They go to a teammate
    Recommendation: a, because it is ZH and matches Wargrid's "a seat survives while it owns a victory building". Why it matters: decides what "defeated" means for leftover infantry.
+   **Answered a (user, 2026-12-13, [P9 answers](../reference/design-answers-2026-11-08.md#p9-owner-questions-user-2026-12-13)):** the player is out for good; no engine keeps a defeated player's units or lets them return.
 
 Q10. Should everyone get a message when a player is defeated or drops?
    a) Yes, a text line plus a sound — ZH default (VictoryConditions.cpp:196-201)   b) Text only   c) Announcer voice line
    Recommendation: c, because the sound spike added a vocoder announcer and this is a key event. Why it matters: needs one new announcer line.
+   **Answered a (user, 2026-12-13, [P9 answers](../reference/design-answers-2026-11-08.md#p9-owner-questions-user-2026-12-13)):** "P2 has been defeated" with an existing UI sound.
 
 Q11. Should a dropped player be able to rejoin the running match?
    a) No rejoin — ZH (none found)   b) Yes, by replaying the match's commands (proposed relay design)   c) Later, after M9's exit gate

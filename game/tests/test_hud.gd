@@ -1172,7 +1172,7 @@ func test_online_notice_top_centre(runner) -> bool:
 	main.free()
 	await _ended_notice(runner, online, 1, func(lockstep, _transport) -> void: lockstep.receive('{"type":"left","seat":2,"after_tick":3}'), "Opponent left before the start (a different map or version, or their game tab was hidden)")
 	await _ended_notice(runner, online, 2, func(_lockstep, transport) -> void: transport.frames.append(OnlineTests.Wire.encode(OnlineTests.Wire.tick_message(1, 4, [], {"tick": 0, "value": "0000000000000000"}))), "Desync", 0)
-	DirAccess.remove_absolute("user://desync/desync-seat2.json")
+	DirAccess.remove_absolute(OnlineTests.OnlineDriver.desync_dir.path_join("desync-seat2.json"))
 	var closed: Dictionary = await online._online(runner, 2)
 	online._end_match(closed)
 	closed.transport.is_closed = true

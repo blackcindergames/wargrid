@@ -50,7 +50,7 @@ Early development; the latest build is on the [Releases](https://github.com/blac
 What is done and what comes next (generated from [packages](docs/packages.md) and [STATUS](docs/STATUS.md)):
 
 <!-- roadmap:begin -->
-**42 of 67 parts done**
+**43 of 67 parts done**
 
 | | What | State |
 | --- | --- | --- |
@@ -86,33 +86,23 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 | ✅ | Build spots that say why | Done |
 | ✅ | See the building before you place it | Done |
 | ✅ | A minimap that fills its slot | Done |
-| ⏭ | Radar that shows when it drops | Next |
 | ✅ | Orders you can see | Done |
-| 📋 | Orders from the minimap | Planned |
-| 📋 | Build-spot colours | Planned |
+| ✅ | Build-spot colours | Done |
 | ✅ | Cursors that show what a click does | Done |
 | ✅ | A Twin-Gun with weight | Done |
-| 📋 | A roster for the lobby | Planned |
-| 📋 | Bots that counter your tanks | Planned |
 | ✅ | Stuck units still shoot | Done |
 | ✅ | Fog of war | Done |
 | ✅ | A camera like Zero Hour | Done |
 | ✅ | See the whole map | Done |
-| 📋 | Hear the whole battlefield | Planned |
 | ✅ | Know why an order failed | Done |
 | ✅ | Read the battlefield | Done |
-| 📋 | You and two friends vs three bots | Planned |
+| ⏭ | You and two friends vs three bots | Next |
 | 📋 | Reconnect after a drop | Planned |
 | ✅ | More maps | Done |
 | 📋 | Desync reports that send themselves | Planned |
 | 📋 | Keep your teammate's base | Planned |
 | 📋 | Units that find their way | Planned |
-| 📋 | Three armies | Planned |
 | 📋 | Units that make room | Planned |
-| 📋 | Friends against friends | Planned |
-| 📋 | Supplies you can read | Planned |
-| 📋 | Three kinds of base | Planned |
-| 📋 | Smooth motion | Planned |
 | 💡 | Order controls | Later |
 | 💡 | Smoother big moves | Later |
 | 💡 | Crowds that sort themselves | Later |
@@ -121,6 +111,16 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 | 💡 | Fight over income points | Later |
 | 💡 | Ground batch B | Later |
 | 💡 | Bots worth playing | Later |
+| 💡 | Radar that shows when it drops | Later |
+| 💡 | Orders from the minimap | Later |
+| 💡 | A roster for the lobby | Later |
+| 💡 | Bots that counter your tanks | Later |
+| 💡 | Hear the whole battlefield | Later |
+| 💡 | Three armies | Later |
+| 💡 | Friends against friends | Later |
+| 💡 | Supplies you can read | Later |
+| 💡 | Three kinds of base | Later |
+| 💡 | Smooth motion | Later |
 <!-- roadmap:end -->
 
 ## Performance
@@ -128,7 +128,7 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 <!-- perf-table:begin -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/perf-overview-dark.svg">
-  <img alt="Steam Deck OLED · Firefox · 3v3 match with six bots, about 250 units. Frame rate 61 FPS, goal ≥ 57: met. Stutters (over 33 ms) 0.5/s, goal ≤ 1 per second: met. CPU, slowest frames 28.1 ms, limit 16.7 ms: not met." src="docs/images/perf-overview-light.svg" width="720">
+  <img alt="Steam Deck OLED · Firefox · 3v3 match with six bots, about 250 units. Frame rate 54 FPS, goal ≥ 57: not met. Stutters (over 33 ms) 0.8/s, goal ≤ 1 per second: met. CPU, slowest frames 31.3 ms, limit 16.7 ms: not met." src="docs/images/perf-overview-light.svg" width="720">
 </picture>
 
 [Performance details](docs/reference/performance.md)
