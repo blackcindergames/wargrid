@@ -36,8 +36,8 @@ func firstTick(c *conn) tickMsg {
 func park(a, b *conn) {
 	a.room.post(firstTick(a))
 	a.room.post(firstTick(b))
-	a.room.post(overMsg{a.seat})
-	a.room.post(overMsg{b.seat})
+	a.room.post(overMsg{s: a.seat})
+	a.room.post(overMsg{s: b.seat})
 }
 
 func ended(t *testing.T, r *room) {
@@ -185,9 +185,9 @@ func TestDrainAndParking(t *testing.T) {
 		r := a.room
 		r.post(firstTick(a))
 		r.post(firstTick(b))
-		r.post(overMsg{a.seat})
+		r.post(overMsg{s: a.seat})
 		r.post(againMsg{a.seat})
-		r.post(overMsg{b.seat})
+		r.post(overMsg{s: b.seat})
 		r.post(againMsg{b.seat})
 		ended(t, r)
 		if fa.has(`"type":"again"`) || fb.has(`"type":"again"`) || fa.count(`"type":"start"`) != 1 {
@@ -245,7 +245,7 @@ func parkedTrio(t *testing.T) (*room, []*frames) {
 	for n := 1; n <= 3; n++ {
 		s := r.seats[n]
 		r.forward(&tickMsg{s, n, inputDelay, []byte(tickFrame(n, inputDelay)), hashMsg{}})
-		r.onOver(s)
+		r.onOver(s, hashMsg{})
 	}
 	if !r.parked {
 		t.Fatal("setup: room not parked")

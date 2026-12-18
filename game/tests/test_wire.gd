@@ -135,7 +135,7 @@ func test_vectors(runner) -> bool:
 	# Exports have no ../protocol next to res://, so CI points the exported suite at the checkout.
 	var dir: String = OS.get_environment("WARGRID_VECTORS") if OS.has_environment("WARGRID_VECTORS") else ProjectSettings.globalize_path("res://").path_join("../protocol/vectors")
 	var files: PackedStringArray = DirAccess.get_files_at(dir)
-	runner.check(files.size() == 50, "W3 vector files found, got %d" % files.size())
+	runner.check(files.size() == 58, "W3 vector files found, got %d" % files.size())
 	for file in files:
 		var vector: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join(file)))
 		runner.check(vector is Dictionary and vector.has("text"), "W3 vector parses " + file)

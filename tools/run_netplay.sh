@@ -365,6 +365,7 @@ import json, sys
 reports = {}
 for path in ("desync-seat1.json", "desync-seat3.json", "pump/desync-seat1.json"):
     report = reports[path] = json.load(open(f"{sys.argv[1]}/{path}"))
+    assert report["divergence"]["class"] == "state", path
     assert report["tick"] == 60 and report["seats"] == [1, 2, 3], path
     assert [(b["player"], b["faction"]) for b in report["bots"]] == [(4, "china"), (5, "frc"), (6, "usa")], path
     assert report["teams"] == [1, 1, 1, 2, 2, 2] and report["map"] == "ashfall" and len(report["hash_ring"]) > 0, path

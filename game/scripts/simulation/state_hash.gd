@@ -32,3 +32,12 @@ static func _mix(h: int, value: Variant) -> int:
 	else:
 		word = value
 	return ((h ^ (word & MASK)) * FNV_PRIME) & MASK
+
+static func lane(section: Variant) -> String:
+	return "%08x" % (hash(section) & MASK)
+
+static func lanes(state: Dictionary) -> Dictionary:
+	var world: Dictionary = state.duplicate()
+	for key: String in ["entities", "buildings", "players", "last_sequences"]: world.erase(key)
+	return {"units": lane(state.get("entities", [])), "buildings": lane(state.get("buildings", [])),
+		"players": lane([state.get("players", []), state.get("last_sequences", [])]), "world": lane(world)}

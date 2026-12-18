@@ -203,7 +203,7 @@ func (h *relay) OnMessage(s *gws.Conn, msg *gws.Message) {
 	case "tick":
 		c.room.post(tickMsg{s: c.seat, seat: e.seat, tick: e.tick, data: bytes.Clone(msg.Bytes()), hash: e.hash})
 	case "over":
-		c.room.post(overMsg{c.seat})
+		c.room.post(overMsg{c.seat, e.hash})
 	case "again":
 		c.room.post(againMsg{c.seat})
 	case "settings":

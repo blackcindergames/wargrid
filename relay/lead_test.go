@@ -23,7 +23,7 @@ func testRoom(t *testing.T, seats int) (*room, []*frames) {
 	cfg.seats = seats
 	r := &room{
 		code: "TEST", cfg: cfg, capacity: seats, reg: newRegistry(cfg), seats: map[int]*seat{}, stats: map[int]string{}, started: true,
-		hashes: map[int]map[int]string{}, peaks: map[int][2]int{},
+		hashes: map[int]map[int]hashMsg{}, peaks: map[int][2]int{},
 	}
 	fs := make([]*frames, seats)
 	for i := range fs {
@@ -162,7 +162,7 @@ func TestLeadBoundAcrossOverAndRematch(t *testing.T) {
 	for i := 5; i <= 6; i++ {
 		r.post(tickMsg{a.seat, 1, i, []byte(tickFrame(1, i)), hashMsg{}})
 	}
-	r.post(overMsg{a.seat})
+	r.post(overMsg{s: a.seat})
 	for i := 5; i <= 11; i++ {
 		r.post(tickMsg{b.seat, 2, i, []byte(tickFrame(2, i)), hashMsg{}})
 	}

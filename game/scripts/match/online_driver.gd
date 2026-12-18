@@ -473,7 +473,8 @@ func _finish() -> void:
 	_write_latency()
 	if not _ended():
 		_transport.patient = true
-		_transport.send_text(Wire.encode({"type": "over"}))
+		var end: Dictionary = record()
+		_transport.send_text(_lockstep.over_message(end.tick, end.digest))
 		_phase = "over"
 		return
 	_transport.close()

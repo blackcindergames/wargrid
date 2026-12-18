@@ -206,6 +206,9 @@ func defaultCases() []tcase {
 		{"fractional_tick", func(url string) { rejectAfterJoin(url, `{"type":"tick","seat":1,"tick":4.5,"commands":[]}`, 3) }},
 		{"string_tick", func(url string) { rejectAfterJoin(url, `{"type":"tick","seat":1,"tick":"4","commands":[]}`, 3) }},
 		{"commands_not_array", func(url string) { rejectAfterJoin(url, `{"type":"tick","seat":1,"tick":4,"commands":{}}`, 3) }},
+		{"bad_cmds", func(url string) {
+			rejectAfterJoin(url, `{"type":"tick","seat":1,"tick":4,"commands":[],"hash":{"tick":0,"value":"aaaaaaaaaaaaaaaa","cmds":"bad"}}`, 3)
+		}},
 		{"bad_hash_value", func(url string) {
 			rejectAfterJoin(url, `{"type":"tick","seat":1,"tick":4,"commands":[],"hash":{"tick":30,"value":"3A0AD3856B168044"}}`, 3)
 		}},

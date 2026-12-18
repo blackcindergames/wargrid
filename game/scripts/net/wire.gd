@@ -17,7 +17,8 @@ const _REQUIRED := {
 }
 const _COMMAND_INTS := ["tick", "player", "sequence", "builder_id", "building_id", "production_id", "source_id", "target_id"]
 
-static var _hash_pattern: RegEx = RegEx.create_from_string("^[0-9a-f]{16}$")
+static var _lane_pattern: RegEx = RegEx.create_from_string("^[0-9a-f]{8}\\z")
+static var _hash_pattern: RegEx = RegEx.create_from_string("^[0-9a-f]{16}\\z")
 
 static func encode(message: Dictionary) -> String:
 	return JSON.stringify(message, "", true, true)
@@ -48,6 +49,7 @@ static func decode(text: String) -> Dictionary:
 	if type == "start" and not _ints_in(message, "seats"): return _fail("non-integer seats")
 	if type == "start_request" and message.has("seats") and not (_ints_in(message, "seats") and _seats_ordered(message.seats)): return _fail("invalid seats")
 	if (type == "start" or type == "hello" or type == "welcome" or type == "settings") and message.has("settings") and message.settings is not Dictionary: return _fail("invalid settings")
+	if type == "over" and message.has("final") and not _valid_hash(message.final, true): return _fail("invalid final")
 	if type == "tick" and not _tick_extras(message): return _fail("invalid tick message")
 	return {"ok": true, "error": "", "message": message}
 
@@ -95,8 +97,15 @@ static func _tick_extras(message: Dictionary) -> bool:
 			if command.has(key) and not _to_int(command, key): return false
 		for key: String in ["entity_ids", "origin"]:
 			if command.has(key) and not _ints_in(command, key): return false
-	if message.has("hash"):
-		var hash_entry: Variant = message.hash
-		if hash_entry is not Dictionary or not hash_entry.has("tick") or not _to_int(hash_entry, "tick"): return false
-		if hash_entry.get("value") is not String or not _hash_pattern.search(hash_entry.value): return false
+	return not message.has("hash") or _valid_hash(message.hash, false)
+
+static func _valid_hash(entry: Variant, ending: bool) -> bool:
+	if entry is not Dictionary or not entry.has("tick") or not _to_int(entry, "tick"): return false
+	if entry.get("value") is not String or not _hash_pattern.search(entry.value): return false
+	if ending or entry.has("cmds"):
+		if entry.get("cmds") is not String or not _hash_pattern.search(entry.cmds): return false
+	if entry.has("lanes"):
+		if entry.lanes is not Dictionary or entry.lanes.size() != 4: return false
+		for key: String in ["units", "buildings", "players", "world"]:
+			if entry.lanes.get(key) is not String or not _lane_pattern.search(entry.lanes[key]): return false
 	return true

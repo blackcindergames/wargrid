@@ -26,7 +26,9 @@ func sendHash(r *room, n, tick int, h hashMsg) {
 }
 
 // honest is the hash an honest client puts in the frame for tick: the state at tick-inputDelay.
-func honest(tick int, value string) hashMsg { return hashMsg{tick - inputDelay, value, true} }
+func honest(tick int, value string) hashMsg {
+	return hashMsg{tick: tick - inputDelay, value: value, ok: true}
+}
 
 // play sends ticks from..to interleaved, seat order per tick; hash picks each frame's hash.
 func play(r *room, seats, from, to int, hash func(n, tick int) hashMsg) {
@@ -208,7 +210,7 @@ func TestHashCompletesAfterOver(t *testing.T) {
 	r := hashRoom(t, 2)
 	play(r, 2, 4, 33, noHash)
 	sendHash(r, 1, 34, honest(34, hashA))
-	r.onOver(r.seats[1])
+	r.onOver(r.seats[1], hashMsg{})
 	sendHash(r, 2, 34, honest(34, hashB))
 	if got := strings.Count(unquoted(logs, r), "msg=DESYNC"); got != 1 {
 		t.Fatalf("want one DESYNC from the pending entry completed after over, got %d:\n%s", got, logs.String())
@@ -219,7 +221,7 @@ func TestHashOffOffsetIgnored(t *testing.T) {
 	logs := captureLogs(t)
 	r, f := testRoom(t, 2)
 	r.code = t.Name()
-	off := hashMsg{30, hashA, true}
+	off := hashMsg{tick: 30, value: hashA, ok: true}
 	sendHash(r, 1, 4, off)
 	if !f[1].has(string(hashData(1, 4, off))) {
 		t.Fatal("frame with an off-offset hash was not forwarded byte-exact")
@@ -352,8 +354,8 @@ func TestHashesClearedAtRematch(t *testing.T) {
 
 	postTo(4, 33)
 	post(a, 34, honest(34, hashA))
-	r.post(overMsg{a.seat})
-	r.post(overMsg{b.seat})
+	r.post(overMsg{s: a.seat})
+	r.post(overMsg{s: b.seat})
 	r.post(againMsg{a.seat})
 	r.post(againMsg{b.seat})
 	eventually(t, "no second start", func() bool { return fa.count(`"type":"start"`) == 2 && fb.count(`"type":"start"`) == 2 })
@@ -384,8 +386,8 @@ func TestByteFieldsAcrossRematch(t *testing.T) {
 	r.post(tickMsg{s: a.seat, seat: 1, tick: 4, data: sizedTick(1, 4, 100)})
 	r.post(tickMsg{s: a.seat, seat: 1, tick: 5, data: sizedTick(1, 5, 2000)})
 	r.post(tickMsg{s: b.seat, seat: 2, tick: 4, data: sizedTick(2, 4, 100)})
-	r.post(overMsg{a.seat})
-	r.post(overMsg{b.seat})
+	r.post(overMsg{s: a.seat})
+	r.post(overMsg{s: b.seat})
 	r.post(againMsg{a.seat})
 	r.post(againMsg{b.seat})
 	eventually(t, "no second start", func() bool { return fa.count(`"type":"start"`) == 2 && fb.count(`"type":"start"`) == 2 })
@@ -406,5 +408,42 @@ func TestByteFieldsAcrossRematch(t *testing.T) {
 		if !strings.Contains(end, want) {
 			t.Fatalf("MATCH END lacks %q: %s", want, end)
 		}
+	}
+}
+
+func TestDesyncLogNamesClassAndLanes(t *testing.T) {
+	logs := captureLogs(t)
+	r := hashRoom(t, 3)
+	for n, value := range []string{hashA, hashB, hashB} {
+		h := honest(4, value)
+		h.cmds = value
+		h.lanes = &[len(laneNames)]string{2: value[:8]}
+		sendHash(r, n+1, 4, h)
+	}
+	if got := unquoted(logs, r); !strings.Contains(got, "class=input lanes=players") {
+		t.Fatal(got)
+	}
+}
+
+func TestFinalMismatchLogsDesync(t *testing.T) {
+	logs := captureLogs(t)
+	r := hashRoom(t, 3)
+	r.expiry = time.NewTimer(time.Hour)
+	defer r.expiry.Stop()
+	play(r, 3, 4, 4, noHash)
+	for n, value := range []string{hashA, hashA, hashB} {
+		r.onOver(r.seats[n+1], hashMsg{tick: 7, value: hashA, cmds: value, ok: true})
+		if got := unquoted(logs, r); strings.Contains(got, "DESYNC final") != (n == 2) {
+			t.Fatalf("seat %d: %s", n+1, got)
+		}
+	}
+}
+
+func TestLegacyHashBytesUnchanged(t *testing.T) {
+	r, f := testRoom(t, 2)
+	h := honest(4, hashA)
+	sendHash(r, 1, 4, h)
+	if !f[1].has(string(hashData(1, 4, h))) {
+		t.Fatal("legacy tick changed")
 	}
 }

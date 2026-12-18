@@ -89,7 +89,10 @@ type pickMsg struct {
 
 type leaveMsg struct{ s *seat }
 
-type overMsg struct{ s *seat }
+type overMsg struct {
+	s     *seat
+	final hashMsg
+}
 
 type againMsg struct{ s *seat }
 
@@ -111,11 +114,11 @@ type room struct {
 	// staleSettings: the relay ignored a lowering, so the host has not yet sent settings that fit the room.
 	staleSettings bool
 	stats         map[int]string
-	// hashes holds comparisons still waiting for a seat: hash tick -> seat -> value.
-	hashes       map[int]map[int]string
-	peaks        map[int][2]int // seat -> max frame, peak bytes per second
-	desyncTick   int
-	desyncGroups string // empty until the first mismatch; hash tick 0 is real
+	final         hashMsg
+	hashes        map[int]map[int]hashMsg
+	peaks         map[int][2]int // seat -> max frame, peak bytes per second
+	desyncTick    int
+	desyncGroups  string // empty until the first mismatch; hash tick 0 is real
 	// expiresAt is set in create; expiry and expired belong to run().
 	expiresAt time.Time
 	expiry    *time.Timer
@@ -164,7 +167,7 @@ func (r *room) run() {
 			case tickMsg:
 				r.forward(&ev)
 			case overMsg:
-				r.onOver(ev.s)
+				r.onOver(ev.s, ev.final)
 			case againMsg:
 				r.onAgain(ev.s)
 			case settingsMsg:
@@ -471,15 +474,16 @@ func (r *room) recordHash(s *seat, tick int, h hashMsg) {
 	}
 	m := r.hashes[h.tick]
 	if m == nil {
-		m = map[int]string{}
+		m = map[int]hashMsg{}
 		r.hashes[h.tick] = m
 	}
-	m[s.n] = h.value
+	m[s.n] = h
 	if len(m) == len(r.seats) {
 		delete(r.hashes, h.tick)
 		if g := hashGroups(m); strings.Contains(g, "|") && r.desyncGroups == "" {
 			r.desyncTick, r.desyncGroups = h.tick, g
-			slog.Warn("DESYNC", "code", r.code, "tick", h.tick, "groups", g)
+			kind, lanes := divergence(m)
+			slog.Warn("DESYNC", "code", r.code, "tick", h.tick, "groups", g, "class", kind, "lanes", lanes)
 		}
 	}
 	r.pruneHashes()
@@ -500,7 +504,7 @@ func (r *room) pruneHashes() {
 }
 
 // hashGroups lists seats with equal values, groups ordered by their lowest seat: "1,3|2".
-func hashGroups(m map[int]string) string {
+func hashGroups(m map[int]hashMsg) string {
 	seats := slices.Sorted(maps.Keys(m))
 	placed := map[int]bool{}
 	var groups []string
@@ -510,7 +514,7 @@ func hashGroups(m map[int]string) string {
 		}
 		var g []string
 		for _, o := range seats {
-			if m[o] == m[n] {
+			if m[o].value == m[n].value {
 				placed[o] = true
 				g = append(g, fmt.Sprint(o))
 			}
@@ -525,13 +529,49 @@ func (r *room) refuse(s *seat) {
 	s.c.reject("invalid message")
 }
 
-func (r *room) onOver(s *seat) {
+func divergence(rows map[int]hashMsg) (string, string) {
+	kind := "state"
+	var diff []string
+	var cmds string
+	for _, h := range rows {
+		if h.cmds == "" {
+			continue
+		}
+		if cmds != "" && h.cmds != cmds {
+			kind = "input"
+		}
+		cmds = h.cmds
+	}
+	for i, name := range laneNames {
+		var first string
+		for _, h := range rows {
+			if h.lanes == nil {
+				continue
+			}
+			if first != "" && first != h.lanes[i] {
+				diff = append(diff, name)
+				break
+			}
+			first = h.lanes[i]
+		}
+	}
+	return kind, strings.Join(diff, ",")
+}
+
+func (r *room) onOver(s *seat, final hashMsg) {
 	if s.dead || r.expired {
 		return
 	}
 	if !r.started || s.over || s.lastTick == 0 {
 		r.refuse(s)
 		return
+	}
+	if final.ok {
+		if !r.final.ok {
+			r.final = final
+		} else if final.tick != r.final.tick || final.value != r.final.value || final.cmds != r.final.cmds {
+			slog.Warn("DESYNC final", "code", r.code, "seat", s.n, "tick", final.tick, "first", r.final.tick)
+		}
 	}
 	s.over = true
 	if r.everySeat(func(o *seat) bool { return o.over }) {
@@ -591,6 +631,7 @@ func (r *room) rematch() {
 	}
 	r.parked = false
 	clear(r.hashes)
+	r.final = hashMsg{}
 	slog.Info("rematch", "code", r.code)
 	r.start()
 }
@@ -723,7 +764,7 @@ func (g *registry) create(h *envelope, c *conn) joinResult {
 		code: code, cfg: g.cfg, reg: g, build: h.build, settings: h.raw, protocol: h.protocol, capacity: capacity, created: time.Now(),
 		joins: make(chan joinReq), events: make(chan any, 64), done: make(chan struct{}),
 		seats: map[int]*seat{}, stats: map[int]string{}, expiresAt: time.Now().Add(g.cfg.lobby),
-		hashes: map[int]map[int]string{}, peaks: map[int][2]int{},
+		hashes: map[int]map[int]hashMsg{}, peaks: map[int][2]int{},
 	}
 	g.rooms[code] = r
 	g.mu.Unlock()

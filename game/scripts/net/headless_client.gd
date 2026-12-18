@@ -374,7 +374,7 @@ func _rematch_step() -> bool:
 	if _rematch_state == "":
 		_rematch_state = "waiting"
 		print("NETCLIENT OVER TICK ", _sim.tick())
-		_transport.send_text(Wire.encode({"type": "over"}))
+		_transport.send_text(_lockstep.over_message(_sim.tick(), StateHash.digest(_sim.snapshot())))
 		_transport.send_text(Wire.encode({"type": "again"}))
 	if _lockstep.left_seat() != 0 or _lockstep.status().begins_with("ended"):
 		_finish(_lockstep.status() if _lockstep.status().begins_with("ended") else "ended_left", _lockstep.end_reason())

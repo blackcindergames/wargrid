@@ -25,6 +25,8 @@ var _queue: Array = []
 var _queue_bytes: int = 0
 var _sequence: int = 0
 var _submit_times: Dictionary = {}
+var _command_hash := HashingContext.new()
+var _divergence: Dictionary = {}
 var _own_hashes: Dictionary = {}
 var _hash_order: Array[int] = []
 var _hash_snapshot: Dictionary = {}
@@ -41,6 +43,7 @@ var _allowed: Dictionary = {}
 var _bot_rejections: Array[Dictionary] = []
 
 func _init(seat: int, seats: Array[int], delay: int = 4, hash_interval: int = 30, clock: Callable = Time.get_ticks_usec, seat_players: Dictionary = {}) -> void:
+	_command_hash.start(HashingContext.HASH_SHA256)
 	_seat = seat
 	_seats = seats.duplicate()
 	_seats.sort()
@@ -154,6 +157,7 @@ func record(tick: int, issued: Array[Dictionary]) -> void:
 	for entry: Dictionary in issued:
 		var command: Dictionary = entry.command
 		_command_log.append(command)
+		_command_hash.update(("%d:%s\n" % [tick, Wire.encode(command)]).to_utf8_buffer())
 		if not _allowed[_seat].has(command.player): continue
 		var own: bool = command.player == _seat
 		if own: _latency.append(now - _submit_times[command.sequence])
@@ -176,6 +180,19 @@ func advance(sim: Simulation) -> bool:
 	sim.step()
 	return true
 
+static func _short_digest(hex: String) -> String:
+	var value: String = hex.left(16)
+	return "0000000000000001" if value == "0000000000000000" else value
+
+func _commands_digest() -> String:
+	var value: String = _short_digest(_command_hash.finish().hex_encode())
+	_command_hash.start(HashingContext.HASH_SHA256)
+	return value
+
+func over_message(tick: int, value: String) -> String:
+	var cmds: String = _own_hashes[tick].cmds if _own_hashes.has(tick) else _commands_digest()
+	return Wire.encode({"type": "over", "final": {"tick": tick, "value": value, "cmds": cmds}})
+
 func finish_tick(tick: int, state: Variant, digest: String = "") -> void:
 	if _ended(): return
 	if tick + _delay != _last_sent + 1:
@@ -187,10 +204,10 @@ func finish_tick(tick: int, state: Variant, digest: String = "") -> void:
 			_end("ended_protocol", "no state at hash tick %d" % tick)
 			return
 		var value: String = digest if not digest.is_empty() else StateHash.digest(state)
-		_own_hashes[tick] = value
+		hash_entry = {"tick": tick, "value": value, "cmds": _commands_digest(), "lanes": StateHash.lanes(state)}
+		_own_hashes[tick] = hash_entry
 		_hash_order.append(tick)
 		_hash_snapshot = state
-		hash_entry = {"tick": tick, "value": value}
 	var packet_tick: int = tick + _delay
 	var commands: Array = _queue
 	_queue = []
@@ -267,7 +284,7 @@ func end_reason() -> String:
 
 func hash_rows() -> PackedStringArray:
 	var rows := PackedStringArray()
-	for tick in _hash_order: rows.append("%d\t%s" % [tick, _own_hashes[tick]])
+	for tick in _hash_order: rows.append("%d\t%s" % [tick, _own_hashes[tick].value])
 	return rows
 
 # formerly in headless_client.gd
@@ -291,6 +308,7 @@ func latency_samples() -> PackedInt64Array:
 
 func desync_report(sim: Simulation = null) -> Dictionary:
 	var report := {"seat": _seat, "tick": _desync_tick, "hash_rows": hash_rows(), "command_log": _command_log, "snapshot": _hash_snapshot}
+	report.divergence = _divergence
 	if sim != null: report.hash_ring = sim.hash_ring()
 	return report
 
@@ -337,10 +355,16 @@ func _verify_hashes(tick: int, quiet: bool = false) -> bool:
 		var packet: Dictionary = _packets[s][tick]
 		if not packet.has("hash"): continue
 		var hash_entry: Dictionary = packet.hash
-		if _own_hashes.get(hash_entry.tick) != hash_entry.value:
+		var own: Dictionary = _own_hashes.get(hash_entry.tick, {})
+		if own.get("value") != hash_entry.value:
 			if quiet: return false
 			_desync_tick = hash_entry.tick
-			_end("ended_desync", "hash mismatch at tick %d (seat %d)" % [hash_entry.tick, s])
+			var kind: String = "input" if own.has("cmds") and hash_entry.get("cmds", own.cmds) != own.cmds else "state"
+			var lanes: PackedStringArray = []
+			for key: String in hash_entry.get("lanes", {}):
+				if own.has("lanes") and hash_entry.lanes[key] != own.lanes[key]: lanes.append(key)
+			_divergence = {"class": kind, "lanes": Array(lanes)}
+			_end("ended_desync", "hash mismatch at tick %d %s %s (seat %d)" % [hash_entry.tick, kind, ",".join(lanes), s])
 			return false
 	return true
 

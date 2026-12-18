@@ -105,7 +105,7 @@ func _pair(_runner, max_delay: int = 0) -> Net:
 	return net
 
 func cases() -> Array[Callable]:
-	return [test_delay_and_prefill, test_two_clients_equal_hashes, test_own_command_uses_wire_form, test_cross_seat_same_tick, test_many_commands_one_tick, test_desync_detected, test_left_after_tick, test_protocol_errors, test_latency_samples, test_left_with_missing_packets, test_rejections_reported, test_submit_before_start, test_relay_lost_keeps_earlier_end, test_left_before_start, test_hash_ring_names_injected_tick, test_hash_ring_shape, test_hash_ring_outside_snapshot, test_tick_hash_matches_ring_row, test_tick_hash_reads_do_not_change_outcome, test_received_any, test_guest_buffers_host_frames_before_its_start, test_session_handler, test_for_start, test_match_stats_mirror_and_replay, test_opponent_left, test_opponent_left_two_seats_only, test_left_on_normal_end_tick, test_pending_frame_cap, test_own_frame_checked, test_pal_two_leaves_never_hang, test_pal_same_after_tick_ends, test_pal_arrival_order_irrelevant, test_pal_undefeated_first_ends, test_pal_repeated_left_protocol_error, test_pal_hash_tick_after_play_on, test_pal_no_fact_ends, test_pal_alive_leave_ends, test_pal_before_start_ends, test_pal_leave_during_setup_ends, test_pal_bot_players_play_on, test_pal_removed_in_step_a_plays_on, test_pal_build_site_at_a_ends, test_pal_refused_build_at_a_plays_on, test_pal_cancel_last_site_at_a_plays_on, test_pal_other_commands_keep_verdict, test_pal_frc_hole_counts_ends, test_pal_match_end_at_a_is_normal, test_for_start_allowed_from_settings, test_host_frame_carries_bot_commands, test_guest_command_for_bot_ends_bad_stamp, test_host_leave_frame_with_bot_orders, test_guest_leave_tick_bot_order_applies, test_submit_refuses_player_not_allowed, test_bot_sequences_rise, test_bot_submit_times_erased, test_bot_refusal_never_reaches_host_answers, test_bot_commands_not_in_latency, test_defeated_host_leave_ends_while_bots_live, test_two_seat_bots_guest_leave_no_opponent_left, test_seat_sim_submits_as_command_player, test_seat_sim_validates_at_issue_time, test_seat_sim_full_frame_refusal_recovers, test_sb6_null_state_at_hash_tick]
+	return [test_digest_windows, test_digest_classifies_an_input_divergence, test_delay_and_prefill, test_two_clients_equal_hashes, test_own_command_uses_wire_form, test_cross_seat_same_tick, test_many_commands_one_tick, test_desync_detected, test_left_after_tick, test_protocol_errors, test_latency_samples, test_left_with_missing_packets, test_rejections_reported, test_submit_before_start, test_relay_lost_keeps_earlier_end, test_left_before_start, test_hash_ring_names_injected_tick, test_hash_ring_shape, test_hash_ring_outside_snapshot, test_tick_hash_matches_ring_row, test_tick_hash_reads_do_not_change_outcome, test_received_any, test_guest_buffers_host_frames_before_its_start, test_session_handler, test_for_start, test_match_stats_mirror_and_replay, test_opponent_left, test_opponent_left_two_seats_only, test_left_on_normal_end_tick, test_pending_frame_cap, test_own_frame_checked, test_pal_two_leaves_never_hang, test_pal_same_after_tick_ends, test_pal_arrival_order_irrelevant, test_pal_undefeated_first_ends, test_pal_repeated_left_protocol_error, test_pal_hash_tick_after_play_on, test_pal_no_fact_ends, test_pal_alive_leave_ends, test_pal_before_start_ends, test_pal_leave_during_setup_ends, test_pal_bot_players_play_on, test_pal_removed_in_step_a_plays_on, test_pal_build_site_at_a_ends, test_pal_refused_build_at_a_plays_on, test_pal_cancel_last_site_at_a_plays_on, test_pal_other_commands_keep_verdict, test_pal_frc_hole_counts_ends, test_pal_match_end_at_a_is_normal, test_for_start_allowed_from_settings, test_host_frame_carries_bot_commands, test_guest_command_for_bot_ends_bad_stamp, test_host_leave_frame_with_bot_orders, test_guest_leave_tick_bot_order_applies, test_submit_refuses_player_not_allowed, test_bot_sequences_rise, test_bot_submit_times_erased, test_bot_refusal_never_reaches_host_answers, test_bot_commands_not_in_latency, test_defeated_host_leave_ends_while_bots_live, test_two_seat_bots_guest_leave_no_opponent_left, test_seat_sim_submits_as_command_player, test_seat_sim_validates_at_issue_time, test_seat_sim_full_frame_refusal_recovers, test_sb6_null_state_at_hash_tick]
 
 func test_seat_sim_validates_at_issue_time(runner) -> bool:
 	var net := _quad_net([40, 40])
@@ -313,6 +313,7 @@ func test_desync_detected(runner) -> bool:
 	for c in net.clients:
 		runner.check(c.ls.status() == "ended_desync", "L6 seat %d ended_desync" % c.seat)
 		var report: Dictionary = c.ls.desync_report()
+		runner.check(report.get("divergence") == {"class": "state", "lanes": ["players"]}, "credits differ only in players")
 		runner.check(report.tick == 60 and report.snapshot.tick == 60, "L6 seat %d report is for hash tick 60" % c.seat)
 	runner.check(net.clients[0].ls.command_log() == net.clients[1].ls.command_log(), "L6 report command logs equal")
 	runner.check(net.clients[0].ls.desync_report().hash_rows.size() == 3, "L6 hash rows 0, 30, 60")
@@ -1202,4 +1203,47 @@ func test_sb6_null_state_at_hash_tick(runner) -> bool:
 	late.send = func(_text: String) -> void: pass
 	late.finish_tick(30, null)
 	runner.check(late.status() == "ended_protocol" and late.end_reason().begins_with("own tick"), "SB6 a missing state out of order is reported as out of order, got %s" % late.end_reason())
+	return true
+
+func _windows(at: int, accepted: bool = true, ticks: int = 60) -> Array:
+	var ls = _fresh()[1]
+	var sent: Array = []
+	ls.send = func(text: String) -> void:
+		var frame: Dictionary = Wire.decode(text).message
+		if frame.has("hash"): sent.append(frame.hash.get("cmds", ""))
+	for tick: int in ticks:
+		var issued: Array[Dictionary] = []
+		if tick == at: issued.append({"command": {"player": 2, "type": "stop", "tick": tick}, "ok": accepted})
+		ls.record(tick, issued)
+		ls.finish_tick(tick + 1, Skirmish.create(true, "human").snapshot() if ls.wants_snapshot(tick + 1) else null)
+	sent.append(Wire.decode(ls.over_message(ticks, "0123456789abcdef")).message.final.cmds)
+	return sent
+
+func test_digest_windows(runner) -> bool:
+	runner.check(Lockstep._short_digest("0000000000000000abcd") == "0000000000000001", "zero digest reserved")
+	var empty := _windows(-1)
+	var early := _windows(17)
+	var edge := _windows(30)
+	runner.check(early[0] != empty[0] and early[1] == empty[1], "tick 17 sent at 30 and reset")
+	runner.check(edge[0] == empty[0] and edge[1] != empty[1], "tick 30 sent at 60")
+	runner.check(early[2] == early[1] and edge[2] == edge[1] and _windows(17, true, 23)[0] == early[0], "final includes the last window even at a boundary")
+	runner.check(early == _windows(17, false), "refusals count as inputs")
+	runner.check(early[0] == "8772680af8951233", "fixed digest " + early[0])
+	return true
+
+func test_digest_classifies_an_input_divergence(runner) -> bool:
+	var net := _pair(runner)
+	for c in net.clients: c.target = 40
+	net.clients[0].hook = func(c, tick: int) -> void:
+		if tick == 12: c.ls.submit({"type": "build", "builder_id": 1, "building_kind": "usa_power_plant", "origin": [8, 12]})
+	net.connect_all()
+	var forward: Callable = net.clients[0].ls.send
+	net.clients[0].ls.send = func(text: String) -> void:
+		var frame: Dictionary = Wire.decode(text).message
+		if frame.tick == 17: frame.commands = []
+		forward.call(Wire.encode(frame))
+	net.run()
+	for c in net.clients:
+		var report: Dictionary = c.ls.desync_report()
+		runner.check(report.tick == 30 and report.divergence.get("class") == "input" and "players" in report.divergence.lanes, "build missing at 17 explains credits at 30")
 	return true
