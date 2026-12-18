@@ -565,6 +565,7 @@ func test_join_takes_a_pasted_line(runner) -> bool:
 	var transport := OpenTransport.new()
 	launcher._transport = transport
 	launcher._process(0.0)
+	runner.check(_hello(transport).get("fingerprint", "").length() == 64, "guest sends rules fingerprint")
 	runner.check(_hello(transport).get("match") == "K7Q4MX" and _hello(transport).get("protocol") == 4 and not _hello(transport).has("capacity"), "JL6 a pasted chat line joins with its code, protocol 4 and no capacity, got %s" % [_hello(transport)])
 	launcher._cancel()
 	launcher.free()
@@ -1543,7 +1544,8 @@ func test_focus_ring_fits(runner) -> bool:
 class OpenTransport extends OnlineTests.FakeTransport:
 	func is_open() -> bool: return true
 
-const VERSION_LINE := "Your game is v%s; your friend’s is different. Both of you need the same version."
+const VERSION_LINE := "Your copies of Wargrid don't match. Install the same release as your friends, then rejoin."
+const WEB_VERSION_LINE := "Your copies of Wargrid don't match. Both of you reload Wargrid, then rejoin."
 
 func _pick(selector: OptionButton, id: String) -> void:
 	var index: int = _index_where(selector, func(item: String) -> bool: return item == id)
@@ -1772,18 +1774,16 @@ func _version_footer(runner, launcher, web: bool) -> Label:
 	return _message(launcher)
 
 func test_version_mismatch_plain_line(runner) -> bool:
-	var line: String = VERSION_LINE % ProjectSettings.get_setting("application/config/version")
-	var seen: Array[String] = []
 	for web: bool in [false, true]:
+		var line: String = WEB_VERSION_LINE if web else VERSION_LINE
 		var saved: String = AudioSettings.path
 		var launcher = await _launcher_with(runner, "version", {})
 		_restore(saved)
 		var status: Label = await _version_footer(runner, launcher, web)
 		runner.check(status.text == line and status.theme_type_variation == &"JoinError", "M16 the refused joiner reads the version line (web %s), got '%s'" % [web, status.text])
 		runner.check(launcher.current_page == "Play" and launcher.mode == "join" and launcher._transport == null, "M16 the joiner stays on Join game, disconnected")
-		seen.append(status.text)
+		runner.check(launcher._relay_reason("fingerprint mismatch") == line, "rules mismatch also gives device advice")
 		launcher.free()
-	runner.check(seen[0] == seen[1], "M16 browser and desktop read the same line")
 	return true
 
 func _layout_ok(runner, launcher, root: Control, label: String) -> void:
@@ -2568,7 +2568,7 @@ func test_prerelease_build_in_hello(runner) -> bool:
 		# hello_build adds the commit only on a -dev version, so a release branch expects the plain version on both legs.
 		var want: String = PlaytestSettings.hello_build() if prerelease else version
 		runner.check(_hello(transport).get("build") == want and launcher.get_node("Sidebar/Version").text == "v" + want, "BI1 the hello and the sidebar carry '%s' (prerelease %s), got %s / %s" % [want, prerelease, _hello(transport).get("build"), launcher.get_node("Sidebar/Version").text])
-		runner.check(launcher._relay_reason("build mismatch") == VERSION_LINE % want, "BI1 the version line names '%s'" % want)
+		runner.check(_hello(transport).get("fingerprint", "").length() == 64, "host sends rules fingerprint")
 		launcher._transport = null
 		launcher.free()
 	var commits: Array[String] = []

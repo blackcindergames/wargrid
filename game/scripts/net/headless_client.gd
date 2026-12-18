@@ -3,6 +3,7 @@ extends Node
 const Lockstep = preload("res://scripts/net/lockstep.gd")
 const RelayTransport = preload("res://scripts/net/relay_transport.gd")
 const SeatSim = preload("res://scripts/net/seat_sim.gd")
+const Fingerprint = preload("res://scripts/net/fingerprint.gd")
 const Wire = preload("res://scripts/net/wire.gd")
 const StateHash = preload("res://scripts/simulation/state_hash.gd")
 const MatchSettings = preload("res://scripts/match_settings.gd")
@@ -99,10 +100,16 @@ func _pre_start() -> void:
 		_finish("ended_relay", "connection to relay lost")
 	elif _transport.is_open() and not _hello_sent:
 		_hello_sent = true
-		_transport.send_text(Wire.encode(_hello()))
+		var hello: Dictionary = _hello()
+		if hello.is_empty():
+			_finish("ended_protocol", "Wargrid could not check its game files. Reinstall Wargrid.")
+			return
+		_transport.send_text(Wire.encode(hello))
 
 func _hello() -> Dictionary:
-	var hello: Dictionary = {"type": "hello", "protocol": Wire.PROTOCOL, "build": _args.get("build", PlaytestSettings.hello_build()), "match": "" if _args.get("match", "new") == "new" else _args["match"]}
+	var fingerprint: String = Fingerprint.value()
+	if fingerprint.is_empty(): return {}
+	var hello: Dictionary = {"type": "hello", "protocol": Wire.PROTOCOL, "fingerprint": fingerprint, "build": _args.get("build", PlaytestSettings.hello_build()), "match": "" if _args.get("match", "new") == "new" else _args["match"]}
 	if _args.get("match", "new") == "new":
 		hello["settings"] = MatchSettings.for_map(_map_id(), _bots_arg())
 		hello["capacity"] = _capacity()

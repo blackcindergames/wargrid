@@ -6,7 +6,17 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent / "export_build.sh"
-FAKE_GODOT = '#!/bin/sh\n[ "$1" = --version ] && { echo 1.0.official.0; exit 0; }\necho "godot $*" >> "$STUB_LOG"; for last; do :; done; touch "$last"\n'
+FAKE_GODOT = """#!/bin/sh
+[ "$1" = --version ] && { echo 1.0.official.0; exit 0; }
+echo "godot $*" >> "$STUB_LOG"
+if [ "$4" = --script ]; then
+    printf '%064d' 1 > "$3/rules_fingerprint.txt"
+    exit 0
+fi
+[ -s "$3/rules_fingerprint.txt" ] || exit 1
+for last; do :; done
+touch "$last"
+"""
 
 
 class ExportBuildTest(unittest.TestCase):
@@ -48,6 +58,8 @@ class ExportBuildTest(unittest.TestCase):
         result = self.run_script()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--export-release Linux", self.log.read_text())
+        self.assertIn("--script res://scripts/net/fingerprint.gd", self.log.read_text())
+        self.assertFalse((self.root / "game/rules_fingerprint.txt").exists())
 
     def test_opt_out_exports_without_the_pack(self) -> None:
         self.env["WARGRID_SYNTH_AUDIO"] = "1"

@@ -107,7 +107,12 @@ func codeOf(welcome string) string {
 	return m[1]
 }
 
+const fingerprint = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+
 func hello(match, build string, protocol int) string {
+	if protocol == 4 && match != "" {
+		return fmt.Sprintf(`{"type":"hello","protocol":4,"build":"%s","match":"%s","fingerprint":"%s"}`, build, match, fingerprint)
+	}
 	if match == "" {
 		return helloSettings(match, build, protocol, "{}")
 	}

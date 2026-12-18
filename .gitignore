@@ -10,6 +10,7 @@ relay/relay.exe
 web/site/
 tools/.venv/
 game/build_commit.txt
+game/rules_fingerprint.txt
 game/build_commit.txt.tmp
 game/audio/licensed/
 docs/images/p35-pair-look/picked-*

@@ -2,6 +2,7 @@ extends Control
 
 const Lockstep = preload("res://scripts/net/lockstep.gd")
 const RelayTransport = preload("res://scripts/net/relay_transport.gd")
+const Fingerprint = preload("res://scripts/net/fingerprint.gd")
 const Wire = preload("res://scripts/net/wire.gd")
 const OnlineScene = preload("res://scenes/skirmish.tscn")
 const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
@@ -121,7 +122,6 @@ const INVITE_TIP := "Send this code to your friend. They enter it under Join gam
 const INVITE_TIP_WEB := "Send this link to your friend."
 const INVITE_TIP_FRIENDS := "Send this code to your friends. They enter it under Join game."
 const INVITE_TIP_WEB_FRIENDS := "Send this link to your friends."
-const VERSION_MISMATCH := "Your game is v%s; your friend’s is different. Both of you need the same version."
 const OLD_RELAY := "The relay runs a different version. Try again later, or update Wargrid."
 const RELAY_BUSY := "The relay is busy. Try again in a minute."
 const RELAY_REFUSED := "The relay refused the connection (%s)."
@@ -1452,7 +1452,7 @@ func _select_code() -> void:
 func _process(_delta: float) -> void:
 	if _transport == null: return
 	var frames: PackedStringArray = _transport.poll()
-	if _transport.is_open() and not _hello_sent: _send_hello()
+	if _transport.is_open() and not _hello_sent and not _send_hello(Fingerprint.value()): return
 	for text in frames:
 		if _lockstep != null: _lockstep.receive(text)
 		elif not _handle(text): return
@@ -1463,9 +1463,11 @@ func _process(_delta: float) -> void:
 		_send_pick()
 		_show_ticking()
 
-func _send_hello() -> void:
+func _send_hello(fingerprint: String) -> bool:
+	if fingerprint.is_empty():
+		return _refuse("Wargrid could not check its game files. " + ("Reload Wargrid." if web else "Reinstall Wargrid."))
 	_hello_sent = true
-	var hello: Dictionary = {"type": "hello", "protocol": Wire.PROTOCOL, "build": _build(), "match": _match}
+	var hello: Dictionary = {"type": "hello", "protocol": Wire.PROTOCOL, "fingerprint": fingerprint, "build": _build(), "match": _match}
 	if _match.is_empty():
 		_settings = _snapshot()
 		_sent_msec = _now_msec()
@@ -1474,6 +1476,7 @@ func _send_hello() -> void:
 		hello["capacity"] = _capacity
 		_sent_capacity = _capacity
 	_transport.send_text(Wire.encode(hello))
+	return true
 
 # The latest snapshot wins; force is Start match, which leaves no change behind and re-rolls Random bots.
 func _send_setup(force: bool = false) -> void:
@@ -1721,7 +1724,8 @@ func _relay_reason(reason: String) -> String:
 			if _someone_in(): return closed + NEW_CODE
 			return DID_NOT_JOIN if _capacity <= 2 else FRIENDS_DID_NOT_JOIN
 		"host left": return HOST_GONE
-		"build mismatch": return VERSION_MISMATCH % _build()
+		"build mismatch", "fingerprint mismatch":
+			return "Your copies of Wargrid don't match. " + ("Both of you reload Wargrid, then rejoin." if web else "Install the same release as your friends, then rejoin.")
 		"unknown match": return NO_GAME % _match
 		"match full": return GAME_FULL
 		"protocol mismatch": return OLD_RELAY

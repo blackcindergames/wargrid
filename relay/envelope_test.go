@@ -110,7 +110,7 @@ func TestJoinProtocolBeatsSettings(t *testing.T) {
 		{"protocol 3 missing settings", envelope{protocol: lobbyProtocol}, "missing settings"},
 		{"protocol 99 bad settings", envelope{protocol: 99, badSettings: true}, "protocol mismatch"},
 		{"protocol 99 missing settings", envelope{protocol: 99}, "protocol mismatch"},
-		{"protocol 4 bad settings", envelope{protocol: seatProtocol, capacity: 3, hasCapacity: true, badSettings: true}, "invalid message"},
+		{"protocol 4 bad settings", envelope{protocol: seatProtocol, fingerprint: rules, capacity: 3, hasCapacity: true, badSettings: true}, "invalid message"},
 		{"protocol 2 bad settings", envelope{protocol: protocol, badSettings: true}, "invalid message"},
 		{"protocol 2 bad settings joiner", envelope{protocol: protocol, badSettings: true, match: "ABC234"}, "invalid message"},
 		{"protocol 2 missing settings", envelope{protocol: protocol}, "missing settings"},

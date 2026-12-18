@@ -1,12 +1,13 @@
 @warning_ignore_start("untyped_declaration")
 extends RefCounted
 
+const Fingerprint = preload("res://scripts/net/fingerprint.gd")
 const Wire = preload("res://scripts/net/wire.gd")
 const Simulation = preload("res://scripts/simulation/simulation.gd")
 const COMMAND_TYPES: Array[String] = ["move", "stop", "build", "resume_build", "cancel_build", "produce", "cancel_production", "set_rally", "gather", "attack", "attack_move", "choose_faction", "defence_attack", "ping"]
 
 func cases() -> Array[Callable]:
-	return [test_round_trip_every_command, test_decode_rejects, test_settings_capacity_decodes, test_again_decodes, test_start_request_seats, test_start_seats_ok, test_vectors, test_command_list_matches_simulation]
+	return [test_invalid_packed_rules, test_rules_hash_covers_the_tables if OS.has_feature("editor") else test_export_packs_the_fingerprint, test_round_trip_every_command, test_decode_rejects, test_settings_capacity_decodes, test_again_decodes, test_start_request_seats, test_start_seats_ok, test_vectors, test_command_list_matches_simulation]
 
 func _command(type: String, sim: RefCounted) -> Dictionary:
 	var command := {"tick": 12, "player": 2, "sequence": 7, "type": type}
@@ -135,7 +136,7 @@ func test_vectors(runner) -> bool:
 	# Exports have no ../protocol next to res://, so CI points the exported suite at the checkout.
 	var dir: String = OS.get_environment("WARGRID_VECTORS") if OS.has_environment("WARGRID_VECTORS") else ProjectSettings.globalize_path("res://").path_join("../protocol/vectors")
 	var files: PackedStringArray = DirAccess.get_files_at(dir)
-	runner.check(files.size() == 58, "W3 vector files found, got %d" % files.size())
+	runner.check(files.size() == 60, "W3 vector files found, got %d" % files.size())
 	for file in files:
 		var vector: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join(file)))
 		runner.check(vector is Dictionary and vector.has("text"), "W3 vector parses " + file)
@@ -167,3 +168,31 @@ func _same(a: Variant, b: Variant) -> bool:
 			if not _same(a[i], b[i]): return false
 		return true
 	return a == b
+
+func test_rules_hash_covers_the_tables(runner) -> bool:
+	var paths := PackedStringArray()
+	runner.check(Fingerprint._collect(Fingerprint.ROOT, paths), "simulation sources readable")
+	for name: String in ["usa", "shared"]:
+		runner.check(Fingerprint.ROOT.path_join("definitions/%s.gd" % name) in paths, "rules include " + name)
+	var value: String = Fingerprint.value()
+	paths.reverse()
+	runner.check(value.length() == 64 and Fingerprint._hash(paths) == value, "rules are sorted")
+	var path: String = "user://rules-%d.txt" % OS.get_process_id()
+	var hashes := PackedStringArray()
+	for source: String in ["a\n", "a\r\n", "b\n"]:
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_string(source)
+		file.close()
+		hashes.append(Fingerprint._hash(PackedStringArray([path])))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	runner.check(hashes[0] == hashes[1] and hashes[0] != hashes[2], "rules ignore line endings and catch edits")
+	return true
+
+func test_export_packs_the_fingerprint(runner) -> bool:
+	runner.check(FileAccess.file_exists(Fingerprint.FILE) and Fingerprint.value().length() == 64, "export has a rules fingerprint")
+	return true
+
+func test_invalid_packed_rules(runner) -> bool:
+	for bad: String in ["", "0".repeat(64), "A".repeat(64), "+" + "a".repeat(63), "-" + "1".repeat(63)]:
+		runner.check(Fingerprint._packed(bad).is_empty(), "invalid packed rules stop the hello")
+	return true

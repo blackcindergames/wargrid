@@ -1,0 +1,12 @@
+{
+  "text": "{\"type\":\"hello\",\"protocol\":4,\"build\":\"abc\",\"match\":\"\",\"fingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"settings\":{},\"capacity\":2}",
+  "message": {
+    "type": "hello",
+    "protocol": 4,
+    "build": "abc",
+    "match": "",
+    "fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "settings": {},
+    "capacity": 2
+  }
+}

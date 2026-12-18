@@ -98,19 +98,20 @@ type againMsg struct{ s *seat }
 
 // room owns all its state in run(); connections talk to it only through channels.
 type room struct {
-	code     string
-	cfg      config
-	reg      *registry
-	build    string
-	joins    chan joinReq // unbuffered: a send succeeds only while run() is alive
-	events   chan any
-	done     chan struct{}
-	seats    map[int]*seat
-	started  bool
-	protocol int
-	capacity int
-	created  time.Time
-	settings []byte
+	code        string
+	cfg         config
+	reg         *registry
+	build       string
+	fingerprint string
+	joins       chan joinReq // unbuffered: a send succeeds only while run() is alive
+	events      chan any
+	done        chan struct{}
+	seats       map[int]*seat
+	started     bool
+	protocol    int
+	capacity    int
+	created     time.Time
+	settings    []byte
 	// staleSettings: the relay ignored a lowering, so the host has not yet sent settings that fit the room.
 	staleSettings bool
 	stats         map[int]string
@@ -256,6 +257,9 @@ func (r *room) join(j joinReq) joinResult {
 	}
 	if r.protocol != h.protocol {
 		return joinResult{reason: "protocol mismatch"}
+	}
+	if r.protocol == seatProtocol && r.fingerprint != h.fingerprint {
+		return joinResult{reason: "fingerprint mismatch"}
 	}
 	if r.started || len(r.seats) >= r.capacity {
 		return joinResult{reason: "match full"}
@@ -713,6 +717,9 @@ func (g *registry) join(h *envelope, c *conn) joinResult {
 	if h.protocol != protocol && h.protocol != lobbyProtocol && h.protocol != seatProtocol {
 		return joinResult{reason: "protocol mismatch"}
 	}
+	if h.protocol == seatProtocol && (!fingerprintRe.MatchString(h.fingerprint) || h.fingerprint == strings.Repeat("0", 64)) {
+		return joinResult{reason: "invalid message"}
+	}
 	if h.badSettings || badCapacity(h) {
 		return joinResult{reason: "invalid message"}
 	}
@@ -761,7 +768,7 @@ func (g *registry) create(h *envelope, c *conn) joinResult {
 		code = randomCode()
 	}
 	r := &room{
-		code: code, cfg: g.cfg, reg: g, build: h.build, settings: h.raw, protocol: h.protocol, capacity: capacity, created: time.Now(),
+		code: code, cfg: g.cfg, reg: g, build: h.build, fingerprint: h.fingerprint, settings: h.raw, protocol: h.protocol, capacity: capacity, created: time.Now(),
 		joins: make(chan joinReq), events: make(chan any, 64), done: make(chan struct{}),
 		seats: map[int]*seat{}, stats: map[int]string{}, expiresAt: time.Now().Add(g.cfg.lobby),
 		hashes: map[int]map[int]hashMsg{}, peaks: map[int][2]int{},

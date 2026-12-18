@@ -65,6 +65,9 @@ func expectErrorClosed(cl *client, reason string) {
 }
 
 func capacityHello(match, build string, protocol int, extra string) string {
+	if protocol == 4 {
+		extra += `"fingerprint":"` + fingerprint + `",`
+	}
 	return fmt.Sprintf(`{"type":"hello","protocol":%d,"build":"%s","match":"%s",%s"settings":%s}`, protocol, build, match, extra, lobbySettings)
 }
 
@@ -129,6 +132,21 @@ func seatsCases() []tcase {
 			expect(host, left(2, 3))
 			expect(third, left(2, 3))
 			seatsGuest(url, code, 2, 3, "1,2,3", host, third).close()
+		}},
+		{"lobby4_fingerprint", func(url string) {
+			host, code := seatsHost(url, 2)
+			defer host.close()
+			for _, valid := range []string{capacityHello("", "abc", 4, `"capacity":2,`), hello(code, "abc", 4)} {
+				expectRefusedAtJoin(url, strings.Replace(valid, `,"fingerprint":"`+fingerprint+`"`, "", 1), "invalid message")
+				for _, bad := range []string{"bad", strings.Repeat("0", 64)} {
+					expectRefusedAtJoin(url, strings.Replace(valid, fingerprint, bad, 1), "invalid message")
+				}
+			}
+			other := strings.Repeat("b", 64)
+			expectRefusedAtJoin(url, strings.Replace(hello(code, "abc", 4), fingerprint, other, 1), "fingerprint mismatch")
+			expectRefusedAtJoin(url, strings.Replace(hello(code, "other", 4), fingerprint, other, 1), "build mismatch")
+			expectRefusedAtJoin(url, strings.Replace(strings.Replace(hello(code, "abc", 4), fingerprint, "bad", 1), `"protocol":4`, `"protocol":99`, 1), "protocol mismatch")
+			seatsGuest(url, code, 2, 2, "1,2", host).close()
 		}},
 		{"lobby4_protocol_must_match_room", func(url string) {
 			host4, code4 := seatsHost(url, 3)

@@ -1,0 +1,10 @@
+{
+  "text": "{\"type\":\"hello\",\"protocol\":4,\"build\":\"abc\",\"match\":\"ABC234\",\"fingerprint\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+  "message": {
+    "type": "hello",
+    "protocol": 4,
+    "build": "abc",
+    "match": "ABC234",
+    "fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+}

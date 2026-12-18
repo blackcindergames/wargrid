@@ -15,7 +15,10 @@ const (
 	maxSeatNumber    = 8 // MAX_SEATS in game/scripts/net/wire.gd
 )
 
-var hashRe = regexp.MustCompile(`^[0-9a-f]{16}$`)
+var (
+	fingerprintRe = regexp.MustCompile("^[0-9a-f]{64}$")
+	hashRe        = regexp.MustCompile(`^[0-9a-f]{16}$`)
+)
 
 type envelope struct {
 	typ         string
@@ -24,6 +27,7 @@ type envelope struct {
 	hash        hashMsg
 	protocol    int
 	build       string
+	fingerprint string
 	match       string
 	capacity    int // a creating hello or a settings message; 0 when none
 	hasCapacity bool
@@ -149,6 +153,7 @@ func parseEnvelope(text []byte) *envelope {
 	case "hello":
 		p, ok1 := asInt(o["protocol"])
 		b, ok2 := asString(o["build"])
+		fingerprint, _ := asString(o["fingerprint"])
 		m, ok3 := asString(o["match"])
 		capacity, hasCapacity := o["capacity"]
 		n, _ := asInt(capacity)
@@ -157,7 +162,7 @@ func parseEnvelope(text []byte) *envelope {
 			settings = nil
 		}
 		if ok1 && ok2 && ok3 {
-			return &envelope{typ: typ, protocol: p, build: b, match: m, raw: settings, badSettings: !ok4, capacity: n, hasCapacity: hasCapacity}
+			return &envelope{typ: typ, protocol: p, build: b, fingerprint: fingerprint, match: m, raw: settings, badSettings: !ok4, capacity: n, hasCapacity: hasCapacity}
 		}
 	case "tick":
 		s, ok1 := asInt(o["seat"])

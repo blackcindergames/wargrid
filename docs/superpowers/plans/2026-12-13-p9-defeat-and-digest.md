@@ -17,6 +17,8 @@ Who builds:
 
 Test output goes to a file and is judged by its exit code. Every suite, netplay, conformance and lint call takes `timeout: 600000`.
 
+**Updated match order (user, 2026-12-18).** Skip the solo check throughout this plan. Build tasks 4 and 5, then start P5. The friends' match remains the P9 playtest. The separate approval for redeploying the experimental relay still applies.
+
 **Approved by the owner 2026-12-14: tasks 1-3 build now; tasks 4 and 5 later, their relay redeploy after the solo check.** Owner question answers (user, 2026-12-14), the recommendation unless noted:
 
 - 1 a, 2 a, 3 a, 5 d, 6 b, 7 b, 8 a, 9 both proposed wordings, 10 a, 12 a, 13 b, 14 b, 16 a, 17 a, 18 a, 19 all three recommendations, 20 a.

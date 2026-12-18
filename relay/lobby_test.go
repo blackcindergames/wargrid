@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"slices"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -340,10 +341,12 @@ func TestPickInProtocol2RoomRefused(t *testing.T) {
 	}
 }
 
+const rules = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+
 func seatedCapacity(t *testing.T, g *registry, match string, write func([]byte), capacity int) *conn {
 	t.Helper()
 	c, _ := loopConn(write)
-	e := &envelope{protocol: seatProtocol, build: "b", match: match}
+	e := &envelope{fingerprint: rules, protocol: seatProtocol, build: "b", match: match}
 	if match == "" {
 		e.raw, e.capacity, e.hasCapacity = []byte(`{"map":"a"}`), capacity, true
 	}
@@ -386,7 +389,7 @@ func TestCapacityTwoRoomRefusesThirdAndWaitsForTheHost(t *testing.T) {
 	a := seatedCapacity(t, g, "", fa.write, 2)
 	seatedCapacity(t, g, a.room.code, nop, 0)
 	c, _ := loopConn(nop)
-	if res := g.join(&envelope{protocol: seatProtocol, build: "b", match: a.room.code}, c); res.seat != nil || res.reason != "match full" {
+	if res := g.join(&envelope{fingerprint: rules, protocol: seatProtocol, build: "b", match: a.room.code}, c); res.seat != nil || res.reason != "match full" {
 		t.Fatalf("third join to a capacity 2 room: %+v", res)
 	}
 	time.Sleep(50 * time.Millisecond)
@@ -399,7 +402,7 @@ func TestCapacityRefusals(t *testing.T) {
 	g := newRegistry(testConfig())
 	code := seatedCapacity(t, g, "", nop, 3).room.code
 	create := func(p, capacity int, has bool) *envelope {
-		return &envelope{protocol: p, build: "b", raw: []byte(`{}`), capacity: capacity, hasCapacity: has}
+		return &envelope{fingerprint: rules, protocol: p, build: "b", raw: []byte(`{}`), capacity: capacity, hasCapacity: has}
 	}
 	cases := []struct {
 		name   string
@@ -412,7 +415,7 @@ func TestCapacityRefusals(t *testing.T) {
 		{"protocol 4 create with malformed capacity", create(seatProtocol, 0, true), "invalid message"},
 		{"protocol 3 create with capacity", create(lobbyProtocol, 3, true), "invalid message"},
 		{"protocol 2 create with capacity", create(protocol, 2, true), "invalid message"},
-		{"join with capacity", &envelope{protocol: seatProtocol, build: "b", match: code, capacity: 3, hasCapacity: true}, "invalid message"},
+		{"join with capacity", &envelope{fingerprint: rules, protocol: seatProtocol, build: "b", match: code, capacity: 3, hasCapacity: true}, "invalid message"},
 		{"unsupported protocol with malformed capacity", create(99, 0, true), "protocol mismatch"},
 	}
 	for _, c := range cases {
@@ -639,7 +642,7 @@ func TestCapacityChangeLetsAThirdJoin(t *testing.T) {
 	a := seatedCapacity(t, g, "", fa.write, 2)
 	seatedCapacity(t, g, a.room.code, fb.write, 0)
 	c, _ := loopConn(nop)
-	if res := g.join(&envelope{protocol: seatProtocol, build: "b", match: a.room.code}, c); res.seat != nil {
+	if res := g.join(&envelope{fingerprint: rules, protocol: seatProtocol, build: "b", match: a.room.code}, c); res.seat != nil {
 		t.Fatal("a third seat joined a capacity 2 room")
 	}
 	sendCapacity(a, 3, `{"map":"x"}`)
@@ -674,7 +677,7 @@ func TestIgnoredLoweringExtendsTheLobby(t *testing.T) {
 	rec, fa := &recorder{}, &frames{}
 	c, _ := loopConn(fa.write)
 	c.dl.set = rec.set
-	res := g.join(&envelope{protocol: seatProtocol, build: "b", raw: []byte(`{"map":"a"}`), capacity: 3, hasCapacity: true}, c)
+	res := g.join(&envelope{fingerprint: rules, protocol: seatProtocol, build: "b", raw: []byte(`{"map":"a"}`), capacity: 3, hasCapacity: true}, c)
 	if res.seat == nil {
 		t.Fatal(res.reason)
 	}
@@ -687,4 +690,34 @@ func TestIgnoredLoweringExtendsTheLobby(t *testing.T) {
 	if len(rec.all()) != holds+1 {
 		t.Fatalf("deadline holds %d, want %d: an ignored lowering still restarts the lobby clock", len(rec.all()), holds+1)
 	}
+}
+
+func TestProtocol4HelloNeedsAFingerprint(t *testing.T) {
+	g := newRegistry(testConfig())
+	host := seatedCapacity(t, g, "", nop, 2)
+	for _, match := range []string{"", host.room.code} {
+		for _, bad := range []string{"", "bad", strings.Repeat("0", 64), strings.Repeat("A", 64)} {
+			h := &envelope{protocol: seatProtocol, build: "b", match: match, fingerprint: bad}
+			if match == "" {
+				h.raw, h.capacity, h.hasCapacity = []byte("{}"), 2, true
+			}
+			c, _ := loopConn(nop)
+			if res := g.join(h, c); res.reason != "invalid message" {
+				t.Fatalf("match %q, fingerprint %q: %+v", match, bad, res)
+			}
+		}
+	}
+}
+
+func TestFingerprintMismatchRefusesTheJoin(t *testing.T) {
+	g := newRegistry(testConfig())
+	code := seatedCapacity(t, g, "", nop, 2).room.code
+	for build, want := range map[string]string{"b": "fingerprint mismatch", "other": "build mismatch"} {
+		c, _ := loopConn(nop)
+		h := &envelope{protocol: seatProtocol, build: build, match: code, fingerprint: strings.Repeat("b", 64)}
+		if got := g.join(h, c); got.reason != want {
+			t.Fatalf("got %q want %q", got.reason, want)
+		}
+	}
+	seatedCapacity(t, g, code, nop, 2)
 }
