@@ -54,11 +54,12 @@ func reset() -> void:
 	shared.clear()
 	body = 0.0
 
-func route(nav: Navigation, start: Vector2, goal: Vector2, radius: float) -> Array[Vector2]:
+func route(nav: Navigation, start: Vector2, goal: Vector2, radius: float, share: bool = true) -> Array[Vector2]:
 	if Straight._clear(nav, start.x, start.y, [goal.x, goal.y], radius):
 		search.paused = false
 		return [goal]
 	for path: Array in shared:
+		if not share or radius > body: break
 		var joined := _join_shared(nav, path, start, goal, radius)
 		if not joined.is_empty():
 			search.paused = false
@@ -68,7 +69,7 @@ func route(nav: Navigation, start: Vector2, goal: Vector2, radius: float) -> Arr
 	if not _grid.region.has_point(a) or not _grid.region.has_point(b):
 		search.paused = false
 		return []
-	var clearance := maxf(radius, body)
+	var clearance := maxf(radius, body) if share else radius
 	var points := _crossings(a, b, clearance)
 	if search.remaining > 0: search.paused = false
 	if search.paused: return []
@@ -79,11 +80,11 @@ func route(nav: Navigation, start: Vector2, goal: Vector2, radius: float) -> Arr
 		point[0] = projected.x
 		point[1] = projected.y
 	var made := _checked(nav, start, goal, points, clearance)
-	if made.size() > 2 and body > 0.0: shared.append(made)
+	if share and made.size() > 2 and body > 0.0: shared.append(made)
 	if not made.is_empty(): return made
 	fallbacks += 1
 	# shortcut: bound synchronous fine-grid retries before rollout.
-	return _grid_route(nav, start, goal, radius, a, b)
+	return _grid_route(nav, start, goal, radius, Vector2i(_project(start) * 2), b)
 
 func _join_shared(nav: Navigation, path: Array, start: Vector2, goal: Vector2, radius: float) -> Array[Vector2]:
 	for i in mini(3, path.size() - 2):

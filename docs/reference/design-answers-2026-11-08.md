@@ -2336,6 +2336,12 @@ Use the [system shares](performance.md#p5-forward-budget) as planning guides. Ke
 
 After the P5 mesh comparison, the owner prioritised units getting past each other. Judge avoidance by modern RTS movement quality. Zero Hour parity is unnecessary here. Start the P6 moving-unit cost check on the offline mesh before P5 closes. If it passes, compare movement with and without avoidance in the lab. After the first cost miss, the owner requested a second headless experiment to bypass crowded intermediate turns when safe and bound local collision work. After the second miss, the owner authorised further headless experiments combining routing and avoidance. Keep the +0.5 ms cap and existing package gates.
 
+## Competitive movement (user, 2026-12-18)
+
+Test routing and moving-unit avoidance together. Continue headless experiments under the existing cost and release gates. Repeated clicks should keep a moving vehicle rolling when the new direction is clear. A short move or split should leave the old group immediately, with no wait to assemble. Use each vehicle's own speed on ordinary moves, slowing for actual traffic. Ctrl-move keeps its explicit group speed.
+
+Friendly traffic must leave stationary shooters and workers in place. A friendly pull-back needs a way through oncoming allies. Enemies can block and cannot be pushed. Test passing room and idle yielding separately from combat and work. A distance cutoff for short hops, reduced radii and lane pacing are hypotheses. Keep the later reverse-move round.
+
 ## P5 offline movement (user, 2026-12-18)
 
 Try front-first slot assignment and sharing a checked middle section within one order on the rectangle mesh. Pause a search at the node limit and resume it next tick. Restarting from partial routes cycled on 7 of 200 paths at 64 nodes. A unit may start toward a known bend along a short, body-safe segment. Reaching that temporary point keeps the order pending. Compare offline against current movement. The default and online game stay together until the later rollout.

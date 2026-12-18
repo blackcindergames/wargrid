@@ -515,11 +515,7 @@ func _apply_orders() -> void:
 	for id: Variant in final.keys():
 		var intent: Dictionary = final[id]
 		if intent.type in ["build","resume_build"] and not _buildings.has(intent.building_id): final.erase(id)
-	for id: Variant in final:
-		_entities[id].erase("group_speed")
-		_detach_task(_entities[id])
-		_entities[id].destination = null
-		_path_queue.erase(id)
+	if not final.is_empty(): _release_orders(final)
 	for command in due:
 		var members: Array[Dictionary] = []
 		var ids: Array = command.entity_ids.duplicate()
@@ -560,6 +556,13 @@ func _apply_orders() -> void:
 		_assign_move(members, command.target)
 		var attack_move: bool = command.type == "attack_move"
 		for unit in members: _set_intent(unit,"attack_move" if attack_move else "move",null,command.target if attack_move else null)
+
+func _release_orders(final: Dictionary) -> void:
+	for id: Variant in final:
+		_entities[id].erase("group_speed")
+		_detach_task(_entities[id])
+		_entities[id].destination = null
+		_path_queue.erase(id)
 
 # Recoil's Ctrl-move: taken once, over the units this order commands at its tick.
 func _cap_group(members: Array[Dictionary]) -> void:
