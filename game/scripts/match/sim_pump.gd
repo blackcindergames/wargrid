@@ -242,7 +242,7 @@ func drain() -> Array[Note]:
 	var notes: Array[Note] = _notes
 	_notes = []
 	var read: Array[Dictionary] = _unread
-	if not read.is_empty(): _unread = []
+	_unread = []
 	var retired: Slot = null
 	if _ready != null:
 		retired = _previous
