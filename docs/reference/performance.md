@@ -71,6 +71,22 @@ Watch items, no gate (Flatter worst ticks, branch `flatter-worst-ticks`, 2026-11
 
 Derived budgets are proposals. Do not loosen a budget or the factor to make a row pass; either optimize, or ask the user to change the target. M4 snapshots add combat fields, so plumbing will grow; the cheapest fix is probably to stop copying the whole state twice per tick (not designed).
 
+## P5 forward budget
+
+Use the shares below for planning and diagnosis only (D10, user, 2026-12-18). The existing gates stay in force, including the P6 cost cap. Bots count inside the 1.82 ms Mac target for a simulation tick at p95 ([D5](design-answers-2026-11-08.md#low-end-report-loose-ends-user-2026-11-20)). The breakdown uses the example allocation from the private low-end performance budget report, section 10.6. Rounded shares of a target cannot be added up as measured percentiles.
+
+| Work | Share | Mac equivalent (ms) |
+| --- | ---: | ---: |
+| Movement, pathfinding and avoidance | 30% | 0.55 |
+| Combat planning and firing | 25% | 0.46 |
+| Projectiles and hazards | 10% | 0.18 |
+| Visibility | 10% | 0.18 |
+| Bots, all seats | 10% | 0.18 |
+| Economy, production and construction | 5% | 0.09 |
+| Reserve including orders, IDs and hashing | 10% | 0.18 |
+
+**Room for new work.** In [the history](perf-history.csv), the profiled 3v3 bots and simulation row (`auto 8db448fa`, 2026-12-13) took 2.642 ms at p95, already 0.822 ms over target. The separate rendered Ashfall worker job took 1.44 ms against 1.85 ms (Godot 4.8 stable covering `1e4b73e2`, 2026-12-12). Its 0.41 ms margin applies only to that workload. Compare the same scenario with old and new movement before attributing a change to P5.
+
 ## Decisions and proposals
 
 **Budget misses decisions (user, 2026-11-14).** From the budget misses note of the Sim quick wins night: F stays 5.5 (the combat rows' browser F 5.2 would loosen every budget by 6 %, and the movement rows measure 6.2-6.55); hordes300 stays accepted as exceeded and guarded by its regression ceiling (since the benchmark pair gate a report-only drift alarm; regressions: [pair gate](#pair-gate-benchmark-pair-gate-2026-11-19)) (it fails on the Deck itself, row above); the plumbing budget 0.91 ms stays, now with the Deck plumbing row above (movement and team rows at 91-94 % of the 5 ms target natively, horde and large rows over it); the hand-off plumbing rows go into `perf-history.csv` at the next quiet gate, so the status table shows today's definition; one Mac Firefox `Web Render Bench` row joins the next window batch (the web rendered rows are from 2026-11-10); the stress rows were judged on the Deck in Firefox once (row above), as evidence; the budget rule stays Mac ÷ F.
