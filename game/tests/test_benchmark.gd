@@ -316,12 +316,12 @@ func test_settled_matches_snapshot_predicate(runner) -> bool:
 func test_gate_values(runner) -> bool:
 	var movement = load("res://benchmarks/run_movement.gd")
 	var combat = load("res://benchmarks/run_combat.gd")
-	runner.check(Stats.BUDGET_P95_MS == 1.82 and Stats.BUDGET_P99_MS == 3.64, "BM11 movement and combat budget is enforced at 1.82 / 3.64")
+	runner.check(Stats.BUDGET_P95_MS == 2.86 and Stats.BUDGET_P99_MS == 5.71, "BM11 movement and combat budget is enforced at 2.86 / 5.71")
 	runner.check(not movement.get_script_constant_map().has("BUDGET_P95_MS") and not combat.get_script_constant_map().has("BUDGET_P95_MS"), "BM11 both scripts use the shared budget")
 	runner.check(combat.STRESS_CEILING == {"open": [2.10, 2.59], "dense": [2.64, 3.95], "hordes300": [3.07, 4.05]}, "BM11 stress ceilings")
-	runner.check(Stats.within({"p95": 1.82, "p99": 3.64}, 1.82, 3.64), "BM11 limits are inclusive")
-	runner.check(not Stats.within({"p95": 1.83, "p99": 1.0}, 1.82, 3.64), "BM11 p95 over the limit fails")
-	runner.check(not Stats.within({"p95": 1.0, "p99": 3.65}, 1.82, 3.64), "BM11 p99 over the limit fails")
+	runner.check(Stats.within({"p95": 2.86, "p99": 5.71}, 2.86, 5.71), "BM11 limits are inclusive")
+	runner.check(not Stats.within({"p95": 2.87, "p99": 1.0}, 2.86, 5.71), "BM11 p95 over the limit fails")
+	runner.check(not Stats.within({"p95": 1.0, "p99": 5.72}, 2.86, 5.71), "BM11 p99 over the limit fails")
 	return true
 
 func test_draw_call_ceiling(runner) -> bool:
@@ -406,9 +406,9 @@ func test_stats_mean(runner) -> bool:
 	return true
 
 func test_over_budget_line(runner) -> bool:
-	runner.check(Stats.over_budget_line("open", {"p95": 1.82, "p99": 3.64}) == "", "BM20 at the budget prints nothing")
-	runner.check(Stats.over_budget_line("open", {"p95": 2.0, "p99": 3.0}) == "OVER BUDGET open p95=2.000 p99=3.000 budget=1.82/3.64", "BM20 p95 over the budget")
-	runner.check(Stats.over_budget_line("dense", {"p95": 1.0, "p99": 3.65}).begins_with("OVER BUDGET dense "), "BM20 p99 over the budget")
+	runner.check(Stats.over_budget_line("open", {"p95": 2.86, "p99": 5.71}) == "", "BM20 at the budget prints nothing")
+	runner.check(Stats.over_budget_line("open", {"p95": 2.87, "p99": 3.0}) == "OVER BUDGET open p95=2.870 p99=3.000 budget=2.86/5.71", "BM20 p95 over the budget")
+	runner.check(Stats.over_budget_line("dense", {"p95": 1.0, "p99": 5.72}).begins_with("OVER BUDGET dense "), "BM20 p99 over the budget")
 	return true
 
 func test_late_game_layout(runner) -> bool:

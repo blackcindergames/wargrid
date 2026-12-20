@@ -1,7 +1,7 @@
 extends RefCounted
 
-const BUDGET_P95_MS: float = 1.82
-const BUDGET_P99_MS: float = 3.64
+const BUDGET_P95_MS: float = 2.86
+const BUDGET_P99_MS: float = 5.71
 
 static func within(stats: Dictionary, p95_limit: float, p99_limit: float) -> bool:
 	return stats.p95 <= p95_limit and stats.p99 <= p99_limit

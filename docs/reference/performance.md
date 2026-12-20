@@ -3,73 +3,85 @@
 Current numbers and rules on one page. Old measurements and the dated History rows live in the [archive](performance-archive.md#history), where a new History row is also added.
 
 <!-- perf-charts:begin -->
-**7 of 17 areas over budget**
+**4 of 22 areas over budget**
 
 | Area | Status | Budget used | vs last run | As of |
 | --- | --- | --- | --- | --- |
 | **Background upkeep, huge crowds** | 🔴 Over | ██████████▶ 210% | 🔻 2% better | 2026-12-13 |
-| **Steam Deck in Firefox, 3v3 match: CPU time per frame** | 🔴 Over | ██████████▶ 190% | 🔺 9% worse | 2026-12-12 |
-| **Combat, huge battles** | 🔴 Over | ██████████▶ 161% | ➖ same | 2026-12-13 |
 | **3v3 match, bots and simulation (real 3v3)** | 🔴 Over | ██████████▶ 145% | ➖ same | 2026-12-13 |
 | **Background upkeep, armies on the move** | 🔴 Over | ██████████▶ 144% | 🔻 3% better | 2026-12-13 |
-| **3v3 match, simulation (real 3v3)** | 🔴 Over | ██████████▶ 116% | ➖ same | 2026-12-13 |
-| **Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments** | 🔴 Over | ██████████▶ 105% | 🔺 6% worse | 2026-12-12 |
+| **Combat, huge battles** | 🔴 Over | ██████████▶ 103% | ➖ same | 2026-12-13 |
+| Steam Deck Firefox, worker job p99 | 🟡 Close | █████████░ 94% | 🆕 first run | 2026-12-20 |
 | 3v3 match, background upkeep (real 3v3) | 🟡 Close | █████████░ 92% | ➖ same | 2026-12-13 |
 | Drawing the screen, big map (Ashfall): main-thread CPU per frame, slowest moments | 🟢 OK | ████████░░ 82% | 🔻 7% better | 2026-12-12 |
 | Drawing the screen, big map (Ashfall): main-thread work per simulation tick | 🟢 OK | ████████░░ 80% | 🔻 16% better | 2026-12-12 |
 | Drawing the screen, big map (Ashfall): simulation job on the worker | 🟢 OK | ███████░░░ 77% | 🔻 15% better | 2026-12-12 |
 | Drawing the screen | 🟢 OK | ███████░░░ 77% | ➖ same | 2026-12-09 |
-| Combat, normal fights | 🟢 OK | ███████░░░ 71% | ➖ same | 2026-12-13 |
-| Unit movement, slowest moments | 🟢 OK | █████░░░░░ 53% | ➖ same | 2026-12-13 |
-| Combat, normal fights, slowest moments | 🟢 OK | ████░░░░░░ 48% | 🔺 1% worse | 2026-12-13 |
-| Unit movement | 🟢 OK | ████░░░░░░ 44% | 🔻 5% better | 2026-12-13 |
+| 3v3 match, simulation (real 3v3) | 🟢 OK | ███████░░░ 73% | ➖ same | 2026-12-13 |
+| Steam Deck native, 3v3 match: CPU time per frame | 🟢 OK | ██████░░░░ 65% | 🆕 first run | 2026-12-20 |
+| Steam Deck native, worker job p99 | 🟢 OK | █████░░░░░ 56% | 🆕 first run | 2026-12-20 |
+| Steam Deck Firefox, frame CPU p95 | 🟢 OK | ████░░░░░░ 49% | 🆕 first run | 2026-12-20 |
+| Combat, normal fights | 🟢 OK | ████░░░░░░ 45% | ➖ same | 2026-12-13 |
+| Steam Deck native, 3v3 match: CPU time per frame, slowest moments | 🟢 OK | ███░░░░░░░ 34% | 🆕 first run | 2026-12-20 |
+| Unit movement, slowest moments | 🟢 OK | ███░░░░░░░ 33% | ➖ same | 2026-12-13 |
+| Combat, normal fights, slowest moments | 🟢 OK | ███░░░░░░░ 30% | 🔺 1% worse | 2026-12-13 |
+| Unit movement | 🟢 OK | ██░░░░░░░░ 28% | 🔻 5% better | 2026-12-13 |
+| Steam Deck Firefox, frame CPU p99 | 🟢 OK | ██░░░░░░░░ 28% | 🆕 first run | 2026-12-20 |
+| Steam Deck Firefox, frame start interval p99 | 🟢 OK | ██░░░░░░░░ 28% | 🆕 first run | 2026-12-20 |
 | Online play overhead | 🟢 OK | █░░░░░░░░░ 14% | 🔻 2% better | 2026-12-13 |
 
 Percent of the limit for a low-end device, estimated from this Mac, except the Steam Deck rows, which are measured on the Deck (see the ledger for how). 🔺 = used more of the limit than last run. Small changes can be run-to-run noise. As of = when that area was last measured; areas drawn from rendered runs update only at milestone gates.
 
 Details:
 
-- movement p95: 44% of budget (auto 8db448fa, 2026-12-13), 5% faster than auto e20bea04 (worst vs worst); run-to-run spread up to 50%
-- movement p99: 53% of budget (auto 8db448fa, 2026-12-13), unchanged vs auto e20bea04 (worst vs worst); run-to-run spread up to 50%
-- combat gated p95: 71% of budget (auto 8db448fa, 2026-12-13), unchanged vs auto e20bea04 (worst vs worst); run-to-run spread up to 58%
-- combat gated p99: 48% of budget (auto 8db448fa, 2026-12-13), 1% slower than auto e20bea04 (worst vs worst); run-to-run spread up to 58%
-- combat stress p95: 161% of budget, exceeded (auto 8db448fa, 2026-12-13), unchanged vs auto e20bea04 (worst vs worst); run-to-run spread up to 41%
-- plumbing, movement layouts: 144% of budget, exceeded (auto 8db448fa, 2026-12-13), 3% faster than auto e20bea04 (worst vs worst); run-to-run spread not measured
-- plumbing, horde: 210% of budget, exceeded (auto 8db448fa, 2026-12-13), 2% faster than auto e20bea04 (worst vs worst); run-to-run spread not measured
-- rendered tick-frame p95: 77% of budget (Worker flip work guards, inline arm, 2026-12-09), unchanged vs Worker flip rendered after review fixes, inline arm (worst vs worst); run-to-run spread not measured
-- Ashfall tick work p95: 80% of budget (Godot 4.8 stable, covers 1e4b73e2, 2026-12-12), 16% faster than P39 merge, covers P2.3a2 (worst vs worst); run-to-run spread not measured
-- Ashfall worker job p95: 77% of budget (Godot 4.8 stable, covers 1e4b73e2, 2026-12-12), 15% faster than P39 merge, covers P2.3a2 (worst vs worst); run-to-run spread not measured
-- Ashfall frame CPU p99: 82% of budget (Godot 4.8 stable, covers 1e4b73e2, 2026-12-12), 7% faster than P39 merge, covers P2.3a2 (worst vs worst); run-to-run spread not measured
-- lockstep p99: 14% of budget (auto 8db448fa, 2026-12-13), 2% faster than auto e20bea04 (worst vs worst); run-to-run spread not measured
-- deck frame p95: 190% of budget, exceeded (Deck frame goal P39, 2026-12-12), 9% slower than Deck frame goal P2.3a2 (worst vs worst); run-to-run spread not measured
-- deck frame p99: 105% of budget, exceeded (Deck frame goal P39, 2026-12-12), 6% slower than Deck frame goal P2.3a2 (worst vs worst); run-to-run spread not measured
-- 3v3 upkeep: 92% of budget (auto 8db448fa, 2026-12-13), unchanged vs auto e20bea04 (worst vs worst); run-to-run spread not measured
-- 3v3 sim p95: 116% of budget, exceeded (auto 8db448fa, 2026-12-13), unchanged vs auto e20bea04 (worst vs worst); run-to-run spread not measured
-- 3v3 bots + sim p95: 145% of budget, exceeded (auto 8db448fa, 2026-12-13), unchanged vs auto e20bea04 (worst vs worst); run-to-run spread not measured
+- movement p95: 28% of budget (auto 8db448fa, 2026-12-13), 5% faster than auto e20bea04 (worst vs worst); run-to-run spread up to 50%
+- movement p99: 33% of budget (auto 8db448fa, 2026-12-13), unchanged vs auto e20bea04 (worst vs worst); run-to-run spread up to 50%
+- combat gated p95: 45% of budget (auto 8db448fa, 2026-12-13), unchanged vs auto e20bea04 (worst vs worst); run-to-run spread up to 58%
+- combat gated p99: 30% of budget (auto 8db448fa, 2026-12-13), 1% slower than auto e20bea04 (worst vs worst); run-to-run spread up to 58%
+- combat stress p95: 103% of budget, exceeded (auto 8db448fa, 2026-12-13), unchanged vs auto e20bea04 (worst vs worst); run-to-run spread up to 41%
+- plumbing, movement layouts: 144% of budget, exceeded (auto 8db448fa, 2026-12-13), 3% faster than auto e20bea04 (worst vs worst); no historical spread estimate
+- plumbing, horde: 210% of budget, exceeded (auto 8db448fa, 2026-12-13), 2% faster than auto e20bea04 (worst vs worst); no historical spread estimate
+- rendered tick-frame p95: 77% of budget (Worker flip work guards, inline arm, 2026-12-09), unchanged vs Worker flip rendered after review fixes, inline arm (worst vs worst); no historical spread estimate
+- Ashfall tick work p95: 80% of budget (Godot 4.8 stable, covers 1e4b73e2, 2026-12-12), 16% faster than P39 merge, covers P2.3a2 (worst vs worst); no historical spread estimate
+- Ashfall worker job p95: 77% of budget (Godot 4.8 stable, covers 1e4b73e2, 2026-12-12), 15% faster than P39 merge, covers P2.3a2 (worst vs worst); no historical spread estimate
+- Ashfall frame CPU p99: 82% of budget (Godot 4.8 stable, covers 1e4b73e2, 2026-12-12), 7% faster than P39 merge, covers P2.3a2 (worst vs worst); no historical spread estimate
+- lockstep p99: 14% of budget (auto 8db448fa, 2026-12-13), 2% faster than auto e20bea04 (worst vs worst); no historical spread estimate
+- deck frame p95: 65% of budget (Deck frame goal F81, 2026-12-20), no previous run; no historical spread estimate
+- deck frame p99: 34% of budget (Deck frame goal F81, 2026-12-20), no previous run; no historical spread estimate
+- Firefox CPU p95: 49% of budget (Deck frame goal F81, 2026-12-20), no previous run; no historical spread estimate
+- Firefox CPU p99: 28% of budget (Deck frame goal F81, 2026-12-20), no previous run; no historical spread estimate
+- Firefox interval p99: 28% of budget (Deck frame goal F81, 2026-12-20), no previous run; no historical spread estimate
+- native worker p99: 56% of budget (Deck frame goal F81, 2026-12-20), no previous run; no historical spread estimate
+- Firefox worker p99: 94% of budget (Deck frame goal F81, 2026-12-20), no previous run; no historical spread estimate
+- 3v3 upkeep: 92% of budget (auto 8db448fa, 2026-12-13), unchanged vs auto e20bea04 (worst vs worst); no historical spread estimate
+- 3v3 sim p95: 73% of budget (auto 8db448fa, 2026-12-13), unchanged vs auto e20bea04 (worst vs worst); no historical spread estimate
+- 3v3 bots + sim p95: 145% of budget, exceeded (auto 8db448fa, 2026-12-13), unchanged vs auto e20bea04 (worst vs worst); no historical spread estimate
 <!-- perf-charts:end -->
 
-## Target device (measured 2026-11-06)
+## Target device (measured 2026-12-20)
 
-- **Slowdown factor F = 5.5** relative to the development machine (Apple M6, 12 cores, editor build as run by `run_benchmark.sh`). User decision 2026-11-06: the browser is a target next to desktop, so F comes from the browser run on a Steam Deck (Firefox, WebAssembly: 4.9–5.45 across rows); the Deck runs natively at 3.4–4.2. Re-measured 2026-11-08 on the post-spike tree: browser 5.02–5.21 on the sim rows, 6.20–6.55 on the pre-P1 movement rows, native 3.50–4.37; 5.5 retained ([F re-check](performance-archive.md#f-re-check-2026-11-08)). Replaces the chosen F = 6 (and the M6 Steam-survey/PassMark proxy of about 4.2). Every derived budget below is `target budget ÷ F`. Measurements and caveats (Chrome and rendering not measured): [target factor measurement](#target-factor-measurement-2026-11-06).
-- Simulation 30 Hz: a tick is 33.3 ms. Render goal 60 fps: 16.7 ms.
+- **Sim-only F = 3.5** (user, 2026-12-20). Divide the target sim budgets by this factor for the Apple M6 editor. [F81](#f81-native-deck-calibration) replaces the [historical Firefox factor](#target-factor-measurement-2026-11-06) of 5.5 for simulation. Presentation, plumbing, lockstep, regression ceilings and the separate P6 +0.500 ms cap are unchanged.
+- Simulation runs at 30 Hz. Native threaded Deck targets 60 fps. Threaded Firefox has a 30 fps floor.
 
 ## Budgets
 
-Movement gate: until Task 15 (2026-11-08) the sim-only tick p95 ≤ 8 ms and p99 ≤ 16 ms on the development machine was printed, not enforced (`run_movement.gd` printed `BUDGET PASS` / `FAIL` but always returned true and `tools/run_benchmark.sh` never counted it); since Task 15 it is 1.82 / 3.64 and enforced (see the History row). No rendered frame p95 ≤ 16.7 ms gate exists in code (`rg` over `game/`, T0b 2026-11-08): 16.7 ms is the render goal, and the only rendered frame assertion is the Ashfall guard `ASHFALL_FRAME_P95_MS` 3.3 (`movement_benchmark.gd`); rendered open / dense / horde frame p95 is reported, not gated. Before Task 15 the sim gate was about 5× looser than the current cost, so it did not protect a low-end target; the 1.82 / 3.64 gate is target ÷ F and sits about 2.6× above the T3 open / dense median p95 (0.69-0.71) and about 4× above the median p99 (0.86-0.89; G1 row below) (corrected 2026-11-12).
+Movement and normal combat check both sim-only percentiles in `timing_stats.gd`. The timer includes movement orders and excludes snapshots. Combat stress budgets are reported separately from the fixed drift alarms. The Ashfall work guards remain in force.
 
-| Metric | Share chosen on target | Target budget | Dev-machine budget (÷F) | Current (dev machine) | Status |
+| Metric | Share chosen on target | Target budget | Mac budget or direct check | Measurement | Status |
 |---|---|---:|---:|---:|---|
-| Sim-only tick p95 (300 units moving, includes command allocation) | 30% of a tick | 10 ms | 1.82 ms | 0.708 open / 0.686 dense, worst of 13 0.932 / 1.021 (46020ab, 2026-11-08 T2; **sim-only since P1**, the harness no longer snapshots in the timed window; earlier rows, e.g. 1.50 / 1.49 at Workstream 4, are not comparable) | passes, worst run 44 % under |
-| Sim-only tick p99 | 60% of a tick | 20 ms | 3.64 ms | 0.856 / 0.890, worst of 13 1.858 / 1.209 (46020ab, sim-only since P1) | passes |
+| Sim-only tick p95 (300 units moving) | 30% of a tick | 10 ms | 2.86 ms | F81 Mac median, open 0.811 / dense 0.821 ms | passes |
+| Profiled team tick with bots, p95 | previous combined allocation | 10 ms | 1.82 ms | `team.tick` includes opponent decisions | unchanged, see status above |
+| Sim-only tick p99 | 60% of a tick | 20 ms | 5.71 ms | F81 Mac median, open 0.979 / dense 1.971 ms | passes |
 | Presentation plumbing per tick (`snapshot` + view deep copy + sort; since 2026-11-15 recorded on every `run_benchmark.sh` as the hand-off sum `view_state` + `view.sort` + `view.batch` from headless `run_profile.gd`, scenarios `<label>:profile`, profiler on) | 15% of a tick | 5 ms | 0.91 ms | about 1.9 ms (0.69 + 0.67 + 0.57, scratch probe 2026-11-03, not a repo tool yet; spike R2, Ashfall rendered, profile on: `snapshot` 1.47 + `view.copy` 0.08 + `view.points` 0.08 + `view.sort` 0.05 = 1.68, **but `snapshot` is called twice per tick there: the second call is the harness's `MovementWorkload.settled()`, not the game; one snapshot costs 0.73-0.75 ms, so the plumbing is 0.87 ms on Ashfall (passes by 0.04), 1.21 on the horde layout and 1.30 on large_196 (exceeded)**; confirmed post-P1 (one snapshot call per tick) on 46020ab, `--profile`, n 2: Ashfall 0.86-0.87, open / dense 0.88-0.90, horde 1.21-1.23, large_196 1.29-1.31; see [snapshot copy design](../superpowers/specs/2026-11-08-snapshot-copy-design.md); snapshot size is gated by node count below | **Ashfall passes, horde and large_196 exceeded** until the art lab; **since the art lab (2026-11-10, gate 2) exceeded on every layout, Ashfall included**: snapshot 0.75 + `WorldBatch.objects()` + `build()` 1.17 (Low) / 1.42 ms (High), headless scratch timing after the look fix, so about 1.9 (Low) to 2.2 ms (High) against 0.91 (before the look fix: 1.12 / 1.37). after the speed-ups 0.75 + 0.87 (Low) / 1.01 (High) = about 1.6-1.8 ms ([art lab exit rerun](performance-archive.md#art-lab-exit-rerun-2026-11-10-tree-96f89e8)), still over; what stays over goes to a performance spike ([art lab verification](art-lab-verification.md)) |
 | Rendered frame interval p95 (300 units, vsync off, includes tick frames) | full frame | 16.7 ms | 3.04 ms | post-P1 on 46020ab (2026-11-08, n 2 per mode, load 1.69-2.64): unprofiled open 1.84-2.00 / dense 0.89-1.94, `--profile` open 1.83-1.98 / dense 1.86-2.01 (R2, pre-P1, `--profile`: open 1.40-2.16 / dense 2.10-2.16; M6 Task 13: 5.4 / 6.7). Horde layout (400 units fighting): unprofiled 3.40-3.86, `--profile` 3.72-4.02, not part of this row | open and dense pass in both modes (worst 2.01); the horde layout is above 3.04, reported, not loosened |
 | Rendered frame interval p95, Ashfall layout (194x187, 300 move-only units, 6 buildings, 12 supply sources; `movement_benchmark.tscn`, R2) | full frame | 16.7 ms | 3.04 ms | post-P1 on 46020ab (2026-11-08, n 2 per mode, load 1.69-2.64): unprofiled 2.250 / 2.833, `--profile` 2.338 / 2.663 (R2, pre-P1, `--profile`: 2.89-3.02; the one unprofiled 0.506 of 2026-11-08 is not reproduced, its cause not established) | passes in both modes by 0.21-0.79 ms. The 3.3 ms regression guard that stood beside it (`ASHFALL_FRAME_P95_MS`, tightened from 4.5 on 2026-11-08 by the user's decision) is dropped, see the Ashfall work guards below |
-| Steam Deck frame goal, 3v3 match in Firefox (user, 2026-11-22; D4 (b) of the low-end report, private): per-frame CPU p95, p99, frames per second, long frames per second (a long frame is a start interval over 33.3 ms); fixed numbers whatever the panel rate. Measured on the Deck itself, team load (the 3v3 match bench page) | full frame | CPU p95 ≤ 16.7 ms, CPU p99 ≤ 33.3 ms, ≥ 57 frames per second, ≤ 1 long frame per second | same (measured on the Deck, no ÷F) | `main` `b6950a59` (after P15), 2026-12-01, median of 3 on its combat window: CPU p95 29.90 ms, p99 34.74 ms, 61.72 frames per second, 0.40 long frames per second ([History](#history)) | **CPU p95 and p99 exceeded** (179 % and 104 % of the limit on the worst page), frames per second and long frames pass; charted lines are the two CPU limits only |
+| Steam Deck frame goal, threaded Linux, High, both 3v3 loads | 60 fps | CPU p95 ≤ 16.7 ms, CPU p99 ≤ 33.3 ms, ≥ 57 frames per second, ≤ 1 long frame per second (start gap >33.3 ms) | on device | [F81](#f81-native-deck-calibration) | passes |
+| Steam Deck browser floor, threaded Firefox, High, both loads | 30 fps | CPU p95 ≤ 33.3 ms, CPU p99 ≤ 66.7 ms, ≥ 30 fps, start interval p99 ≤ 66.7 ms (at most 1% longer) | on device | [F81](#f81-native-deck-calibration) | passes |
 | Lockstep overhead per tick p99 (`finish_tick` + `receive`: encode, decode, digest on hash ticks; excludes sim step and snapshot) | 10% of a tick | 3.3 ms | 0.6 ms | 0.067 (contact) | passes |
 
 Watch items, no gate (Flatter worst ticks, branch `flatter-worst-ticks`, 2026-11-14: team match `opponent.decide` max 8.0 -> 2.1 ms, `service_paths` max 9.5 -> 3.4 ms, `step` max 10.6 -> 5.2 ms; hordes300 `combat_fire` max 5.6 -> 1.5 ms and `WORST TICK` 7.6 -> 4.0 ms; medians of five runs, [verification](flatter-worst-ticks-verification.md)): worst sim tick 7.8 ms on the dev machine (2026-11-03: command ticks, path queue burst), which would be about 47 ms on the target, longer than a tick. Updated 2026-11-08: team match 10.1-10.2 ms at tick 5730 (most likely an A* burst in `step.service_paths` on an AI decision tick, [T1b](perf-spike-verification.md#t1b-team-match-zones)); combat `contact` 11.2-11.4 ms at tick 420 (a synchronised volley); on the Deck the team-match worst tick is 34 ms native and 40.6 ms in Firefox, longer than one 33.3 ms tick. Dense-map worst rendered frame 19.5 ms.
 
-Derived budgets are proposals. Do not loosen a budget or the factor to make a row pass; either optimize, or ask the user to change the target. M4 snapshots add combat fields, so plumbing will grow; the cheapest fix is probably to stop copying the whole state twice per tick (not designed).
+Changing a budget or factor requires owner approval. Report a miss against the approved target.
 
 ## Decisions and proposals
 
@@ -79,7 +91,7 @@ Derived budgets are proposals. Do not loosen a budget or the factor to make a ro
 
 **`TEAM TIMING` is profiled.** Both team-match harnesses time each tick with the profiler on (`game/benchmarks/run_team_match.gd` and `bench_runner.gd` `_team` set `Profiler.enabled = true` before the loop), so every `TEAM TIMING` row includes profiler overhead; gap 12 of the low-end report (night 14 Honest speed report) measures it for the Wasm team row and the Mac hand-off rows, while the native `run_team_match.gd` row stays unmeasured.
 
-**README performance overview (user, 2026-12-01).** The README shows one picture, generated by `tools/perf_chart.py` as a light and a dark SVG (`docs/images/perf-overview-light.svg`, `-dark.svg`, swapped by `<picture>`): the latest Steam Deck frame-goal label in `perf-history.csv` as three bars against goal markers, frames per second against 57, long frames per second ("stutters") against 1, and per-frame CPU p95 (median of the label's runs, "slowest 1 in 20 frames") against 16.7 ms, with device, workload, date, build and run count. The CSV holds milliseconds only, so `DECK_RATES` in the generator holds frames per second, long frames per second and the unit count per Deck label; a test keeps them equal to that label's History row, and a new Deck label without an entry fails the generation. Every other line, limit and verdict, the Mac rows included, stays in this ledger's table; the README's former checked and tracked tables are gone ([archive](performance-archive.md)), and trends wait for the engineering dashboard ([packages](../packages.md), Later).
+**README performance overview.** The newest native Deck team measurement supplies the median frame rate, long frames per second, visible unit count and frame CPU p95 for the light and dark SVGs. `tools/perf_chart.py` reads milliseconds from the CSV and the other fields from `DECK_RATES`. The ledger table uses the worst repeat across both 3v3 loads. Historical unthreaded Firefox rows stay in the CSV.
 
 **Unmeasured devices (D19, user, 2026-11-19).** No laptop and no LCD Deck are available: the L1 (Ryzen 5 5600H, GTX 1650 laptop) and L2 (Iris Xe thin-and-light) factors and the LCD Deck (APU 0405, inferred; 60 Hz) stay unmeasured; the L1 and L2 factors in the low-end report (private) are estimates from CPU benchmarks, and the LCD Deck has none.
 
@@ -96,9 +108,7 @@ Derived budgets are proposals. Do not loosen a budget or the factor to make a ro
 
 The inline arm prints the same numbers and never fails (G2 is n/a); a run that sets `--layout`, `--zoom`, `--quality`, `--units` or interpolation, and the web run, are report-only too (`guards=` in the line). A worker run with no samples for a guard fails instead of passing empty. The line also logs `drawable=` (window size) and `viewport_texture=`, because a window manager can resize the window after launch while the header's `resolution=` stays the content-scaled viewport. The limits are about 20 % over the lab baselines, measured on a diagnostic copy of this benchmark, so the first recorded rows confirm them. The status table shows one row per guard (G1, G2, G4) from the first recorded worker-arm run; earlier `frame_interval` and `tick_frame` rows stay as history.
 
-**Performance direction (user, 2026-12-02, at SB6's G4).** Adopted: the native Deck build with threads is the frame-goal target, and 30 frames per second is the browser floor (levers 1 to 3 below, with 3 for the browser only). Evidence (SB6 Deck rows, [verification](sim-boundary-verification.md#task-8-verdict-2026-12-02-night)): the native release build on `team` at forced High misses the frame goal with the inline pump (CPU p95 23.41 ms, a reported miss) and meets it with the worker (12.16 ms); Deck Firefox inline at High runs 55.8 to 62.9 frames per second on `team`, above the floor. Not applied yet ([STATUS F81](../STATUS.md#findings-list)): F, the budgets, the ceilings and the Deck frame goal row stay as they are until a rework sets F for the native build and the floor's limits with a measurement row.
-
-**Proposed: 30 frames per second as the Steam Deck target (user, 2026-11-24, "should probably consider"; not decided, not applied).** The Deck frame goal row (60 frames per second: CPU p95 ≤ 16.7 ms, p99 ≤ 33.3 ms) would become a 30 frames per second goal. Today's measured median of 3 (2026-11-22, `main` `d5a60035`) is CPU p95 30.88 ms and p99 35.34 ms, so p95 would sit inside a 33.3 ms frame and p99 just over it; the limits for a 30 frames per second goal (frame time, long-frame threshold, frames per second floor) are not set and need the owner's yes plus a measurement row before any budget changes. Until then the 60 frames per second rows bind and nothing is loosened. Packages that add units or drawing cost (P15, the 3v3 gate P9) read this proposal at planning.
+**Performance direction (user, 2026-12-02 and 2026-12-20).** [F81](#f81-native-deck-calibration) applies the native frame target and the browser floor. Earlier budget decisions and proposals on this page describe their original measurements.
 
 **Rider for the next performance package: salvage scan (user, 2026-12-04; not applied).** The P26 Deck diagnosis found `advance.salvage` (every crate against every salvager, every tick) at 1.08 ms per tick on the Deck in the P26 team window, up 0.26 ms from `main`'s match and the largest growth; the Deck's main thread is saturated, so that time comes out of frames. Cheapest levers: a grid lookup for crates near a salvager, or scanning every few ticks. Evidence: private scratch `~/projects/wargrid-overnight-work/p26-frame-goal/diagnose/` (`report-DX.txt`).
 
@@ -205,8 +215,36 @@ CI guard design (proposal, T0d 2026-11-08; text only, no workflow edited, a `.gi
 - **Wall-clock rows on runners are trend-only and never fail**: runners differ from the dev machine and from each other, and load moved rows by about 60 % in M7. Log p95 / p99 per layout as a CI artifact; compare by eye or against a stored median, never as a gate.
 - The wall-clock gates in `run_benchmark.sh` stay a local, quiet-host exit-gate step.
 
-Not measured for F: Chrome (V8), rendering on the Deck, the Deck in Game Mode.
+F81 covers sim-only work on the OLED Deck in Desktop Mode. Other devices, Game Mode and browser rendering require separate measurements.
 Per-zone profiling (`sh tools/run_profile.sh`, report-only) and the ranked hotspot tasks live in the [performance spike](performance-spike.md); none is approved.
+
+## F81 native Deck calibration
+
+Approved 2026-12-20 on clean `af6df993`, Godot 4.8 stable `6b1d9928d`. The [History row](performance-archive.md#history) records both machines. Three unpaced runs per machine used the same `bench_runner.gd` movement and combat loops with activity and digest checks outside timing. Each workload used 300 warm-up and 1,800 measured ticks. All 18 pairs matched on tick, digest and activity.
+
+| Workload | Deck release p95 ÷ Mac editor p95, ratio of medians | Three individual ratios |
+|---|---:|---|
+| Movement open | 2.727 | 3.472, 2.727, 2.624 |
+| Movement dense | 2.674 | 2.801, 2.674, 2.231 |
+| Combat open | 2.756 | 2.756, 2.742, 2.731 |
+| Combat dense | 2.604 | 2.604, 2.421, 2.764 |
+| Contact | 2.685 | 2.702, 2.685, 2.646 |
+| Skirmish 3v3 | 2.711 | 2.719, 2.730, 2.520 |
+
+**Projection.** Round the largest observed pair (open movement, 3.472) up to 3.5. The p99 projection uses the same p95 factor. This gives 10 / 3.5 ≈ 2.86 ms and 20 / 3.5 ≈ 5.71 ms on the Mac. At 30 Hz the target allocations leave 23⅓ and 13⅓ ms for other work including bots, views, events and occasional digests. Check the complete worker job separately on each device. Its p99 must stay strictly below 33.3 ms.
+
+**Measured matches.** Six valid runs per cell, High, smooth, stock worker with synthetic audio. Medians in ms except fps. The last column gives worst observed worker p99 and maximum job time. All seven digests per run matched the Mac reference. Team measured ticks 10,500–12,300 with 944 shots and 28 deaths. Skirmish measured ticks 300–2,100 with 3,984 shots and 136 deaths. No queue refusals or catch-up waits. No obscured or timed screenshot runs counted.
+
+| Build and load | CPU p95 / p99 | Start interval p95 / p99 | fps | Job p95 / p99 | Worst p99 / max |
+|---|---:|---:|---:|---:|---:|
+| Linux team | 10.89 / 11.46 | 17.17 / 19.84 | 85.05 | 15.07 / 18.45 | 18.80 / 26.89 |
+| Linux skirmish3v3 | 9.21 / 9.90 | 13.16 / 14.18 | 90.01 | 8.09 / 9.65 | 10.82 / 12.69 |
+| Firefox team | 16.41 / 18.54 | 15.48 / 18.61 | 89.13 | 24.62 / 30.27 | 31.38 / 45.02 |
+| Firefox skirmish3v3 | 13.19 / 14.51 | 11.98 / 12.55 | 89.99 | 13.72 / 16.76 | 17.52 / 23.38 |
+
+The harness samples frame starts and CPU in the same window. In `match_bench_screen.gd`, `_process` measures the time between starts. `_sample_frame` adds carried script work, drawing, render CPU and setup estimates. That sum can exceed the start interval, as it does in Firefox. Keep the CPU and delivery checks separate.
+
+Every repeat passed. Native had zero starts over 33.3 ms. Firefox start p99 stayed below 66.7 ms, the two-frame threshold at 30 fps. Every Firefox team repeat included a job longer than a tick. The team runs spent most samples at boost clocks. Clock gaps stayed within the comparison limits for each load. These desktop measurements do not establish handheld battery performance.
 
 ## Target factor measurement (2026-11-06)
 
@@ -246,17 +284,13 @@ The `wargrid_bench` feature tag (presets `Web Bench`, `macOS Bench`, `Linux Benc
 
 **Steam Deck as a test device (user, 2026-11-06).** The user's Deck is available for Linux x86_64 and browser (WebAssembly) runs: SSH through a host alias in the owner's SSH configuration (user, 2026-11-29; before that the address was asked each time); ask the user to switch to Desktop Mode and to plug it in (check `/sys/class/power_supply/ACAD/online` is `1`). `sshd` is left running but only survives a reboot if the user enabled it. Install the pinned Godot Linux build checked against the CI SHA-256, work in one folder under `~`, and on cleanup remove only what the run created (`~/.local/share/godot` also holds another project's data). Firefox is installed as a flatpak; start it with `systemd-run --user flatpak run org.mozilla.firefox <url>`, and run servers as `systemd-run --user` units, because plain background processes die with the SSH session. Opening a window on the Deck needs the user's OK like any visible check. Replaced since: a window on the Deck needs no question (user, 2026-11-19), the Deck may be used without the owner present (user, 2026-11-20), and neither a Deck run nor its setup is asked for; check Desktop Mode and AC over SSH instead (user, 2026-12-03, confirmed 2026-12-12). Deck rows are not an attended step. The alias and device facts are in `machines-and-accounts.md` (private).
 
-**Steam Deck frame-goal rerun (runbook; checked 2026-12-10 against the 2026-12-09 P35 run and `tools/`).** [AGENTS.md](../../AGENTS.md#how-a-package-runs) step 3 owes this rerun when a package changes simulation or presentation; the limits are the "Steam Deck frame goal" row in [Budgets](#budgets). It compares the branch with its control (the `main` commit the branch started from) in one Deck session, on the no-threads web build, so tick cost and frame cost are read on the low-end proxy and not guessed from the Mac.
+**Steam Deck frame-goal rerun (F81, 2026-12-20).** Compare a package with its base on the same Deck. Use the private F81 research folder’s README and clean runner for the commands. The runner is outside this repository. If absent, report “not verified from a clone”. The original no-threads procedure and its sources are preserved in this ledger at `af6df993`.
 
-1. **Trees and exports (Mac).** `git archive` the control and the branch commit into scratch folders outside the repository (never a worktree, and never under `build/`: inside the repository `tools/export_build.sh` overwrites `game/build_commit.txt` with the checkout's commit). Apply the harness overlay to both: the match-bench files and the draw-culling hunks of the 2026-11-22 harness, inserted by script with asserts, so a tree it no longer fits fails loudly; the team load starts at tick 10200 (`TEAM_START_TICK` in `game/scripts/debug/bench_loads.gd`). Write `<sha>-harness-s10200` into `game/build_commit.txt`, run `godot --headless --path game --import`, then `WARGRID_SYNTH_AUDIO=1 sh tools/export_build.sh 'Web Match Bench NT' <out>/index.html` per tree (the script deletes `game/build_commit.txt` when it exits, so write it again before step 2 if the Mac log should carry the same label); the two `.wasm` files must hash equal.
-2. **Digest reference (Mac).** `godot --headless --path <tree>/game res://scenes/match_bench.tscn -- --load=team` prints `DIGEST` lines per tree. A Deck page counts only if its digests equal that tree's. If the arms' digests differ the branch plays a different match: say so and give units, shots and deaths per arm.
-3. **Preflight (over SSH, no question; user, 2026-12-03, confirmed 2026-12-12; this step updated 2026-12-12).** The Deck is in Desktop Mode, on AC (`/sys/class/power_supply/ACAD/online` is `1`), load under 1.0, no Firefox of the owner's running; the Firefox window on the Deck (about 25 minutes per 6 pages) needs no yes (see above). Otherwise skip and record why.
-4. **Pages (Deck).** Copy the exports, `tools/serve_web_bench.py` and the runner to one Deck folder; one `systemd-run --user` job runs the page list under a sleep inhibitor. Per page: wait for AC and a 1-minute load of at most 1.2, create a fresh Firefox profile, serve the export from the Deck's own localhost with `serve_web_bench.py` (the isolation headers need a secure context), open a same-origin 60 s delay page that then loads the bench with `?load=team` (Firefox's fresh-profile start-up work ends inside the delay), wait for `WORKER BENCH DONE` (cap 15 min per page), take the clock sampler's `CLOCK` line (fastest core GHz, boosted share), stop the units, delete the profile, settle 20 s. Each page is 300 warm-up plus 1800 ticks.
-5. **How many.** Six pages per tree since 2026-12-03 (three before), alternating, control first, in two jobs of three pages per tree; about 50 minutes of Deck time plus staging.
-6. **What counts.** A page needs one web log with `WORKER BENCH DONE`, `cross_origin_isolated` true, a `WORKER RUN` line, one `CLOCK` line and digests equal to the Mac's. Rows compare only if the arms' fastest-core clock differs by at most 10 % and their boosted share by at most 0.25 (`CLOCK_MAX_GAP`, `CLOCK_MAX_BOOST_GAP` in `tools/worker_ab.py`). Report the median and range of six per figure (CPU p95, p99, frames per second, long frames per second, main-thread ms per tick) and an exact two-sided permutation test, branch minus control; a difference inside the pages' own spread is "no difference separable".
-7. **Record.** One History row in [the archive](performance-archive.md#history) (its setup and verdict, like the existing Deck rows); six `perf-history.csv` lines for the branch's pages (label `Deck frame goal <package>`, machine `deck-firefox`, metric `frame_cpu`, scenario `team`, method `match-bench`, source `frame-goal <package> (private)`); a `DECK_RATES` entry in `tools/perf_chart.py`; then `python3 tools/perf_chart.py`, `sh tools/run_python_checks.sh` and `sh tools/check_public.sh`. Limits stay as they are; a miss is reported as exceeded.
-8. **Cleanup.** Stop and delete only what this run created: units, profile folders and the Deck folder carry the run's own prefix. Other folders on the Deck (and `~/.local/share/godot`) belong to other work.
-
-Ordering: the local steps 1 and 2 never overlap a test suite, benchmark, rendered run, capture or trace compare on the Mac; the Deck steps may overlap anything. The Mac needs no window, all its Godot calls are headless.
-
-**Used when present (outside the repository).** No runner is tracked, so a clean clone cannot run steps 1 to 8 as written; then report the rerun as "not verified from a clone", not as skipped silently. The working copy is the newest rerun's folder in the night work folder (`~/projects/wargrid-overnight-work/`): the P35 run's `p35-harden-night/deck-p35/` holds a `RUNBOOK.md`, `arms.env` (control and branch commit), scripts for preflight, build, Mac digests, staging, polling, fetching, extraction and cleanup, and the page runner with its manifests. Each rerun copies the newest folder and renames its prefix, and a missed rename is a known error source. The harness overlay is `deck-main-2026-11-22/harness-main.patch` there; the delay page and clock tools come from `worker-go/deck/`. Worked examples are in the private research notes `deck-frame-goal-2026-12-01.md` and `deck-frame-goal-2026-12-03-p27.md` (private), and `p25-frame-goal-procedure.md` in the night work folder is a procedure rebuilt from three runs (private).
+1. Archive both revisions outside the repository. Set the build ID before every export and reference run. Import with the pinned editor. Use `WARGRID_SYNTH_AUDIO=1 sh tools/export_build.sh` with `Linux Match Bench` and `Web Match Bench T` for each revision. Check the Web thread setting and equal engine hashes. The stock match scene includes the combat window.
+2. On the Mac, run each tree headless with `res://scenes/match_bench.tscn -- --driver=worker --load=team --quality=high` and again with `--load=skirmish3v3`. Check completion, per-load digests, units, shots and deaths. Keep the Mac free of concurrent suite, timing and capture jobs until exports and references finish.
+3. Check Desktop Mode, AC, idle load below 1.0, no Firefox and no competing runs over SSH. Skip and record why if unavailable. Stage in a new directory with unique unit and profile names. Use `systemd-run --user` under a sleep inhibitor. Before each page check AC and load ≤1.2.
+4. Alternate control and branch for six repeats per tree, load and platform. Force the worker and High on both. Serve Web locally via `tools/serve_web_bench.py` with a fresh Firefox profile and 60 s startup delay. Verify isolation, foreground and unobscured content. Exclude covered runs. Keep captures outside the timed interval. Settle 20 s between pages.
+5. Require `WORKER BENCH DONE`, actual `sim_mode=worker`, thread support, job samples and a complete 300 + 1,800 tick window. Compare all seven 300-tick digests and activity to that tree’s reference. Report any change of match between trees. Require one CLOCK line per page. Reject comparisons above a 10% fastest-core gap or 0.25 boosted-share gap per load, including individual pages against the opposite mean.
+6. Check each repeat against [Budgets](#budgets) and the [worker deadline](#f81-native-deck-calibration). Report median and range, slowest two-second pace, waits and refusals. Keep native long starts/s and Firefox start p99 separate. For paired package reports retain the exact two-sided permutation test and flag differences inside the spread.
+7. Record a [History](performance-archive.md#history) row, per-run `frame_cpu`, `frame_start` and `worker_job` rows on `deck-native` and `deck-firefox-threaded` in the CSV (method `match-bench-worker`), and native team medians in `DECK_RATES`. Run `python3 tools/perf_chart.py`, `sh tools/run_python_checks.sh` and `sh tools/check_public.sh`.
+8. Retrieve logs even on failure. Verify the copy before removing only this run’s units, profiles and remote files.

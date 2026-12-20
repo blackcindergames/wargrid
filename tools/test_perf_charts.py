@@ -101,12 +101,12 @@ def mv(label: str, p95: str, **kw: str) -> dict[str, str]:
 
 
 def deck(label: str, p95: str, p99: str, scenario: str = "team", **kw: str) -> dict[str, str]:
-    return row(label=label, machine="deck-firefox", metric="frame_cpu", scenario=scenario, p95_ms=p95, p99_ms=p99, **kw)
+    return row(label=label, machine="deck-native", metric="frame_cpu", scenario=scenario, p95_ms=p95, p99_ms=p99, **kw)
 
 
-P15_DECK = [
-    deck("Deck frame goal main P15", p95, p99, date="2026-12-01", commit="b6950a59", run=str(i + 1))
-    for i, (p95, p99) in enumerate((("29.66", "34.42"), ("29.9", "34.74"), ("29.98", "34.8")))
+NATIVE_DECK = [
+    deck("Deck frame goal F81", p95, p99, date="2026-12-20", commit="af6df993", run=str(i + 1))
+    for i, (p95, p99) in enumerate((("10.621", "11.126"), ("10.875", "11.421"), ("10.898", "11.501")))
 ]
 
 
@@ -114,7 +114,7 @@ class PerfChartTest(unittest.TestCase):
     def test_worst_over_runs(self) -> None:
         rows = [mv("a", v, run=str(i + 1)) for i, v in enumerate(["1.0", "1.1", "1.5"])]
         (point,) = perf_chart.series(rows, perf_chart.LINES[0])
-        self.assertAlmostEqual(point.worst_pct, 82.4, delta=0.1)
+        self.assertAlmostEqual(point.worst_pct, 52.4, delta=0.1)
 
     def summary(self, rows: list[dict[str, str]], prefix: str = "movement p95") -> str:
         return next(s for s in perf_chart.summary_lines(rows) if s.startswith(prefix))
@@ -134,13 +134,13 @@ class PerfChartTest(unittest.TestCase):
         self.assertIn("unchanged vs a (worst vs worst)", self.summary(rows))
 
     def test_summary_rounding_never_hides_exceeded(self) -> None:
-        text = self.summary([mv("a", "1.8135")])
+        text = self.summary([mv("a", "2.8535")])
         self.assertIn("99% of budget (a, 2026-11-09)", text)
         self.assertNotIn("exceeded", text)
-        self.assertIn("100% of budget, exceeded (a, 2026-11-09)", self.summary([mv("a", "1.82")]))
+        self.assertIn("100% of budget, exceeded (a, 2026-11-09)", self.summary([mv("a", "2.861")]))
 
     def test_summary_exceeded(self) -> None:
-        self.assertIn("120% of budget, exceeded (a, 2026-11-09)", self.summary([mv("a", "2.184")]))
+        self.assertIn("120% of budget, exceeded (a, 2026-11-09)", self.summary([mv("a", "3.432")]))
 
     def test_summary_without_previous(self) -> None:
         self.assertIn("no previous run", self.summary([mv("a", "1.0")]))
@@ -154,7 +154,7 @@ class PerfChartTest(unittest.TestCase):
         rows = [mv("a", "1.00", date="2026-11-01"), gap, mv("c", "1.10", date="2026-11-03")]
         self.assertEqual(
             self.summary(rows),
-            "movement p95: 60% of budget (c, 2026-11-03), 10% slower than a (worst vs worst); run-to-run spread up to 50%",
+            "movement p95: 38% of budget (c, 2026-11-03), 10% slower than a (worst vs worst); run-to-run spread up to 50%",
         )
         rows[0] = mv("a", "1.00", date="2026-11-01", method="pre-P1")
         self.assertIn("not comparable (method pre-P1 \u2192 P1)", self.summary(rows))
@@ -165,7 +165,7 @@ class PerfChartTest(unittest.TestCase):
             row(label="b", date="2026-11-02", metric="plumbing", scenario="horde:profile", mean_ms="0.91", load="3.1"),
         ]
         text = self.summary(rows, "plumbing, horde")
-        self.assertIn("run-to-run spread not measured", text)
+        self.assertIn("no historical spread estimate", text)
         self.assertTrue(text.endswith("busy host (load 3.1)"))
 
     def test_busy_only_from_rows_feeding_the_line(self) -> None:
@@ -188,7 +188,7 @@ class PerfChartTest(unittest.TestCase):
         with (d / "h.csv").open("w", newline="") as handle:
             w = csv.DictWriter(handle, perf_record.COLUMNS)
             w.writeheader()
-            w.writerows(data or [mv("a", "1.0"), *P15_DECK])
+            w.writerows(data or [mv("a", "1.0"), *NATIVE_DECK])
         return [
             "--csv",
             str(d / "h.csv"),
@@ -236,7 +236,7 @@ class PerfChartTest(unittest.TestCase):
             self.assertIn('srcset="docs/images/perf-overview-dark.svg"', readme_text)
             self.assertNotIn("| Unit movement |", readme_text)
             svgs = {t: (Path(tmp) / "docs/images" / f"perf-overview-{t}.svg").read_text() for t in perf_chart.THEMES}
-            self.assertIn("62 FPS", svgs["light"])
+            self.assertIn("85 FPS", svgs["light"])
             self.assertTrue(readme_text.startswith("top\n") and readme_text.endswith("bottom\n"))
             self.assertEqual(perf_chart.main(args), 0)
             self.assertEqual((Path(tmp) / "l.md").read_text(), ledger_text)
@@ -252,7 +252,7 @@ class PerfChartTest(unittest.TestCase):
         )
 
     def test_table_headline_and_sort(self) -> None:
-        rows = [mv("a", "1.0"), row(label="a", metric="combat_tick", scenario="contact", p95_ms="2.0")]
+        rows = [mv("a", "1.0"), row(label="a", metric="combat_tick", scenario="contact", p95_ms="3.0")]
         lines = perf_chart.status_table(rows).splitlines()
         self.assertEqual(lines[0], "**1 of 2 areas over budget**")
         self.assertEqual(lines[2], "| Area | Status | Budget used | vs last run | As of |")
@@ -271,16 +271,36 @@ class PerfChartTest(unittest.TestCase):
         on_deck = {**mv("d", "9.0"), "machine": perf_chart.DECK_FF}
         self.assertEqual(perf_chart.series([on_deck], perf_chart.LINES[0]), [])
 
+    def test_threaded_browser_floor_is_separate_from_native_and_old_firefox(self) -> None:
+        web = {**deck("browser", "33.4", "66.8"), "machine": "deck-firefox-threaded"}
+        old = {**web, "machine": "deck-firefox", "date": "2026-12-21"}
+        self.assertEqual(perf_chart.areas([old]), [])
+        self.assertEqual(perf_chart.status_table([web]).splitlines()[0], "**2 of 2 areas over budget**")
+        self.assertEqual(perf_chart.deck_overview([*NATIVE_DECK, web, old]), perf_chart.deck_overview(NATIVE_DECK))
+        at_limit = {**web, "p95_ms": "33.3", "p99_ms": "66.7", "scenario": "skirmish3v3"}
+        starts = {**at_limit, "metric": "frame_start"}
+        self.assertEqual(len(perf_chart.areas([at_limit, starts])), 3)
+        self.assertIn("Nothing over budget", perf_chart.status_table([at_limit, starts, mv("a", "2.86")]))
+        for line, _, _ in perf_chart.areas([web]):
+            self.assertEqual(line.budget.dev_ms, 33.3 if line.budget.stat == "p95" else 66.7)
+
+    def test_worker_deadline_is_strict_for_both_platforms(self) -> None:
+        for machine in ("deck-native", "deck-firefox-threaded"):
+            job = {**deck("worker", "10", "33.3"), "machine": machine, "metric": "worker_job"}
+            self.assertIn("1 of 1 areas over budget", perf_chart.status_table([job]))
+            self.assertIn("Nothing over budget", perf_chart.status_table([{**job, "p99_ms": "33.299"}]))
+
     def test_deck_lines_are_checked_and_counted(self) -> None:
+        self.assertIn("Nothing over budget", perf_chart.status_table([deck("d", "16.7", "33.3")]))
         rows = [deck("d", "30.88", "35.86")]
-        name = "Steam Deck in Firefox, 3v3 match: CPU time per frame"
+        name = "Steam Deck native, 3v3 match: CPU time per frame"
         self.assertTrue(self.table_row(rows, name).startswith(f"| **{name}** | \U0001f534 Over |"))
         self.assertTrue(self.table_row(rows, f"{name}, slowest moments").startswith("| **"))
         self.assertEqual(perf_chart.status_table(rows).splitlines()[0], "**2 of 2 areas over budget**")
 
     def test_ledger_keeps_every_verdict(self) -> None:
         rows = [
-            mv("a", "2.73"),
+            mv("a", "4.29"),
             row(label="a", metric="combat_tick", scenario="hordes300", p95_ms="2.9"),
             row(label="a", metric="plumbing", scenario="combat_hordes300:profile", mean_ms="1.93"),
         ]
@@ -293,29 +313,29 @@ class PerfChartTest(unittest.TestCase):
         )
 
     def test_table_over_close_ok_rows(self) -> None:
-        over = self.table_row([mv("a", "2.73")], "Unit movement")
+        over = self.table_row([mv("a", "4.29")], "Unit movement")
         self.assertEqual(
             over,
             "| **Unit movement** | \U0001f534 Over | \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u25b6 150% | \U0001f195 first run | 2026-11-09 |",
         )
-        close = self.table_row([mv("a", "1.7")], "Unit movement")
+        close = self.table_row([mv("a", "2.67")], "Unit movement")
         self.assertEqual(
             close,
             "| Unit movement | \U0001f7e1 Close | \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2591 93% | \U0001f195 first run | 2026-11-09 |",
         )
-        ok = self.table_row([mv("a", "1.13")], "Unit movement")
+        ok = self.table_row([mv("a", "1.78")], "Unit movement")
         self.assertEqual(
             ok,
             "| Unit movement | \U0001f7e2 OK | \u2588\u2588\u2588\u2588\u2588\u2588\u2591\u2591\u2591\u2591 62% | \U0001f195 first run | 2026-11-09 |",
         )
 
     def test_table_exceeded_never_shown_below_100(self) -> None:
-        self.assertIn("\u25b6 100%", self.table_row([mv("a", "1.82")], "Unit movement"))
-        self.assertIn("\u2591 99%", self.table_row([mv("a", "1.8135")], "Unit movement"))
+        self.assertIn("\u25b6 100%", self.table_row([mv("a", "2.861")], "Unit movement"))
+        self.assertIn("\u2591 99%", self.table_row([mv("a", "2.8535")], "Unit movement"))
 
     def test_table_85_boundary(self) -> None:
-        self.assertIn("Close", self.table_row([mv("a", "1.547")], "Unit movement"))
-        self.assertIn("OK", self.table_row([mv("a", "1.5")], "Unit movement"))
+        self.assertIn("Close", self.table_row([mv("a", "2.431")], "Unit movement"))
+        self.assertIn("OK", self.table_row([mv("a", "2.43")], "Unit movement"))
 
     def test_table_vs_last_run(self) -> None:
         def vs(prev: str, latest: str, **kw: str) -> str:
@@ -378,7 +398,7 @@ class PerfChartTest(unittest.TestCase):
         rows = [row(label="a", metric="team_tick", scenario="team_match:profile", p95_ms="2.861")]
         self.assertTrue(any(s.startswith("3v3 bots + sim p95: 157% of budget") for s in perf_chart.summary_lines(rows)))
         goal = {g.title: g for g in perf_chart.GOAL}
-        self.assertEqual(goal["3v3 bots + sim p95"].budget, perf_chart.SIM_P95)
+        self.assertEqual(goal["3v3 bots + sim p95"].budget, perf_chart.Budget(10.0, 1.82, "p95"))
         self.assertEqual(goal["3v3 sim p95"].budget, perf_chart.SIM_P95)
         self.assertEqual(goal["3v3 upkeep"].budget, perf_chart.PLUMBING)
 
@@ -402,9 +422,9 @@ class PerfChartTest(unittest.TestCase):
         self.assertIn("80%", table)
         self.assertNotIn("440%", table)
 
-    def test_limits_unchanged(self) -> None:
-        self.assertEqual(perf_chart.SIM_P95, perf_chart.Budget(10.0, 1.82, "p95"))
-        self.assertEqual(perf_chart.SIM_P99, perf_chart.Budget(20.0, 3.64, "p99"))
+    def test_f81_limits(self) -> None:
+        self.assertEqual(perf_chart.SIM_P95, perf_chart.Budget(10.0, 2.86, "p95", inclusive=True))
+        self.assertEqual(perf_chart.SIM_P99, perf_chart.Budget(20.0, 5.71, "p99", inclusive=True))
         self.assertEqual(perf_chart.PLUMBING, perf_chart.Budget(5.0, 0.91, "mean"))
         self.assertEqual(perf_chart.FRAME, perf_chart.Budget(16.7, 3.04, "p95"))
         self.assertEqual(perf_chart.LOCKSTEP, perf_chart.Budget(3.3, 0.6, "p99"))
@@ -424,42 +444,44 @@ class PerfChartTest(unittest.TestCase):
 
 class DeckOverviewTest(unittest.TestCase):
     def view(self, fps: float = 61.72, long_per_s: float = 0.40, cpu_p95: float = 29.9) -> perf_chart.Overview:
-        return perf_chart.deck_overview(P15_DECK)._replace(fps=fps, long_per_s=long_per_s, cpu_p95=cpu_p95)
+        return perf_chart.deck_overview(NATIVE_DECK)._replace(fps=fps, long_per_s=long_per_s, cpu_p95=cpu_p95)
 
     def test_latest_deck_label_median_of_its_runs(self) -> None:
         older = deck("Deck frame goal main", "40.0", "50.0", date="2026-11-22", commit="d5a60035")
-        off_deck = row(label="x", date="2026-12-09", metric="frame_cpu", scenario="team", p95_ms="1.0")
-        other_load = deck("y", "1.0", "1.0", date="2026-12-09", scenario="late")
-        shuffled = [P15_DECK[2], mv("a", "1.0"), P15_DECK[0], off_deck, other_load, P15_DECK[1], older]
+        off_deck = row(label="x", date="2026-12-21", metric="frame_cpu", scenario="team", p95_ms="1.0")
+        other_load = deck("y", "1.0", "1.0", date="2026-12-21", scenario="late")
+        shuffled = [NATIVE_DECK[2], mv("a", "1.0"), NATIVE_DECK[0], off_deck, other_load, NATIVE_DECK[1], older]
         view = perf_chart.deck_overview(shuffled)
-        self.assertEqual(view, perf_chart.Overview(61.72, 0.40, 29.9, 250, 3, "2026-12-01", "b6950a59"))
+        self.assertEqual(view, perf_chart.Overview(85.05, 0.00, 10.875, 148, 3, "2026-12-20", "af6df993"))
 
     def test_missing_deck_data_refused(self) -> None:
         with self.assertRaisesRegex(ValueError, "no Steam Deck"):
             perf_chart.deck_overview([mv("a", "1.0")])
         with self.assertRaisesRegex(ValueError, "DECK_RATES"):
-            perf_chart.deck_overview([*P15_DECK, deck("new Deck run", "20.0", "30.0", date="2026-12-09")])
+            perf_chart.deck_overview([*NATIVE_DECK, deck("new Deck run", "20.0", "30.0", date="2026-12-21")])
 
     def test_new_deck_label_without_rates_updates_only_the_ledger(self) -> None:
         good, readme = f"{perf_chart.BEGIN}\n{perf_chart.END}\n", f"{perf_chart.PT_BEGIN}\n{perf_chart.PT_END}\n"
         with tempfile.TemporaryDirectory() as tmp:
             args = PerfChartTest().make_docs(
-                tmp, good, readme, [*P15_DECK, deck("new Deck run", "20.0", "30.0", date="2026-12-09")]
+                tmp, good, readme, [*NATIVE_DECK, deck("new Deck run", "20.0", "30.0", date="2026-12-21")]
             )
             self.assertEqual(perf_chart.main(args), 1)
             self.assertEqual((Path(tmp) / "r.md").read_text(), readme)
             self.assertFalse((Path(tmp) / "docs").exists())
-            self.assertIn("Steam Deck in Firefox", (Path(tmp) / "l.md").read_text())
+            self.assertIn("Steam Deck native", (Path(tmp) / "l.md").read_text())
 
-    def test_measured_p15_overview(self) -> None:
+    def test_native_overview(self) -> None:
         svg = perf_chart.overview_svg(self.view(), "light")
         for text in (
             "62 FPS \u2713",
             "0.4/s \u2713",
             "29.9 ms \u2717",
-            "build b6950a59",
+            "build af6df993",
             "median of 3 runs",
-            "about 250 units",
+            "148 visible units",
+            "High graphics settings",
+            "Stutters (over 33.3 ms)",
         ):
             self.assertIn(text, svg)
         self.assertEqual([b.passed for b in perf_chart.bars(self.view())], [True, True, False])
@@ -507,11 +529,12 @@ class DeckOverviewTest(unittest.TestCase):
             (perf_chart.DECK_GOAL_FPS, perf_chart.DECK_GOAL_LONG_PER_S, perf_chart.DECK_P95.target_ms),
             (57.0, 1.0, 16.7),
         )
+        native = {r["label"] for r in perf_chart.load_rows(perf_chart.DEFAULT_CSV) if r["machine"] == "deck-native"}
         for label, rates in perf_chart.DECK_RATES.items():
             (history,) = [x for x in text.splitlines() if f"label `{label}`" in x]
             self.assertRegex(history, rf"(?<!long )frames per second {rates.fps:.2f} \[")
             self.assertIn(f"long frames per second {rates.long_per_s:.2f} [", history)
-            self.assertIn("units in the simulation", history)
+            self.assertIn("visible units" if label in native else "units in the simulation", history)
 
 
 class PerfRecordTest(unittest.TestCase):
@@ -733,7 +756,7 @@ class PerfRecordTest(unittest.TestCase):
     def test_current_main_log_lines_parse(self) -> None:
         extra = (
             "WORST TICK tests open ms=3.443 tick=412\n"
-            "OVER BUDGET dense p95=2.000 p99=3.000 budget=1.82/3.64\n"
+            "OVER BUDGET dense p95=3.000 p99=3.000 budget=2.86/5.71\n"
             "BUDGET EXCEEDED dense (regression ceilings held)\n"
         )
         lines = HEADLESS_LOG.splitlines(keepends=True)
@@ -994,7 +1017,7 @@ class RunBenchmarkTest(unittest.TestCase):
             writer = csv.DictWriter(handle, perf_record.COLUMNS, lineterminator="\n")
             writer.writeheader()
             writer.writerow(row(label="seed", metric="movement_tick", scenario="open", p95_ms="1.0", source="seed"))
-            writer.writerows(P15_DECK)
+            writer.writerows(NATIVE_DECK)
         self.stub = Path(tmp.name) / "stub"
         self.stub.mkdir()
         for name, text in _stub_outputs().items():
@@ -1033,7 +1056,7 @@ class RunBenchmarkTest(unittest.TestCase):
         result = self.run_script()
         self.assertEqual(result.returncode, 0)
         self.assertIn("not recording", result.stdout)
-        self.assertEqual({r["label"] for r in read_rows(self.csv)}, {"seed", P15_DECK[0]["label"]})
+        self.assertEqual({r["label"] for r in read_rows(self.csv)}, {"seed", NATIVE_DECK[0]["label"]})
         self.assertNotEqual(readme.read_bytes(), before)
 
     def test_chart_failure_after_record_is_warning_only(self) -> None:

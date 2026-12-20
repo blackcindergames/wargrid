@@ -209,7 +209,7 @@ func _stress_report(layout: String, summary: Dictionary) -> void:
 	if not over.is_empty():
 		print(over)
 	var held: bool = Stats.within(summary, ceiling[0], ceiling[1])
-	print("COMBAT STRESS ", "PASS" if held else "ALARM", " ", layout, " exceeds the ", Stats.BUDGET_P95_MS, "/", Stats.BUDGET_P99_MS, " budget, drift alarm p95/p99 ", ceiling, " (report only)")
+	print("COMBAT STRESS ", "PASS" if held else "ALARM", " ", layout, " drift alarm p95/p99 ", ceiling, " (report only)")
 
 func _track_frc(state: Dictionary, frc: Dictionary) -> void:
 	for unit: Dictionary in state.entities:

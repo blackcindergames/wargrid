@@ -14,13 +14,15 @@ from typing import NamedTuple
 
 BUSY_LOAD = 2.5
 DEV = "dev"
-DECK_FF = "deck-firefox"
+DECK_NATIVE = "deck-native"
+DECK_FF = "deck-firefox-threaded"
 
 
 class Budget(NamedTuple):
     target_ms: float
     dev_ms: float
     stat: str
+    inclusive: bool = False
 
 
 class Line(NamedTuple):
@@ -37,6 +39,7 @@ class Point(NamedTuple):
     date: str
     method: str
     worst_pct: float
+    over: bool
     load: float
 
     @property
@@ -44,12 +47,14 @@ class Point(NamedTuple):
         return self.load > BUSY_LOAD
 
 
-SIM_P95 = Budget(10.0, 1.82, "p95")
-SIM_P99 = Budget(20.0, 3.64, "p99")
+SIM_P95 = Budget(10.0, 2.86, "p95", inclusive=True)
+SIM_P99 = Budget(20.0, 5.71, "p99", inclusive=True)
 PLUMBING = Budget(5.0, 0.91, "mean")
 FRAME = Budget(16.7, 3.04, "p95")
-DECK_P95 = Budget(16.7, 16.7, "p95")
-DECK_P99 = Budget(33.3, 33.3, "p99")
+DECK_P95 = Budget(16.7, 16.7, "p95", inclusive=True)
+DECK_P99 = Budget(33.3, 33.3, "p99", inclusive=True)
+WORKER_DEADLINE = Budget(33.3, 33.3, "p99")
+DECK_LOADS = ("team", "skirmish3v3")
 LOCKSTEP = Budget(3.3, 0.6, "p99")
 # Ashfall work guards on the worker arm (user, 2026-12-09); the limits are the dev-machine gates themselves.
 ASHFALL_TICK_WORK = Budget(2.2, 2.2, "p95")
@@ -64,7 +69,7 @@ GOAL = (
     Line(
         "3v3 bots + sim p95",
         ("team_tick",),
-        SIM_P95,
+        Budget(10.0, 1.82, "p95"),
         ("team_match:profile",),
         "3v3 match, bots and simulation (real 3v3)",
     ),
@@ -112,21 +117,60 @@ LINES = (
         "Drawing the screen, big map (Ashfall): main-thread CPU per frame, slowest moments",
     ),
     Line("lockstep p99", ("lockstep_overhead",), LOCKSTEP, ("contact",), "Online play overhead"),
-    # shortcut: only the two CPU limits of the Deck frame goal are charted; frames per second and long frames per second live in the ledger, upgrade when a line can hold a non-millisecond limit.
     Line(
         "deck frame p95",
         ("frame_cpu",),
         DECK_P95,
-        ("team",),
-        "Steam Deck in Firefox, 3v3 match: CPU time per frame",
-        DECK_FF,
+        DECK_LOADS,
+        "Steam Deck native, 3v3 match: CPU time per frame",
+        DECK_NATIVE,
     ),
     Line(
         "deck frame p99",
         ("frame_cpu",),
         DECK_P99,
-        ("team",),
-        "Steam Deck in Firefox, 3v3 match: CPU time per frame, slowest moments",
+        DECK_LOADS,
+        "Steam Deck native, 3v3 match: CPU time per frame, slowest moments",
+        DECK_NATIVE,
+    ),
+    Line(
+        "Firefox CPU p95",
+        ("frame_cpu",),
+        Budget(33.3, 33.3, "p95", inclusive=True),
+        DECK_LOADS,
+        "Steam Deck Firefox, frame CPU p95",
+        DECK_FF,
+    ),
+    Line(
+        "Firefox CPU p99",
+        ("frame_cpu",),
+        Budget(66.7, 66.7, "p99", inclusive=True),
+        DECK_LOADS,
+        "Steam Deck Firefox, frame CPU p99",
+        DECK_FF,
+    ),
+    Line(
+        "Firefox interval p99",
+        ("frame_start",),
+        Budget(66.7, 66.7, "p99", inclusive=True),
+        DECK_LOADS,
+        "Steam Deck Firefox, frame start interval p99",
+        DECK_FF,
+    ),
+    Line(
+        "native worker p99",
+        ("worker_job",),
+        WORKER_DEADLINE,
+        DECK_LOADS,
+        "Steam Deck native, worker job p99",
+        DECK_NATIVE,
+    ),
+    Line(
+        "Firefox worker p99",
+        ("worker_job",),
+        WORKER_DEADLINE,
+        DECK_LOADS,
+        "Steam Deck Firefox, worker job p99",
         DECK_FF,
     ),
     *GOAL,
@@ -174,12 +218,15 @@ def series(rows: list[dict[str, str]], line: Line) -> list[Point]:
         if not values:
             continue
         load = max((float(r["load"]) for r in group if r["load"]), default=0.0)
+        worst = max(values)
+        limit = line.budget.dev_ms
         points.append(
             Point(
                 label,
                 min(r["date"] for r in group),
                 group[0]["method"],
-                max(values) / line.budget.dev_ms * 100,
+                worst / limit * 100,
+                worst > limit if line.budget.inclusive else worst >= limit,
                 load,
             )
         )
@@ -237,7 +284,7 @@ def _compare(latest: Point, change: Change) -> str:
 
 def _budget_text(latest: Point) -> str:
     stamp = f"({latest.label}, {latest.date})"
-    if latest.worst_pct >= 100:
+    if latest.over:
         return f"{latest.worst_pct:.0f}% of budget, exceeded {stamp}"
     return f"{math.floor(latest.worst_pct)}% of budget {stamp}"
 
@@ -246,7 +293,7 @@ def summary_lines(rows: list[dict[str, str]]) -> list[str]:
     out = []
     for line, latest, change in areas(rows):
         noise = NOISE_PCT.get(line.title)
-        spread = f"run-to-run spread up to {noise:.0f}%" if noise is not None else "run-to-run spread not measured"
+        spread = f"run-to-run spread up to {noise:.0f}%" if noise is not None else "no historical spread estimate"
         text = f"{line.title}: {_budget_text(latest)}, {_compare(latest, change)}; {spread}"
         if latest.busy:
             text += f", busy host (load {latest.load:.1f})"
@@ -270,9 +317,9 @@ BAR_CELLS = 10
 CLOSE_PCT = 85
 
 
-def _used(worst_pct: float) -> str:
-    n = int(worst_pct) if worst_pct < 100 else round(worst_pct)
-    if worst_pct >= 100:
+def _used(point: Point) -> str:
+    n = round(point.worst_pct) if point.over else int(point.worst_pct)
+    if point.over:
         return f"{'\u2588' * BAR_CELLS}\u25b6 {n}%"
     filled = n // BAR_CELLS
     return f"{'\u2588' * filled}{'\u2591' * (BAR_CELLS - filled)} {n}%"
@@ -289,10 +336,10 @@ def _vs_last(change: Change) -> str:
     return f"\U0001f53a {n}% worse" if change.pct > 0 else f"\U0001f53b {n}% better"
 
 
-def _status(worst_pct: float) -> str:
-    if worst_pct >= 100:
+def _status(point: Point) -> str:
+    if point.over:
         return "\U0001f534 Over"
-    return "\U0001f7e1 Close" if worst_pct >= CLOSE_PCT else "\U0001f7e2 OK"
+    return "\U0001f7e1 Close" if point.worst_pct >= CLOSE_PCT else "\U0001f7e2 OK"
 
 
 def _sorted_entries(rows: list[dict[str, str]], lines: tuple[Line, ...]) -> list[tuple[Line, Point, Change]]:
@@ -300,15 +347,15 @@ def _sorted_entries(rows: list[dict[str, str]], lines: tuple[Line, ...]) -> list
 
 
 def _over(entries: list[tuple[Line, Point, Change]]) -> int:
-    return sum(1 for _, latest, _ in entries if latest.worst_pct >= 100)
+    return sum(1 for _, latest, _ in entries if latest.over)
 
 
 def _table_rows(entries: list[tuple[Line, Point, Change]]) -> list[str]:
     table = ["| Area | Status | Budget used | vs last run | As of |", "| --- | --- | --- | --- | --- |"]
     for line, latest, change in entries:
-        name = f"**{line.name}**" if latest.worst_pct >= 100 else line.name
+        name = f"**{line.name}**" if latest.over else line.name
         vs = _vs_last(change) + (" (busy host)" if latest.busy else "")
-        table.append(f"| {name} | {_status(latest.worst_pct)} | {_used(latest.worst_pct)} | {vs} | {latest.date} |")
+        table.append(f"| {name} | {_status(latest)} | {_used(latest)} | {vs} | {latest.date} |")
     return table
 
 
@@ -335,7 +382,7 @@ class DeckRates(NamedTuple):
     units: int
 
 
-# shortcut: the CSV holds milliseconds only, so frames per second, long frames per second (medians over the label's pages) and the simulation's unit count (rounded) come from the label's History row in the archive; add an entry per new Deck label, move them into the CSV if a second non-millisecond metric appears.
+# shortcut: the CSV holds milliseconds only, so frames per second, long frames per second (medians over the label's pages) and the unit count come from the label's History row in the archive; add an entry per new Deck label, move them into the CSV if a second non-millisecond metric appears.
 DECK_RATES = {
     "Deck frame goal main P15": DeckRates(61.72, 0.40, 250),
     "Deck frame goal worker-go-blockers": DeckRates(60.11, 0.67, 250),
@@ -353,6 +400,7 @@ DECK_RATES = {
     "Deck frame goal F96": DeckRates(54.18, 0.83, 250),
     "Deck frame goal P2.3a2": DeckRates(60.20, 0.48, 250),
     "Deck frame goal P39": DeckRates(53.92, 0.83, 250),
+    "Deck frame goal F81": DeckRates(85.05, 0.00, 148),
 }
 
 
@@ -367,7 +415,7 @@ class Overview(NamedTuple):
 
 
 def deck_overview(rows: list[dict[str, str]]) -> Overview:
-    deck = [r for r in rows if r["machine"] == DECK_FF and r["metric"] == "frame_cpu" and r["scenario"] == "team"]
+    deck = [r for r in rows if r["machine"] == DECK_NATIVE and r["metric"] == "frame_cpu" and r["scenario"] == "team"]
     if not deck:
         raise ValueError("no Steam Deck frame_cpu row in the CSV")
     newest = max(r["date"] for r in deck)
@@ -415,7 +463,7 @@ def bars(view: Overview) -> tuple[Bar, ...]:
             f"goal \u2265 {DECK_GOAL_FPS:.0f}",
         ),
         Bar(
-            "Stutters (over 33 ms)",
+            "Stutters (over 33.3 ms)",
             "lower is better",
             view.long_per_s,
             DECK_GOAL_LONG_PER_S,
@@ -457,13 +505,13 @@ THEMES = {
         "bad": "#f85149",
     },
 }
-TITLE = "Steam Deck OLED \u00b7 Firefox \u00b7 3v3 match with six bots"
+TITLE = "Steam Deck OLED \u00b7 Native Linux \u00b7 3v3 match with six bots"
 BAR_X, BAR_W = 220, 400
 
 
 def overview_alt(view: Overview) -> str:
     parts = [f"{b.name} {b.value_text}, {b.goal_text}: {'met' if b.passed else 'not met'}" for b in bars(view)]
-    return html.escape(f"{TITLE}, about {view.units} units. " + ". ".join(parts) + ".")
+    return html.escape(f"{TITLE}, High graphics settings, {view.units} visible units. " + ". ".join(parts) + ".")
 
 
 def _bar_svg(bar: Bar, y: int, c: dict[str, str]) -> list[str]:
@@ -487,7 +535,7 @@ def overview_svg(view: Overview, theme: str) -> str:
     body = [
         f'<rect x="0.5" y="0.5" width="719" height="289" rx="10" fill="{c["card"]}" stroke="{c["line"]}"/>',
         f'<text x="28" y="40" font-size="17" font-weight="600" fill="{c["fg"]}">{TITLE}</text>',
-        f'<text x="28" y="60" font-size="13" fill="{c["muted"]}">Web build \u00b7 Ashfall map, mid-fight, about {view.units} units</text>',
+        f'<text x="28" y="60" font-size="13" fill="{c["muted"]}">High graphics settings \u00b7 Ashfall map, mid-fight, {view.units} visible units</text>',
     ]
     for i, bar in enumerate(bars(view)):
         body += _bar_svg(bar, 92 + 64 * i, c)

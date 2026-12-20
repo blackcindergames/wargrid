@@ -23,10 +23,7 @@ def _log(
         f'COMBAT {row} tick_ms={{"max":9.0,"n":1800,"p50":0.5,"p95":{p95},"p99":{p99}}} shots=1'
         for row, (p95, p99) in rows.items()
     ]
-    lines += [
-        f"COMBAT STRESS {word} {row} exceeds the 1.82/3.64 budget, drift alarm p95/p99 [3.0, 5.0] (report only)"
-        for row in stress
-    ]
+    lines += [f"COMBAT STRESS {word} {row} drift alarm p95/p99 [3.0, 5.0] (report only)" for row in stress]
     return "\n".join([*lines, end])
 
 

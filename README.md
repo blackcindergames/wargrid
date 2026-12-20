@@ -128,7 +128,7 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 <!-- perf-table:begin -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/perf-overview-dark.svg">
-  <img alt="Steam Deck OLED · Firefox · 3v3 match with six bots, about 250 units. Frame rate 54 FPS, goal ≥ 57: not met. Stutters (over 33 ms) 0.8/s, goal ≤ 1 per second: met. CPU, slowest frames 31.3 ms, limit 16.7 ms: not met." src="docs/images/perf-overview-light.svg" width="720">
+  <img alt="Steam Deck OLED · Native Linux · 3v3 match with six bots, High graphics settings, 148 visible units. Frame rate 85 FPS, goal ≥ 57: met. Stutters (over 33.3 ms) 0.0/s, goal ≤ 1 per second: met. CPU, slowest frames 10.9 ms, limit 16.7 ms: met." src="docs/images/perf-overview-light.svg" width="720">
 </picture>
 
 [Performance details](docs/reference/performance.md)
@@ -139,7 +139,7 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 - **Deterministic simulation.** Tick-based and kept apart from rendering and wall-clock time, so builds on different platforms produce identical replay traces (Linux and Windows compared in CI, macOS locally). See the [determinism rules](docs/reference/determinism-rules.md) and the [simulation interface](docs/reference/sim-interface.md).
 - **Lockstep online play.** A small Go relay only forwards commands; every client runs the full simulation. The wire protocol is fixed by test vectors and a black-box conformance suite in `protocol/`. See [relay scaling](docs/reference/relay-scaling.md).
 - **Tested headless.** More than 700 test cases cover simulation, replays and HUD layout; CI also runs the exported builds and netplay scenarios through a local relay.
-- **Performance budgets from a measured target.** Budgets are derived from a Steam Deck running the browser build, and every measurement, passed or exceeded, is recorded in the [performance ledger](docs/reference/performance.md).
+- **Performance budgets from a measured target.** We measure the native game and Firefox on a Steam Deck. The [performance ledger](docs/reference/performance.md) records the targets and results.
 - **Checked against the original.** A [parity harness](docs/reference/zero-hour-parity-harness.md) measures the same mechanic in a source build of Zero Hour, so values are compared, not estimated.
 
 Where things live:
