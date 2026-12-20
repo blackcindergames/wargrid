@@ -2,4 +2,4 @@ module wargrid/protocol/conformance
 
 go 1.27.5
 
-require github.com/coder/websocket v1.8.15
+require github.com/coder/websocket v1.8.16
