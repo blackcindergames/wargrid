@@ -15,6 +15,8 @@ const Salvage = preload("res://scripts/simulation/salvage.gd")
 const Locomotion = preload("res://scripts/simulation/locomotion.gd")
 const Allocation = preload("res://scripts/simulation/destination_allocation.gd")
 const Navigation = preload("res://scripts/simulation/grid_navigation.gd")
+const Planner = preload("res://scripts/simulation/trial_planner.gd")
+const Traffic = preload("res://scripts/simulation/ground_traffic.gd")
 const MovementLab = preload("res://scripts/simulation/movement_lab.gd")
 const RouteStraightener = preload("res://scripts/simulation/route_straightener.gd")
 const Profiler = preload("res://scripts/debug/profiler.gd")
@@ -92,14 +94,47 @@ var _hash_ring := PackedInt64Array()
 var _ring_on: bool = true
 
 var _movement_lab: MovementLab
+var _planner: Planner
+var _traffic: Traffic
+var movement_mode := "old"
 
 func _init(blocked_cells: Array[Vector2i] = [], size: Vector2i = Navigation.SIZE, movement: String = "old") -> void:
-	if movement != "old": _movement_lab = MovementLab.new(movement)
+	if movement in ["mesh", "grid"]: _movement_lab = MovementLab.new(movement)
 	_hash_ring.resize(HASH_RING_SIZE)
 	_navigation = Navigation.new(blocked_cells, size)
 	_fog = Fog.new(size, FOG_PERSIST_TICKS, FOG_ORDER_GRACE_TICKS)
 	for cell: Variant in _navigation.snapshot().blocked_cells:
 		_terrain_cells.append(Vector2i(cell[0],cell[1]))
+
+	if movement == "new": set_movement_mode(movement)
+
+func set_movement_mode(mode: String) -> void:
+	assert(mode in ["old", "new"])
+	if mode == movement_mode: return
+	movement_mode = mode
+	_planner = Planner.new(_navigation) if mode == "new" else null
+	_movement_lab = _planner
+	_traffic = Traffic.new() if _planner != null else null
+	_path_queue.clear()
+	var groups := {}
+	var ids := _entities.keys()
+	ids.sort()
+	for id: int in ids:
+		var unit: Dictionary = _entities[id]
+		unit.erase("traffic")
+		if Registry.air_kinds.has(unit.kind) or unit.status not in ["moving", "path_pending"]: continue
+		if _traffic != null and Traffic.plain_move(unit):
+			var key := [unit.owner, unit.order.target]
+			if not groups.has(key):
+				var members: Array[Dictionary] = []
+				groups[key] = members
+			groups[key].append(unit)
+			unit.destination = null
+			continue
+		unit.route = []
+		unit.status = "path_pending"
+		_path_queue.append(id)
+	for key: Array in groups: _assign_move(groups[key], key[1])
 
 func next_random() -> int:
 	var x: int = _rng
@@ -538,6 +573,7 @@ func _apply_orders() -> void:
 		if command.type == "stop":
 			for unit in members:
 				_stop_unit(unit)
+				if _traffic != null: unit.traffic = {"stopped":_tick}
 				_set_intent(unit,"guard")
 				if unit.combat != null: unit.combat.repath_tick = _tick + Combat.REPATH_TICKS - (_tick + unit.id) % Combat.REPATH_TICKS
 			continue
@@ -558,6 +594,11 @@ func _apply_orders() -> void:
 		for unit in members: _set_intent(unit,"attack_move" if attack_move else "move",null,command.target if attack_move else null)
 
 func _release_orders(final: Dictionary) -> void:
+	if _traffic != null:
+		for id: int in final.keys():
+			var unit: Dictionary = _entities[id]
+			if _traffic.repeated(unit, final[id]): final.erase(id)
+			else: unit.erase("traffic")
 	for id: Variant in final:
 		_entities[id].erase("group_speed")
 		_detach_task(_entities[id])
@@ -594,6 +635,7 @@ func _assign_move(members: Array[Dictionary], target: Array) -> void:
 		zone = Profiler.begin()
 		goals = Allocation.assign(_navigation, ground, point, unavailable, _movement_lab)
 		Profiler.end(&"allocation.assign", zone)
+	if _traffic != null: _traffic.distribute(ground, goals, target, _tick)
 	for unit in members:
 		unit.route = []
 		if Registry.air_kinds.has(unit.kind):
@@ -627,6 +669,7 @@ func _set_intent(unit: Dictionary, mode: String, target_id: Variant = null, goal
 	unit.combat.retarget = false
 
 func _stop_unit(unit: Dictionary) -> void:
+	if _traffic != null: unit.erase("traffic")
 	unit.order = null
 	unit.destination = null
 	unit.route = []
@@ -635,6 +678,12 @@ func _stop_unit(unit: Dictionary) -> void:
 
 func _service_paths() -> void:
 	_path_cells = 0
+	if _planner != null:
+		_planner.reset()
+		for id in _path_queue: _assign_route(_entities[id])
+		_path_queue.clear()
+		_path_cells = _planner.searches
+		return
 	while _path_cells < PATH_CELLS_PER_TICK and not _path_queue.is_empty():
 		var id: int = _path_queue.pop_front()
 		var zone: int = Profiler.begin()
@@ -680,6 +729,7 @@ func allocation_calls() -> int:
 	return _allocation_calls
 
 func movement_fallbacks() -> int:
+	if _traffic != null: return _traffic.fallbacks
 	return _movement_lab.fallbacks if _movement_lab != null else 0
 
 func path_cells() -> int:
@@ -746,8 +796,10 @@ func step() -> void:
 	var before: Dictionary = {}
 	for id in armed: before[id] = _entities[id].position
 	var part: int = Profiler.begin()
+	if _traffic != null: _traffic.step(self, ids)
 	for id in ids:
 		var unit: Dictionary = _entities[id]
+		if _traffic != null and not Registry.air_kinds.has(unit.kind): continue
 		if unit.status == "moving": _advance(unit)
 		elif unit.status != "path_pending": unit.speed = 0.0
 	Profiler.end(&"advance.move", part)
@@ -790,7 +842,9 @@ func _tick_hash() -> int:
 	floats.resize(2 * _entities.size())
 	var w := 2
 	var f := 0
-	for unit: Dictionary in _entities.values():
+	var units := _entities.values()
+	if _traffic != null: units.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return a.id < b.id)
+	for unit: Dictionary in units:
 		var at: Array = unit.position
 		words[w] = unit.id
 		words[w + 1] = unit.owner
@@ -842,13 +896,27 @@ func _assign_route(unit: Dictionary) -> int:
 	var from := Vector2(unit.position[0], unit.position[1])
 	var to := Vector2(unit.destination[0], unit.destination[1])
 	unit.route = []
-	var points: Array[Vector2] = _navigation.route(from, to) if _movement_lab == null else _movement_lab.route(_navigation, from, to, CombatDefinitions.radius(unit.kind))
+	var points: Array[Vector2]
+	if _planner != null:
+		_planner.set_origin(unit.position)
+		var slot: Variant = _planner.slot(_navigation, to, unit.kind)
+		if slot != null:
+			to = slot
+			unit.destination = [to.x, to.y]
+			if unit.construction_id != null: _buildings[unit.construction_id].approach = unit.destination.duplicate()
+			if unit.collection != null and unit.collection.enabled: unit.collection.approach = unit.destination.duplicate()
+			points = _planner.route(_navigation, from, to, CombatDefinitions.terrain_radius(unit.kind))
+	elif _movement_lab == null:
+		points = _navigation.route(from, to)
+	else:
+		points = _movement_lab.route(_navigation, from, to, CombatDefinitions.radius(unit.kind))
 	for point: Vector2 in points:
 		unit.route.append(_frozen([point.x, point.y]))
 	if _movement_lab == null and unit.route.size() > 1 and _behind(from, unit.route[0], unit.route[1]): unit.route.pop_front()
 	if _movement_lab == null and unit.route.size() > 1: unit.route = RouteStraightener.straighten(_navigation, unit.position[0], unit.position[1], unit.route, CombatDefinitions.radius(unit.kind))
 	unit.status = "blocked" if unit.route.is_empty() else "moving"
-	if unit.status == "moving" and unit.speed == 0.0: unit.move_after = _tick + START_DELAY_TICKS
+	if unit.status == "moving" and unit.speed == 0.0:
+		if _traffic == null or unit.move_after <= _tick - START_DELAY_TICKS: unit.move_after = _tick + START_DELAY_TICKS
 	if unit.status == "blocked":
 		unit.order = null
 		unit.destination = null
@@ -1145,6 +1213,7 @@ func _snapshot() -> Dictionary:
 	pending.sort_custom(_command_before)
 	var result: Dictionary = {"tick": _tick, "next_entity_id": _next_entity_id, "entities": entities,
 		"pending_commands": pending, "last_sequences": _sequence_rows(), "map": _navigation.snapshot(), "path_queue": _path_queue.duplicate(), "players":_player_snapshots(true),"buildings":_sorted_copies(_buildings),"sources":_sorted_copies(_sources),"terrain_cells":_terrain_snapshot(),"next_production_id":_next_production_id,"next_projectile_id":_next_projectile_id,"command_results":_command_results.duplicate(true),"combat_events":_combat_events.duplicate(true),"match":_match.duplicate(true) if _match != null else null,"rng":_rng,"fog":_fog.snapshot()}
+	if _traffic != null: result.trial = {"mode": movement_mode}
 	if not _crates.is_empty(): result.crates = _crates.duplicate(true)
 	if not _projectiles.is_empty(): result.projectiles = Projectiles.snapshot(self)
 	if not _chases.is_empty(): result.chases = _chase_snapshots()
@@ -1188,7 +1257,8 @@ func _replace_union(cells: Array[Vector2i], prebuilt: RefCounted = null) -> Dict
 	if _navigation.snapshot() == map:
 		return {"ok": true, "error": ""}
 	_navigation_version += 1
-	if _movement_lab != null: _movement_lab = MovementLab.new(_movement_lab.mode)
+	if _planner != null: _planner.update_map(_navigation, map.blocked_cells)
+	elif _movement_lab != null: _movement_lab = MovementLab.new(_movement_lab.mode)
 	_standing_grid = {}
 	_path_queue.clear()
 	var ids: Array = _entities.keys()

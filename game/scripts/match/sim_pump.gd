@@ -39,6 +39,8 @@ class Job:
 	var stamp_sequence: bool = false
 	# 0 shows every object; a team id shows that team's fogged view.
 	var view_team: int = 0
+	# "old" or "new"; a ticking job moves the simulation to it on the owner thread before its orders.
+	var movement_mode: String = "old"
 
 class PlanRecorder extends CommandRecorder:
 	func issue_command(command: Dictionary) -> Dictionary:
@@ -800,6 +802,7 @@ static func job_kind(decided: bool, scans: int) -> String:
 
 static func run_job(sim: Simulation, command_recorder: CommandRecorder, job: Job, slot: Slot, timing: Dictionary = {}) -> Note:
 	var note := Note.new()
+	if job.step and sim.movement_mode != job.movement_mode: sim.set_movement_mode(job.movement_mode)
 	for payload: Dictionary in job.commands:
 		var command: Dictionary = payload.duplicate(true)
 		if not command.has("tick"): command.tick = sim.tick()

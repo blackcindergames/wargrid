@@ -5,7 +5,7 @@ const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Shared = preload("res://scripts/simulation/definitions/shared.gd")
 const CombatDefinitions = preload("res://scripts/simulation/combat_definitions.gd")
 
-const KNOWN_KEYS := ["display_name", "class", "cost", "ticks", "speed", "accel", "brake", "locomotor", "turn_cos", "turn_sin", "max_hp", "armor", "weapon", "radius", "builds", "min_turn_speed", "collects", "vision", "sight", "horde", "quantity", "salvage", "weapon_tiers", "contains", "power", "footprint", "prerequisite", "produces", "receives_supply", "counts_for_victory", "icon", "slot", "spawns_on_complete", "powered", "supply_clearance", "rebuild_hole", "hole", "point_defence", "weapon_overrides"]
+const KNOWN_KEYS := ["display_name", "class", "cost", "ticks", "speed", "accel", "brake", "locomotor", "turn_cos", "turn_sin", "max_hp", "armor", "weapon", "radius", "move_radius", "builds", "min_turn_speed", "collects", "vision", "sight", "horde", "quantity", "salvage", "weapon_tiers", "contains", "power", "footprint", "prerequisite", "produces", "receives_supply", "counts_for_victory", "icon", "slot", "spawns_on_complete", "powered", "supply_clearance", "rebuild_hole", "hole", "point_defence", "weapon_overrides"]
 const LOCOMOTORS := ["air", "legs", "treads", "wheels"]
 const CLASSES := ["air", "infantry", "vehicle"]
 const SALVAGE := ["money", "weapon"]

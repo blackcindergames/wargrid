@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Combat = preload("res://scripts/simulation/combat_definitions.gd")
+const Planner = preload("res://scripts/simulation/trial_planner.gd")
 const MovementLab = preload("res://scripts/simulation/movement_lab.gd")
 
 static var last_cells_examined: int = 0
@@ -30,7 +32,13 @@ static func assign_excluding(navigation: RefCounted, units: Array[Dictionary], t
 	var max_radius: int = maxi(navigation.size().x, navigation.size().y)
 	var pool: Array[Vector2i] = []
 	var radius: int = -1
+	var spacing := 1.0
+	if lab is Planner:
+		for member in ordered:
+			var body := Combat.move_radius(member.kind)
+			if body > 0.50: spacing = maxf(spacing, 2.0 * body + 0.08)
 	for unit in ordered:
+		if lab is Planner: lab.set_origin(unit.position)
 		if navigation.component_at(Vector2(unit.position[0], unit.position[1])) != component:
 			continue
 		var index: int = 0
@@ -42,8 +50,13 @@ static func assign_excluding(navigation: RefCounted, units: Array[Dictionary], t
 					index += 1
 				else:
 					var point := target if cell == target_cell else Vector2(cell) + Vector2(0.5, 0.5)
+					if spacing > 1.0:
+						point = target + Vector2(cell - target_cell) * spacing
+						if excluded.has(Vector2i(point.floor())) or navigation.component_at(point) != component:
+							index += 1
+							continue
 					chosen = point if lab == null else lab.slot(navigation, point, unit.kind)
-					if chosen == null: pool.remove_at(index)
+					if chosen == null: index += 1
 			elif radius < max_radius:
 				radius += 1
 				_add_ring(navigation, component, excluded, target_cell, radius, pool)

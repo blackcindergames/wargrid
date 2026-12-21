@@ -16,6 +16,13 @@ static func weapon(kind: String) -> Dictionary:
 static func weapon_names() -> Array:
 	return Shared.WEAPONS.keys()
 
+static func move_radius(kind: String) -> float:
+	return minf(0.70, Registry.kind(kind).get("move_radius", 0.0))
+
+static func terrain_radius(kind: String) -> float:
+	var margin := move_radius(kind) + 0.12
+	return margin if Registry.kind(kind)["class"] == "infantry" else maxf(0.60, margin)
+
 static func radius(kind: String) -> float:
 	if Registry.radius_cache.has(kind): return Registry.radius_cache[kind]
 	var row: Dictionary = Registry.kind(kind)

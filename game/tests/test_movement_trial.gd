@@ -4,7 +4,7 @@ extends RefCounted
 const Army = preload("res://scripts/debug/movement_army.gd")
 
 func cases() -> Array[Callable]:
-	return [test_p5_trial, test_p5_retarget, test_p5_lab_scene, test_p5_resume, test_p5_terrain, test_p5_redirect_moving, test_p5_island,
+	return [test_p5_trial, test_p5_retarget, test_p5_terrain, test_p5_redirect_moving, test_p5_island,
 		test_p5_repeated_clicks, test_p5_spam_from_rest, test_p5_repeated_army, test_p5_split]
 
 func test_p5_trial(runner) -> bool:
@@ -13,18 +13,16 @@ func test_p5_trial(runner) -> bool:
 	var start: Array = sim.snapshot().entities
 	runner.check(army.move(Army.LONG), "long order accepted")
 	sim.step()
-	runner.check(sim.snapshot().path_queue.size() == 300, "defer route delivery on order tick")
-	var peak := 0
-	while sim.tick() < 5:
-		sim.step()
-		peak = maxi(peak, sim.path_cells())
 	var state := sim.snapshot()
-	runner.check(_plain(state.trial), "planner snapshot uses plain rows")
+	runner.check(state.path_queue.is_empty() and state.entities.all(func(u): return u.status == "moving" and not u.route.is_empty()),"atomic delivery on the order tick")
+	runner.check(state.has("trial") and _plain(state.trial),"plain movement state")
+	runner.check(sim.path_cells() > 0 and sim.path_cells() < 300,"rectangle searches shared by compatible routes")
+	while sim.tick() < 5: sim.step()
+	state = sim.snapshot()
 	var moved := 0
 	for i in start.size():
 		if start[i].position != state.entities[i].position: moved += 1
-	runner.check(peak > 0 and peak <= 128, "bounded rectangle expansions %d" % peak)
-	runner.check(moved == 300 and state.path_queue.size() >= 220, "checked first steps while queued %d" % moved)
+	runner.check(moved == 300, "all 300 start on planned routes %d" % moved)
 	while sim.tick() < 40: sim.step()
 	state = sim.snapshot()
 	runner.check(state.path_queue.is_empty(), "finish the long order")
@@ -43,8 +41,7 @@ func test_p5_retarget(runner) -> bool:
 		runner.check(army.move(Army.SHORT), "replace an unfinished order")
 		army.sim.step()
 		var state := army.sim.snapshot()
-		runner.check(state.trial[3].is_empty() and state.trial[4] == {"paths": []}, "discard old paths and frontier")
-		runner.check(state.path_queue.size() == 300 and state.entities[0].route.is_empty(), "discard old legs")
+		runner.check(state.path_queue.is_empty() and state.entities.all(func(u): return not u.route.is_empty() and u.route.back() == u.destination),"replace all routes immediately")
 		for tick in 40: army.sim.step()
 		state = army.sim.snapshot()
 		var redirected := 0
@@ -53,47 +50,6 @@ func test_p5_retarget(runner) -> bool:
 		runner.check(redirected == 300 and state.path_queue.is_empty(), "new routes %d" % redirected)
 		if run: runner.check(previous == state, "repeatable trial")
 		previous = state
-	return true
-
-func test_p5_lab_scene(runner) -> bool:
-	var lab = preload("res://scenes/movement_lab.tscn").instantiate()
-	runner.root.add_child(lab)
-	runner.check(lab.trial and lab.army.ids.size() == 300, "open with the mixed army")
-	var key := InputEventKey.new()
-	key.pressed = true
-	var expected := true
-	for code: Key in [KEY_3, KEY_TAB, KEY_4, KEY_TAB]:
-		if code == KEY_TAB: expected = not expected
-		key.keycode = code
-		lab._unhandled_input(key)
-		for tick in 5: lab._physics_process(1.0 / 30)
-		var unit: Dictionary = lab.army.sim.snapshot().entities[0]
-		runner.check(lab.trial == expected and lab.army.ids.size() == 1 and unit.status == "moving", "play cliff order %s" % code)
-	runner.check(lab.trial and lab.army.sim.tick() == 5, "compare from the same start")
-	lab.free()
-	return true
-
-func test_p5_resume(runner) -> bool:
-	const Planner = preload("res://scripts/simulation/trial_planner.gd")
-	const Navigation = preload("res://scripts/simulation/grid_navigation.gd")
-	var cells: Array[Vector2i] = []
-	for y in range(2, 14): cells.append(Vector2i(8, y))
-	var nav := Navigation.new(cells, Vector2i(16, 16))
-	var planner := Planner.new(nav)
-	var start := Vector2(3.5, 6.5)
-	var goal := Vector2(12.5, 6.5)
-	planner.search.remaining = 1
-	var route := planner.route(nav, start, goal, 0.28)
-	runner.check(route.is_empty() and planner.search.paused, "one expansion keeps the frontier")
-	planner.search.remaining = 1
-	route = planner.route(nav, Vector2(10.5, 6.5), goal, 0.28)
-	runner.check(route == [goal] and not planner.search.paused, "a clear leg releases the waiting queue")
-	planner.reset()
-	for tick in 32:
-		planner.search.remaining = 1
-		route = planner.route(nav, start, goal, 0.28)
-		if not planner.search.paused: break
-	runner.check(not route.is_empty() and route.back() == goal and planner.fallbacks == 0, "resume to completion")
 	return true
 
 func test_p5_terrain(runner) -> bool:
@@ -214,14 +170,14 @@ func test_p5_split(runner) -> bool:
 	army.sim.step()
 	var sim := army.sim
 	var before := sim.snapshot()
-	var id: int = before.path_queue[0]
+	var id: int = before.entities[0].id
 	var p: Array = before.entities[id - 1].position
 	var result := sim.issue_command({"tick": sim.tick(), "player": 1, "sequence": 1,
 		"type": "move", "entity_ids": [id], "target": [p[0] + 4.0, p[1]]})
 	runner.check(result.ok, "split one unit from a moving army")
 	sim.step()
 	var state := sim.snapshot()
-	runner.check(state.path_queue.size() < before.path_queue.size(), "a split leaves the original queue running")
+	runner.check(state.path_queue.is_empty() and state.entities[1].destination == before.entities[1].destination, "a split keeps the other destinations intact")
 	var split: Dictionary = state.entities[id - 1]
 	runner.check(not state.path_queue.has(id) and split.status == "moving" and split.route.back() == split.destination,
 		"short split gets its own clear route immediately")

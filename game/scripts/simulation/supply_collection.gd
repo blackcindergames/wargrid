@@ -13,6 +13,7 @@ static func release(sim: Simulation, unit_id: int) -> void:
 		if target.get("active_collector_id") == unit_id: target.active_collector_id = null
 	collection.target_id = null
 	collection.erase("dock")
+	collection.erase("approach")
 	collection.remaining_ticks = 0
 	collection.phase = "seeking" if collection.enabled else "idle"
 
@@ -27,6 +28,7 @@ static func _is_ground(unit: Dictionary) -> bool:
 	return not Registry.air_kinds.has(unit.kind)
 
 static func _arrival(unit: Dictionary, target: Dictionary) -> Array:
+	if unit.collection.has("approach"): return unit.collection.approach
 	var dock: Variant = unit.collection.get("dock")
 	if dock == null: return center(target)
 	var size: Vector2i = _size(target)
@@ -52,11 +54,13 @@ static func _claim_dock(sim: Simulation, unit: Dictionary, target: Dictionary) -
 	for other: Dictionary in sim._entities.values():
 		if other.collection != null and other.collection.get("dock") != null and other.collection.target_id == target.id: held[Vector2i(other.collection.dock[0],other.collection.dock[1])] = true
 	var component: int = sim._navigation.component_at(Vector2(unit.position[0],unit.position[1]))
+	if sim._planner != null: sim._planner.set_origin(unit.position)
 	var best := Vector2i(-1,-1)
 	var best_distance: float = INF
 	for cell: Vector2i in _ring(target):
 		var centre := Vector2(cell) + Vector2(.5,.5)
 		if held.has(cell) or not sim._navigation.is_walkable(centre) or sim._navigation.component_at(centre) != component: continue
+		if sim._planner != null and sim._planner.slot(sim._navigation, centre, unit.kind) == null: continue
 		var distance: float = (cell.x + .5 - unit.position[0]) ** 2 + (cell.y + .5 - unit.position[1]) ** 2
 		if distance < best_distance:
 			best = cell
@@ -75,19 +79,26 @@ static func nearest(unit: Dictionary, targets: Array) -> Dictionary:
 	)
 	return {} if targets.is_empty() else targets[0]
 
+static func _reachable(sim: Simulation, unit: Dictionary, target: Dictionary) -> bool:
+	if sim._planner == null or not _is_ground(unit): return true
+	sim._planner.set_origin(unit.position)
+	for cell in _ring(target):
+		if sim._planner.slot(sim._navigation, Vector2(cell) + Vector2(0.5,0.5), unit.kind) != null: return true
+	return false
+
 static func choose_target(sim: Simulation, unit: Dictionary) -> Dictionary:
 	var collection: Dictionary = unit.collection
 	if collection.cargo > 0:
 		var depots: Array = []
 		for building: Dictionary in sim._buildings.values():
-			if building.owner == unit.owner and Registry.kind(building.kind).receives_supply and building.completed: depots.append(building)
+			if building.owner == unit.owner and Registry.kind(building.kind).receives_supply and building.completed and _reachable(sim,unit,building): depots.append(building)
 		return nearest(unit,depots)
 	if collection.preferred_source_id != null and sim._sources.has(collection.preferred_source_id):
 		var preferred: Dictionary = sim._sources[collection.preferred_source_id]
-		if preferred.boxes > 0: return preferred
+		if preferred.boxes > 0 and _reachable(sim,unit,preferred): return preferred
 	var sources: Array = []
 	for source: Dictionary in sim._sources.values():
-		if source.boxes > 0: sources.append(source)
+		if source.boxes > 0 and _reachable(sim,unit,source): sources.append(source)
 	return nearest(unit,sources)
 
 static func _seek(sim: Simulation, unit: Dictionary) -> void:

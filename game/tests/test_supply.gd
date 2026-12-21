@@ -9,7 +9,7 @@ const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Supply = preload("res://scripts/simulation/supply_collection.gd")
 
 func cases() -> Array[Callable]:
-	return [test_source_and_gather_validation,test_dock_timing,test_partial_load_and_conservation,test_dock_competition_and_lookup,test_collection_interruptions,test_dock_loss_recovery,test_ground_dock_cell,test_ground_dock_queue,test_ground_admit_first_waiter_first,test_ground_dock_no_starvation,test_ground_dock_full_perimeter,test_truck_timing,test_dock_loss_recovery_ground,test_ground_truck_recovers_after_blocked_path,test_ground_dock_skips_unwalkable_and_unreachable,test_laborer_timing,test_laborer_docks_share_fairly,test_mixed_waiters_do_not_deadlock,test_air_waiter_ahead_of_earlier_ground_waiter,test_helicopter_on_emptied_pile_waits_its_delay,test_depot_clearance_from_piles,test_build_edge_margin,test_start_slots_obey_placement_rules,test_source_footprint_records,test_ground_dock_on_small_pile,test_neighbouring_small_piles_load_at_once,test_depot_clearance_from_small_pile,test_small_pile_removed_with_last_box,test_waiters_reseek_when_small_pile_vanishes,test_gather_on_vanishing_small_pile,test_pile_clearance_frees_after_removal]
+	return [test_supply_sealed_preference,test_source_and_gather_validation,test_dock_timing,test_partial_load_and_conservation,test_dock_competition_and_lookup,test_collection_interruptions,test_dock_loss_recovery,test_ground_dock_cell,test_ground_dock_queue,test_ground_admit_first_waiter_first,test_ground_dock_no_starvation,test_ground_dock_full_perimeter,test_truck_timing,test_dock_loss_recovery_ground,test_ground_truck_recovers_after_blocked_path,test_ground_dock_skips_unwalkable_and_unreachable,test_laborer_timing,test_laborer_docks_share_fairly,test_mixed_waiters_do_not_deadlock,test_air_waiter_ahead_of_earlier_ground_waiter,test_helicopter_on_emptied_pile_waits_its_delay,test_depot_clearance_from_piles,test_build_edge_margin,test_start_slots_obey_placement_rules,test_source_footprint_records,test_ground_dock_on_small_pile,test_neighbouring_small_piles_load_at_once,test_depot_clearance_from_small_pile,test_small_pile_removed_with_last_box,test_waiters_reseek_when_small_pile_vanishes,test_gather_on_vanishing_small_pile,test_pile_clearance_frees_after_removal]
 
 func ready(runner, boxes: int = 8) -> Dictionary:
 	var sim = Fixture.make_world(50000)
@@ -458,6 +458,29 @@ func wall(gap: bool) -> Array[Vector2i]:
 		if gap and y == 20: continue
 		cells.append(Vector2i(16,y))
 	return cells
+
+func test_supply_sealed_preference(runner) -> bool:
+	for opening in [true,false]:
+		_sealed_run(runner,opening)
+	return true
+
+func _sealed_run(runner, opening: bool) -> void:
+	var sim = Simulation.new(wall(opening),Vector2i(32,32))
+	sim.add_player(1,0)
+	var sealed: int = sim.add_supply_source(Vector2i(10,4),40)
+	var open: int = sim.add_supply_source(Vector2i(22,4),40)
+	Fixture.add_completed(sim,1,"china_supply_center",Vector2i(10,13))
+	var depot: int = Fixture.add_completed(sim,1,"china_supply_center",Vector2i(23,22))
+	var id := truck(sim,Vector2(18.5,6.5))
+	gather(sim,[id],sealed)
+	sim.step()
+	if not opening: runner.check(Fixture.object(sim,id).collection.phase == "idle","F28 Current keeps the existing retry")
+	sim.set_movement_mode("new")
+	gather(sim,[id],sealed)
+	sim.step()
+	runner.check(Fixture.object(sim,id).collection.target_id == open,"F28 skip inaccessible preferred source")
+	Fixture.steps(sim,1600)
+	runner.check(sim.snapshot().players[0].credits > 0 and depot > 0,"F28 deliver to a reachable depot")
 
 func test_ground_truck_recovers_after_blocked_path(runner) -> bool:
 	var sim = Simulation.new(wall(true),Vector2i(32,32))

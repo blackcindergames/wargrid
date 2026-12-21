@@ -1,0 +1,192 @@
+@warning_ignore_start("untyped_declaration")
+extends RefCounted
+
+const Trial = preload("res://scripts/simulation/movement_trial.gd")
+const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
+const Fixture = preload("res://tests/economy_fixture.gd")
+
+func cases() -> Array[Callable]:
+	return [test_radii, test_head_on, test_idle_yields, test_enemy_line, test_alley, test_stack, test_edge_switch, test_build_edges, test_stop_front, test_infantry_gap, test_orders, test_oversized, test_supply_detour]
+
+func test_radii(runner) -> bool:
+	for kind: String in Registry.units():
+		var row := Registry.kind(kind)
+		if row["class"] == "air": continue
+		var expected := 0.48
+		if row["class"] == "infantry": expected = 0.22
+		elif kind.ends_with("_builder") or kind.ends_with("_collector"): expected = 0.45
+		elif kind.ends_with("_light_vehicle"): expected = 0.42
+		elif kind.ends_with("_heavy_tank"): expected = 0.68 if kind == "china_heavy_tank" else 0.50
+		runner.check(row.get("move_radius") == expected, "traffic radius " + kind)
+	return true
+
+func _move(sim, ids: Array, target: Array, sequence := 0) -> void:
+	var result: Dictionary = sim.issue_command({"type":"move", "player":1, "entity_ids":ids, "target":target, "tick":sim.tick(), "sequence":sequence})
+	assert(result.ok, result.error)
+
+func test_head_on(runner) -> bool:
+	var sim := Trial.new([], Vector2i(24,16))
+	var a := sim.spawn(1,Vector2(4.5,8.5))
+	var b := sim.spawn(1,Vector2(18.5,8.5))
+	_move(sim,[a],[20.5,8.5])
+	_move(sim,[b],[2.5,8.5],1)
+	var gap := INF
+	var right := false
+	for i in 320:
+		sim.step()
+		var units: Array = sim.snapshot().entities
+		var p := Vector2(units[0].position[0],units[0].position[1])
+		var q := Vector2(units[1].position[0],units[1].position[1])
+		gap = minf(gap,p.distance_to(q))
+		if p.y > 8.7 and q.y < 8.3: right = true
+	runner.check(gap > 0.7 and right,"steer right on approach, minimum gap %f" % gap)
+	runner.check(Fixture.object(sim,a).status == "arrived" and Fixture.object(sim,b).status == "arrived","both pass and finish")
+	return true
+
+func test_idle_yields(runner) -> bool:
+	var sim := Trial.new([], Vector2i(24,16))
+	var a := sim.spawn(1,Vector2(4.5,8.5))
+	var b := sim.spawn(1,Vector2(11.5,8.5))
+	_move(sim,[a],[20.5,8.5])
+	Fixture.steps(sim,320)
+	var parked := Fixture.object(sim,b)
+	runner.check(absf(parked.position[1] - 8.5) > 0.7 and parked.order == null,"idle ally steps aside and stays")
+	runner.check(Fixture.object(sim,a).status == "arrived","column passes idle ally")
+	return true
+
+func _lane(width: int) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for y in 16:
+		if y < 7 or y >= 7 + width: cells.append(Vector2i(10,y))
+	return cells
+
+func test_enemy_line(runner) -> bool:
+	var sim := Trial.new(_lane(2),Vector2i(24,16))
+	var a := sim.spawn(1,Vector2(5,8),"usa_builder")
+	var b := sim.spawn(2,Vector2(10.5,8),"china_builder")
+	_move(sim,[a],[17.5,8.0])
+	Fixture.steps(sim,400)
+	runner.check(Fixture.object(sim,a).position[0] < 10.0 and Fixture.object(sim,b).position == [10.5,8.0],"a defended gap stays closed")
+	sim.remove_object(b)
+	Fixture.steps(sim,400)
+	runner.check(Fixture.object(sim,a).status == "arrived","resume the original order once the line opens")
+	return true
+
+func test_alley(runner) -> bool:
+	var wall: Array[Vector2i] = []
+	for x in 24:
+		wall.append(Vector2i(x,6))
+		wall.append(Vector2i(x,9))
+	var sim := Trial.new(wall,Vector2i(24,16))
+	var a := sim.spawn(1,Vector2(7.5,8),"china_heavy_tank")
+	var b := sim.spawn(1,Vector2(10.5,8),"china_heavy_tank")
+	_move(sim,[a],[17.5,8.0])
+	Fixture.steps(sim,135)
+	runner.check(Fixture.object(sim,a).position[0] < 10.5 and sim.movement_fallbacks() == 1,"squeeze before passing a friend in a single lane")
+	Fixture.steps(sim,480)
+	runner.check(Fixture.object(sim,a).status == "arrived" and sim.movement_fallbacks() == 2,"pass once after the jam and finish")
+	runner.check(Fixture.object(sim,b).position == [10.5,8.0],"a blocked sidestep stays on the road")
+	return true
+
+func test_stack(runner) -> bool:
+	var sim := Trial.new([],Vector2i(24,16))
+	var a := sim.spawn(1,Vector2(7.5,7.99),"usa_rifle_infantry")
+	var b := sim.spawn(1,Vector2(7.5,8.01),"usa_rifle_infantry")
+	Fixture.steps(sim,30)
+	runner.check(absf(Fixture.object(sim,a).position[1]-Fixture.object(sim,b).position[1]) >= 0.11,"stacked idle infantry part")
+	var at: Array = Fixture.object(sim,a).position
+	Fixture.steps(sim,30)
+	runner.check(at == Fixture.object(sim,a).position,"idle infantry stop separating")
+	return true
+
+func test_stop_front(runner) -> bool:
+	var sim := Trial.new([],Vector2i(24,16))
+	var a := sim.spawn(1,Vector2(7.5,8))
+	var b := sim.spawn(1,Vector2(6.5,8))
+	_move(sim,[b],[17.5,8.0])
+	Fixture.send(sim,{"type":"stop","entity_ids":[a]})
+	sim.step()
+	runner.check(Fixture.object(sim,a).position == [7.5,8.0],"a Stop takes priority over yielding on its tick")
+	return true
+
+func test_edge_switch(runner) -> bool:
+	var sim := Trial.new([],Vector2i(24,16))
+	sim.set_movement_mode("old")
+	var a := sim.spawn(1,Vector2(7.5,8))
+	var b := sim.spawn(1,Vector2(7.5,9))
+	_move(sim,[a,b],[0.5,8.5])
+	sim.step()
+	sim.set_movement_mode("new")
+	sim.step()
+	var u: Array = sim.snapshot().entities
+	runner.check(u[0].order != null and u[0].get("traffic",{}).has("group") and u[0].traffic.group == u[1].traffic.group,"switch keeps the group at a map edge")
+	Fixture.steps(sim,400)
+	runner.check(Fixture.object(sim,a).status == "arrived" and Fixture.object(sim,b).status == "arrived","both units finish the edge order")
+	return true
+
+func test_build_edges(runner) -> bool:
+	for origin: Vector2 in [Vector2(14.5,8.5),Vector2(8.5,14.5)]:
+		var sim := Trial.new([],Vector2i(24,24))
+		sim.add_player(1,5000)
+		sim.spawn(1,origin,"usa_builder")
+		Fixture.reveal(sim)
+		if origin.y > 10: sim.set_movement_mode("old")
+		var result := Fixture.send(sim,{"type":"build","builder_id":1,"building_kind":"usa_power_plant","origin":[8,8]})
+		sim.step()
+		sim.set_movement_mode("new")
+		Fixture.steps(sim,800)
+		runner.check(result.ok and sim.snapshot().buildings[0].completed,"builder reaches the outside of the footprint from %s" % origin)
+	return true
+
+func test_infantry_gap(runner) -> bool:
+	var sim := Trial.new(_lane(1),Vector2i(24,16))
+	var b := sim.spawn(1,Vector2(5.5,8.5),"usa_tank")
+	var a := sim.spawn(1,Vector2(4.5,7.5),"frc_builder")
+	_move(sim,[b,a],[14.5,7.5])
+	Fixture.steps(sim,520)
+	runner.check(Fixture.object(sim,a).position[0] > 11.0 and Fixture.object(sim,b).position[0] < 10.0,"only infantry fit a one-cell opening")
+	return true
+
+func test_orders(runner) -> bool:
+	var sim := Trial.new([],Vector2i(36,16))
+	var a := sim.spawn(1,Vector2(4.5,6.5))
+	var b := sim.spawn(1,Vector2(4.5,9.5))
+	_move(sim,[a,b],[30.5,8.5])
+	Fixture.steps(sim,40)
+	var old := sim.snapshot()
+	var result := sim.issue_command({"type":"stop","player":1,"entity_ids":[a],"tick":sim.tick(),"sequence":1})
+	sim.step()
+	var next := sim.snapshot()
+	runner.check(result.ok and next.entities[0].position == old.entities[0].position and next.entities[1].position != old.entities[1].position,"Stop detaches immediately")
+	return true
+
+func test_oversized(runner) -> bool:
+	var sim := Trial.new([],Vector2i(36,16))
+	var a := sim.spawn(1,Vector2(4.5,6.5),"china_heavy_tank")
+	var b := sim.spawn(1,Vector2(4.5,9.5))
+	_move(sim,[a,b],[30.5,8.5])
+	sim.step()
+	var p: Array = Fixture.object(sim,a).destination
+	var q: Array = Fixture.object(sim,b).destination
+	runner.check(Vector2(p[0],p[1]).distance_to(Vector2(q[0],q[1])) >= 1.43999,"heavy in selection widens slots")
+	return true
+
+func test_supply_detour(runner) -> bool:
+	for kind: String in ["china_collector","frc_builder"]:
+		var sim := Trial.new([],Vector2i(32,24))
+		sim.add_player(1,0)
+		var source := sim.add_supply_source(Vector2i(20,5),40)
+		var id := sim.spawn(1,Vector2(5.5,7.5),kind)
+		var enemy := sim.spawn(2,Vector2(12.5,7.5),"frc_builder")
+		Fixture.send(sim,{"type":"gather","entity_ids":[id],"source_id":source})
+		var gap := INF
+		for i in 560:
+			sim.step()
+			var unit := Fixture.object(sim,id)
+			var dx: float = unit.position[0] - 12.5
+			var dy: float = unit.position[1] - 7.5
+			gap = minf(gap,sqrt(dx * dx + dy * dy))
+			if unit.collection.cargo > 0: break
+		runner.check(gap >= (0.6699 if kind == "china_collector" else 0.4399) and Fixture.object(sim,enemy).position == [12.5,7.5], "enemy holds ground against %s gap %f" % [kind,gap])
+		runner.check(Fixture.object(sim,id).collection.cargo > 0, "automatic supply detour " + kind)
+	return true

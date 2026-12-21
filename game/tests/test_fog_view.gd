@@ -23,7 +23,7 @@ const Definitions = preload("res://scripts/simulation/economy_definitions.gd")
 const LINE: String = "HUD/Hud/GroupLine"
 
 func cases() -> Array[Callable]:
-	return [test_hidden_shooter_draws_and_sounds_nothing, test_shooter_gone_into_fog_is_skipped, test_ghost_takes_no_effect_or_sound, test_fog_layer_follows_the_view, test_ghost_and_fogged_pile_drawn_dim, test_grey_pile_and_ghost_show_no_live_state, test_fogged_pile_draws_last_seen_amount, test_pile_dims_like_a_building,test_offline_match_is_fogged, test_dev_keys, test_dev_keys_offline_only, test_dev_note_layout, test_ghost_panel_reads_last_seen, test_ghost_panel_layout, test_start_note]
+	return [test_hidden_shooter_draws_and_sounds_nothing, test_shooter_gone_into_fog_is_skipped, test_ghost_takes_no_effect_or_sound, test_fog_layer_follows_the_view, test_ghost_and_fogged_pile_drawn_dim, test_grey_pile_and_ghost_show_no_live_state, test_fogged_pile_draws_last_seen_amount, test_pile_dims_like_a_building,test_offline_match_is_fogged, test_dev_keys, test_dev_keys_offline_only, test_movement_key, test_movement_key_offline_only, test_dev_note_layout, test_ghost_panel_reads_last_seen, test_ghost_panel_layout, test_start_note]
 
 func _shot(tick: int, attacker: int, target: int) -> Dictionary:
 	return {"type": "shot", "tick": tick, "attacker_id": attacker, "target_id": target, "damage": 1, "splash": false}
@@ -284,6 +284,53 @@ func test_dev_keys_offline_only(runner) -> bool:
 	main.free()
 	return true
 
+func _unit_row(main, id: int) -> Dictionary:
+	var units = main.driver.current().view.units
+	var at: int = units.index_of(id)
+	return {"at": Vector2(units.x[at], units.y[at]), "order": Vector2(units.order_x[at], units.order_y[at])}
+
+func test_movement_key(runner) -> bool:
+	var main = await SkirmishTests.new()._setup(runner)
+	var fog = main._view.fog
+	var look: Array = [fog.brightness, fog.soft, main.driver.view_team()]
+	runner.check(main.driver.movement_mode == "old" and not main.fog_key(KEY_F8), "MV1 Current is the default and F8 is no fog key")
+	var units = main.driver.current().view.units
+	var unit: int = units.id[Array(units.owner).find(main.local_player)]
+	main.orders.selected_ids.assign([unit])
+	main._submit({"type": "move", "entity_ids": [unit], "target": [10.5, 10.5]})
+	BaseScene.tick(main)
+	BaseScene.tick(main)
+	var before: Dictionary = _unit_row(main, unit)
+	var logged: int = main.driver.record().commands.size()
+	main.driver.submit({"type": "move", "entity_ids": [unit], "target": [10.5, 10.5]})
+	_key(main, KEY_F8)
+	runner.check(main.driver.movement_mode == "new" and _note(main) == "Movement: New Movement + Avoidance" and main.get_node(LINE).visible, "MV1 F8 switches to New Movement + Avoidance and shows it, got '%s'" % [_note(main)])
+	runner.check([fog.brightness, fog.soft, main.driver.view_team()] == look, "MV1 F8 leaves the fog look alone")
+	runner.check(main.driver.queued().size() == 1 and main.driver.queued()[0].type == "move" and main.orders.selected_ids == [unit], "MV1 F8 keeps the queued order and the selection")
+	BaseScene.tick(main)
+	runner.check(main.driver.pump.live().movement_mode == "new" and main.driver.movement_mode == "new", "MV1 the next tick runs the new mode")
+	var after: Dictionary = _unit_row(main, unit)
+	runner.check(after.order == before.order and after.at.distance_to(before.at) < 1.0, "MV1 the order and position survive the switch, got %s then %s" % [before, after])
+	var entries: Array = main.driver.record().commands.filter(func(c: Dictionary) -> bool: return c.player == main.local_player)
+	runner.check(entries.size() == logged + 1 and entries.back().type == "move", "MV1 only the queued move is recorded %s" % [entries])
+	_key(main, KEY_F8)
+	runner.check(main.driver.movement_mode == "old" and _note(main) == "Movement: Current", "MV1 F8 again goes back to Current, got '%s'" % [_note(main)])
+	_key(main, KEY_F5)
+	runner.check(main.driver.movement_mode == "old", "MV1 a fog key does not touch movement")
+	main.free()
+	return true
+
+func test_movement_key_offline_only(runner) -> bool:
+	var main = await SkirmishTests.new()._setup(runner)
+	var offline = main.driver
+	main.driver = RefCounted.new()
+	var taken: bool = main.movement_key(KEY_F8)
+	main.driver = offline
+	runner.check(not taken and offline.movement_mode == "old", "MV2 an online match takes no movement key")
+	runner.check(not main.movement_key(KEY_F5) and not main.movement_key(KEY_F4), "MV2 other keys stay free")
+	main.free()
+	return true
+
 func test_dev_note_layout(runner) -> bool:
 	for pair: Array in BaseScene.HUD_SIZES:
 		var size: Vector2i = pair[1]
@@ -291,7 +338,7 @@ func test_dev_note_layout(runner) -> bool:
 		var main = await OverlayTests.new()._scene(runner, Scene, port)
 		HudTests._blocked_world(main, 1000)
 		main.hud.refuse("Not enough credits")
-		main.hud.show_note("Fog brightness 0.65")
+		main.hud.show_note("Movement: New Movement + Avoidance")
 		await HudTests._frames(runner)
 		var line: Rect2 = HudTests._rect(main, LINE)
 		var at: String = " at %s" % size

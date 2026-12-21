@@ -17,6 +17,8 @@ const BOT_LINES_EVERY: int = 30
 var pump: SimPump
 var bots: Array[int] = [2]
 var digest_every: int = 0
+# "old" or "new" (F8); each tick job carries it, never an order or a log line.
+var movement_mode: String = "old"
 var show_bots: bool = false:
 	set(value):
 		show_bots = value
@@ -95,6 +97,7 @@ func step() -> void:
 	job.preview = _preview_request
 	job.check = _check_request
 	job.stamp_sequence = true
+	job.movement_mode = movement_mode
 	job.want_tick_hash = (_next_tick + 1) % HASH_EVERY == 0
 	job.want_digest = digest_every > 0 and (_next_tick + 1) % digest_every == 0
 	job.want_bot_lines = show_bots and (_next_tick + 1) % BOT_LINES_EVERY == 0
