@@ -83,6 +83,25 @@ Watch items, no gate (Flatter worst ticks, branch `flatter-worst-ticks`, 2026-11
 
 Changing a budget or factor requires owner approval. Report a miss against the approved target.
 
+## Movement and avoidance
+
+**P5 + P6 acceptance (user, 2026-12-21).** This package replaces the uniform +0.500 ms avoidance limit with battle budgets and crowd completion checks. These are targets for the combined build. The existing charts and F81 measurements describe prior builds. Retain the general project checks and [F81 frame and worker checks](#f81-native-deck-calibration) alongside the stricter package limits below.
+
+**Before the offline match.** Pass `sh tools/run_checks.sh`, the full default-off suite and stock traces. Verify deterministic, crash-free operation and static safety in the new mode, including the isolated F94 cliff move. Offer the F8 build then. Run native and threaded Firefox Deck diagnostics on `team` and `skirmish3v3` alongside the owner's ten-minute match. Report misses. Hardware optimization and the full shipping checks follow the match.
+
+**Before changing the default.** Require owner sign-off, the first two tiers and completion and regression checks in the last two. Record work inside every timing window. Report the build, workload, samples, spread, worst tick and whether the scripted actions ran. Keep the current trace pins until the single default change.
+
+1. **Correctness and determinism.** Headless checks cover isolated F94 Bulldozer route and driven cliff clearance, building corners, one-cell gaps that infantry traverse and vehicles neither plan nor drive through, two-cell vehicle passages, repeated clicks, immediate Stop and split, Ctrl speed, head-on pairs and columns, crossing streams, narrow exits, friendly jam recovery, idle order preservation, busy shooters and builders, a defended two-cell choke, opposing infantry, supply detours and automatic recovery after a blockade, and explicit contact targets. Check a China truck and a gathering FRC Laborer against both friendly and hostile traffic. Groups settle within two seconds of tail contact. Require identical results with reversed storage and matching traces on macOS, Linux, Windows and WebAssembly. Retire the historical 261-command F94 match as an acceptance test. Retain the cliff regression.
+2. **Demanding 3v3 battles.** Use the hard limits below. Time `skirmish3v3` and `heavy_3v3_clash` on the Mac. The clash puts 210–240 mixed units across six seats on Ashfall, with a simultaneous 35-unit order from each seat and a building placement inside the measured window. Include placement in timing and report its tick separately. Run rendered High `team` and `skirmish3v3` on both Deck targets.
+3. **Routine matches.** Check completion and regressions in 1v1, ordinary team play and `recorded_match`. Record a new match when the default changes.
+4. **Scaling.** Require completion without permanent stalls. Run one round trip on `movement_open` and `movement_dense` from legal, separated starts. Keep the live `hordes300` battle with 300 attackers and 100 defenders, including its combat checks. Repeat the attack without defenders to isolate movement from casualties (user, 2026-12-21). Require 300/300 settled before tick 3,000 in each round trip and the undefended attack. Report p95 drift and signs of quadratic scaling for these workloads. Timing here does not block release.
+
+| Tier 2 target | Sim or worker time | Rendered play |
+|---|---|---|
+| Mac editor, simulation only | p95 ≤ 2.40 ms and p99 ≤ 4.50 ms | Measured separately on Deck |
+| Native Steam Deck | Worker p99 < 26 ms and maximum < 40 ms | Target 60 fps, at least 57 fps |
+| Steam Deck, threaded Firefox | Worker p99 < 33.3 ms and zero room refusals | At least 30 fps |
+
 ## Decisions and proposals
 
 **Budget misses decisions (user, 2026-11-14).** From the budget misses note of the Sim quick wins night: F stays 5.5 (the combat rows' browser F 5.2 would loosen every budget by 6 %, and the movement rows measure 6.2-6.55); hordes300 stays accepted as exceeded and guarded by its regression ceiling (since the benchmark pair gate a report-only drift alarm; regressions: [pair gate](#pair-gate-benchmark-pair-gate-2026-11-19)) (it fails on the Deck itself, row above); the plumbing budget 0.91 ms stays, now with the Deck plumbing row above (movement and team rows at 91-94 % of the 5 ms target natively, horde and large rows over it); the hand-off plumbing rows go into `perf-history.csv` at the next quiet gate, so the status table shows today's definition; one Mac Firefox `Web Render Bench` row joins the next window batch (the web rendered rows are from 2026-11-10); the stress rows were judged on the Deck in Firefox once (row above), as evidence; the budget rule stays Mac ÷ F.

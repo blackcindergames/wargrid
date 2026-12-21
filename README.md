@@ -50,7 +50,7 @@ Early development; the latest build is on the [Releases](https://github.com/blac
 What is done and what comes next (generated from [packages](docs/packages.md) and [STATUS](docs/STATUS.md)):
 
 <!-- roadmap:begin -->
-**43 of 67 parts done**
+**43 of 66 parts done**
 
 | | What | State |
 | --- | --- | --- |
@@ -101,8 +101,7 @@ What is done and what comes next (generated from [packages](docs/packages.md) an
 | ✅ | More maps | Done |
 | 📋 | Desync reports that send themselves | Planned |
 | 📋 | Keep your teammate's base | Planned |
-| 📋 | Units that find their way | Planned |
-| 📋 | Units that make room | Planned |
+| 📋 | Movement & Avoidance | Planned |
 | 💡 | Order controls | Later |
 | 💡 | Smoother big moves | Later |
 | 💡 | Crowds that sort themselves | Later |

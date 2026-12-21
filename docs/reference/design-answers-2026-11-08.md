@@ -2327,3 +2327,46 @@ Answered from the p9-prep-night morning summary (private) and the one page on `p
 
 Answered from the p9-prep-night morning summary (private) and the design refresh on `p5-find-their-way`:
 - **Mesh width against F94:** the design's mesh at 2 fine cells, with each unit's portal points inset by its own radius; provisional until the check of every shipped map at the candidate widths, and refuted if the F94 replay still rides over the cliff.
+
+## Movement and avoidance (user, 2026-12-21)
+
+**One package, one match, one default change.** P5 + P6 ship as Movement & Avoidance. Build from the P5 mesh trial in typed GDScript. The [one page](../superpowers/specs/2026-12-21-movement-and-avoidance-one-page.md) is approved (user, 2026-12-21). These decisions replace conflicting [November scope](#unit-avoidance-scope), [movement design](#movement-design-p21-rider-user-2026-11-14), [December mesh assumptions](#p5-owner-questions-user-2026-12-13) and earlier trial instructions. See the [acceptance criteria](performance.md#movement-and-avoidance) for what blocks testing and shipping.
+
+### What the player controls
+
+- In offline skirmish and the movement lab, F8 switches between **Current** and **New Movement + Avoidance**. Announce the active mode on screen. Keep the fog controls separate. Keep the HUD destination mark at the group click. Use the same movement rules for commands, pursuit, gathering, construction approaches, factory exits and rally orders.
+- Current stays the default. Keep online play, existing tests and trace pins on the old rules through the trial. After the owner's ten-minute match sign-off and the shipping checks, change the default once for everyone and update traces once.
+- Keep the 30 Hz clock, wheeled turns, acceleration and braking. A move should show a turn or roll within one to three ticks. Repeated clicks keep a moving vehicle rolling. A split detaches on the order tick. Stop takes effect immediately. Preserve Ctrl group speed and individual speed on ordinary moves. Keep the reachable-ground rule for blocked clicks.
+- Move the P32 placement rule to [Order controls](../packages.md#later). A destination inside a proposed footprint does not reserve the ground against construction. Own units standing on the spot walk clear.
+
+### Space on the map
+
+Keep `CombatDefinitions.radius` unchanged for combat and other gameplay queries. Use a separate `move_radius` for traffic. The values below follow the drawn hulls, in map cells.
+
+| Ground unit | Movement radius |
+|---|---:|
+| Infantry including the FRC Laborer | 0.22 |
+| Light vehicle | 0.42 |
+| Construction or supply vehicle | 0.45 |
+| Standard tank | 0.48 |
+| USA or FRC heavy tank | 0.50 |
+| China heavy tank | 0.68 |
+
+Cap future movement radii at 0.70. Vehicle routes clear terrain by `max(move_radius + 0.12, 0.60)`. **Infantry exception** (user, 2026-12-21). Apply only the 0.12 margin to infantry, giving 0.34 clearance. A one-cell gap admits infantry and excludes vehicles. Test actual swept movement as well as planned segments. Keep standard destination slots one cell apart, assigned front first. Only orders containing a movement radius above 0.50 widen spacing, to twice the largest movement radius plus 0.08.
+
+### Passing and stopping
+
+- Friendly and allied vehicles steer right, match a leader's pace and make room sideways. Start soft separation at the sum of movement radii. Weight by radius squared, correct about a quarter of penetration per tick with six times the lateral bias and redirect backward push sideways. Friendly contact alone never cancels forward motion. Stagger lookahead at 10 Hz by `(tick + id) % 3`. Pacing has a 45% cruise-speed floor. At a shared bend, contact with a peer at or beyond the portal can advance the waypoint only if the next leg is safe.
+- **Enemies block everyone** (user, 2026-12-21). This overrides the [November exceptions](#unit-avoidance-behaviour) for opposing infantry and active supply runners. A supply runner takes an open detour and resumes automatically when a blockade lifts.
+- Infantry pass through friendly and allied infantry. Allow gentle unstacking when idle closer than half a movement radius. Friendly infantry part sideways for vehicles. Vehicles never brake for friendly infantry. During supply runs China collectors and gathering FRC builders can pass through friendly and allied traffic. Allow contact with an explicit boarding or Sapper target without passing through an enemy.
+- Idle allies step aside one cell perpendicular to passing traffic, retain their order and control group and stay at the new spot. Settling groupmates do not trigger this. A stationary shooter or builder at work holds position. Having a combat target while moving does not anchor a vehicle. Enemies never yield or get pushed. Take a short detour around an open flank. Resolve static clearance last and preserve enemy blocking after correction.
+- On the final leg within `max(2.5 cells, 1.4 × group radius)` of the assigned slot, settle where the mover touches a settled member of the same order, or after 0.4 seconds below 25% speed behind settled groupmates. Leave the group quiet. No trading or reactivation to fill a slot. Within one cell of a clear goal, ignore friendly blocking to finish parking.
+- Count progress toward the goal. Under 0.75 cell of net progress in 75 ticks due only to friends allows 1.2 seconds of lateral squeeze at 35% friendly radius. In a single-lane alley still jammed at 135 ticks, allow friendly passage until clear. Enemy contact rules out that escape. Neither fallback bypasses terrain.
+
+### Routing and simulation
+
+Use one static rectangle mesh for terrain, buildings and supply piles. Preserve infantry-width openings in the mesh. Check reachability and filter portals by the mover’s required terrain clearance before choosing a corridor. A unit already on forbidden ground may path out, never farther in. Stopped units stay out of it. Rebuild dirty 32 × 32 fine-cell tiles and affected border links on a static change. Check local results against a full rebuild. Share one atomic corridor search per start and goal rectangle pair among units with compatible clearance on that order. Never send a vehicle through an infantry-only opening. Straighten each personal route through safe portals on the order tick. Do not start a blind leg or retain a paused search heap in snapshots. Measure the actual number of pairs and burst cost.
+
+Keep hot movement fields on the simulation in `PackedFloat64Array` and `PackedInt32Array` columns. Read immutable tick-start positions, enumerate neighbours in ascending entity ID order using a linked list per 2 × 2 cell bin and apply results together. Follow the [determinism rules](determinism-rules.md), including multiplication for squares. Carry the offline selection as a string on `SimPump.Job`, defaulting to `old`. Handle F8 separately from `fog_key` and leave online input untouched. Read movement radii from the frozen unit definitions. Preserve the existing pump access and simulation static checks.
+
+Retire the weighted-search and node-budget comparisons, stuck recorder, stuck-only and choke-only sweeps, three-state switch and separate default changes. Keep the private rigid-body, slot exchange, corridor allocation and native experiments archived. Carry no code over from those trials. No new faction mechanics, crushers, future unit layers or formation commands in this package.

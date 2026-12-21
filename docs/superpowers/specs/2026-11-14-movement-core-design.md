@@ -1,6 +1,8 @@
 # Core movement and core avoidance: design (P5, P6)
 
-Status: approved (user, 2026-11-14); the decisions it rests on are the user's, recorded in [design answers](../../reference/design-answers-2026-11-08.md#movement-design-p21-rider-user-2026-11-14) and the sections linked below. Writing or approving this design does not start P5. Rider of P2.1 ([packages](../../packages.md)).
+**Updated 2026-12-21.** The [combined P5 + P6 decisions](../../reference/design-answers-2026-11-08.md#movement-and-avoidance-user-2026-12-21) take precedence wherever they differ. See the [one page](2026-12-21-movement-and-avoidance-one-page.md) for the proposed playable slice.
+
+Original status: approved (user, 2026-11-14); the decisions it rests on are the user's, recorded in [design answers](../../reference/design-answers-2026-11-08.md#movement-design-p21-rider-user-2026-11-14) and the sections linked below. Writing or approving this design does not start P5. Rider of P2.1 ([packages](../../packages.md)).
 
 ## Why
 
