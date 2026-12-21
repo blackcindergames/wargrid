@@ -1,5 +1,8 @@
 #!/bin/sh
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd) || exit 1
+if [ -z "${PYTHON:-}" ] && [ -x "$repo_root/tools/.venv/bin/python3" ]; then
+	export PYTHON="$repo_root/tools/.venv/bin/python3"
+fi
 log_dir=$(mktemp -d) || exit 1
 pids=""
 trap 'rm -rf "$log_dir"' EXIT

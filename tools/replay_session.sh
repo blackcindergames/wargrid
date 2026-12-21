@@ -8,6 +8,9 @@ tick=""
 file=$(CDPATH= cd -- "$(dirname -- "$file")" && pwd)/$(basename -- "$file")
 stem=${file%.json}
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd) || exit 1
+if [ -z "${PYTHON:-}" ] && [ -x "$repo_root/tools/.venv/bin/python3" ]; then
+	export PYTHON="$repo_root/tools/.venv/bin/python3"
+fi
 [ -n "${WARGRID_CLIENT:-}" ] || sh "$repo_root/tools/check_godot.sh" godot || exit 1
 # A repository path with spaces breaks word splitting, so the default command is spelled out; WARGRID_CLIENT is split on spaces.
 run_client() {
@@ -21,7 +24,7 @@ run_client() {
 log=$(mktemp) || exit 1
 ring=$(mktemp) || exit 1
 trap 'rm -f "$log" "$ring"' EXIT HUP INT TERM
-rows=$(${PYTHON:-python3} "$repo_root/tools/playtest_session.py" --replay-args "$file") || exit 1
+rows=$("${PYTHON:-python3}" "$repo_root/tools/playtest_session.py" --replay-args "$file") || exit 1
 [ -n "$rows" ] || { echo "REPLAY FAILED: the session holds no matches"; exit 1; }
 status=0
 tab=$(printf '\t')
@@ -45,7 +48,7 @@ while IFS=$tab read -r k cmd mode map seed factions end_tick end_digest marker_t
 	client_status=$?
 	compare_status=0
 	compare=""
-	[ ! -f "$hashes" ] || compare=$(${PYTHON:-python3} "$repo_root/tools/playtest_session.py" --compare-hashes "$hashes" "$ring") || compare_status=$?
+	[ ! -f "$hashes" ] || compare=$("${PYTHON:-python3}" "$repo_root/tools/playtest_session.py" --compare-hashes "$hashes" "$ring") || compare_status=$?
 	grep '^ORACLE STATE' "$log"
 	replayed=$(sed -n 's/^ORACLE FINAL [0-9]* //p' "$log")
 	if [ "$client_status" -ne 0 ] || grep -q 'SCRIPT ERROR' "$log"; then
