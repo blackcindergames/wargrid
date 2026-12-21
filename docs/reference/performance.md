@@ -104,7 +104,7 @@ Changing a budget or factor requires owner approval. Report a miss against the a
 
 ## P5 forward budget
 
-Use the shares below for planning and diagnosis only (D10, user, 2026-12-18). The existing gates stay in force, including the P6 cost cap. Bots count inside the 1.82 ms Mac target for a simulation tick at p95 ([D5](design-answers-2026-11-08.md#low-end-report-loose-ends-user-2026-11-20)). The breakdown uses the example allocation from the private low-end performance budget report, section 10.6. Rounded shares of a target cannot be added up as measured percentiles.
+Historical planning shares (D10, user, 2026-12-18). The [combined checks](#movement-and-avoidance) supersede the P6 cost cap. These shares counted bots inside the 1.82 ms Mac target for a simulation tick at p95 ([D5](design-answers-2026-11-08.md#low-end-report-loose-ends-user-2026-11-20)). The breakdown uses the example allocation from the private low-end performance budget report, section 10.6. Rounded shares of a target cannot be added up as measured percentiles.
 
 | Work | Share | Mac equivalent (ms) |
 | --- | ---: | ---: |
