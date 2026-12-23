@@ -112,7 +112,7 @@ func step(sim: RefCounted, ids: Array[int]) -> void:
 			if _flags[i] & (BUSY | HAULING) or (unit.has("traffic") and unit.traffic.get("stopped",-1) == _tick): continue
 		_nearby(i)
 		if _flags[i] & MOVING: _drive(i)
-		else: _yield_to_traffic(i)
+		else: _yield_to_traffic(i,sim.START_DELAY_TICKS)
 		if floori(_x[i]) != floori(unit.position[0]) or floori(_y[i]) != floori(unit.position[1]):
 			sim._fog_dirty[unit.id] = true
 	_units.clear()
@@ -189,7 +189,7 @@ func _nearby(i: int) -> void:
 	_neighbors.sort()
 	_enemies.sort()
 
-func _yield_to_traffic(i: int) -> void:
+func _yield_to_traffic(i: int, start_delay: int) -> void:
 	var unit := _units[i]
 	var state: Dictionary = unit.get("traffic", {})
 	if not state.has("aside"):
@@ -201,25 +201,39 @@ func _yield_to_traffic(i: int) -> void:
 			if dx * _vx[j] + dy * _vy[j] <= 0.0: continue
 			var side := dy * _vx[j] - dx * _vy[j]
 			if absf(side) >= _radius[i] + _radius[j]: continue
-			var sign_side := 1.0 if side >= 0.0 else -1.0
+			# On the centreline the approaching vehicle steers right.
+			var sign_side := 1.0 if side > 0.0 or (side == 0.0 and _flags[i] & FOOT) else -1.0
 			for turn: float in [sign_side, -sign_side]:
 				var goal := [_x[i] - turn * _vy[j], _y[i] + turn * _vx[j]]
 				if _safe(i,goal):
 					state.aside = goal
 					unit.traffic = state
+					if not (_flags[i] & FOOT): unit.move_after = _tick + start_delay
 					break
 			if state.has("aside"): break
-	if not state.has("aside"):
-		if _flags[i] & FOOT: _unstack(i)
-		return
+		if not state.has("aside"):
+			if _flags[i] & FOOT: _unstack(i)
+			return
+	else:
+		unit.speed = _speed[i]
 	var ax: float = state.aside[0] - _x[i]
 	var ay: float = state.aside[1] - _y[i]
 	var length := sqrt(ax * ax + ay * ay)
-	var fraction := minf(1.0, 0.07 / maxf(length,1e-9))
-	var point := [_x[i] + ax * fraction,_y[i] + ay * fraction]
-	if _safe(i,point): _rest(unit,point)
-	else: state.erase("aside")
-	if fraction == 1.0: state.erase("aside")
+	var stride := 0.07
+	if not (_flags[i] & FOOT):
+		# A yield has its own route and never inherits an earlier Ctrl order's speed cap.
+		var drive := {"position":unit.position, "route":[state.aside], "heading":unit.heading,
+				"speed":unit.speed, "move_after":unit.move_after}
+		stride = Locomotion.step(drive,Registry.unit_view(unit.kind),_tick)
+		unit.heading = drive.heading
+		unit.speed = drive.speed
+		if stride == 0.0: return
+	var point: Array = state.aside if length <= stride else [_x[i] + ax / length * stride,_y[i] + ay / length * stride]
+	if _safe(i,point):
+		_rest(unit,point)
+		if length > stride: return
+	unit.speed = 0.0
+	state.erase("aside")
 
 func _unstack(i: int) -> void:
 	for j in _neighbors:

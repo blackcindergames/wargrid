@@ -6,7 +6,7 @@ const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Fixture = preload("res://tests/economy_fixture.gd")
 
 func cases() -> Array[Callable]:
-	return [test_radii, test_head_on, test_idle_yields, test_enemy_line, test_alley, test_stack, test_edge_switch, test_build_edges, test_stop_front, test_infantry_gap, test_orders, test_oversized, test_supply_detour]
+	return [test_radii, test_head_on, test_idle_yields, test_vehicle_yield_drive, test_yield_after_group_move, test_enemy_line, test_alley, test_stack, test_edge_switch, test_build_edges, test_stop_front, test_infantry_gap, test_orders, test_oversized, test_supply_detour]
 
 func test_radii(runner) -> bool:
 	for kind: String in Registry.units():
@@ -52,6 +52,41 @@ func test_idle_yields(runner) -> bool:
 	var parked := Fixture.object(sim,b)
 	runner.check(absf(parked.position[1] - 8.5) > 0.7 and parked.order == null,"idle ally steps aside and stays")
 	runner.check(Fixture.object(sim,a).status == "arrived","column passes idle ally")
+	return true
+
+func test_vehicle_yield_drive(runner) -> bool:
+	for kind: String in ["usa_tank","usa_light_vehicle"]:
+		var sim := Trial.new([], Vector2i(24,16))
+		var passer := sim.spawn(1,Vector2(4.5,8.5))
+		var parked := sim.spawn(1,Vector2(6.5,8.5),kind)
+		var control := sim.spawn(1,Vector2(1.5,8.5),kind)
+		Fixture.steps(sim,3)
+		_move(sim,[passer],[20.5,8.5])
+		_move(sim,[control],[1.5,7.5],1)
+		for tick in 90:
+			sim.step()
+			var actual := Fixture.object(sim,parked)
+			var expected := Fixture.object(sim,control)
+			runner.check(actual.heading == expected.heading and actual.speed == expected.speed and actual.position == [6.5,expected.position[1]],
+					"%s yields like a one-cell move at tick %d" % [kind,tick])
+		runner.check(Fixture.object(sim,parked).position == [6.5,7.5],kind + " parks clear of the lane")
+	return true
+
+func test_yield_after_group_move(runner) -> bool:
+	var sim := Trial.new([],Vector2i(24,16))
+	var builder := sim.spawn(1,Vector2(4.5,8.5),"usa_builder")
+	var rifle := sim.spawn(1,Vector2(4.5,9.5),"usa_rifle_infantry")
+	Fixture.send(sim,{"type":"move","entity_ids":[builder,rifle],"target":[10.5,8.5],"group_speed":true})
+	Fixture.steps(sim,400)
+	var parked := Fixture.object(sim,builder)
+	runner.check(parked.status == "arrived" and parked.get("group_speed") == 0.8,"builder parked after marching with infantry")
+	var scout := sim.spawn(1,Vector2(parked.position[0]-2,parked.position[1]))
+	_move(sim,[scout],[20.5,parked.position[1]],1)
+	var fastest := 0.0
+	for tick in 90:
+		sim.step()
+		fastest = maxf(fastest,Fixture.object(sim,builder).speed)
+	runner.check(fastest > 0.8,"yield uses the builder's own speed, got %f" % fastest)
 	return true
 
 func _lane(width: int) -> Array[Vector2i]:
