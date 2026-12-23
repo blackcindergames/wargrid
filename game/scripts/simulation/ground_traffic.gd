@@ -286,7 +286,8 @@ func _drive(i: int) -> void:
 	unit.traffic = state
 	state.erase("aside")
 	var def := Registry.unit_view(unit.kind)
-	var stride := Locomotion.step(unit, def, _tick)
+	var tracked: bool = def.locomotor == "treads"
+	var stop_gap := INF
 	var dx: float = unit.destination[0] - _x[i]
 	var dy: float = unit.destination[1] - _y[i]
 	var distance := sqrt(dx * dx + dy * dy)
@@ -315,9 +316,9 @@ func _drive(i: int) -> void:
 			var gx := px - dx
 			var gy := py - dy
 			var slot_gap := gx * gx + gy * gy
-			if along > 0.0 and gap <= reach + stride and slot_gap < reach * reach and not is_equal_approx(slot_gap,reach * reach):
-				_arrive(unit)
-				return
+			if along > 0.0 and slot_gap < reach * reach and not is_equal_approx(slot_gap,reach * reach):
+				stop_gap = minf(stop_gap,gap - reach)
+				continue
 			if _group[j] == _group[i] and (_flags[i] & FOOT or _single_lane(i)):
 				if gap <= reach:
 					_arrive(unit)
@@ -340,10 +341,20 @@ func _drive(i: int) -> void:
 		if along <= 0.0 or absf(across) >= reach + 0.12: continue
 		var parallel := _vx[j] * heading_x + _vy[j] * heading_y
 		if parallel > 0.7:
+			if tracked and absf(across) >= reach: continue
 			pace = minf(pace,maxf(0.45,_speed[j] / def.speed))
-		elif look and not parking:
+			if not tracked or gap > reach + 0.12 or absf(across) < 0.15: continue
+			if _speed[j] >= _speed[i] and Registry.unit_view(_units[j].kind).speed >= def.speed: continue
+		if look and not parking:
 			turn = 0.8 if across < 0.15 else -0.8
 	if look: state.turn = turn
+	var steer := 0.0
+	if tracked and not parking and (turn != 0.0 or side != 0.0):
+		steer = _steer(i, turn, side, def.speed / 30.0)
+	var stride := Locomotion.step(unit, def, _tick, steer)
+	if stop_gap <= stride:
+		_arrive(unit)
+		return
 	if _track(state,distance,crowded,settled,unit.speed < 0.25 * def.speed,i):
 		_arrive(unit)
 		return
@@ -358,7 +369,15 @@ func _drive(i: int) -> void:
 			unit.position = avoid
 			return
 	var lateral := clampf(side + turn * stride,-stride,stride)
-	if lateral != 0.0 and leg > stride:
+	if tracked and (steer != 0.0 or state.has("steering")) and leg > stride:
+		var shifted := [_x[i]+unit.heading[0]*stride,_y[i]+unit.heading[1]*stride]
+		if steer == 0.0 and absf(heading_x*unit.heading[1]-heading_y*unit.heading[0]) < 0.00001:
+			state.erase("steering")
+		elif _safe(i,shifted) and _can_rejoin(i,shifted,goal):
+			state.steering = true
+			unit.position = shifted
+			return
+	elif not tracked and lateral != 0.0 and leg > stride:
 		var shifted := [point[0]-heading_y*lateral,point[1]+heading_x*lateral]
 		if _safe(i,shifted) and _can_rejoin(i,shifted,goal):
 			unit.position = shifted
@@ -369,6 +388,12 @@ func _drive(i: int) -> void:
 	if leg <= stride:
 		unit.route = unit.route.slice(1)
 		if unit.route.is_empty(): _arrive(unit)
+
+func _steer(i: int, turn: float, side: float, step_size: float) -> float:
+	# Leave speed for forward travel even when a friend crosses the route.
+	var steer := clampf(turn + side / step_size,-0.6,0.6)
+	var probe := [_x[i]+(_vx[i]-_vy[i]*steer)*step_size,_y[i]+(_vy[i]+_vx[i]*steer)*step_size]
+	return steer if _safe(i,probe) and _can_rejoin(i,probe,_units[i].route[0]) else 0.0
 
 func _can_rejoin(i: int, point: Array, goal: Array) -> bool:
 	return Straight._clear(_nav,point[0],point[1],goal,CombatDefinitions.terrain_radius(_units[i].kind))
@@ -433,7 +458,12 @@ func _single_lane(i: int) -> bool:
 func _track(state: Dictionary, distance: float, crowded: bool, settled: bool, slow: bool, i: int) -> bool:
 	state.wait = state.get("wait",0) + 1 if settled and slow else 0
 	if state.wait >= 12: return true
-	if crowded and _enemies.is_empty() and state.get("pass",false): return false
+	if crowded and _enemies.is_empty():
+		if state.get("pass",false): return false
+		if _units[i].speed == 0.0:
+			if state.has("since"): state.since += 1
+			if state.has("until"): state.until += 1
+			return false
 	if not crowded or not _enemies.is_empty() or (not state.has("until") and distance < state.get("mark",INF) - 0.75):
 		state.mark = distance
 		state.since = _tick

@@ -2,13 +2,13 @@ extends RefCounted
 
 const ORDERED: Array[String] = ["move", "attack", "attack_move"]
 
-static func step(unit: Dictionary, kind_def: Dictionary, tick: int) -> float:
+static func step(unit: Dictionary, kind_def: Dictionary, tick: int, steer := 0.0) -> float:
 	var cap: float = _cap(unit, kind_def)
 	var locomotor: String = kind_def.locomotor
 	if locomotor == "air":
 		_snap_heading(unit)
 		return cap / 30.0
-	var desired := _desired(unit)
+	var desired := _desired(unit, steer)
 	var factor: float = 1.0
 	var unit_heading: Array = unit.heading
 	var heading_x: float = unit_heading[0]
@@ -73,13 +73,17 @@ static func heading_factor(locomotor: String, angle: float, kind_def: Dictionary
 		return maxf(kind_def.min_turn_speed, speed / 4.0) / speed
 	return maxf(0.0, 1.0 - angle / 45.0)
 
-static func _desired(unit: Dictionary) -> Vector2:
+static func _desired(unit: Dictionary, steer := 0.0) -> Vector2:
 	var route: Array = unit.route
 	if route.is_empty(): return Vector2.ZERO
 	var waypoint: Array = route[0]
 	var position: Array = unit.position
 	var dx: float = float(waypoint[0]) - float(position[0])
 	var dy: float = float(waypoint[1]) - float(position[1])
+	if steer != 0.0:
+		var forward := dx
+		dx -= dy * steer
+		dy += forward * steer
 	var length: float = sqrt(dx * dx + dy * dy)
 	if length < 1e-9: return Vector2.ZERO
 	return Vector2(dx / length, dy / length)

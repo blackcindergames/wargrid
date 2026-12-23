@@ -6,7 +6,7 @@ const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Fixture = preload("res://tests/economy_fixture.gd")
 
 func cases() -> Array[Callable]:
-	return [test_radii, test_head_on, test_idle_yields, test_vehicle_yield_drive, test_yield_after_group_move, test_enemy_line, test_alley, test_stack, test_edge_switch, test_build_edges, test_stop_front, test_infantry_gap, test_orders, test_oversized, test_open_parking, test_corner_parking, test_parking_reservation, test_park_by_shooter, test_supply_detour]
+	return [test_radii, test_head_on, test_tank_steering, test_tank_follow, test_parallel_tanks, test_tank_wall, test_tank_turn, test_idle_yields, test_vehicle_yield_drive, test_yield_after_group_move, test_enemy_line, test_alley, test_stack, test_edge_switch, test_build_edges, test_stop_front, test_infantry_gap, test_orders, test_oversized, test_open_parking, test_corner_parking, test_parking_reservation, test_park_by_shooter, test_supply_detour]
 
 func test_radii(runner) -> bool:
 	for kind: String in Registry.units():
@@ -41,6 +41,84 @@ func test_head_on(runner) -> bool:
 		if p.y > 8.7 and q.y < 8.3: right = true
 	runner.check(gap > 0.7 and right,"steer right on approach, minimum gap %f" % gap)
 	runner.check(Fixture.object(sim,a).status == "arrived" and Fixture.object(sim,b).status == "arrived","both pass and finish")
+	return true
+
+func test_tank_steering(runner) -> bool:
+	var sim := Trial.new([],Vector2i(24,16))
+	var heavy := sim.spawn(1,Vector2(4.5,8.5),"china_heavy_tank")
+	var medium := sim.spawn(1,Vector2(15.5,8.5),"china_light_vehicle")
+	_move(sim,[heavy],[18.5,8.5])
+	_move(sim,[medium],[2.5,8.5],1)
+	var turned := false
+	var excess := 0.0
+	var slide := 0.0
+	var gap := INF
+	var prev := Vector2(4.5,8.5)
+	for tick in 650:
+		sim.step()
+		var units: Array = sim.snapshot().entities
+		var tank: Dictionary = units[0]
+		var at := Vector2(tank.position[0],tank.position[1])
+		var other := Vector2(units[1].position[0],units[1].position[1])
+		gap = minf(gap,at.distance_to(other))
+		if gap > 1.1 and tank.heading[1] > 0.0: turned = true
+		if tank.status == "moving":
+			var step := at - prev
+			excess = maxf(excess,step.length() - tank.speed / 30.0)
+			slide = maxf(slide,absf(step.cross(Vector2(tank.heading[0],tank.heading[1]))))
+		prev = at
+	runner.check(turned,"Twin-Gun turns clear before contact")
+	runner.check(excess < 0.00001,"avoiding uses one driving step, excess %f" % excess)
+	runner.check(slide < 0.00001,"Twin-Gun drives where its hull points, sideways step %f" % slide)
+	runner.check(gap > 0.68,"Medium stays outside the Twin-Gun centre, gap %f" % gap)
+	runner.check(Fixture.object(sim,heavy).status == "arrived" and Fixture.object(sim,medium).status == "arrived","both tanks finish passing")
+	return true
+
+func test_tank_follow(runner) -> bool:
+	var sim := Trial.new([],Vector2i(24,16))
+	var heavy := sim.spawn(1,Vector2(7.5,8.5),"china_heavy_tank")
+	var rear := sim.spawn(1,Vector2(6.4,9.1),"china_tank")
+	_move(sim,[heavy],[20.5,8.5])
+	_move(sim,[rear],[19.5,9.1],1)
+	Fixture.steps(sim,3)
+	runner.check(Fixture.object(sim,rear).heading[1] > 0.0,"offset follower steers clear before catching a slower tank")
+	return true
+
+func test_parallel_tanks(runner) -> bool:
+	var sim := Trial.new([],Vector2i(32,32))
+	var a := sim.spawn(1,Vector2(12.5,12.5),"usa_tank")
+	var b := sim.spawn(1,Vector2(12.5,13.5),"usa_tank")
+	_move(sim,[a],[25.5,14.5])
+	_move(sim,[b],[25.5,15.5],1)
+	Fixture.steps(sim,30)
+	var pair: Array = sim.snapshot().entities
+	runner.check(is_equal_approx(pair[0].position[0],pair[1].position[0]) and is_equal_approx(pair[1].position[1]-pair[0].position[1],1.0),"parallel tanks keep clear lanes")
+	return true
+
+func test_tank_wall(runner) -> bool:
+	var wall: Array[Vector2i] = []
+	for x in 24: wall.append(Vector2i(x,10))
+	var sim := Trial.new(wall,Vector2i(24,16))
+	var heavy := sim.spawn(1,Vector2(7.5,8.7),"china_heavy_tank")
+	var rear := sim.spawn(1,Vector2(6.4,9.39),"china_tank")
+	_move(sim,[heavy],[20.5,8.7])
+	_move(sim,[rear],[19.5,9.39],1)
+	Fixture.steps(sim,10)
+	var follower := Fixture.object(sim,rear)
+	var goal: Array = follower.destination
+	var heading := Vector2(follower.heading[0],follower.heading[1])
+	var direction := Vector2(goal[0]-follower.position[0],goal[1]-follower.position[1]).normalized()
+	runner.check(heading.is_equal_approx(direction),"follower faces its route when the wall blocks steering")
+	return true
+
+func test_tank_turn(runner) -> bool:
+	var sim := Trial.new([],Vector2i(24,16))
+	var front := sim.spawn(1,Vector2(12.5,8.5),"china_heavy_tank")
+	var rear := sim.spawn(1,Vector2(14,8.5),"china_heavy_tank")
+	_move(sim,[front],[3.5,8.5])
+	_move(sim,[rear],[5.5,8.5],1)
+	Fixture.steps(sim,100)
+	runner.check(sim.movement_fallbacks() == 0,"turning a heavy column around in the open is not a jam")
 	return true
 
 func test_idle_yields(runner) -> bool:
