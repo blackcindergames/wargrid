@@ -6,7 +6,7 @@ const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Fixture = preload("res://tests/economy_fixture.gd")
 
 func cases() -> Array[Callable]:
-	return [test_radii, test_head_on, test_tank_steering, test_tank_follow, test_parallel_tanks, test_tank_wall, test_tank_turn, test_idle_yields, test_vehicle_yield_drive, test_yield_after_group_move, test_enemy_line, test_alley, test_stack, test_edge_switch, test_build_edges, test_stop_front, test_infantry_gap, test_orders, test_oversized, test_open_parking, test_corner_parking, test_parking_reservation, test_park_by_shooter, test_supply_detour]
+	return [test_radii, test_head_on, test_tank_steering, test_tank_follow, test_parallel_tanks, test_tank_wall, test_tank_turn, test_drive_past_shooter, test_mixed_redirect, test_idle_yields, test_vehicle_yield_drive, test_yield_after_group_move, test_enemy_line, test_alley, test_stack, test_edge_switch, test_build_edges, test_stop_front, test_infantry_gap, test_orders, test_oversized, test_open_parking, test_corner_parking, test_parking_reservation, test_park_by_shooter, test_supply_detour]
 
 func test_radii(runner) -> bool:
 	for kind: String in Registry.units():
@@ -119,6 +119,48 @@ func test_tank_turn(runner) -> bool:
 	_move(sim,[rear],[5.5,8.5],1)
 	Fixture.steps(sim,100)
 	runner.check(sim.movement_fallbacks() == 0,"turning a heavy column around in the open is not a jam")
+	return true
+
+func test_drive_past_shooter(runner) -> bool:
+	var sim := Trial.new([],Vector2i(32,32))
+	var tank := sim.spawn(1,Vector2(11.5,12.5),"usa_tank")
+	var shooter := sim.spawn(1,Vector2(12.34,12.5),"usa_tank")
+	var target := sim.spawn(2,Vector2(12.34,18.0),"china_heavy_tank")
+	Fixture.send(sim,{"type":"attack","entity_ids":[shooter],"target_id":target})
+	_move(sim,[tank],[18.5,12.5],1)
+	Fixture.steps(sim,75)
+	runner.check(Fixture.object(sim,tank).position[1] > 13.0,"tank drives clear of a shooter before a jam escape")
+	return true
+
+func test_mixed_redirect(runner) -> bool:
+	var sim := Trial.new([],Vector2i(32,32))
+	var ids := []
+	for offset: Vector2 in [Vector2(0,1),Vector2.ZERO,Vector2.LEFT,Vector2(-1,1),Vector2.RIGHT,Vector2.UP]:
+		var kind := "frc_heavy_tank" if ids.size() >= 4 else ("frc_light_vehicle" if ids.size() % 2 == 0 else "frc_tank")
+		ids.append(sim.spawn(1,Vector2(15.25,14.75)+offset,kind))
+	var previous: Array = sim.snapshot().entities
+	var closest := INF
+	var excess := 0.0
+	for tick in 450:
+		if tick == 0: _move(sim,ids,[15.16,18.08])
+		if tick == 45: _move(sim,ids,[19.30,18.49],1)
+		if tick == 101: _move(sim,ids,[14.99,16.14],2)
+		sim.step()
+		var units: Array = sim.snapshot().entities
+		for i in units.size():
+			var u: Dictionary = units[i]
+			var p := Vector2(u.position[0],u.position[1])
+			if u.status == "moving":
+				var start: Array = previous[i].position
+				excess = maxf(excess,p.distance_to(Vector2(start[0],start[1]))-u.speed/30.0)
+			for j in i:
+				var other: Array = units[j].position
+				closest = minf(closest,p.distance_to(Vector2(other[0],other[1])))
+		previous = units
+	runner.check(excess < 0.00001,"mixed redirects respect driving speed, excess %f" % excess)
+	runner.check(closest > 0.50,"vehicles keep clear of the largest tank centre, gap %f" % closest)
+	runner.check(previous.all(func(u): return u.status == "arrived"),"all six finish after a reversal")
+	_check_spacing(runner,previous,"position")
 	return true
 
 func test_idle_yields(runner) -> bool:

@@ -286,8 +286,12 @@ func _drive(i: int) -> void:
 	unit.traffic = state
 	state.erase("aside")
 	var def := Registry.unit_view(unit.kind)
-	var tracked: bool = def.locomotor == "treads"
+	var vehicle: bool = def.locomotor == "treads" or def.locomotor == "wheels"
 	var stop_gap := INF
+	var tangent := 0.0
+	var nearest := INF
+	var parked := 0
+	var outside_group := false
 	var dx: float = unit.destination[0] - _x[i]
 	var dy: float = unit.destination[1] - _y[i]
 	var distance := sqrt(dx * dx + dy * dy)
@@ -312,7 +316,9 @@ func _drive(i: int) -> void:
 		var reach := _radius[i] + _radius[j]
 		var along := heading_x * px + heading_y * py
 		var across := heading_x * py - heading_y * px
+		if _group[i] != _group[j]: outside_group = true
 		if last and _group[i] != 0 and _flags[j] & (SETTLED | BUSY) and distance <= state.near:
+			if _group[i] == _group[j] and _flags[j] & SETTLED: parked += 1
 			var gx := px - dx
 			var gy := py - dy
 			var slot_gap := gx * gx + gy * gy
@@ -324,11 +330,17 @@ func _drive(i: int) -> void:
 					_arrive(unit)
 					return
 				if along > 0.0 and absf(across) < reach: settled = true
-		if parking and not (_flags[j] & MOVING): continue
+		if parking and not (_flags[j] & MOVING) and not vehicle: continue
 		if gap < reach or (along > 0.0 and absf(across) < reach + 0.12): crowded = true
 		if state.get("pass",false) and _enemies.is_empty(): continue
 		if state.get("until",0) > _tick and _enemies.is_empty(): reach *= 0.35
 		if not (_flags[j] & MOVING) and along > 0.0 and gap < reach: jam = true
+		if vehicle and along > 0.0 and absf(across) < reach and (not last or along < distance):
+			var room := maxf(0.0,gap - reach + 0.12)
+			pace = minf(pace,maxf(0.45,sqrt(2.0 * def.brake * room) / def.speed))
+			if gap < reach + 0.12 and gap < nearest and absf(across) < reach - 0.12:
+				nearest = gap
+				tangent = (along + 0.12) / maxf(absf(across),0.03) * (-1.0 if across > 0.0 else 1.0)
 		if gap < reach and not parking:
 			var mass := _radius[j] * _radius[j]
 			var weight := mass / (mass + _radius[i] * _radius[i])
@@ -341,16 +353,24 @@ func _drive(i: int) -> void:
 		if along <= 0.0 or absf(across) >= reach + 0.12: continue
 		var parallel := _vx[j] * heading_x + _vy[j] * heading_y
 		if parallel > 0.7:
-			if tracked and absf(across) >= reach: continue
+			if vehicle and absf(across) >= reach: continue
 			pace = minf(pace,maxf(0.45,_speed[j] / def.speed))
-			if not tracked or gap > reach + 0.12 or absf(across) < 0.15: continue
+			if not vehicle or gap > reach + 0.12 or absf(across) < 0.15: continue
 			if _speed[j] >= _speed[i] and Registry.unit_view(_units[j].kind).speed >= def.speed: continue
 		if look and not parking:
 			turn = 0.8 if across < 0.15 else -0.8
 	if look: state.turn = turn
+	# A packed arrival can leave an interior spot behind a ring of parked teammates.
+	var packed := vehicle and parked >= 4 and not outside_group
 	var steer := 0.0
-	if tracked and not parking and (turn != 0.0 or side != 0.0):
-		steer = _steer(i, turn, side, def.speed / 30.0)
+	if packed:
+		pace = 1.0
+	elif vehicle:
+		var step_size: float = def.speed / 30.0
+		if tangent != 0.0:
+			steer = _steer(i,tangent,0.0,step_size)
+		elif not parking and (turn != 0.0 or side != 0.0):
+			steer = _steer(i,turn,side,step_size)
 	var stride := Locomotion.step(unit, def, _tick, steer)
 	if stop_gap <= stride:
 		_arrive(unit)
@@ -360,24 +380,29 @@ func _drive(i: int) -> void:
 		return
 	if stride == 0.0 and _leg_squared(i) > 0.0: return
 	stride = minf(stride, def.speed * pace / 30.0)
+	if vehicle: unit.speed = minf(unit.speed,def.speed * pace)
 	var leg := sqrt(_leg_squared(i))
 	var goal: Array = unit.route[0]
-	var point := goal if leg <= stride else [_x[i]+heading_x*stride, _y[i]+heading_y*stride]
+	var guiding: bool = vehicle and (steer != 0.0 or state.has("steering"))
+	var braking: bool = vehicle and not packed and crowded and not state.get("pass",false) and state.get("until",0) <= _tick
 	if not _enemies.is_empty():
 		var avoid := _detour(i, heading_x, heading_y, stride)
 		if not avoid.is_empty():
 			unit.position = avoid
 			return
-	var lateral := clampf(side + turn * stride,-stride,stride)
-	if tracked and (steer != 0.0 or state.has("steering")) and leg > stride:
-		var shifted := [_x[i]+unit.heading[0]*stride,_y[i]+unit.heading[1]*stride]
+	if guiding and leg > stride:
+		var travel := _brake(i,unit.heading[0],unit.heading[1],stride) if braking else stride
+		var shifted := [_x[i]+unit.heading[0]*travel,_y[i]+unit.heading[1]*travel]
 		if steer == 0.0 and absf(heading_x*unit.heading[1]-heading_y*unit.heading[0]) < 0.00001:
 			state.erase("steering")
 		elif _safe(i,shifted) and _can_rejoin(i,shifted,goal):
 			state.steering = true
 			unit.position = shifted
 			return
-	elif not tracked and lateral != 0.0 and leg > stride:
+	if braking: stride = _brake(i,heading_x,heading_y,stride)
+	var point := goal if leg <= stride else [_x[i]+heading_x*stride, _y[i]+heading_y*stride]
+	var lateral := clampf(side + turn * stride,-stride,stride)
+	if not vehicle and lateral != 0.0 and leg > stride:
 		var shifted := [point[0]-heading_y*lateral,point[1]+heading_x*lateral]
 		if _safe(i,shifted) and _can_rejoin(i,shifted,goal):
 			unit.position = shifted
@@ -389,9 +414,27 @@ func _drive(i: int) -> void:
 		unit.route = unit.route.slice(1)
 		if unit.route.is_empty(): _arrive(unit)
 
+func _brake(i: int, hx: float, hy: float, stride: float) -> float:
+	for j in _neighbors:
+		if _flags[j] & (FOOT | HAULING): continue
+		if _units[i].order != null and _units[i].order.get("target_id") == _units[j].id: continue
+		var dx := _x[j]-_x[i]
+		var dy := _y[j]-_y[i]
+		var closing := hx*dx+hy*dy
+		if closing <= 0.0: continue
+		var gap := sqrt(dx*dx+dy*dy)
+		var room := gap - _radius[i] - _radius[j] + 0.12
+		# A tangential step can carry a vehicle clear even at contact.
+		if not (_flags[j] & MOVING) and room < 0.00001 and closing <= 0.05 * gap: continue
+		if room <= 0.0: return 0.0
+		var share := 0.5 if _flags[j] & MOVING else 1.0
+		stride = minf(stride,share * room * gap / closing)
+	return stride
+
 func _steer(i: int, turn: float, side: float, step_size: float) -> float:
-	# Leave speed for forward travel even when a friend crosses the route.
-	var steer := clampf(turn + side / step_size,-0.6,0.6)
+	# Only imminent contact calls for a sharper turn than normal passing.
+	var steer := turn if absf(turn) > 0.8 else clampf(turn + side / step_size,-0.6,0.6)
+	step_size /= sqrt(1.0 + steer * steer)
 	var probe := [_x[i]+(_vx[i]-_vy[i]*steer)*step_size,_y[i]+(_vy[i]+_vx[i]*steer)*step_size]
 	return steer if _safe(i,probe) and _can_rejoin(i,probe,_units[i].route[0]) else 0.0
 
