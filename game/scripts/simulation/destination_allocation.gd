@@ -33,6 +33,7 @@ static func assign_excluding(navigation: RefCounted, units: Array[Dictionary], t
 	var pool: Array[Vector2i] = []
 	var radius: int = -1
 	var spacing := 1.0
+	var taken := {}
 	if lab is Planner:
 		for member in ordered:
 			var body := Combat.move_radius(member.kind)
@@ -50,12 +51,14 @@ static func assign_excluding(navigation: RefCounted, units: Array[Dictionary], t
 					index += 1
 				else:
 					var point := target if cell == target_cell else Vector2(cell) + Vector2(0.5, 0.5)
-					if spacing > 1.0:
+					if lab is Planner:
 						point = target + Vector2(cell - target_cell) * spacing
-						if excluded.has(Vector2i(point.floor())) or navigation.component_at(point) != component:
+						var actual := Vector2i(point.floor())
+						if actual != cell and (excluded.has(actual) or occupants.has(actual) or navigation.component_at(point) != component):
 							index += 1
 							continue
 					chosen = point if lab == null else lab.slot(navigation, point, unit.kind)
+					if chosen != null and lab is Planner and _overlaps(taken,chosen,spacing): chosen = null
 					if chosen == null: index += 1
 			elif radius < max_radius:
 				radius += 1
@@ -68,7 +71,20 @@ static func assign_excluding(navigation: RefCounted, units: Array[Dictionary], t
 			continue
 		pool.remove_at(index)
 		goals[unit.id] = chosen
+		if lab is Planner: taken[Vector2i(chosen.floor())] = chosen
 	return goals
+
+# Terrain can push two slots in adjacent cells onto the same strip of ground.
+static func _overlaps(taken: Dictionary, point: Vector2, spacing: float) -> bool:
+	var cell := Vector2i(point.floor())
+	var span := ceili(spacing)
+	for y in range(cell.y - span,cell.y + span + 1):
+		for x in range(cell.x - span,cell.x + span + 1):
+			var other: Variant = taken.get(Vector2i(x,y))
+			if other == null: continue
+			var gap := point.distance_squared_to(other)
+			if gap < spacing * spacing and not is_equal_approx(gap,spacing * spacing): return true
+	return false
 
 # Every cell in Chebyshev ring r + 1 lies at least r + 0.5 from a target inside the target cell.
 static func _settled(cell: Vector2i, target: Vector2, target_cell: Vector2i, radius: int) -> bool:

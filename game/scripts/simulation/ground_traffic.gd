@@ -311,17 +311,24 @@ func _drive(i: int) -> void:
 		var reach := _radius[i] + _radius[j]
 		var along := heading_x * px + heading_y * py
 		var across := heading_x * py - heading_y * px
-		if last and _group[i] != 0 and _group[j] == _group[i] and _flags[j] & SETTLED and distance <= state.near:
-			if gap <= reach:
+		if last and _group[i] != 0 and _flags[j] & (SETTLED | BUSY) and distance <= state.near:
+			var gx := px - dx
+			var gy := py - dy
+			var slot_gap := gx * gx + gy * gy
+			if along > 0.0 and gap <= reach + stride and slot_gap < reach * reach and not is_equal_approx(slot_gap,reach * reach):
 				_arrive(unit)
 				return
-			if along > 0.0 and absf(across) < reach: settled = true
-		if parking: continue
+			if _group[j] == _group[i] and (_flags[i] & FOOT or _single_lane(i)):
+				if gap <= reach:
+					_arrive(unit)
+					return
+				if along > 0.0 and absf(across) < reach: settled = true
+		if parking and not (_flags[j] & MOVING): continue
 		if gap < reach or (along > 0.0 and absf(across) < reach + 0.12): crowded = true
 		if state.get("pass",false) and _enemies.is_empty(): continue
 		if state.get("until",0) > _tick and _enemies.is_empty(): reach *= 0.35
 		if not (_flags[j] & MOVING) and along > 0.0 and gap < reach: jam = true
-		if gap < reach:
+		if gap < reach and not parking:
 			var mass := _radius[j] * _radius[j]
 			var weight := mass / (mass + _radius[i] * _radius[i])
 			var escape := -1.0 if across > 0.00001 else 1.0
@@ -334,7 +341,7 @@ func _drive(i: int) -> void:
 		var parallel := _vx[j] * heading_x + _vy[j] * heading_y
 		if parallel > 0.7:
 			pace = minf(pace,maxf(0.45,_speed[j] / def.speed))
-		elif look:
+		elif look and not parking:
 			turn = 0.8 if across < 0.15 else -0.8
 	if look: state.turn = turn
 	if _track(state,distance,crowded,settled,unit.speed < 0.25 * def.speed,i):

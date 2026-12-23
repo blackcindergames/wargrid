@@ -6,7 +6,7 @@ const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Fixture = preload("res://tests/economy_fixture.gd")
 
 func cases() -> Array[Callable]:
-	return [test_radii, test_head_on, test_idle_yields, test_vehicle_yield_drive, test_yield_after_group_move, test_enemy_line, test_alley, test_stack, test_edge_switch, test_build_edges, test_stop_front, test_infantry_gap, test_orders, test_oversized, test_supply_detour]
+	return [test_radii, test_head_on, test_idle_yields, test_vehicle_yield_drive, test_yield_after_group_move, test_enemy_line, test_alley, test_stack, test_edge_switch, test_build_edges, test_stop_front, test_infantry_gap, test_orders, test_oversized, test_open_parking, test_corner_parking, test_parking_reservation, test_park_by_shooter, test_supply_detour]
 
 func test_radii(runner) -> bool:
 	for kind: String in Registry.units():
@@ -204,6 +204,91 @@ func test_oversized(runner) -> bool:
 	var p: Array = Fixture.object(sim,a).destination
 	var q: Array = Fixture.object(sim,b).destination
 	runner.check(Vector2(p[0],p[1]).distance_to(Vector2(q[0],q[1])) >= 1.43999,"heavy in selection widens slots")
+	return true
+
+func test_open_parking(runner) -> bool:
+	for count in [3,4,12]:
+		var sim := Trial.new([],Vector2i(32,32))
+		var ids := []
+		for i in count:
+			var kind := "usa_light_vehicle" if count == 4 and i % 2 else "usa_tank"
+			if count == 12: kind = "usa_heavy_tank"
+			ids.append(sim.spawn(1,Vector2(12.5 + i % 2,12.5 + floori(i / 2.0)),kind))
+		var targets := [[15.96,12.5],[11.5,11.5]]
+		for sequence in targets.size():
+			_move(sim,ids,targets[sequence],sequence)
+			sim.step()
+			var units: Array = sim.snapshot().entities
+			_check_spacing(runner,units,"destination")
+			if count == 4:
+				_check_mixed_pass(runner,sim)
+			else:
+				Fixture.steps(sim,400)
+			units = sim.snapshot().entities
+			runner.check(units.all(func(u): return u.status == "arrived"),"group parks after a short redirect")
+			_check_spacing(runner,units,"position")
+			Fixture.steps(sim,60)
+			runner.check(sim.snapshot().entities.map(func(u): return u.position) == units.map(func(u): return u.position),"parked group stays still")
+	return true
+
+func _check_mixed_pass(runner, sim) -> void:
+	var closest := INF
+	for tick in 400:
+		sim.step()
+		var rows = sim.view_state().units
+		for tank in [0,2]:
+			for scout in [1,3]:
+				var gap := Vector2(rows.x[tank]-rows.x[scout],rows.y[tank]-rows.y[scout]).length()
+				closest = minf(closest,gap)
+	runner.check(closest >= Registry.kind("usa_tank").move_radius,"Scout centre stays outside a tank during redirect, got %f" % closest)
+
+func _check_spacing(runner, units: Array, key: String) -> void:
+	for a: Dictionary in units:
+		for b: Dictionary in units:
+			if b.id <= a.id: continue
+			var reach: float = Registry.kind(a.kind).move_radius + Registry.kind(b.kind).move_radius
+			var gap := Vector2(a[key][0] - b[key][0],a[key][1] - b[key][1]).length()
+			runner.check(gap >= reach or is_equal_approx(gap,reach),"%d vehicles, %s gap %f below %f" % [units.size(),key,gap,reach])
+
+func test_corner_parking(runner) -> bool:
+	var sim := Trial.new([],Vector2i(32,32))
+	var ids := []
+	for x in 4: ids.append(sim.spawn(1,Vector2(2.5+x,12.5),"usa_tank"))
+	_move(sim,ids,[30.96,30.96])
+	sim.step()
+	_check_spacing(runner,sim.snapshot().entities,"destination")
+	Fixture.steps(sim,1500)
+	var units: Array = sim.snapshot().entities
+	runner.check(units.all(func(u): return u.status == "arrived"),"group parks at the corner")
+	_check_spacing(runner,units,"position")
+	return true
+
+func test_parking_reservation(runner) -> bool:
+	var sim := Trial.new([],Vector2i(32,32))
+	var a := sim.spawn(1,Vector2(2.5,12.5),"usa_tank")
+	var b := sim.spawn(1,Vector2(3.5,12.5),"usa_tank")
+	sim.spawn(1,Vector2(17.2,12.5),"usa_tank")
+	_move(sim,[a,b],[15.999999,12.5])
+	sim.step()
+	for id in [a,b]:
+		var goal: Array = Fixture.object(sim,id).destination
+		runner.check(Vector2i(floori(goal[0]),floori(goal[1])) != Vector2i(17,12),"rounding cannot steal an occupied cell")
+	return true
+
+func test_park_by_shooter(runner) -> bool:
+	var sim := Trial.new([],Vector2i(32,32))
+	var a := sim.spawn(1,Vector2(11.5,12.5),"usa_tank")
+	var b := sim.spawn(1,Vector2(12.5,12.5),"usa_tank")
+	var shooter := sim.spawn(1,Vector2(16.05,12.5),"usa_tank")
+	var target := sim.spawn(2,Vector2(21.5,12.5),"usa_heavy_tank")
+	Fixture.send(sim,{"type":"attack","entity_ids":[shooter],"target_id":target})
+	_move(sim,[a,b],[14.96,12.5],1)
+	var before: Array = Fixture.object(sim,shooter).position
+	Fixture.steps(sim,180)
+	var guard := Fixture.object(sim,shooter)
+	runner.check(guard.position == before and guard.combat.target_id == target,"stationary shooter holds")
+	runner.check(Fixture.object(sim,a).status == "arrived" and Fixture.object(sim,b).status == "arrived","both park beside the shooter")
+	_check_spacing(runner,sim.snapshot().entities,"position")
 	return true
 
 func test_supply_detour(runner) -> bool:
