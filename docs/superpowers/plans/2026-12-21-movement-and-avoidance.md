@@ -60,3 +60,41 @@ A separate headless run reversed unit storage before each drill. Tick hashes mat
 | Packed arrival | 13 | 0 |
 
 The gap drill recorded six deliveries. The second click in the arrival drill reduced mean distance from 2.65 to 2.40 cells. These observations describe the trial. The [shipping checks](../../reference/performance.md#movement-and-avoidance) still require the owner’s match and subsequent verification.
+
+## Hardening checks 2026-12-30
+
+The owner reported positive movement feedback at `42765311` and asked to keep the [limits](../../reference/performance.md#movement-and-avoidance) while optimizing New (user, 2026-12-30). The first wave launched at tick 5,402 and received a building target at 7,532. The game did not log F8. With a switch inferred at tick 3,892, the original build first differed from the recording at tick 4,050. The attack arrival time remains unverified.
+
+On the working tree over `42765311` with the dock fix, all five project checks and 2,513 cases (176,510 checks) passed. The four default traces matched the local original across 3,700 rows. The six reversed-storage drills matched. The dock cases cover departure along a wall after changing movement. A truck had rejected a step away from a wall because it approached the corner of the next tile behind the same face.
+
+The [crowd check](../../guide/13-testing-and-tooling.md) exited 1. Open completed both legs in 2,179 ticks. The undefended attack finished in 1,599. Dense reached only 135 of 300 on the first leg by tick 3,000. The separate live horde had 1,620 shots and 106 deaths. Its p95/p99 of 5.302/5.952 ms triggered the reporting alarm.
+
+First Mac diagnostics, one run of 1,800 measured simulation steps per row with New selected. Skirmish uses 300 warmup steps. The Ashfall clash uses the late-game fixture from tick zero so the sample includes the six simultaneous 35-unit orders. Placement used a USA power plant.
+
+| Workload | p95 ms | p99 ms | Worst ms (tick) | Work observed |
+|---|---:|---:|---|---|
+| skirmish3v3 | 2.407 | 2.609 | 2.877 (471) | 4,249 shots, 135 deaths including warmup |
+| heavy_3v3_clash | 3.983 | 4.521 | 50.316 (0) | 216 units, six orders, placement at tick 90 took 40.547 ms, 3,564 shots and 137 deaths |
+
+Both exceeded the package p95 limit. Heavy also exceeded 4.50 ms p99 at 4.521 ms. The Deck was unreachable. The default and trace pins stay unchanged.
+
+### Optimization pass
+
+On the same branch over `42765311`, the planner skips the lattice scan for a unique open nearest point. Traffic filters allies before sorting, reuses terrain radii and skips steering calculations for distant units outside the path. In consecutive headless runs of the heavy clash, p95 went from 3.956 to 3.599 ms and p99 from 4.567 to 4.143 ms. All 1,800 tick hashes matched the dock-fix run.
+
+### Task review follow-up
+
+Four trucks at exact cell edges stalled leaving continuous walls. Another yielded into a wall. Tests reproduced all five failures. The escape check now distinguishes adjacent faces by cell and rejects entry at zero distance. Removing the adjacent-wall check in a scratch build failed the exposed-corner test. Two synthetic runs that previously passed now fail when the group stops between barriers or the live horde has no combat events.
+
+The [automated battle and crowd checks](../../guide/13-testing-and-tooling.md) each exited 1 on the follow-up tree over `42765311`. Each row is one Mac run with New, in milliseconds. The heavy clash missed **2.40 ms p95**. Both 3v3 workloads passed **4.50 ms p99**. Skirmish passed p95 this time after a 2.415 ms miss before review. Horde timing triggered the advisory alarm.
+
+| Workload | Samples | p50 | p95 | p99 | Worst (tick) | Work observed |
+|---|---:|---:|---:|---:|---|---|
+| skirmish3v3 | 1,800 | 1.071 | 2.323 | 2.504 | 3.380 (955) | 302 chases, 24 retaliations in the window |
+| heavy_3v3_clash | 1,800 | 1.945 | 3.572 | 4.038 | 43.579 (0) | 216 units, six orders, placement at tick 90 took 37.007 ms, 3,564 shots and 137 deaths |
+| hordes300 | 1,800 | 4.029 | 5.128 | 5.642 | 14.531 (839) | 1,620 shots, 106 deaths, 17,750 horde checks, peak 295 at level two, 55 reservations, peak two full scans |
+| movement_open | 2,179 | 3.441 | 3.745 | 4.157 | 11.562 (1,102) | 300 returned |
+| movement_dense | 3,000 | 6.554 | 7.974 | 8.097 | 43.966 (0) | 135 arrived outbound |
+| Undefended attack | 1,599 | 3.544 | 3.840 | 4.193 | 16.032 (0) | 300 arrived |
+
+Two discarded dense trials spread routes across portals, then also adjusted following and jam recovery. The first reached 210 outbound. The second needed 2,461 ticks outbound and missed the round trip. Neither change is in this build. The package stays in hardening.

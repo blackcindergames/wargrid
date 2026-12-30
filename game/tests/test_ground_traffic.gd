@@ -6,7 +6,7 @@ const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Fixture = preload("res://tests/economy_fixture.gd")
 
 func cases() -> Array[Callable]:
-	return [test_radii, test_head_on, test_tank_steering, test_tank_follow, test_parallel_tanks, test_tank_wall, test_tank_turn, test_drive_past_shooter, test_mixed_redirect, test_idle_yields, test_vehicle_yield_drive, test_yield_after_group_move, test_enemy_line, test_alley, test_stack, test_edge_switch, test_build_edges, test_stop_front, test_infantry_gap, test_orders, test_oversized, test_open_parking, test_corner_parking, test_parking_reservation, test_park_by_shooter, test_supply_detour]
+	return [test_radii, test_head_on, test_tank_steering, test_tank_follow, test_parallel_tanks, test_tank_wall, test_tank_turn, test_drive_past_shooter, test_mixed_redirect, test_idle_yields, test_vehicle_yield_drive, test_yield_after_group_move, test_enemy_line, test_alley, test_stack, test_edge_switch, test_build_edges, test_stop_front, test_infantry_gap, test_orders, test_oversized, test_open_parking, test_corner_parking, test_parking_reservation, test_park_by_shooter, test_supply_detour, test_supply_switch, test_wall_departure, test_yield_at_wall]
 
 func test_radii(runner) -> bool:
 	for kind: String in Registry.units():
@@ -409,6 +409,53 @@ func test_park_by_shooter(runner) -> bool:
 	runner.check(guard.position == before and guard.combat.target_id == target,"stationary shooter holds")
 	runner.check(Fixture.object(sim,a).status == "arrived" and Fixture.object(sim,b).status == "arrived","both park beside the shooter")
 	_check_spacing(runner,sim.snapshot().entities,"position")
+	return true
+
+func test_wall_departure(runner) -> bool:
+	for offset: float in [10.5,10.45,10.875]:
+		for vertical: bool in [true,false]:
+			var wall: Array[Vector2i] = []
+			for j in 3: wall.append(Vector2i(8,10+j) if vertical else Vector2i(10+j,8))
+			var sim := Trial.new(wall,Vector2i(24,24))
+			var start := Vector2(9.0,offset) if vertical else Vector2(offset,9.0)
+			var truck := sim.spawn(1,start,"china_collector")
+			_move(sim,[truck],[12.5,offset] if vertical else [offset,12.5])
+			Fixture.steps(sim,160)
+			runner.check(Fixture.object(sim,truck).status == "arrived","truck leaves a continuous wall from %s" % start)
+	return true
+
+func test_yield_at_wall(runner) -> bool:
+	var edge := Trial.new([Vector2i(8,10)],Vector2i(24,24))
+	var truck := edge.spawn(1,Vector2(9.0,10.5),"china_collector")
+	var scout := edge.spawn(1,Vector2(9.81,9.2))
+	_move(edge,[scout],[9.81,15.2])
+	var corner := Trial.new([Vector2i(8,10)],Vector2i(24,24))
+	var other := corner.spawn(1,Vector2(9.25,9.9),"china_collector")
+	var passing := corner.spawn(1,Vector2(7.5,9.16))
+	_move(corner,[passing],[15.5,9.16])
+	var min_x := 9.0
+	var max_y := 0.0
+	for tick in 160:
+		edge.step()
+		corner.step()
+		min_x = minf(min_x,Fixture.object(edge,truck).position[0])
+		max_y = maxf(max_y,Fixture.object(corner,other).position[1])
+	runner.check(min_x >= 9.0,"yield from a wall never enters it")
+	runner.check(max_y <= 9.9 and Fixture.object(corner,other).position[1] < 9.5,"yield away from an exposed corner")
+	return true
+
+func test_supply_switch(runner) -> bool:
+	for y: float in [10.5,10.45]:
+		var sim := Trial.new([],Vector2i(24,24))
+		sim.add_player(1,0)
+		Fixture.add_completed(sim,1,"china_supply_center",Vector2i(6,10))
+		var source := sim.add_supply_source(Vector2i(10,5),40)
+		sim.set_movement_mode("old")
+		var truck := sim.spawn(1,Vector2(9.25,y),"china_collector")
+		sim.set_movement_mode("new")
+		runner.check(Fixture.send(sim,{"type":"gather","entity_ids":[truck],"source_id":source}).ok,"truck at the old dock can gather")
+		Fixture.steps(sim,600)
+		runner.check(sim.snapshot().players[0].credits > 0,"truck leaves the old dock and delivers after switching movement at y=%s" % y)
 	return true
 
 func test_supply_detour(runner) -> bool:

@@ -89,6 +89,7 @@ var _y := PackedFloat64Array()
 var _vx := PackedFloat64Array()
 var _vy := PackedFloat64Array()
 var _radius := PackedFloat64Array()
+var _clearance := PackedFloat64Array()
 var _speed := PackedFloat64Array()
 var _flags := PackedInt32Array()
 var _team := PackedInt32Array()
@@ -127,11 +128,13 @@ func _index(sim: RefCounted, ids: Array[int]) -> void:
 	_vx.resize(ids.size())
 	_vy.resize(ids.size())
 	_radius.resize(ids.size())
+	_clearance.resize(ids.size())
 	_flags.resize(ids.size())
 	_speed.resize(ids.size())
 	_team.resize(ids.size())
 	_group.resize(ids.size())
 	_next.resize(ids.size())
+	var terrain := {}
 	for id in ids:
 		var u: Dictionary = sim._entities[id]
 		if Registry.air_kinds.has(u.kind) or u.has("container_id"): continue
@@ -145,6 +148,8 @@ func _index(sim: RefCounted, ids: Array[int]) -> void:
 		if _team[i] == 0: _team[i] = -u.owner
 		_group[i] = u.traffic.get("group",0) if u.has("traffic") else 0
 		var flags := FOOT if Registry.kind(u.kind)["class"] == "infantry" else 0
+		if not terrain.has(u.kind): terrain[u.kind] = CombatDefinitions.terrain_radius(u.kind)
+		_clearance[i] = terrain[u.kind]
 		if u.collection != null and u.collection.enabled: flags |= HAULING
 		_vx[i] = 0.0
 		_vy[i] = 0.0
@@ -174,17 +179,28 @@ func _nearby(i: int) -> void:
 	_neighbors.clear()
 	_enemies.clear()
 	var center := _bin(i)
+	var x := _x[i]
+	var y := _y[i]
+	var team := _team[i]
+	var moving := _flags[i] & MOVING
+	var avoids_allies := not (_flags[i] & HAULING)
+	var order: Variant = _units[i].order
+	var target: Variant = order.get("target_id") if order != null else null
 	for row in range(-1, 2):
 		var first := center + row * _width - 1
 		for bin in range(first, first + 3):
 			var j := _head[bin]
 			while j >= 0:
 				if j != i:
-					var dx := _x[j] - _x[i]
-					var dy := _y[j] - _y[i]
+					var dx := _x[j] - x
+					var dy := _y[j] - y
 					if dx * dx + dy * dy <= 4.0:
-						if _team[i] != _team[j]: _enemies.append(j)
-						else: _neighbors.append(j)
+						if team != _team[j]:
+							_enemies.append(j)
+						elif not moving:
+							_neighbors.append(j)
+						elif avoids_allies and not (_flags[j] & (FOOT | HAULING)):
+							if target == null or target != _units[j].id: _neighbors.append(j)
 				j = _next[j]
 	_neighbors.sort()
 	_enemies.sort()
@@ -262,20 +278,29 @@ func _safe(i: int, point: Array) -> bool:
 		var d := sqrt(dx * dx + dy * dy)
 		var share := 0.5 if _flags[j] & MOVING else 1.0
 		if -dot > share * (d - reach) * d: return false
-	var radius := CombatDefinitions.terrain_radius(_units[i].kind)
+	var radius := _clearance[i]
 	if Straight._clear(_nav,_x[i],_y[i],point,radius): return true
 	return _escaping(i, point, radius)
 
 func _escaping(i: int, point: Array, radius: float) -> bool:
 	var pinned := false
-	for y in range(floori(_y[i])-1,floori(_y[i])+2):
-		for x in range(floori(_x[i])-1,floori(_x[i])+2):
+	var cx := floori(_x[i])
+	var cy := floori(_y[i])
+	for y in range(cy-1,cy+2):
+		for x in range(cx-1,cx+2):
 			if _nav.is_cell_open(x,y): continue
 			var dx := _x[i] - clampf(_x[i],x,x+1)
 			var dy := _y[i] - clampf(_y[i],y,y+1)
+			# Leaving a wall can bring a truck closer to the next tile behind the same face.
+			if x != cx and y != cy:
+				if absf(dx) < radius and not _nav.is_cell_open(x,cy): continue
+				if absf(dy) < radius and not _nav.is_cell_open(cx,y): continue
 			var start := dx * dx + dy * dy
 			if start < radius * radius:
-				if dx * (point[0] - _x[i]) + dy * (point[1] - _y[i]) < 0.0: return false
+				# At exact contact the displacement to the face is zero, so the dot product cannot see entry.
+				if start == 0.0:
+					if (x == cx or point[0] < _x[i]) and (y == cy or point[1] < _y[i]): return false
+				elif dx * (point[0] - _x[i]) + dy * (point[1] - _y[i]) < 0.0: return false
 				pinned = true
 			elif Straight._gap_squared(_x[i],_y[i],point[0],point[1],x,y) < radius * radius: return false
 	return pinned
@@ -306,10 +331,10 @@ func _drive(i: int) -> void:
 	var turn := 0.0 if look else float(state.get("turn",0.0))
 	var heading_x := _vx[i]
 	var heading_y := _vy[i]
+	var near_slot: bool = last and _group[i] != 0 and distance <= state.near
+	var passing: bool = state.get("pass",false) and _enemies.is_empty()
+	var squeezing: bool = state.get("until",0) > _tick and _enemies.is_empty()
 	for j in _neighbors:
-		if _flags[i] & HAULING or _flags[j] & HAULING: continue
-		if _flags[j] & FOOT: continue
-		if unit.order != null and unit.order.get("target_id") == _units[j].id: continue
 		var px := _x[j] - _x[i]
 		var py := _y[j] - _y[i]
 		var gap := sqrt(px * px + py * py)
@@ -317,7 +342,7 @@ func _drive(i: int) -> void:
 		var along := heading_x * px + heading_y * py
 		var across := heading_x * py - heading_y * px
 		if _group[i] != _group[j]: outside_group = true
-		if last and _group[i] != 0 and _flags[j] & (SETTLED | BUSY) and distance <= state.near:
+		if near_slot and _flags[j] & (SETTLED | BUSY):
 			if _group[i] == _group[j] and _flags[j] & SETTLED: parked += 1
 			var gx := px - dx
 			var gy := py - dy
@@ -330,10 +355,11 @@ func _drive(i: int) -> void:
 					_arrive(unit)
 					return
 				if along > 0.0 and absf(across) < reach: settled = true
+		if gap >= reach and (along <= 0.0 or absf(across) >= reach + 0.12): continue
 		if parking and not (_flags[j] & MOVING) and not vehicle: continue
-		if gap < reach or (along > 0.0 and absf(across) < reach + 0.12): crowded = true
-		if state.get("pass",false) and _enemies.is_empty(): continue
-		if state.get("until",0) > _tick and _enemies.is_empty(): reach *= 0.35
+		crowded = true
+		if passing: continue
+		if squeezing: reach *= 0.35
 		if not (_flags[j] & MOVING) and along > 0.0 and gap < reach: jam = true
 		if vehicle and along > 0.0 and absf(across) < reach and (not last or along < distance):
 			var room := maxf(0.0,gap - reach + 0.12)
@@ -347,7 +373,7 @@ func _drive(i: int) -> void:
 			var escape := -1.0 if across > 0.00001 else 1.0
 			side += escape * (reach - gap) * 0.25 * weight * minf(1.0, (6.0 * absf(across) + maxf(0.0, along)) / maxf(gap, 1e-6))
 			if not last and along > 0.0 and _group[i] == _group[j] and along * along >= _leg_squared(i):
-				if Straight._clear(_nav,_x[i],_y[i],unit.route[1],CombatDefinitions.terrain_radius(unit.kind)):
+				if Straight._clear(_nav,_x[i],_y[i],unit.route[1],_clearance[i]):
 					unit.route = unit.route.slice(1)
 					return
 		if along <= 0.0 or absf(across) >= reach + 0.12: continue
@@ -416,8 +442,6 @@ func _drive(i: int) -> void:
 
 func _brake(i: int, hx: float, hy: float, stride: float) -> float:
 	for j in _neighbors:
-		if _flags[j] & (FOOT | HAULING): continue
-		if _units[i].order != null and _units[i].order.get("target_id") == _units[j].id: continue
 		var dx := _x[j]-_x[i]
 		var dy := _y[j]-_y[i]
 		var closing := hx*dx+hy*dy
@@ -439,7 +463,7 @@ func _steer(i: int, turn: float, side: float, step_size: float) -> float:
 	return steer if _safe(i,probe) and _can_rejoin(i,probe,_units[i].route[0]) else 0.0
 
 func _can_rejoin(i: int, point: Array, goal: Array) -> bool:
-	return Straight._clear(_nav,point[0],point[1],goal,CombatDefinitions.terrain_radius(_units[i].kind))
+	return Straight._clear(_nav,point[0],point[1],goal,_clearance[i])
 
 func _leg_squared(i: int) -> float:
 	var goal: Array = _units[i].route[0]
@@ -470,7 +494,7 @@ func _flank(i: int, j: int, hx: float, hy: float, reach: float) -> bool:
 	var horizontal := absf(hx) >= absf(hy)
 	var fx := signf(hx) if horizontal else 0.0
 	var fy := 0.0 if horizontal else signf(hy)
-	var radius := CombatDefinitions.terrain_radius(unit.kind)
+	var radius := _clearance[i]
 	var pad := maxf(reach + 0.12, radius + 0.5)
 	var ex := _x[j]
 	var ey := _y[j]
@@ -495,7 +519,7 @@ func _flank(i: int, j: int, hx: float, hy: float, reach: float) -> bool:
 func _single_lane(i: int) -> bool:
 	var px := _x[i]
 	var py := _y[i]
-	var r := CombatDefinitions.terrain_radius(_units[i].kind)
+	var r := _clearance[i]
 	return not Straight._clear(_nav,px,py,[px-_vy[i],py+_vx[i]],r) and not Straight._clear(_nav,px,py,[px+_vy[i],py-_vx[i]],r)
 
 func _track(state: Dictionary, distance: float, crowded: bool, settled: bool, slow: bool, i: int) -> bool:

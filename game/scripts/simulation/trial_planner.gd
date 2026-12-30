@@ -261,6 +261,9 @@ func _label(mesh: TileMesh, at: Vector2i) -> int:
 # Nearest open half-cell point within three half cells, or (-1, -1).
 func _lattice(mesh: TileMesh, point: Vector2) -> Vector2i:
 	var centre := Vector2i((point * 2.0).round())
+	if Rect2i(Vector2i.ZERO, mesh.size).has_point(centre) and mesh.solid[centre.y * mesh.size.x + centre.x] == 0:
+		# A quarter-cell tie still needs the scan's row and column order.
+		if absf(point.x - centre.x * 0.5) < 0.25 and absf(point.y - centre.y * 0.5) < 0.25: return centre
 	var best := Vector2i(-1, -1)
 	var gap := INF
 	for y in range(centre.y - 3, centre.y + 4):

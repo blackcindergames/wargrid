@@ -10,8 +10,64 @@ const SAMPLES: int = 1800
 # Deterministic counts measured on 12fd911 (Flatter worst ticks), rule in its plan: raise only with user approval and a ledger line.
 const HORDES_FULL_SCANS_CEILING: int = 4
 const STRESS_CEILING := {"open": [2.10, 2.59], "dense": [2.64, 3.95], "hordes300": [3.07, 4.05]}
+
+var _trial := OS.get_cmdline_user_args().has("--movement-trial")
+
 func _initialize() -> void:
-	_run.call_deferred()
+	if _trial: _movement_trial.call_deferred()
+	else: _run.call_deferred()
+
+func _movement_trial() -> void:
+	var skirmish := _measure("skirmish3v3")
+	var clash := _heavy_clash()
+	var horde := _measure("hordes300")
+	if not skirmish or not clash or not horde:
+		push_error("MOVEMENT BATTLES FAILED skirmish=%s clash=%s horde=%s" % [skirmish, clash, horde])
+		quit(1)
+		return
+	print("MOVEMENT BATTLES PASSED 3")
+	quit(0)
+
+func _heavy_clash() -> bool:
+	var sim := Workload.create("late_game_3v3")
+	sim.set_movement_mode("new")
+	var state := sim.snapshot()
+	var count: int = state.entities.size()
+	var seats := {}
+	for order: Dictionary in state.pending_commands:
+		if order.tick != 0 or order.entity_ids.size() != 35: return false
+		seats[order.player] = true
+	if seats.size() != 6 or count < 210 or count > 240: return false
+	var builder := 0
+	for unit: Dictionary in state.entities:
+		if unit.owner == 1 and unit.kind == "usa_builder": builder = unit.id
+	if builder == 0: return false
+	var start := Workload.MapData.start_cell(sim.map_data(), 1)
+	var origin := Workload._free_origin(sim, 1, builder, "usa_power_plant", start)
+	if origin.x < 0: return false
+	var samples := PackedFloat64Array()
+	var shots := 0
+	var deaths := 0
+	for tick in SAMPLES:
+		if tick == 90:
+			var issued := sim.issue_command({"player": 1, "sequence": 1, "type": "build", "tick": tick,
+				"origin": [origin.x, origin.y], "builder_id": builder, "building_kind": "usa_power_plant"})
+			if not issued.ok: return false
+		var started := Time.get_ticks_usec()
+		sim.step()
+		samples.append((Time.get_ticks_usec() - started) / 1000.0)
+		if tick == 0 or tick == 90:
+			var results := sim.command_results()
+			if results.size() != (6 if tick == 0 else 1): return false
+			if not results.all(func(row: Dictionary) -> bool: return row.ok): return false
+		for event: Dictionary in sim.combat_events():
+			if event.type == "shot": shots += 1
+			if event.type == "death": deaths += 1
+	var summary := Stats.summary(samples)
+	print("COMBAT heavy_3v3_clash tick_ms=", summary, " units=", count, " orders=6x35 order_ms=", samples[0],
+		" placement_tick=90 placement_ms=", samples[90], " shots=", shots, " deaths=", deaths)
+	print(Stats.worst_tick_line("combat", "heavy_3v3_clash", samples, 0))
+	return shots > 0 and deaths > 0 and _budget_ok("heavy_3v3_clash", summary)
 
 func _run() -> void:
 	print("M4 COMBAT HEADLESS engine=", Engine.get_version_info().string, " os=", OS.get_name(),
@@ -42,12 +98,15 @@ func _run() -> void:
 
 func _measure(layout: String) -> bool:
 	var sim: Simulation = Workload.create(layout)
+	if _trial: sim.set_movement_mode("new")
 	var samples := PackedFloat64Array()
 	var warmup := PackedFloat64Array()
 	var snapshots := PackedFloat64Array()
 	var work := PackedFloat64Array()
 	var allocations := PackedFloat64Array()
 	var warmup_chases: int = 0
+	var window_shots := 0
+	var window_deaths := 0
 	var window_chases: int = 0
 	var window_retaliations: int = 0
 	var shots: int = 0
@@ -82,12 +141,14 @@ func _measure(layout: String) -> bool:
 		for event: Dictionary in state.combat_events:
 			if event.type == "shot":
 				shots += 1
+				if tick >= WARMUP: window_shots += 1
 				if tick >= WARMUP and riders.has(event.attacker_id): rider_shots += 1
 				if tick >= WARMUP and defenders.has(event.attacker_id): defence_shots += 1
 				if tick >= WARMUP and ramped.has(event.attacker_id): ramp_shots += 1
 				if first_shot == -1: first_shot = tick
 			elif event.type == "death":
 				deaths += 1
+				if tick >= WARMUP: window_deaths += 1
 		if tick == WARMUP: credits_at_window = state.players[0].credits
 		if tick >= WARMUP:
 			horde_checks += sim.horde_checks()
@@ -160,6 +221,11 @@ func _measure(layout: String) -> bool:
 			return false
 		return true
 	if layout == "hordes300":
+		if _trial:
+			print("TRIAL hordes300 shots_window=", window_shots, " deaths_window=", window_deaths)
+			if window_shots == 0 or window_deaths == 0 or alive + deaths != start_units:
+				push_error("Live horde combat missing or casualty count inconsistent")
+				return false
 		print("COMBAT ", layout.to_upper(), " checks_window=", horde_checks, " level2_peak_window=", horde_peak, " reserved_window=", window_reserved, " full_scans_peak_window=", full_scans_peak)
 		_stress_report(layout, summary)
 		if horde_checks == 0 or horde_peak == 0:
@@ -197,7 +263,7 @@ func _measure(layout: String) -> bool:
 	return true
 
 func _budget_ok(layout: String, summary: Dictionary) -> bool:
-	var ok: bool = Stats.within(summary, Stats.BUDGET_P95_MS, Stats.BUDGET_P99_MS)
+	var ok := Stats.within(summary, 2.40, 4.50) if _trial else Stats.within(summary, Stats.BUDGET_P95_MS, Stats.BUDGET_P99_MS)
 	print("COMBAT BUDGET ", "PASS" if ok else "FAIL", " ", layout, " simulation_only")
 	if not ok:
 		push_error("Combat budget exceeded for " + layout)
