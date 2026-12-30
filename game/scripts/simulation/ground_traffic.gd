@@ -36,7 +36,7 @@ static func distribute(members: Array[Dictionary], goals: Dictionary, target: Ar
 			var ids: Array[int] = []
 			groups[radius] = ids
 		groups[radius].append(unit.id)
-		rows[unit.id] = {"position":unit.position, "destination":[slot.x,slot.y]}
+		rows[unit.id] = {"position":unit.position, "destination":[slot.x,slot.y], "traffic":unit.traffic}
 	for ids: Array in groups.values():
 		if ids.size() > 1: _arrange(ids, _cell(target), rows)
 	for id: int in rows:
@@ -69,6 +69,7 @@ static func _arrange(ids: Array[int], target: Vector2i, _entities: Dictionary) -
 		var ends := PackedInt64Array()
 		for i in range(start, mini(n, start + width)):
 			var id := units[i] & LOW
+			_entities[id].traffic.lane = (i + 0.5) / n
 			var p := _cell(_entities[id].position)
 			var key := goals[i] & LOW
 			front.append(((-axis.x * p.x - axis.y * p.y) << 32) + id)
@@ -96,10 +97,13 @@ var _team := PackedInt32Array()
 var _group := PackedInt64Array()
 var _next := PackedInt32Array()
 var _head := PackedInt32Array()
+var _foot_team := PackedInt32Array()
+var _leg_length := PackedFloat64Array()
 var _width := 0
 var _neighbors := PackedInt32Array()
 var _enemies := PackedInt32Array()
-var _nav: RefCounted
+var _nav: Straight.Navigation
+var _rejoin: Array[Array] = []
 var _tick := 0
 
 func step(sim: RefCounted, ids: Array[int]) -> void:
@@ -123,6 +127,8 @@ func _index(sim: RefCounted, ids: Array[int]) -> void:
 	_width = ((size.x + 1) >> 1) + 2
 	_head.resize(_width * (((size.y + 1) >> 1) + 2))
 	_head.fill(-1)
+	_foot_team.resize(_head.size())
+	_leg_length.resize(ids.size())
 	_x.resize(ids.size())
 	_y.resize(ids.size())
 	_vx.resize(ids.size())
@@ -134,7 +140,9 @@ func _index(sim: RefCounted, ids: Array[int]) -> void:
 	_team.resize(ids.size())
 	_group.resize(ids.size())
 	_next.resize(ids.size())
-	var terrain := {}
+	_rejoin.resize(ids.size())
+	var kinds := {}
+	var teams := {}
 	for id in ids:
 		var u: Dictionary = sim._entities[id]
 		if Registry.air_kinds.has(u.kind) or u.has("container_id"): continue
@@ -142,14 +150,20 @@ func _index(sim: RefCounted, ids: Array[int]) -> void:
 		_units.append(u)
 		_x[i] = u.position[0]
 		_y[i] = u.position[1]
-		_radius[i] = CombatDefinitions.move_radius(u.kind)
+		var kind: String = u.kind
+		if not kinds.has(kind):
+			kinds[kind] = [CombatDefinitions.move_radius(kind),CombatDefinitions.terrain_radius(kind),FOOT if Registry.kind(kind)["class"] == "infantry" else 0]
+		var row: Array = kinds[kind]
+		_radius[i] = row[0]
+		_clearance[i] = row[1]
+		var flags: int = row[2]
 		_speed[i] = u.speed
-		_team[i] = sim.team_of(u.owner)
-		if _team[i] == 0: _team[i] = -u.owner
+		var owner: int = u.owner
+		if not teams.has(owner):
+			var team: int = sim.team_of(owner)
+			teams[owner] = team if team != 0 else -owner
+		_team[i] = teams[owner]
 		_group[i] = u.traffic.get("group",0) if u.has("traffic") else 0
-		var flags := FOOT if Registry.kind(u.kind)["class"] == "infantry" else 0
-		if not terrain.has(u.kind): terrain[u.kind] = CombatDefinitions.terrain_radius(u.kind)
-		_clearance[i] = terrain[u.kind]
 		if u.collection != null and u.collection.enabled: flags |= HAULING
 		_vx[i] = 0.0
 		_vy[i] = 0.0
@@ -163,12 +177,21 @@ func _index(sim: RefCounted, ids: Array[int]) -> void:
 		var bin := _bin(i)
 		_next[i] = _head[bin]
 		_head[bin] = i
+		if _next[i] == -1: _foot_team[bin] = _team[i]
+		if not (flags & (FOOT | HAULING)) or _team[i] != _foot_team[bin]: _foot_team[bin] = 0
 
 func _face(i: int) -> void:
 	var goal: Array = _units[i].route[0]
 	var dx: float = goal[0] - _x[i]
 	var dy: float = goal[1] - _y[i]
-	var length := maxf(1e-12, sqrt(dx * dx + dy * dy))
+	_leg_length[i] = sqrt(dx * dx + dy * dy)
+	if _leg_length[i] <= 2.0 and _units[i].route.size() > 1:
+		var u := _units[i]
+		if u.has("traffic") and u.traffic.has("lane") and Straight._clear(_nav,_x[i],_y[i],u.route[1],_clearance[i]):
+			u.route = u.route.slice(1)
+			_face(i)
+			return
+	var length := maxf(1e-12, _leg_length[i])
 	_vx[i] = dx / length
 	_vy[i] = dy / length
 
@@ -189,6 +212,7 @@ func _nearby(i: int) -> void:
 	for row in range(-1, 2):
 		var first := center + row * _width - 1
 		for bin in range(first, first + 3):
+			if moving and _foot_team[bin] == team and team != 0: continue
 			var j := _head[bin]
 			while j >= 0:
 				if j != i:
@@ -279,6 +303,8 @@ func _safe(i: int, point: Array) -> bool:
 		var share := 0.5 if _flags[j] & MOVING else 1.0
 		if -dot > share * (d - reach) * d: return false
 	var radius := _clearance[i]
+	# An empty five-cell square covers a one-cell sidestep and the whole hull.
+	if radius <= 1.0 and absf(point[0]-_x[i]) <= 1.0 and absf(point[1]-_y[i]) <= 1.0 and _nav.clearance_squared(floori(_x[i]),floori(_y[i])) == INF: return true
 	if Straight._clear(_nav,_x[i],_y[i],point,radius): return true
 	return _escaping(i, point, radius)
 
@@ -307,8 +333,8 @@ func _escaping(i: int, point: Array, radius: float) -> bool:
 
 func _drive(i: int) -> void:
 	var unit := _units[i]
-	var state: Dictionary = unit.get("traffic", {})
-	unit.traffic = state
+	if not unit.has("traffic"): unit.traffic = {}
+	var state: Dictionary = unit.traffic
 	state.erase("aside")
 	var def := Registry.unit_view(unit.kind)
 	var vehicle: bool = def.locomotor == "treads" or def.locomotor == "wheels"
@@ -317,10 +343,13 @@ func _drive(i: int) -> void:
 	var nearest := INF
 	var parked := 0
 	var outside_group := false
+	var flow := 1.0
 	var dx: float = unit.destination[0] - _x[i]
 	var dy: float = unit.destination[1] - _y[i]
 	var distance := sqrt(dx * dx + dy * dy)
+	var leg := _leg_length[i]
 	var last: bool = unit.route.size() == 1
+	var convoy := vehicle and state.has("lane") and _neighbors.size() >= 4 and _enemies.is_empty()
 	var parking: bool = last and distance <= 1.0
 	var crowded := false
 	var jam := false
@@ -342,6 +371,10 @@ func _drive(i: int) -> void:
 		var along := heading_x * px + heading_y * py
 		var across := heading_x * py - heading_y * px
 		if _group[i] != _group[j]: outside_group = true
+		if convoy and along > 0.0 and absf(across) < reach:
+			if not (_flags[j] & MOVING) or unit.kind != _units[j].kind or _vx[j]*heading_x + _vy[j]*heading_y < -0.7:
+				convoy = false
+			elif gap < reach: flow = minf(flow,maxf(0.45,(gap + 0.12) / reach))
 		if near_slot and _flags[j] & (SETTLED | BUSY):
 			if _group[i] == _group[j] and _flags[j] & SETTLED: parked += 1
 			var gx := px - dx
@@ -372,7 +405,7 @@ func _drive(i: int) -> void:
 			var weight := mass / (mass + _radius[i] * _radius[i])
 			var escape := -1.0 if across > 0.00001 else 1.0
 			side += escape * (reach - gap) * 0.25 * weight * minf(1.0, (6.0 * absf(across) + maxf(0.0, along)) / maxf(gap, 1e-6))
-			if not last and along > 0.0 and _group[i] == _group[j] and along * along >= _leg_squared(i):
+			if not last and along > 0.0 and _group[i] == _group[j] and along >= leg:
 				if Straight._clear(_nav,_x[i],_y[i],unit.route[1],_clearance[i]):
 					unit.route = unit.route.slice(1)
 					return
@@ -380,7 +413,11 @@ func _drive(i: int) -> void:
 		var parallel := _vx[j] * heading_x + _vy[j] * heading_y
 		if parallel > 0.7:
 			if vehicle and absf(across) >= reach: continue
-			pace = minf(pace,maxf(0.45,_speed[j] / def.speed))
+			var follow := maxf(0.45,_speed[j] / def.speed)
+			pace = minf(pace,follow)
+			if convoy and gap < reach:
+				var available := maxf(0.0,gap-0.35*(_radius[i]+_radius[j]))
+				flow = minf(flow,maxf(0.45,(_speed[j]+available*30.0)/def.speed))
 			if not vehicle or gap > reach + 0.12 or absf(across) < 0.15: continue
 			if _speed[j] >= _speed[i] and Registry.unit_view(_units[j].kind).speed >= def.speed: continue
 		if look and not parking:
@@ -388,44 +425,49 @@ func _drive(i: int) -> void:
 	if look: state.turn = turn
 	# A packed arrival can leave an interior spot behind a ring of parked teammates.
 	var packed := vehicle and parked >= 4 and not outside_group
+	convoy = convoy and not outside_group
 	var steer := 0.0
 	if packed:
 		pace = 1.0
+	elif convoy:
+		pace = flow
+		if side != 0.0:
+			steer = _steer(i,0.0,side,def.speed / 30.0)
 	elif vehicle:
 		var step_size: float = def.speed / 30.0
 		if tangent != 0.0:
 			steer = _steer(i,tangent,0.0,step_size)
 		elif not parking and (turn != 0.0 or side != 0.0):
 			steer = _steer(i,turn,side,step_size)
-	var stride := Locomotion.step(unit, def, _tick, steer)
+	var stride := Locomotion.step(unit, def, _tick, steer, leg)
 	if stop_gap <= stride:
 		_arrive(unit)
 		return
 	if _track(state,distance,crowded,settled,unit.speed < 0.25 * def.speed,i):
 		_arrive(unit)
 		return
-	if stride == 0.0 and _leg_squared(i) > 0.0: return
+	if stride == 0.0 and leg > 0.0: return
 	stride = minf(stride, def.speed * pace / 30.0)
 	if vehicle: unit.speed = minf(unit.speed,def.speed * pace)
-	var leg := sqrt(_leg_squared(i))
 	var goal: Array = unit.route[0]
 	var guiding: bool = vehicle and (steer != 0.0 or state.has("steering"))
-	var braking: bool = vehicle and not packed and crowded and not state.get("pass",false) and state.get("until",0) <= _tick
+	var braking := vehicle and not packed and crowded and not passing and not (convoy and squeezing)
+	var compressed := convoy or squeezing
 	if not _enemies.is_empty():
 		var avoid := _detour(i, heading_x, heading_y, stride)
 		if not avoid.is_empty():
 			unit.position = avoid
 			return
 	if guiding and leg > stride:
-		var travel := _brake(i,unit.heading[0],unit.heading[1],stride) if braking else stride
+		var travel := _brake(i,unit.heading[0],unit.heading[1],stride,compressed) if braking else stride
 		var shifted := [_x[i]+unit.heading[0]*travel,_y[i]+unit.heading[1]*travel]
-		if steer == 0.0 and absf(heading_x*unit.heading[1]-heading_y*unit.heading[0]) < 0.00001:
+		if steer == 0.0 and (leg <= _radius[i] or absf(heading_x*unit.heading[1]-heading_y*unit.heading[0]) < 0.00001):
 			state.erase("steering")
 		elif _safe(i,shifted) and _can_rejoin(i,shifted,goal):
 			state.steering = true
 			unit.position = shifted
 			return
-	if braking: stride = _brake(i,heading_x,heading_y,stride)
+	if braking: stride = _brake(i,heading_x,heading_y,stride,compressed)
 	var point := goal if leg <= stride else [_x[i]+heading_x*stride, _y[i]+heading_y*stride]
 	var lateral := clampf(side + turn * stride,-stride,stride)
 	if not vehicle and lateral != 0.0 and leg > stride:
@@ -440,14 +482,18 @@ func _drive(i: int) -> void:
 		unit.route = unit.route.slice(1)
 		if unit.route.is_empty(): _arrive(unit)
 
-func _brake(i: int, hx: float, hy: float, stride: float) -> float:
+func _brake(i: int, hx: float, hy: float, stride: float, compressed: bool) -> float:
 	for j in _neighbors:
 		var dx := _x[j]-_x[i]
 		var dy := _y[j]-_y[i]
 		var closing := hx*dx+hy*dy
 		if closing <= 0.0: continue
 		var gap := sqrt(dx*dx+dy*dy)
-		var room := gap - _radius[i] - _radius[j] + 0.12
+		var room := gap - 0.35 * (_radius[i] + _radius[j]) if compressed else gap - _radius[i] - _radius[j] + 0.12
+		if compressed and room > 0.0 and _flags[j] & MOVING:
+			var opening := maxf(0.0,dx*_vx[j]+dy*_vy[j]) * _speed[j] / 30.0
+			stride = minf(stride,maxf(0.0,0.5*room*gap + opening)/closing)
+			continue
 		# A tangential step can carry a vehicle clear even at contact.
 		if not (_flags[j] & MOVING) and room < 0.00001 and closing <= 0.05 * gap: continue
 		if room <= 0.0: return 0.0
@@ -463,13 +509,17 @@ func _steer(i: int, turn: float, side: float, step_size: float) -> float:
 	return steer if _safe(i,probe) and _can_rejoin(i,probe,_units[i].route[0]) else 0.0
 
 func _can_rejoin(i: int, point: Array, goal: Array) -> bool:
-	return Straight._clear(_nav,point[0],point[1],goal,_clearance[i])
-
-func _leg_squared(i: int) -> float:
-	var goal: Array = _units[i].route[0]
-	var dx: float = goal[0] - _x[i]
-	var dy: float = goal[1] - _y[i]
-	return dx * dx + dy * dy
+	var check := _rejoin[i]
+	var x: float = point[0]
+	var y: float = point[1]
+	var r := _clearance[i]
+	# Each replanned leg gets a fresh frozen waypoint, including after terrain edits.
+	if not check.is_empty() and is_same(check[0],goal):
+		if Straight._to_segment(x,y,check[1],check[2],goal[0],goal[1]) < 0.01: return true
+	if Straight._clear(_nav,x,y,goal,r + 0.1):
+		_rejoin[i] = [goal,x,y]
+		return true
+	return Straight._clear(_nav,x,y,goal,r)
 
 func _detour(i: int, hx: float, hy: float, stride: float) -> Array:
 	for j in _enemies:
@@ -484,7 +534,9 @@ func _detour(i: int, hx: float, hy: float, stride: float) -> Array:
 			_units[i].traffic.retry = _tick + 15
 			if _flank(i,j,hx,hy,reach): return [_x[i],_y[i]]
 		for sign_side: float in [right,-right]:
-			var point := [_x[i] - hy * stride * sign_side,_y[i] + hx * stride * sign_side]
+			var travel := _brake(i,-hy*sign_side,hx*sign_side,stride,true)
+			if travel <= 0.0: continue
+			var point := [_x[i] - hy * travel * sign_side,_y[i] + hx * travel * sign_side]
 			if _safe(i,point) and _can_rejoin(i,point,_units[i].route[0]): return point
 	return []
 
@@ -541,9 +593,14 @@ func _track(state: Dictionary, distance: float, crowded: bool, settled: bool, sl
 	if ticks == 75:
 		state.until = _tick + 36
 		fallbacks += 1
-	if ticks >= 135 and _single_lane(i):
-		state["pass"] = true
-		fallbacks += 1
+	if ticks >= 135:
+		if _single_lane(i):
+			state["pass"] = true
+			fallbacks += 1
+		else:
+			state.erase("until")
+			state.mark = distance
+			state.since = _tick
 	return false
 
 static func _arrive(unit: Dictionary) -> void:

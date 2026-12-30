@@ -69,7 +69,7 @@ func slot(nav: Navigation, point: Vector2, kind: String) -> Variant:
 				distance = d
 	return best
 
-func route(nav: Navigation, start: Vector2, goal: Vector2, radius: float) -> Array[Vector2]:
+func route(nav: Navigation, start: Vector2, goal: Vector2, radius: float, group: Dictionary = {}) -> Array[Vector2]:
 	# Prefer a line the widest vehicle in this clearance class could take.
 	var preferred := 0.80 if radius > 0.50 else radius
 	if Straight._clear(nav, start.x, start.y, [goal.x, goal.y], preferred): return [goal]
@@ -85,7 +85,7 @@ func route(nav: Navigation, start: Vector2, goal: Vector2, radius: float) -> Arr
 	var ids := _corridor(mesh, kind, mesh.cell_rect[a.y * width + a.x], mesh.cell_rect[b.y * width + b.x])
 	if ids.is_empty(): return []
 	var points: Array = [[a.x * 0.5, a.y * 0.5]]
-	points.append_array(_portals(mesh, ids, b))
+	points.append_array(_portals(mesh, ids, b, group))
 	points.append([b.x * 0.5, b.y * 0.5])
 	var out: Array[Vector2] = []
 	var from := start
@@ -283,8 +283,7 @@ func _corridor(mesh: TileMesh, kind: int, first: int, last: int) -> PackedInt64A
 	if not ids.is_empty(): _corridors[key] = ids
 	return ids
 
-# Per shared edge, the open half-cell point on each side, along the edge as near the goal as it reaches.
-func _portals(mesh: TileMesh, ids: PackedInt64Array, goal: Vector2i) -> Array:
+func _portals(mesh: TileMesh, ids: PackedInt64Array, goal: Vector2i, group: Dictionary) -> Array:
 	var points: Array = []
 	for i in range(1, ids.size()):
 		var left := mesh.rects[ids[i - 1]]
@@ -294,9 +293,15 @@ func _portals(mesh: TileMesh, ids: PackedInt64Array, goal: Vector2i) -> Array:
 		var axis := 1 if lo.x == hi.x else 0
 		var normal := 1 - axis
 		var forward := right.position[normal] > left.position[normal]
-		for side: int in [lo[normal] - 1 if forward else lo[normal], lo[normal] if forward else lo[normal] - 1]:
-			var point := Vector2i.ZERO
+		var point := Vector2i.ZERO
+		if not group.has("lane"):
 			point[axis] = clampi(goal[axis], lo[axis], hi[axis] - 1)
+		else:
+			var rank: float = group.lane if forward == (axis == 1) else 1.0 - group.lane
+			var span := mini(hi[axis]-1-lo[axis],ceili(2.0*group.near))
+			var first := clampi(goal[axis] - (span >> 1),lo[axis],hi[axis]-1-span)
+			point[axis] = first + roundi(rank * span)
+		for side: int in [lo[normal] - 1 if forward else lo[normal], lo[normal] if forward else lo[normal] - 1]:
 			point[normal] = side
 			points.append([point.x * 0.5, point.y * 0.5])
 	return points

@@ -842,9 +842,10 @@ func _tick_hash() -> int:
 	floats.resize(2 * _entities.size())
 	var w := 2
 	var f := 0
-	var units := _entities.values()
-	if _traffic != null: units.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return a.id < b.id)
-	for unit: Dictionary in units:
+	var ids := _entities.keys()
+	if _traffic != null: ids.sort()
+	for id: int in ids:
+		var unit: Dictionary = _entities[id]
 		var at: Array = unit.position
 		words[w] = unit.id
 		words[w + 1] = unit.owner
@@ -905,7 +906,11 @@ func _assign_route(unit: Dictionary) -> int:
 			unit.destination = [to.x, to.y]
 			if unit.construction_id != null: _buildings[unit.construction_id].approach = unit.destination.duplicate()
 			if unit.collection != null and unit.collection.enabled: unit.collection.approach = unit.destination.duplicate()
-			points = _planner.route(_navigation, from, to, CombatDefinitions.terrain_radius(unit.kind))
+			var radius := CombatDefinitions.terrain_radius(unit.kind)
+			var group: Dictionary = unit.get("traffic",{})
+			if radius <= 0.5 or _chases.has(unit.id): group.erase("lane")
+			points = _planner.route(_navigation, from, to, radius, group)
+			if points.size() <= 1: group.erase("lane")
 	elif _movement_lab == null:
 		points = _navigation.route(from, to)
 	else:

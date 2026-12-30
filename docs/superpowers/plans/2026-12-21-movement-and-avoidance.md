@@ -98,3 +98,28 @@ The [automated battle and crowd checks](../../guide/13-testing-and-tooling.md) e
 | Undefended attack | 1,599 | 3.544 | 3.840 | 4.193 | 16.032 (0) | 300 arrived |
 
 Two discarded dense trials spread routes across portals, then also adjusted following and jam recovery. The first reached 210 outbound. The second needed 2,461 ticks outbound and missed the round trip. Neither change is in this build. The package stays in hardening.
+
+### Dense round trip and battle profile
+
+At `63bb4a8f`, 106 of the 165 stragglers had yet to clear the first wall and 55 more the second. All eight rows of the opening saw traffic. Two vehicles held the same positions from ticks 1,500 to 2,500 after their squeeze expired. The timer never restarted. A five-vehicle bend reproduced the stall.
+
+Group routes now spread vehicles near the goal side of an opening. A crowded column can follow a moving leader through a bend and retry a squeeze outside single lanes. Rearming and skipping close bends alone reached only 241 outbound. Bypassing braking finished in 1,765 ticks but left a mixed group just 0.097 cells apart. Hard stops at compressed gaps stalled the outbound leg. Unrestricted lane spread sent a pair to y = 27.5 around a wall ending at 15. Applying bend shortcuts to solo drives also broke F94 cliff clearance (0.70558 cells). The retained version limits the spread, keeps solo routes and chases out of lane selection and brakes behind a guarded queue. The shared bend, wide detour, defended queue and F94 cases all failed on the corresponding earlier builds.
+
+Mac headless runs with New on the working tree over `63bb4a8f`, 2026-12-30. Times in ms. The crowd check exited 0 with `MOVEMENT TRIAL PASSED 3`. Dense finished outbound at tick 1,312. The battle check exited 1 with `MOVEMENT BATTLES FAILED skirmish=true clash=false horde=true`. Heavy p95 exceeded the [2.40 ms limit](../../reference/performance.md#movement-and-avoidance) by 0.555 ms. Both 3v3 p99s passed. Horde timing remains advisory.
+
+| Workload | Samples | p50 | p95 | p99 | Worst (tick) | Work observed |
+|---|---:|---:|---:|---:|---|---|
+| skirmish3v3 | 1,800 | 0.861 | 1.861 | 2.067 | 2.311 (471) | 295 chases and 30 retaliations in the window |
+| heavy_3v3_clash | 1,800 | 1.693 | 2.955 | 3.484 | 42.552 (0) | 216 units, six 35-unit orders, placement at tick 90 took 36.539 ms, 3,589 shots and 132 deaths |
+| hordes300 | 1,800 | 2.755 | 3.835 | 4.296 | 4.713 (715) | 1,620 shots, 106 deaths, 17,750 checks, peak 295 at level two, 55 reservations, peak two full scans |
+| movement_open | 2,179 | 2.943 | 3.294 | 3.692 | 11.790 (0) | 300 returned |
+| movement_dense | 2,700 | 5.956 | 9.435 | 10.515 | 44.363 (0) | 300 returned |
+| Undefended attack | 1,599 | 2.492 | 2.730 | 3.076 | 15.728 (0) | 300 arrived |
+
+Against the previous table, p95 fell 1.293 ms for the horde, 0.451 for open and 1.110 for undefended. Dense rose 1.461 ms while completing both legs. A separate sample at tick 750 found 28 vehicles in one cell. The squeeze allows temporary overlap. Nearby pair checks can grow quadratically inside a clump. One group size cannot establish a scaling curve.
+
+Battle outcomes changed with movement. To isolate the speedups, a separate pair kept the new routes and traffic rules fixed. Restoring the previous combat planning, hash ordering implementation, locomotion distance calculation and traffic queries gave heavy p95/p99 of 3.775/4.148 ms against 2.986/3.522 with the speedups. Both runs exited 0 with identical hashes on all 1,800 steps. A separate instrumented comparison matched all 6,000 tick hashes and combat-work counts including warmups. Both instrumented runs exited 1 on timing and are excluded from the timing table.
+
+In a profiled heavy run, movement took a median 1.730 ms of 2.906 ms per step on ticks 100–199. Combat planning took 0.469 ms. Next, measure neighbor selection and steering separately on the slow steps in the opening 200 ticks. Keep the order and placement spikes inside the run.
+
+On this tree, all five project checks and 2,517 cases (176,936 checks) passed, exit 0. All four default traces matched the local baseline from `42765311` across 3,700 rows. The six reversed-storage drills passed. A separate rotation probe checked arrival and spacing at the shared bend with 5, 10, 11 and 25 vehicles in all four directions, plus yielding beside each map edge. It exited 0. Current remains the default. The branch stays in hardening.

@@ -2,7 +2,7 @@ extends RefCounted
 
 const ORDERED: Array[String] = ["move", "attack", "attack_move"]
 
-static func step(unit: Dictionary, kind_def: Dictionary, tick: int, steer := 0.0) -> float:
+static func step(unit: Dictionary, kind_def: Dictionary, tick: int, steer := 0.0, leg := 0.0) -> float:
 	var cap: float = _cap(unit, kind_def)
 	var locomotor: String = kind_def.locomotor
 	if locomotor == "air":
@@ -25,7 +25,9 @@ static func step(unit: Dictionary, kind_def: Dictionary, tick: int, steer := 0.0
 	var move_after: int = unit.move_after
 	if tick < move_after: return 0.0
 	var brake: float = kind_def.brake
-	var remaining: float = _route_length_until(unit, 2.0 * brake, cap * cap, cap / 30.0)
+	var remaining := leg
+	if 2.0 * brake * leg < cap * cap or leg < cap / 30.0:
+		remaining = _route_length_until(unit, 2.0 * brake, cap * cap, cap / 30.0)
 	var stoppable: float = sqrt(2.0 * brake * remaining)
 	var accel: float = kind_def.accel
 	# A wheel factor is the unit's own turn speed over its own speed, not a share of a group cap.

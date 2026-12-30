@@ -6,7 +6,7 @@ const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Fixture = preload("res://tests/economy_fixture.gd")
 
 func cases() -> Array[Callable]:
-	return [test_radii, test_head_on, test_tank_steering, test_tank_follow, test_parallel_tanks, test_tank_wall, test_tank_turn, test_drive_past_shooter, test_mixed_redirect, test_idle_yields, test_vehicle_yield_drive, test_yield_after_group_move, test_enemy_line, test_alley, test_stack, test_edge_switch, test_build_edges, test_stop_front, test_infantry_gap, test_orders, test_oversized, test_open_parking, test_corner_parking, test_parking_reservation, test_park_by_shooter, test_supply_detour, test_supply_switch, test_wall_departure, test_yield_at_wall]
+	return [test_radii, test_head_on, test_tank_steering, test_tank_follow, test_parallel_tanks, test_tank_wall, test_tank_turn, test_drive_past_shooter, test_mixed_redirect, test_idle_yields, test_vehicle_yield_drive, test_yield_after_group_move, test_enemy_line, test_alley, test_shared_bend, test_wide_bend, test_crowded_guard, test_stack, test_edge_switch, test_build_edges, test_stop_front, test_infantry_gap, test_orders, test_oversized, test_open_parking, test_corner_parking, test_parking_reservation, test_park_by_shooter, test_supply_detour, test_supply_switch, test_wall_departure, test_yield_at_wall]
 
 func test_radii(runner) -> bool:
 	for kind: String in Registry.units():
@@ -241,6 +241,66 @@ func test_alley(runner) -> bool:
 	Fixture.steps(sim,480)
 	runner.check(Fixture.object(sim,a).status == "arrived" and sim.movement_fallbacks() == 2,"pass once after the jam and finish")
 	runner.check(Fixture.object(sim,b).position == [10.5,8.0],"a blocked sidestep stays on the road")
+	return true
+
+func test_shared_bend(runner) -> bool:
+	var wall: Array[Vector2i] = []
+	for y in 32:
+		if y < 14 or y >= 18: wall.append(Vector2i(16,y))
+	for count in [5,10,11,25]:
+		var sim := Trial.new(wall,Vector2i(32,32))
+		var ids := []
+		for i in count:
+			var kind := "usa_tank" if count == 11 and i % 2 == 0 else "usa_light_vehicle"
+			ids.append(sim.spawn(1,Vector2(12.5-i%5,11.5-floori(i/5.0)),kind))
+		_move(sim,ids,[24.5,23.5])
+		var upper := false
+		var lower := false
+		for tick in 1600:
+			sim.step()
+			if count != 25 or (upper and lower): continue
+			for u: Dictionary in sim.snapshot().entities:
+				if floori(u.position[0]) != 16: continue
+				if u.position[1] < 16.0: upper = true
+				else: lower = true
+		if count == 25: runner.check(upper and lower,"the column uses both halves of a clear opening")
+		var units: Array = sim.snapshot().entities
+		runner.check(units.all(func(u): return u.status == "arrived" and u.position[0] > 17.0),"all %d vehicles clear the shared bend and park" % count)
+		_check_spacing(runner,units,"position")
+	return true
+
+func test_wide_bend(runner) -> bool:
+	var wall: Array[Vector2i] = []
+	for y in 15: wall.append(Vector2i(16,y))
+	var sim := Trial.new(wall,Vector2i(32,32))
+	var lead := sim.spawn(1,Vector2(12.5,11.5))
+	var rear := sim.spawn(1,Vector2(11.5,11.5))
+	_move(sim,[lead,rear],[24.5,8.5])
+	sim.step()
+	for u: Dictionary in sim.snapshot().entities:
+		runner.check(u.route.size() > 1 and u.route[0][1] < 20.0,"a pair turns near the wall tip even on a wide portal")
+	return true
+
+func test_crowded_guard(runner) -> bool:
+	var wall: Array[Vector2i] = []
+	for y in 32:
+		if y < 14 or y >= 18: wall.append(Vector2i(16,y))
+	var sim := Trial.new(wall,Vector2i(32,32))
+	var ids := []
+	for i in 16: ids.append(sim.spawn(1,Vector2(12.5-i%5,11.5-floori(i/5.0))))
+	sim.spawn(2,Vector2(16.5,16.5),"usa_builder")
+	_move(sim,ids,[24.5,23.5])
+	var gap := INF
+	var enemy := INF
+	for tick in 350:
+		sim.step()
+		var rows = sim.view_state().units
+		for i in ids.size():
+			var p := Vector2(rows.x[i],rows.y[i])
+			enemy = minf(enemy,p.distance_to(Vector2(rows.x[16],rows.y[16])))
+			for j in i: gap = minf(gap,p.distance_to(Vector2(rows.x[j],rows.y[j])))
+	runner.check(enemy >= 0.87-0.00001,"guard blocks the convoy, gap %f" % enemy)
+	runner.check(gap >= 0.35*0.84-0.08,"scouts brake behind the queue, gap %f" % gap)
 	return true
 
 func test_stack(runner) -> bool:

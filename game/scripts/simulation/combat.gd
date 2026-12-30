@@ -101,9 +101,10 @@ static func plan(sim: Simulation, unit_ids: Array[int]) -> void:
 		if unit.has("container_id"):
 			_plan_passenger(sim, unit, grid_box)
 			continue
-		if unit.combat.mode == "move" and unit.status != "moving" and unit.status != "path_pending" and not Containers.entering(unit): unit.combat.mode = "guard"
-		var mode: String = unit.combat.mode
-		if mode != "guard" and unit.combat.has("idle_since"): unit.combat.idle_since = sim._tick
+		var combat: Dictionary = unit.combat
+		if combat.mode == "move" and unit.status != "moving" and unit.status != "path_pending" and not Containers.entering(unit): combat.mode = "guard"
+		var mode: String = combat.mode
+		if mode != "guard" and combat.has("idle_since"): combat.idle_since = sim._tick
 		if mode == "attack":
 			_pursue(sim, unit, held)
 			continue
@@ -111,26 +112,36 @@ static func plan(sim: Simulation, unit_ids: Array[int]) -> void:
 			_plan_retaliate(sim, unit, held, grid_box)
 			continue
 		if mode != "guard" and mode != "attack_move": continue
-		var combat: Dictionary = unit.combat
-		var kept: Dictionary = record(sim, combat.target_id) if combat.target_id != null else {}
-		var human: bool = not is_ai(sim, unit.owner)
-		if not kept.is_empty() and hostile(sim, unit.owner, kept.owner) and human and _left_range(unit, kept, mode):
+		if mode == "attack_move" and unit.status == "moving" and combat.target_id == null and sim._tick < combat.repath_tick and not combat.retarget and not sim._chases.has(unit_id): continue
+		var kept: Dictionary
+		var valid := false
+		var in_range := false
+		if combat.target_id != null:
+			kept = record(sim, combat.target_id)
+			valid = not kept.is_empty() and hostile(sim, unit.owner, kept.owner)
+			in_range = valid and _reaches(unit, kept)
+		# Only a halted human attack-mover drops a target that left weapon range.
+		if valid and not in_range and (mode == "guard" or unit.status == "idle") and not is_ai(sim, unit.owner):
 			combat.retarget = mode == "attack_move"
-			kept = {}
-		if kept.is_empty() or not hostile(sim, unit.owner, kept.owner):
+			valid = false
+		if not valid:
 			combat.target_id = null
 			if sim._tick >= combat.repath_tick or combat.retarget:
+				var human := not is_ai(sim, unit.owner)
 				var grid: Dictionary = _grid(sim, grid_box)
 				var zone: int = Profiler.begin()
 				combat.target_id = _nearest(sim, unit, grid, _scan_radius_for(sim, unit, human), false, human and not unit.combat.retarget)
 				Profiler.end(&"combat.nearest", zone)
 				combat.retarget = false
-				if combat.target_id != null and not _reaches(unit, record(sim, combat.target_id)): sim._scan_chases += 1
-				if combat.target_id == null: combat.repath_tick = sim._tick + REPATH_TICKS - (sim._tick + unit.id) % REPATH_TICKS
+				if combat.target_id != null:
+					kept = record(sim, combat.target_id)
+					in_range = _reaches(unit, kept)
+					if not in_range: sim._scan_chases += 1
+				else: combat.repath_tick = sim._tick + REPATH_TICKS - (sim._tick + unit.id) % REPATH_TICKS
 		if combat.target_id == null:
 			_end_chase(sim, unit)
 		else:
-			_engage(sim, unit, record(sim, combat.target_id), held)
+			_engage(sim, unit, kept, held, in_range)
 			if unit.status == "blocked" and sim._chases.has(unit.id):
 				combat.target_id = null
 				combat.repath_tick = sim._tick + UNREACHABLE_BACKOFF_TICKS
@@ -175,16 +186,12 @@ static func _grid(sim: Simulation, box: Dictionary) -> Dictionary:
 static func _scan_radius_for(sim: Simulation, unit: Dictionary, human: bool) -> float:
 	return _reach(unit.kind) if human and not unit.combat.retarget else _scan_reach(sim, unit)
 
-# An attack-move approach has no leash; only a halted (firing) unit drops a target that left weapon range.
-static func _left_range(unit: Dictionary, target: Dictionary, mode: String) -> bool:
-	if mode == "attack_move" and unit.status != "idle": return false
-	return not _reaches(unit, target)
-
 static func _scan_reach(sim: Simulation, unit: Dictionary) -> float:
 	return maxf(scan_radius(sim, unit), _reach(unit.kind))
 
-static func _engage(sim: Simulation, unit: Dictionary, target: Dictionary, held: Dictionary) -> void:
-	if _in_range(sim, unit, target):
+static func _engage(sim: Simulation, unit: Dictionary, target: Dictionary, held: Dictionary, in_range: bool) -> void:
+	sim._combat_work += 1
+	if in_range:
 		if sim._chases.has(unit.id) and unit.status != "idle": _halt(sim, unit)
 		return
 	if not sim._chases.has(unit.id):
