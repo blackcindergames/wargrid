@@ -167,3 +167,32 @@ A consecutive heavy pair measured p95/p99 of 3.216/3.874 ms before and 3.264/3.9
 Against the previous table p95 fell 0.327 ms for the horde, 0.609 for open, 0.861 for dense and 0.682 for undefended. The crowd runs have no deaths and still varied in timing. Both storage orders matched all 6,512 crowd hashes from `911b7284`, including peak occupancy of 13 in dense. The six reversal drills passed. All 6,000 battle hashes and work counts also matched. The instrumented battle comparison exited 1 on timing and is excluded from the table. All five project checks and 2,519 cases (176,943 checks) passed, exit 0. The four default traces matched `42765311` across 3,700 rows.
 
 A separate heavy profile matched all 1,800 hashes. Of the 90 slowest steps apart from the two scripted spikes, 73 fell in the first 300 ticks. Median movement time on those 90 was 2.467 ms, including 1.619 ms driving, 0.411 ms finding neighbors and 0.135 ms checking rejoins within driving. Next, measure how much of the driving loop is spent on friends outside the steering path before changing the lookup again. Heavy p95 still blocks the default change.
+
+### Neighbor lookup in mixed traffic
+
+On `31665d05` the loop over friends in `_drive` took a median 0.218 ms on the 90 slowest ordinary heavy steps. Neighbor lookup took 0.355 ms. The two scripted spikes are excluded only from that profile. Deferring the square root outside parking range matched 1,800 hashes but did not reliably help. Heavy p95 went from 2.865 to 2.882 ms and from 2.880 to 2.878 ms. Filtering individual allies before measuring distance and replacing packed neighbor arrays with typed lists also failed to improve the first comparison.
+
+The retained version calculates each unit's bin once. Instead of indexing vehicles twice it partitions each bin into two lists sharing one link per unit. Movers can skip a whole list of friendly infantry and active haulers even when a vehicle occupies the bin. In a separate heavy probe, distance checks fell from 1,451,361 to 845,869 with the same 419,770 friendly candidates. The three alternating heavy pairs below include all 1,800 ticks per run, with six orders at tick 0 and placement at tick 90. All six exited 0 on the work check with 3,625 shots and 133 deaths. Two pairs improved. Median p95 fell 0.071 ms.
+
+| Run order | Before p95 / p99 (ms) | After p95 / p99 (ms) |
+|---|---:|---:|
+| Before, after | 2.877 / 3.303 | 2.939 / 3.706 |
+| After, before | 2.850 / 3.214 | 2.789 / 3.225 |
+| Before, after | 2.860 / 3.241 | 2.781 / 3.126 |
+
+Mac headless with New on the working tree over `31665d05`, 2026-12-30. These separate uninstrumented runs include both spikes. The battle check exited 1 with `MOVEMENT BATTLES FAILED skirmish=true clash=false horde=true`. Heavy p95 remains 0.390 ms above the [limit](../../reference/performance.md#movement-and-avoidance). Both p99s passed. Horde timing triggered the advisory alarm. The crowd check exited 0 with `MOVEMENT TRIAL PASSED 3`.
+
+| Workload | Samples | p50 | p95 | p99 | Worst (tick) | Work observed |
+|---|---:|---:|---:|---:|---:|---|
+| skirmish3v3 | 1,800 | 0.855 | 1.834 | 2.041 | 2.280 (471) | 295 chases and 30 retaliations in the window |
+| heavy_3v3_clash | 1,800 | 1.630 | 2.790 | 3.146 | 41.612 (0) | 216 units, six 35-unit orders, tick 90 placement took 36.210 ms, 3,625 shots and 133 deaths |
+| hordes300 | 1,800 | 2.723 | 3.780 | 4.204 | 4.700 (715) | 1,620 shots, 106 deaths, 17,750 checks, peak 295 at level two, 55 reservations, peak two full scans |
+| movement_open | 2,179 | 2.934 | 3.240 | 3.587 | 11.644 (0) | 300 returned |
+| movement_dense | 2,734 | 5.585 | 9.231 | 10.106 | 43.988 (0) | 300 returned |
+| Undefended attack | 1,599 | 2.450 | 2.682 | 2.990 | 15.494 (0) | 300 arrived |
+
+Against the previous table p95 fell 0.408 ms for the horde, 0.448 for open, 0.597 for dense and 0.561 for undefended. The unchanged heavy baseline also ran faster this time. The paired measurements isolate the lookup change. Dense still peaked at 13 vehicles in one cell and nearby pairs can still grow quadratically.
+
+Separate diagnostic runs against `31665d05` matched all 6,000 battle hashes and combat-work counts including warmups. Both exited 1 on timing. Both storage orders matched all 6,512 crowd hashes and the six reversal drills passed, exit 0. The mixed-traffic test failed when the last infantry unit hid a hostile team and when skipping infantry also skipped a vehicle. Both cases passed with the split lists. All five project checks and 2,520 cases (176,945 checks) passed, exit 0. All four default traces matched the earlier checkpoint across 3,700 rows.
+
+In the first 300 heavy ticks, 34,695 of 45,086 locomotion steps had zero steering. Next, measure the cost of recomputing the waypoint direction on those steps. Preserve the existing heading precision, braking and tick hashes. Current, online and the pins stay unchanged.

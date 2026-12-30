@@ -97,8 +97,10 @@ var _flags := PackedInt32Array()
 var _team := PackedInt32Array()
 var _group := PackedInt64Array()
 var _next := PackedInt32Array()
-var _head := PackedInt32Array()
+var _unit_bin := PackedInt32Array()
+var _vehicle_head := PackedInt32Array()
 var _foot_team := PackedInt32Array()
+var _foot_head := PackedInt32Array()
 var _leg_length := PackedFloat64Array()
 var _width := 0
 var _neighbors := PackedInt32Array()
@@ -126,9 +128,11 @@ func step(sim: RefCounted, ids: Array[int]) -> void:
 func _index(sim: RefCounted, ids: Array[int]) -> void:
 	var size: Vector2i = _nav.size()
 	_width = ((size.x + 1) >> 1) + 2
-	_head.resize(_width * (((size.y + 1) >> 1) + 2))
-	_head.fill(-1)
-	_foot_team.resize(_head.size())
+	_vehicle_head.resize(_width * (((size.y + 1) >> 1) + 2))
+	_vehicle_head.fill(-1)
+	_foot_team.resize(_vehicle_head.size())
+	_foot_head.resize(_vehicle_head.size())
+	_foot_head.fill(-1)
 	_leg_length.resize(ids.size())
 	_x.resize(ids.size())
 	_y.resize(ids.size())
@@ -141,16 +145,18 @@ func _index(sim: RefCounted, ids: Array[int]) -> void:
 	_team.resize(ids.size())
 	_group.resize(ids.size())
 	_next.resize(ids.size())
+	_unit_bin.resize(ids.size())
 	var kinds := {}
 	var teams := {}
 	for id in ids:
 		var u: Dictionary = sim._entities[id]
-		if Registry.air_kinds.has(u.kind) or u.has("container_id"): continue
+		var kind: String = u.kind
+		if Registry.air_kinds.has(kind) or u.has("container_id"): continue
 		var i := _units.size()
 		_units.append(u)
-		_x[i] = u.position[0]
-		_y[i] = u.position[1]
-		var kind: String = u.kind
+		var pos: Array = u.position
+		_x[i] = pos[0]
+		_y[i] = pos[1]
 		if not kinds.has(kind):
 			kinds[kind] = [CombatDefinitions.move_radius(kind),CombatDefinitions.terrain_radius(kind),FOOT if Registry.kind(kind)["class"] == "infantry" else 0]
 		var row: Array = kinds[kind]
@@ -174,11 +180,17 @@ func _index(sim: RefCounted, ids: Array[int]) -> void:
 			flags |= BUSY
 		if u.status == "arrived": flags |= SETTLED
 		_flags[i] = flags
-		var bin := _bin(i)
-		_next[i] = _head[bin]
-		_head[bin] = i
-		if _next[i] == -1: _foot_team[bin] = _team[i]
-		if not (flags & (FOOT | HAULING)) or _team[i] != _foot_team[bin]: _foot_team[bin] = 0
+		var bin := (1 + floori(_y[i] * 0.5)) * _width + 1 + floori(_x[i] * 0.5)
+		_unit_bin[i] = bin
+		# Movers can skip allied infantry and haulers even in bins shared with vehicles.
+		if flags & (FOOT | HAULING):
+			_next[i] = _foot_head[bin]
+			_foot_head[bin] = i
+			if _next[i] == -1: _foot_team[bin] = _team[i]
+			elif _team[i] != _foot_team[bin]: _foot_team[bin] = 0
+		else:
+			_next[i] = _vehicle_head[bin]
+			_vehicle_head[bin] = i
 
 func _face(i: int) -> void:
 	var goal: Array = _units[i].route[0]
@@ -195,13 +207,10 @@ func _face(i: int) -> void:
 	_vx[i] = dx / length
 	_vy[i] = dy / length
 
-func _bin(i: int) -> int:
-	return (1 + floori(_y[i] * 0.5)) * _width + 1 + floori(_x[i] * 0.5)
-
 func _nearby(i: int) -> void:
 	_neighbors.clear()
 	_enemies.clear()
-	var center := _bin(i)
+	var center := _unit_bin[i]
 	var x := _x[i]
 	var y := _y[i]
 	var team := _team[i]
@@ -212,8 +221,7 @@ func _nearby(i: int) -> void:
 	for row in range(-1, 2):
 		var first := center + row * _width - 1
 		for bin in range(first, first + 3):
-			if moving and _foot_team[bin] == team and team != 0: continue
-			var j := _head[bin]
+			var j := _vehicle_head[bin]
 			while j >= 0:
 				if j != i:
 					var dx := _x[j] - x
@@ -221,10 +229,18 @@ func _nearby(i: int) -> void:
 					if dx * dx + dy * dy <= 4.0:
 						if team != _team[j]:
 							_enemies.append(j)
-						elif not moving:
+						elif not moving or (avoids_allies and (target == null or target != _units[j].id)):
 							_neighbors.append(j)
-						elif avoids_allies and not (_flags[j] & (FOOT | HAULING)):
-							if target == null or target != _units[j].id: _neighbors.append(j)
+				j = _next[j]
+			if moving and _foot_team[bin] == team and team != 0: continue
+			j = _foot_head[bin]
+			while j >= 0:
+				if j != i:
+					var dx := _x[j] - x
+					var dy := _y[j] - y
+					if dx * dx + dy * dy <= 4.0:
+						if team != _team[j]: _enemies.append(j)
+						elif not moving: _neighbors.append(j)
 				j = _next[j]
 	_neighbors.sort()
 	_enemies.sort()

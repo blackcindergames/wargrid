@@ -6,7 +6,7 @@ const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Fixture = preload("res://tests/economy_fixture.gd")
 
 func cases() -> Array[Callable]:
-	return [test_radii, test_head_on, test_tank_steering, test_tank_follow, test_parallel_tanks, test_tank_wall, test_tank_turn, test_drive_past_shooter, test_mixed_redirect, test_idle_yields, test_vehicle_yield_drive, test_yield_after_group_move, test_enemy_line, test_alley, test_shared_bend, test_wide_bend, test_staggered_openings, test_crowded_guard, test_stack, test_edge_switch, test_build_edges, test_stop_front, test_infantry_gap, test_orders, test_oversized, test_open_parking, test_corner_parking, test_parking_reservation, test_park_by_shooter, test_supply_detour, test_supply_switch, test_wall_departure, test_yield_at_wall]
+	return [test_radii, test_head_on, test_tank_steering, test_tank_follow, test_parallel_tanks, test_tank_wall, test_tank_turn, test_drive_past_shooter, test_mixed_redirect, test_idle_yields, test_vehicle_yield_drive, test_yield_after_group_move, test_enemy_line, test_mixed_infantry, test_alley, test_shared_bend, test_wide_bend, test_staggered_openings, test_crowded_guard, test_stack, test_edge_switch, test_build_edges, test_stop_front, test_infantry_gap, test_orders, test_oversized, test_open_parking, test_corner_parking, test_parking_reservation, test_park_by_shooter, test_supply_detour, test_supply_switch, test_wall_departure, test_yield_at_wall]
 
 func test_radii(runner) -> bool:
 	for kind: String in Registry.units():
@@ -225,6 +225,21 @@ func test_enemy_line(runner) -> bool:
 	sim.remove_object(b)
 	Fixture.steps(sim,400)
 	runner.check(Fixture.object(sim,a).status == "arrived","resume the original order once the line opens")
+	return true
+
+func test_mixed_infantry(runner) -> bool:
+	for kind: String in ["frc_builder","usa_builder"]:
+		var sim := Trial.new([],Vector2i(16,16))
+		var mover := sim.spawn(1,Vector2(6.5,8.5),"frc_builder")
+		sim.spawn(2,Vector2(8.5,8.5),kind)
+		sim.spawn(1,Vector2(9.5,8.5),"frc_builder")
+		_move(sim,[mover],[11.5,8.5])
+		var gap := INF
+		for tick in 240:
+			sim.step()
+			var p: Array = Fixture.object(sim,mover).position
+			gap = minf(gap,Vector2(p[0]-8.5,p[1]-8.5).length())
+		runner.check(gap >= (0.4399 if kind == "frc_builder" else 0.6699) and Fixture.object(sim,mover).status == "arrived","an ally beside an enemy does not hide the " + kind)
 	return true
 
 func test_alley(runner) -> bool:
