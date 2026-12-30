@@ -148,3 +148,22 @@ In a separate probe checking every tick, peak single-cell occupancy fell from 30
 A comparison with the same movement before the speedups matched all 6,000 battle tick hashes and combat-work counts including warmups. Both instrumented runs exited 1 on timing and are excluded from the timing table. All five project checks and 2,519 cases (176,943 checks) passed, exit 0. All four default traces matched `42765311` across 3,700 rows.
 
 A separate profile matched the heavy run's 1,800 hashes. In the first 200 ticks, excluding the two reported spikes from this breakdown only, median rejoin time rose from 0.101 ms across all 198 ticks to 0.422 ms on the slowest 20. Target searches rose from 0.080 to 0.227 ms and nearby-unit lookup from 0.374 to 0.396 ms. Next, isolate repeated clearance checks on long steering segments near terrain. Keep Current, online movement and the pins unchanged.
+
+### Clearance after unit removal
+
+In the first 200 heavy ticks at `911b7284`, excluding the order and placement ticks from the diagnostic only, all 20 ticks with the most rejoin checks followed a death. Packing the surviving units shifted cache entries. On the working tree over `911b7284`, using unit IDs instead cut the count from 2,454 to 1,508 overall and from 1,311 to 193 on ticks following deaths. The maximum in a tick fell from 79 to 15. Without cleanup a scratch probe found 93 stale entries on removal. With cleanup it found none across 133 deaths. The before and after runs matched all 1,800 tick hashes.
+
+A consecutive heavy pair measured p95/p99 of 3.216/3.874 ms before and 3.264/3.964 after. Both exited 0. The drop in repeated work did not yield a clear timing gain. The Mac headless checks below ran separately with New on 2026-12-30, in ms. Both spikes count. The crowd check exited 0 with `MOVEMENT TRIAL PASSED 3`. The battle check exited 1 with `MOVEMENT BATTLES FAILED skirmish=true clash=false horde=true`. Heavy p95 was 0.732 ms over the [2.40 ms limit](../../reference/performance.md#movement-and-avoidance). The horde alarm remains advisory.
+
+| Workload | Samples | p50 | p95 | p99 | Worst (tick) | Work observed |
+|---|---:|---:|---:|---:|---|---|
+| skirmish3v3 | 1,800 | 0.942 | 2.068 | 2.529 | 2.951 (443) | 295 chases and 30 retaliations in the window |
+| heavy_3v3_clash | 1,800 | 1.792 | 3.132 | 3.630 | 44.754 (0) | 216 units, six 35-unit orders, tick 90 placement took 37.869 ms, 3,625 shots and 133 deaths |
+| hordes300 | 1,800 | 2.978 | 4.188 | 4.763 | 5.249 (951) | 1,620 shots, 106 deaths, 17,750 checks, peak 295 at level two, 55 reservations, peak two full scans |
+| movement_open | 2,179 | 3.057 | 3.688 | 4.181 | 12.591 (0) | 300 returned |
+| movement_dense | 2,734 | 6.101 | 9.828 | 11.213 | 46.012 (0) | 300 returned |
+| Undefended attack | 1,599 | 2.611 | 3.243 | 3.535 | 16.348 (0) | 300 arrived |
+
+Against the previous table p95 fell 0.327 ms for the horde, 0.609 for open, 0.861 for dense and 0.682 for undefended. The crowd runs have no deaths and still varied in timing. Both storage orders matched all 6,512 crowd hashes from `911b7284`, including peak occupancy of 13 in dense. The six reversal drills passed. All 6,000 battle hashes and work counts also matched. The instrumented battle comparison exited 1 on timing and is excluded from the table. All five project checks and 2,519 cases (176,943 checks) passed, exit 0. The four default traces matched `42765311` across 3,700 rows.
+
+A separate heavy profile matched all 1,800 hashes. Of the 90 slowest steps apart from the two scripted spikes, 73 fell in the first 300 ticks. Median movement time on those 90 was 2.467 ms, including 1.619 ms driving, 0.411 ms finding neighbors and 0.135 ms checking rejoins within driving. Next, measure how much of the driving loop is spent on friends outside the steering path before changing the lookup again. Heavy p95 still blocks the default change.

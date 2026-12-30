@@ -1345,6 +1345,7 @@ func remove_object(id: int) -> Dictionary:
 		_detach_task(_entities[id])
 		_path_queue.erase(id)
 		_entities.erase(id)
+		if _traffic != null: _traffic.drop(id)
 		_laser_ids.erase(id)
 		_chases.erase(id)
 		Combat.object_removed(self,id)

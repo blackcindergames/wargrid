@@ -104,7 +104,7 @@ var _width := 0
 var _neighbors := PackedInt32Array()
 var _enemies := PackedInt32Array()
 var _nav: Straight.Navigation
-var _rejoin: Array[Array] = []
+var _rejoin: Dictionary[int, Array] = {}
 var _tick := 0
 
 func step(sim: RefCounted, ids: Array[int]) -> void:
@@ -141,7 +141,6 @@ func _index(sim: RefCounted, ids: Array[int]) -> void:
 	_team.resize(ids.size())
 	_group.resize(ids.size())
 	_next.resize(ids.size())
-	_rejoin.resize(ids.size())
 	var kinds := {}
 	var teams := {}
 	for id in ids:
@@ -509,18 +508,22 @@ func _steer(i: int, turn: float, side: float, step_size: float) -> float:
 	var probe := [_x[i]+(_vx[i]-_vy[i]*steer)*step_size,_y[i]+(_vy[i]+_vx[i]*steer)*step_size]
 	return steer if _safe(i,probe) and _can_rejoin(i,probe,_units[i].route[0]) else 0.0
 
+func drop(id: int) -> void:
+	_rejoin.erase(id)
+
 func _can_rejoin(i: int, point: Array, goal: Array) -> bool:
-	var check := _rejoin[i]
+	var id: int = _units[i].id
 	var x: float = point[0]
 	var y: float = point[1]
 	var r := _clearance[i]
 	# Each replanned leg gets a fresh frozen waypoint, including after terrain edits.
-	if not check.is_empty() and is_same(check[0],goal):
-		if Straight._to_segment(x,y,check[1],check[2],goal[0],goal[1]) < check[3]: return true
+	if _rejoin.has(id):
+		var check := _rejoin[id]
+		if is_same(check[0],goal) and Straight._to_segment(x,y,check[1],check[2],goal[0],goal[1]) < check[3]: return true
 	var clearance := Straight.clearance_squared(_nav,x,y,goal,r,0.1)
 	if clearance < 0.0: return false
 	var margin := sqrt(clearance) - r
-	if margin > 0.0: _rejoin[i] = [goal,x,y,margin * margin]
+	if margin > 0.0: _rejoin[id] = [goal,x,y,margin * margin]
 	return true
 
 func _detour(i: int, hx: float, hy: float, stride: float) -> Array:
