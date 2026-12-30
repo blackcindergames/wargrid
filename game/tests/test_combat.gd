@@ -1473,7 +1473,7 @@ func test_nearest_matches_oracle(runner) -> bool:
 			var actual: Variant = Combat._nearest(sim, unit, grid, radius, units_only, edge)
 			scans += 1
 			if actual != expected or sim._combat_work != expected_work: mismatches += 1
-	runner.check(scans >= 200 and mismatches == 0, "N1 per-owner _nearest equals the mixed-grid oracle (%d scans, %d mismatches)" % [scans, mismatches])
+	runner.check(scans >= 200 and mismatches == 0, "N1 per-team _nearest equals the mixed-grid oracle (%d scans, %d mismatches)" % [scans, mismatches])
 	return true
 
 func _oracle_world(rng: RandomNumberGenerator) -> RefCounted:

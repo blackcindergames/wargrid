@@ -293,7 +293,7 @@ static func _reach_ring(rings: Dictionary, kind: String, target: Dictionary, rea
 
 const GRID_CELL: int = 8
 
-# Record per target: [id, cx, cy, radius, is_building, position, x0, y0, x1, y1]; built per bucket on its first scan of the tick, in the owner's side dictionary.
+# Record per target: [id, cx, cy, radius, is_building, position, x0, y0, x1, y1]; built per bucket on its first scan of the tick, in the team's side dictionary.
 static func _record(target: Dictionary) -> Array:
 	if not target.has("origin"):
 		return [target.id, target.position[0], target.position[1], CombatDefinitions.radius(target.kind), false, Vector2(target.position[0], target.position[1]), 0.0, 0.0, 0.0, 0.0]
@@ -307,23 +307,31 @@ static func _records(targets: Array) -> Array:
 
 static func _build_grid(sim: Simulation) -> Dictionary:
 	var grid: Dictionary = {}
+	var owners := {}
 	for entity: Dictionary in sim._entities.values():
 		if Registry.air_kinds.has(entity.kind) or entity.has("container_id"): continue
-		_bucket(grid, entity.owner, int(floorf(entity.position[0] / GRID_CELL)), int(floorf(entity.position[1] / GRID_CELL)), entity)
+		var owner: int = entity.owner
+		if not owners.has(owner): owners[owner] = _team_cells(sim, grid, owner)
+		_bucket(owners[owner], floori(entity.position[0] / GRID_CELL), floori(entity.position[1] / GRID_CELL), entity)
 	for building: Dictionary in sim._buildings.values():
 		if masked(building): continue
+		var cells := _team_cells(sim, grid, building.owner)
 		var size: Vector2i = Definitions.building(building.kind).footprint
 		for y in range(int(floorf(building.origin[1] / GRID_CELL)), int(floorf((building.origin[1] + size.y) / GRID_CELL)) + 1):
 			for x in range(int(floorf(building.origin[0] / GRID_CELL)), int(floorf((building.origin[0] + size.x) / GRID_CELL)) + 1):
-				_bucket(grid, building.owner, x, y, building)
+				_bucket(cells, x, y, building)
 	return grid
 
-static func _bucket(grid: Dictionary, owner: int, x: int, y: int, target: Dictionary) -> void:
-	if not grid.has(owner): grid[owner] = [{}, {}]
-	var cells: Dictionary = grid[owner][0]
+static func _bucket(cells: Dictionary, x: int, y: int, target: Dictionary) -> void:
 	var key := Vector2i(x, y)
 	if not cells.has(key): cells[key] = []
 	cells[key].append(target)
+
+static func _team_cells(sim: Simulation, grid: Dictionary, owner: int) -> Dictionary:
+	var team := sim.team_of(owner)
+	var side := team if team != 0 else -owner
+	if not grid.has(side): grid[side] = [{}, {}]
+	return grid[side][0]
 
 # edge: radius is a weapon reach tested edge to edge; otherwise a centre scan radius.
 static func _nearest(sim: Simulation, unit: Dictionary, grid: Dictionary, radius: float, units_only: bool = false, edge: bool = false) -> Variant:
@@ -338,18 +346,22 @@ static func _nearest(sim: Simulation, unit: Dictionary, grid: Dictionary, radius
 	var team: int = sim.team_of(unit.owner)
 	var lit: PackedInt32Array = sim._fog.lit_counts(team)
 	var width: int = sim._fog.width()
-	for owner: int in grid:
-		if not hostile(sim, unit.owner, owner): continue
-		var cells: Dictionary = grid[owner][0]
-		var records: Dictionary = grid[owner][1]
-		for y in range(int(floorf((position.y - window) / GRID_CELL)), int(floorf((position.y + window) / GRID_CELL)) + 1):
-			for x in range(int(floorf((position.x - window) / GRID_CELL)), int(floorf((position.x + window) / GRID_CELL)) + 1):
+	var own: int = team if team != 0 else -unit.owner
+	var left := floori((position.x - window) / GRID_CELL)
+	var right := floori((position.x + window) / GRID_CELL)
+	var work := 0
+	for side: int in grid:
+		if side == own: continue
+		var cells: Dictionary = grid[side][0]
+		var records: Dictionary = grid[side][1]
+		for y in range(floori((position.y - window) / GRID_CELL), floori((position.y + window) / GRID_CELL) + 1):
+			for x in range(left, right + 1):
 				var key := Vector2i(x, y)
 				if not cells.has(key): continue
 				if not records.has(key): records[key] = _records(cells[key])
 				for rec: Array in records[key]:
 					if units_only and rec[4]: continue
-					sim._combat_work += 1
+					work += 1
 					var distance: float
 					if edge:
 						var dx: float = ux - rec[1]
@@ -359,11 +371,12 @@ static func _nearest(sim: Simulation, unit: Dictionary, grid: Dictionary, radius
 						distance = position.distance_squared_to(Vector2(clampf(position.x, rec[6], rec[8]), clampf(position.y, rec[7], rec[9])))
 					else:
 						distance = position.distance_squared_to(rec[5])
-					if distance > limit: continue
+					if distance > limit or distance > best_distance: continue
 					if not lit.is_empty() and (_building_hidden(sim, team, rec) if rec[4] else lit[floori(rec[2]) * width + floori(rec[1])] < 2): continue
 					if distance < best_distance or (distance == best_distance and rec[0] < best):
 						best = rec[0]
 						best_distance = distance
+	sim._combat_work += work
 	return best
 
 # Automatic targeting never reaches into fog; a record is [id, cx, cy, radius, is_building, position, x0, y0, x1, y1].

@@ -6,7 +6,7 @@ const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Fixture = preload("res://tests/economy_fixture.gd")
 
 func cases() -> Array[Callable]:
-	return [test_radii, test_head_on, test_tank_steering, test_tank_follow, test_parallel_tanks, test_tank_wall, test_tank_turn, test_drive_past_shooter, test_mixed_redirect, test_idle_yields, test_vehicle_yield_drive, test_yield_after_group_move, test_enemy_line, test_alley, test_shared_bend, test_wide_bend, test_crowded_guard, test_stack, test_edge_switch, test_build_edges, test_stop_front, test_infantry_gap, test_orders, test_oversized, test_open_parking, test_corner_parking, test_parking_reservation, test_park_by_shooter, test_supply_detour, test_supply_switch, test_wall_departure, test_yield_at_wall]
+	return [test_radii, test_head_on, test_tank_steering, test_tank_follow, test_parallel_tanks, test_tank_wall, test_tank_turn, test_drive_past_shooter, test_mixed_redirect, test_idle_yields, test_vehicle_yield_drive, test_yield_after_group_move, test_enemy_line, test_alley, test_shared_bend, test_wide_bend, test_staggered_openings, test_crowded_guard, test_stack, test_edge_switch, test_build_edges, test_stop_front, test_infantry_gap, test_orders, test_oversized, test_open_parking, test_corner_parking, test_parking_reservation, test_park_by_shooter, test_supply_detour, test_supply_switch, test_wall_departure, test_yield_at_wall]
 
 func test_radii(runner) -> bool:
 	for kind: String in Registry.units():
@@ -279,6 +279,27 @@ func test_wide_bend(runner) -> bool:
 	sim.step()
 	for u: Dictionary in sim.snapshot().entities:
 		runner.check(u.route.size() > 1 and u.route[0][1] < 20.0,"a pair turns near the wall tip even on a wide portal")
+	return true
+
+func test_staggered_openings(runner) -> bool:
+	var wall: Array[Vector2i] = []
+	for y in 32:
+		if y < 6 or y >= 10: wall.append(Vector2i(15,y))
+		if y < 20 or y >= 24: wall.append(Vector2i(19,y))
+	var sim := Trial.new(wall,Vector2i(32,32))
+	var ids := []
+	for i in 25: ids.append(sim.spawn(1,Vector2(12.5-i%5,11.5-floori(i/5.0))))
+	_move(sim,ids,[26.5,25.5])
+	var gap := INF
+	for tick in 1600:
+		sim.step()
+		var rows = sim.view_state().units
+		for i in ids.size():
+			var p := Vector2(rows.x[i],rows.y[i])
+			for j in i:
+				if p.x < 20.0 or rows.x[j] < 20.0: gap = minf(gap,p.distance_to(Vector2(rows.x[j],rows.y[j])))
+	runner.check(gap >= 0.35*0.84-0.08,"scouts brake through both turns, gap %f" % gap)
+	runner.check(sim.snapshot().entities.all(func(u): return u.status == "arrived" and u.position[0] >= 20.0),"the whole column clears both turns")
 	return true
 
 func test_crowded_guard(runner) -> bool:

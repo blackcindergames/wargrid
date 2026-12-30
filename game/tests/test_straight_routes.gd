@@ -12,7 +12,7 @@ const INFANTRY_RADIUS := 0.28
 const EPSILON := 1e-9
 
 func cases() -> Array[Callable]:
-	return [test_p5_group, test_p5_cliff, test_open_ground_diagonal, test_corner_segments_keep_radius, test_tank_keeps_grid_in_corridor, test_infantry_straightens_beside_wall, test_unchanged_results, test_charge_is_astar_count, test_terrain_reroute_straightens, test_tank_leaves_wall_for_clear_goal, test_probes_past_unseen_waypoint, test_matches_plain_capsule_scan]
+	return [test_p5_group, test_p5_cliff, test_open_ground_diagonal, test_corner_segments_keep_radius, test_tank_keeps_grid_in_corridor, test_infantry_straightens_beside_wall, test_unchanged_results, test_charge_is_astar_count, test_terrain_reroute_straightens, test_tank_leaves_wall_for_clear_goal, test_probes_past_unseen_waypoint, test_matches_plain_capsule_scan, test_rejoin_clearance]
 
 func _building() -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
@@ -254,6 +254,14 @@ func test_matches_plain_capsule_scan(runner) -> bool:
 				routes += 1
 				if RouteStraightener.straighten(nav, from.x, from.y, route, radius) != _plain_straighten(nav, from.x, from.y, route, radius): differ += 1
 	runner.check(routes >= 200 and differ == 0, "SR8 straightened routes equal a plain capsule scan (%d of %d differ)" % [differ, routes])
+	return true
+
+func test_rejoin_clearance(runner) -> bool:
+	var nav := Navigation.new([Vector2i(5,5)],Vector2i(16,16))
+	for y: float in [0.5, 0.75, 3.0, 4.25, 4.5]:
+		var gap := RouteStraightener.clearance_squared(nav,2.0,y,[9.0,y],0.6,0.5)
+		var room := minf(1.1,minf(y,5.0-y))
+		runner.check(gap == (room * room if room >= 0.6 else -1.0),"rejoin clearance includes the wall and map edge at y=%s" % y)
 	return true
 
 func _plain_straighten(nav, ax: float, ay: float, route: Array, radius: float) -> Array:

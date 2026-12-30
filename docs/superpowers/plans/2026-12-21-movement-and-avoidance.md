@@ -123,3 +123,28 @@ Battle outcomes changed with movement. To isolate the speedups, a separate pair 
 In a profiled heavy run, movement took a median 1.730 ms of 2.906 ms per step on ticks 100–199. Combat planning took 0.469 ms. Next, measure neighbor selection and steering separately on the slow steps in the opening 200 ticks. Keep the order and placement spikes inside the run.
 
 On this tree, all five project checks and 2,517 cases (176,936 checks) passed, exit 0. All four default traces matched the local baseline from `42765311` across 3,700 rows. The six reversed-storage drills passed. A separate rotation probe checked arrival and spacing at the shared bend with 5, 10, 11 and 25 vehicles in all four directions, plus yielding beside each map edge. It exited 0. Current remains the default. The branch stays in hardening.
+
+### Compression at bends and heavy 3v3
+
+At `8231cd78` the densest cell held 30 scouts at tick 776. Of those, 22 stood still. Mean reported speed was 1.04 cells/s and measured travel averaged 0.26 cells/s. The squeeze bypassed braking. In a smaller test through two staggered openings, two of 25 scouts came within 0.054 cells. Braking throughout the squeeze restored spacing but left pairs waiting for each other. Steering around every leader took 1,993 ticks outbound and missed the return. The retained version steers around close contact and tries a safe step toward the waypoint when a turn is blocked. Restricting that retry to vehicles still in a crowd stranded 85 outbound.
+
+Review found two vehicles could both take a tangential step on the assumption the other stood still. The trial shortcut was removed. The shared turn threshold uses equal radii because an unlike vehicle in the path rules out convoy behavior. A separate vehicle index made the heavy diagnostic slower and was discarded. Target searches now share buckets across allies. Rejoining a route measures the spare clearance in one pass. The previous two-pass check could tell whether the segment fit but missed intermediate margins in the wall and map-edge regression.
+
+Mac headless with New on the working tree over `8231cd78`, 2026-12-30. Each row is a single unprofiled run in ms on a host under load. The crowd check exited 0 with `MOVEMENT TRIAL PASSED 3`. Dense took 1,429 ticks out and 1,305 back. The battle check exited 1 with `MOVEMENT BATTLES FAILED skirmish=true clash=false horde=true`. Heavy p95 exceeded the [limit](../../reference/performance.md#movement-and-avoidance) by 0.803 ms. Both 3v3 p99s passed. Horde timing triggered the advisory alarm.
+
+| Workload | Samples | p50 | p95 | p99 | Worst (tick) | Work observed |
+|---|---:|---:|---:|---:|---|---|
+| skirmish3v3 | 1,800 | 0.928 | 2.055 | 2.644 | 3.115 (321) | 295 chases and 30 retaliations in the window |
+| heavy_3v3_clash | 1,800 | 1.806 | 3.203 | 3.842 | 42.043 (0) | 216 units, six 35-unit orders, placement at tick 90 took 39.505 ms, 3,625 shots and 133 deaths |
+| hordes300 | 1,800 | 3.237 | 4.515 | 5.190 | 6.346 (1,220) | 1,620 shots, 106 deaths, 17,750 checks, peak 295 at level two, 55 reservations, peak two full scans |
+| movement_open | 2,179 | 3.099 | 4.297 | 4.615 | 13.095 (0) | 300 returned |
+| movement_dense | 2,734 | 6.340 | 10.689 | 11.843 | 49.869 (0) | 300 returned |
+| Undefended attack | 1,599 | 2.709 | 3.925 | 4.243 | 17.674 (0) | 300 arrived |
+
+Against the previous table p95 rose 0.248 ms for heavy, 0.680 for the horde, 1.003 for open, 1.254 for dense and 1.195 for undefended. Movement changed the fight and host load varied. A consecutive pair holding movement fixed measured heavy p95/p99 of 3.715/4.477 ms with the old searches, clearance and wheel turns, then 3.605/4.404 ms with the speedups. Both exited 0 and matched all 1,800 tick hashes. One pair cannot establish a lasting speedup.
+
+In a separate probe checking every tick, peak single-cell occupancy fell from 30 to 13 (tick 819). The p95 of the busiest cell per tick fell from 22 to 11 and the median from 7 to 5. Overlap remains possible and dense neighbor checks can still grow quadratically. Reversing entity storage matched all 6,512 crowd hashes. Open and undefended also matched the previous checkpoint throughout. The six reversed-storage drills and four-direction bend and map-edge probes exited 0.
+
+A comparison with the same movement before the speedups matched all 6,000 battle tick hashes and combat-work counts including warmups. Both instrumented runs exited 1 on timing and are excluded from the timing table. All five project checks and 2,519 cases (176,943 checks) passed, exit 0. All four default traces matched `42765311` across 3,700 rows.
+
+A separate profile matched the heavy run's 1,800 hashes. In the first 200 ticks, excluding the two reported spikes from this breakdown only, median rejoin time rose from 0.101 ms across all 198 ticks to 0.422 ms on the slowest 20. Target searches rose from 0.080 to 0.227 ms and nearby-unit lookup from 0.374 to 0.396 ms. Next, isolate repeated clearance checks on long steering segments near terrain. Keep Current, online movement and the pins unchanged.

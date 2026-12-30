@@ -59,17 +59,22 @@ static func pinned(navigation: Navigation, px: float, py: float, radius: float) 
 	return navigation.clearance_squared(floori(px), floori(py)) < radius * radius - 1e-9
 
 static func _clear(navigation: Navigation, ax: float, ay: float, end: Array, radius: float) -> bool:
+	return clearance_squared(navigation, ax, ay, end, radius) >= 0.0
+
+static func clearance_squared(navigation: Navigation, ax: float, ay: float, end: Array, required: float, extra := 0.0) -> float:
+	var radius := required + extra
 	var bx: float = end[0]
 	var by: float = end[1]
-	if pinned(navigation, bx, by, radius):
-		return false
-	var reach: float = radius * radius
+	if pinned(navigation, bx, by, required):
+		return -1.0
+	var reach := radius * radius
+	var minimum := required * required
 	var dx: float = bx - ax
 	var first: int = floori(minf(ax, bx) - radius)
 	var last: int = floori(maxf(ax, bx) + radius)
 	# Padded by one row: the end column's computed rows can round one past the end point's.
 	if navigation.rect_open(first, floori(minf(ay, by) - radius) - 1, last, floori(maxf(ay, by) + radius) + 1):
-		return true
+		return reach
 	for block in range(first, last + 1, BLOCK):
 		var block_last: int = mini(block + BLOCK - 1, last)
 		var head: Vector2i = _rows(ax, ay, bx, by, dx, block, radius)
@@ -79,9 +84,10 @@ static func _clear(navigation: Navigation, ax: float, ay: float, end: Array, rad
 		for cx in range(block, block_last + 1):
 			var rows: Vector2i = _rows(ax, ay, bx, by, dx, cx, radius)
 			for cy in range(rows.x, rows.y + 1):
-				if not navigation.is_cell_open(cx, cy) and _gap_squared(ax, ay, bx, by, cx, cy) < reach:
-					return false
-	return true
+				if navigation.is_cell_open(cx, cy): continue
+				reach = minf(reach, _gap_squared(ax, ay, bx, by, cx, cy))
+				if reach < minimum: return -1.0
+	return reach
 
 static func _rows(ax: float, ay: float, bx: float, by: float, dx: float, cx: int, radius: float) -> Vector2i:
 	var low: float = maxf(minf(ax, bx), cx - radius)

@@ -17,10 +17,7 @@ static func step(unit: Dictionary, kind_def: Dictionary, tick: int, steer := 0.0
 	if desired != Vector2.ZERO and (desired.x != heading_x or desired.y != heading_y):
 		var heading := Vector2(heading_x, heading_y)
 		factor = heading_factor(locomotor, angle_between(heading, desired), kind_def)
-		var turn_cos: float = kind_def.turn_cos
-		var turn_sin: float = kind_def.turn_sin
-		var turned := turn(heading, desired, turn_cos, turn_sin)
-		if locomotor == "wheels": turned = _wheel_turn(heading, desired, speed, kind_def)
+		var turned := _wheel_turn(heading, desired, speed, kind_def) if locomotor == "wheels" else turn(heading, desired, kind_def.turn_cos, kind_def.turn_sin)
 		unit.heading = [turned.x, turned.y]
 	var move_after: int = unit.move_after
 	if tick < move_after: return 0.0

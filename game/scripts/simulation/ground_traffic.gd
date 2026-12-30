@@ -5,6 +5,7 @@ const Registry = preload("res://scripts/simulation/definitions/definitions.gd")
 const Straight = preload("res://scripts/simulation/route_straightener.gd")
 const Locomotion = preload("res://scripts/simulation/locomotion.gd")
 const LOW := 0xffffffff
+const SQUEEZE_FACTOR := 0.35
 
 var fallbacks := 0
 
@@ -392,7 +393,7 @@ func _drive(i: int) -> void:
 		if parking and not (_flags[j] & MOVING) and not vehicle: continue
 		crowded = true
 		if passing: continue
-		if squeezing: reach *= 0.35
+		if squeezing: reach *= SQUEEZE_FACTOR
 		if not (_flags[j] & MOVING) and along > 0.0 and gap < reach: jam = true
 		if vehicle and along > 0.0 and absf(across) < reach and (not last or along < distance):
 			var room := maxf(0.0,gap - reach + 0.12)
@@ -416,7 +417,7 @@ func _drive(i: int) -> void:
 			var follow := maxf(0.45,_speed[j] / def.speed)
 			pace = minf(pace,follow)
 			if convoy and gap < reach:
-				var available := maxf(0.0,gap-0.35*(_radius[i]+_radius[j]))
+				var available := maxf(0.0,gap - SQUEEZE_FACTOR * (_radius[i] + _radius[j]))
 				flow = minf(flow,maxf(0.45,(_speed[j]+available*30.0)/def.speed))
 			if not vehicle or gap > reach + 0.12 or absf(across) < 0.15: continue
 			if _speed[j] >= _speed[i] and Registry.unit_view(_units[j].kind).speed >= def.speed: continue
@@ -429,15 +430,15 @@ func _drive(i: int) -> void:
 	var steer := 0.0
 	if packed:
 		pace = 1.0
-	elif convoy:
-		pace = flow
-		if side != 0.0:
-			steer = _steer(i,0.0,side,def.speed / 30.0)
 	elif vehicle:
+		if convoy:
+			pace = flow
+			turn = 0.0
+			if nearest >= SQUEEZE_FACTOR * (2.0 * _radius[i]) + 0.12: tangent = 0.0
 		var step_size: float = def.speed / 30.0
 		if tangent != 0.0:
 			steer = _steer(i,tangent,0.0,step_size)
-		elif not parking and (turn != 0.0 or side != 0.0):
+		elif (convoy or not parking) and (turn != 0.0 or side != 0.0):
 			steer = _steer(i,turn,side,step_size)
 	var stride := Locomotion.step(unit, def, _tick, steer, leg)
 	if stop_gap <= stride:
@@ -451,7 +452,7 @@ func _drive(i: int) -> void:
 	if vehicle: unit.speed = minf(unit.speed,def.speed * pace)
 	var goal: Array = unit.route[0]
 	var guiding: bool = vehicle and (steer != 0.0 or state.has("steering"))
-	var braking := vehicle and not packed and crowded and not passing and not (convoy and squeezing)
+	var braking := vehicle and not packed and crowded and not passing
 	var compressed := convoy or squeezing
 	if not _enemies.is_empty():
 		var avoid := _detour(i, heading_x, heading_y, stride)
@@ -463,7 +464,7 @@ func _drive(i: int) -> void:
 		var shifted := [_x[i]+unit.heading[0]*travel,_y[i]+unit.heading[1]*travel]
 		if steer == 0.0 and (leg <= _radius[i] or absf(heading_x*unit.heading[1]-heading_y*unit.heading[0]) < 0.00001):
 			state.erase("steering")
-		elif _safe(i,shifted) and _can_rejoin(i,shifted,goal):
+		elif (travel > 0.0 or not state.has("lane")) and _safe(i,shifted) and _can_rejoin(i,shifted,goal):
 			state.steering = true
 			unit.position = shifted
 			return
@@ -489,10 +490,10 @@ func _brake(i: int, hx: float, hy: float, stride: float, compressed: bool) -> fl
 		var closing := hx*dx+hy*dy
 		if closing <= 0.0: continue
 		var gap := sqrt(dx*dx+dy*dy)
-		var room := gap - 0.35 * (_radius[i] + _radius[j]) if compressed else gap - _radius[i] - _radius[j] + 0.12
+		var room := gap - SQUEEZE_FACTOR * (_radius[i] + _radius[j]) if compressed else gap - _radius[i] - _radius[j] + 0.12
 		if compressed and room > 0.0 and _flags[j] & MOVING:
 			var opening := maxf(0.0,dx*_vx[j]+dy*_vy[j]) * _speed[j] / 30.0
-			stride = minf(stride,maxf(0.0,0.5*room*gap + opening)/closing)
+			stride = minf(stride,(0.5*room*gap + opening)/closing)
 			continue
 		# A tangential step can carry a vehicle clear even at contact.
 		if not (_flags[j] & MOVING) and room < 0.00001 and closing <= 0.05 * gap: continue
@@ -515,11 +516,12 @@ func _can_rejoin(i: int, point: Array, goal: Array) -> bool:
 	var r := _clearance[i]
 	# Each replanned leg gets a fresh frozen waypoint, including after terrain edits.
 	if not check.is_empty() and is_same(check[0],goal):
-		if Straight._to_segment(x,y,check[1],check[2],goal[0],goal[1]) < 0.01: return true
-	if Straight._clear(_nav,x,y,goal,r + 0.1):
-		_rejoin[i] = [goal,x,y]
-		return true
-	return Straight._clear(_nav,x,y,goal,r)
+		if Straight._to_segment(x,y,check[1],check[2],goal[0],goal[1]) < check[3]: return true
+	var clearance := Straight.clearance_squared(_nav,x,y,goal,r,0.1)
+	if clearance < 0.0: return false
+	var margin := sqrt(clearance) - r
+	if margin > 0.0: _rejoin[i] = [goal,x,y,margin * margin]
+	return true
 
 func _detour(i: int, hx: float, hy: float, stride: float) -> Array:
 	for j in _enemies:
